@@ -151,9 +151,89 @@ Design rules that follow:
    while the service is writing (no bus locking between processes).
 3. **HK amp** (volume, fade, balance, bass, mid, treble) via canbus module 7 cmd 1 — see `PROTOCOL.md` §6.
 
-## 8. Open items
+## 8. Current settings on the owner's unit (snapshot 2026-12-05)
 
-1. Read sound update `1` from the app to confirm module id `6` at runtime.
+How captured: the stock EQ app (`com.syu.eq`) was opened over ADB; on connect it registers with
+`com.syu.ms` and logs every value pushed to it (`D/cmd onMessageHandle:<update>[values]`). Android state
+from `dumpsys audio`, `getprop` and the `com.syu.ms.provider` content provider. **[L]** unless noted.
+
+### 8.1 Head unit identity
+| Item | Value |
+|---|---|
+| Sound module id (update 1, provider row 3) | **6** (C32107) |
+| Car id (update 1000) | 12452279 = 0xBE01B7 → protocol `0x01B7` = **439** (XP Subaru) |
+| `persist.sys.syu.audio` | 32107 |
+| `customer_config audio_module` | AUTO |
+
+### 8.2 Stock EQ (C32107 path: 16 bands, not 36)
+| Item | Update | Value |
+|---|---|---|
+| EQ preset | 10 | 0 = **Custom** |
+| Loudness | 11 | **1 (on)** |
+| EQ type | 37 | 0 |
+| Custom slots | 72 / 74 | 0 / 1 |
+| Update 3 (mute) | 3 | 0 (not muted) |
+
+Bands (update 18 = centre Hz, update 9 = gain, 10 = 0 dB at 1 dB/step, update 20 = Q raw, Q = (raw+6)/10):
+
+| Band | Centre (Hz) | Gain raw | Gain (dB) | Q raw | Q |
+|---|---|---|---|---|---|
+| 0 | 30 | 8 | −2 | 14 | 2.0 |
+| 1 | 50 | 9 | −1 | 14 | 2.0 |
+| 2 | 80 | 10 | 0 | 14 | 2.0 |
+| 3 | 125 | 11 | +1 | 14 | 2.0 |
+| 4 | 200 | 10 | 0 | 14 | 2.0 |
+| 5 | 320 | 10 | 0 | 14 | 2.0 |
+| 6 | 500 | 11 | +1 | 34 | 4.0 |
+| 7 | 800 | 10 | 0 | 14 | 2.0 |
+| 8 | 1000 | 9 | −1 | 14 | 2.0 |
+| 9 | 1250 | 9 | −1 | 14 | 2.0 |
+| 10 | 2000 | 10 | 0 | 14 | 2.0 |
+| 11 | 3000 | 10 | 0 | 14 | 2.0 |
+| 12 | 5000 | 9 | −1 | 9 | 1.5 |
+| 13 | 8000 | 10 | 0 | 14 | 2.0 |
+| 14 | 12000 | 8 | −2 | 14 | 2.0 |
+| 15 | 16000 | 9 | −1 | 14 | 2.0 |
+
+Notes:
+- **On C32107 the EQ has 16 bands** with the centres above, not the 36 AK7738 bands in `PROTOCOL.md` §3.2.
+- Each band was pushed twice: first all gains 12 / Q 14, then (after the stock app sent `cmd 35 [0]` and the
+  driver logged `SETUP START`) the stored values above. The table uses the second, stored set.
+- The Q mapping `(raw+6)/10` is from the AK7738 UI; check it against `C32107.J1` **[V]**.
+- Balance/fade (update 8), subwoofer (23/36), delays (34), crossovers (84) and source trims were not pushed on
+  the first EQ screen, so they are not in this snapshot **[V]**.
+
+### 8.3 Volumes
+| Item | Value |
+|---|---|
+| Master volume (steering wheel) | 0 at end of the test (range 0–36) |
+| Main volume offset (Settings) | 46 of 60 (UI 78) |
+| Per-source levels (`com.syu.ms` log) | BT 7, player 25, nav 7, voice assistant 7, FM 0, notify 7 |
+| Boot volume `ro.fyt.defvol_boot` | 18 |
+| Nav duck `sys.lsec.volume_duck` | 0 |
+| HK amp volume / fade / balance / bass / mid / treble | not readable without the canbus app logging them **[V]** |
+
+### 8.4 Android audio
+| Stream | Volume / max |
+|---|---|
+| MUSIC | 25 / 25 (pinned by `com.syu.ms`) |
+| VOICE_CALL | 7 / 7 |
+| RING, NOTIFICATION, SYSTEM, ALARM | 7 / 7 |
+| SYSTEM_ENFORCED | 2 / 7 |
+| BLUETOOTH_SCO, TTS, ASSISTANT | 5 / 15 |
+| ACCESSIBILITY, DTMF | 15 / 15 |
+
+Other: zen mode off, `mUseFixedVolume=false`, primary HAL `ums9230` (whale HAL), `persist.vendor.audio.hifi_enabled=false`,
+`persist.audio.bigvolume.enabled=false`, `persist.sys.audio.source=true`, `persist.fyt.canbus_key_volume=1`.
+
+### 8.5 SELinux note seen while capturing
+`com.syu.ms` itself (`system_app`) triggers `avc: denied { ioctl } path="/dev/i2c-4" ioctlcmd=0x706 (I2C_SLAVE)
+… permissive=1`. So even the stock service depends on SELinux being permissive to drive the DSP: a firmware
+that turned enforcing on would break the stock audio too. That makes a silent switch to enforcing unlikely.
+
+## 9. Open items
+
+1. ~~Confirm module id `6`~~ **Done** (§8.1).
 2. Map each sound cmd (1, 2, 3, 15, 16, 23, 25, 32, 36, 69–71, 83, 84) to what `C32107` does with it
    (band count, Q, crossover support) — the AK7738 tables in `PROTOCOL.md` may not apply.
 3. Confirm from a real installed app that binding and `/dev/i2c-4` work (test APK).
