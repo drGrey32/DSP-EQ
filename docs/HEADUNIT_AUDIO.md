@@ -4,6 +4,8 @@ Verified on the owner's head unit on 2026-12-05: live ADB capture (logcat, `dump
 settings and property snapshots) plus decompiled `com.syu.ms`, `com.syu.canbus`, `com.syu.eq`,
 FYT `Settings`, FYT `SystemUI` and `com.syu.steer`.
 
+Raw captures, screenshots and the code-analysis reports are in `docs/evidence/`.
+
 Status legend: **[L]** seen live on the device. **[C]** read in decompiled code. **[V]** still to verify.
 
 ---

@@ -1,0 +1,1190 @@
+12-05 15:39:34.748 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:34.748 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:35.743 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:35.744 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:36.739 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:36.739 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:37.639 D/cmd     (24042): onMessageHandle:1[6,]
+12-05 15:39:37.640 D/cmd     (24042): onMessageHandle:1000[12452279,]
+12-05 15:39:37.733 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:37.734 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:37.784 E/Qin     ( 2727):  newPackage = com.syu.eq   ModuleSound.getInstance().isIgnored(newPackage) : true
+12-05 15:39:37.785 E/main    ( 2719): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.eq, com.syu.eq.activity.MainActivity]} true
+12-05 15:39:37.785 E/main    ( 7666): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.eq, com.syu.eq.activity.MainActivity]} true
+12-05 15:39:38.227 D/cmd     (24042): onMessageHandle:37[0,]
+12-05 15:39:38.243 D/cmd     (24042): onMessageHandle:11[1,]
+12-05 15:39:38.245 D/cmd     (24042): onMessageHandle:72[0,]
+12-05 15:39:38.246 D/cmd     (24042): onMessageHandle:74[1,]
+12-05 15:39:38.337 D/cmd     (24042): onMessageHandle:37[0,]
+12-05 15:39:38.729 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:38.729 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:38.842 D/cmd     (24042): onMessageHandle:3[0,]
+12-05 15:39:38.842 D/cmd     (24042): onMessageHandle:9[0,12,]
+12-05 15:39:38.844 D/cmd     (24042): onMessageHandle:9[1,12,]
+12-05 15:39:38.845 D/cmd     (24042): onMessageHandle:9[2,12,]
+12-05 15:39:38.847 D/cmd     (24042): onMessageHandle:9[3,12,]
+12-05 15:39:38.848 D/cmd     (24042): onMessageHandle:9[4,12,]
+12-05 15:39:38.849 D/cmd     (24042): onMessageHandle:9[5,12,]
+12-05 15:39:38.850 D/cmd     (24042): onMessageHandle:9[6,12,]
+12-05 15:39:38.852 D/cmd     (24042): onMessageHandle:9[7,12,]
+12-05 15:39:38.853 D/cmd     (24042): onMessageHandle:9[8,12,]
+12-05 15:39:38.853 D/cmd     (24042): onMessageHandle:9[9,12,]
+12-05 15:39:38.854 D/cmd     (24042): onMessageHandle:9[10,12,]
+12-05 15:39:38.854 D/cmd     (24042): onMessageHandle:9[11,12,]
+12-05 15:39:38.855 D/cmd     (24042): onMessageHandle:9[12,12,]
+12-05 15:39:38.855 D/cmd     (24042): onMessageHandle:9[13,12,]
+12-05 15:39:38.856 D/cmd     (24042): onMessageHandle:9[14,12,]
+12-05 15:39:38.856 D/cmd     (24042): onMessageHandle:9[15,12,]
+12-05 15:39:38.857 D/cmd     (24042): onMessageHandle:20[0,14,]
+12-05 15:39:38.858 D/cmd     (24042): onMessageHandle:20[1,14,]
+12-05 15:39:38.858 D/cmd     (24042): onMessageHandle:20[2,14,]
+12-05 15:39:38.859 D/cmd     (24042): onMessageHandle:20[3,14,]
+12-05 15:39:38.859 D/cmd     (24042): onMessageHandle:20[4,14,]
+12-05 15:39:38.860 D/cmd     (24042): onMessageHandle:20[5,14,]
+12-05 15:39:38.860 D/cmd     (24042): onMessageHandle:20[6,14,]
+12-05 15:39:38.860 D/cmd     (24042): onMessageHandle:20[7,14,]
+12-05 15:39:38.861 D/cmd     (24042): onMessageHandle:20[8,14,]
+12-05 15:39:38.861 D/cmd     (24042): onMessageHandle:20[9,14,]
+12-05 15:39:38.862 D/cmd     (24042): onMessageHandle:20[10,14,]
+12-05 15:39:38.862 D/cmd     (24042): onMessageHandle:20[11,14,]
+12-05 15:39:38.863 D/cmd     (24042): onMessageHandle:20[12,14,]
+12-05 15:39:38.863 D/cmd     (24042): onMessageHandle:20[13,14,]
+12-05 15:39:38.912 D/cmd     (24042): onMessageHandle:20[14,14,]
+12-05 15:39:38.913 D/cmd     (24042): onMessageHandle:20[15,14,]
+12-05 15:39:38.913 D/cmd     (24042): onMessageHandle:10[0,]
+12-05 15:39:38.914 D/cmd     (24042): onMessageHandle:18[0,30,]
+12-05 15:39:38.914 D/cmd     (24042): onMessageHandle:18[1,50,]
+12-05 15:39:38.914 D/cmd     (24042): onMessageHandle:18[2,80,]
+12-05 15:39:38.914 D/cmd     (24042): onMessageHandle:18[3,125,]
+12-05 15:39:38.914 D/cmd     (24042): onMessageHandle:18[4,200,]
+12-05 15:39:38.914 D/cmd     (24042): onMessageHandle:18[5,320,]
+12-05 15:39:38.915 D/cmd     (24042): onMessageHandle:18[6,500,]
+12-05 15:39:38.915 D/cmd     (24042): onMessageHandle:18[7,800,]
+12-05 15:39:38.915 D/cmd     (24042): onMessageHandle:18[8,1000,]
+12-05 15:39:38.915 D/cmd     (24042): onMessageHandle:18[9,1250,]
+12-05 15:39:38.915 D/cmd     (24042): onMessageHandle:18[10,2000,]
+12-05 15:39:38.915 D/cmd     (24042): onMessageHandle:18[11,3000,]
+12-05 15:39:38.916 D/cmd     (24042): onMessageHandle:18[12,5000,]
+12-05 15:39:38.916 D/cmd     (24042): onMessageHandle:18[13,8000,]
+12-05 15:39:38.916 D/cmd     (24042): onMessageHandle:18[14,12000,]
+12-05 15:39:38.916 D/cmd     (24042): onMessageHandle:18[15,16000,]
+12-05 15:39:38.916 D/cmd     (24042): onMessageHandle:72[0,]
+12-05 15:39:39.725 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:39.726 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:40.718 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:40.718 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:41.713 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:41.714 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:41.814 D/cmd     (24042): onMessageHandle:9[0,8,]
+12-05 15:39:41.815 D/cmd     (24042): onMessageHandle:9[1,9,]
+12-05 15:39:41.816 D/cmd     (24042): onMessageHandle:9[2,10,]
+12-05 15:39:41.817 D/cmd     (24042): onMessageHandle:9[3,11,]
+12-05 15:39:41.818 D/cmd     (24042): onMessageHandle:9[4,10,]
+12-05 15:39:41.826 E/c32107  ( 2727):  =====>>   mNotifyBtPhoneWork : 8  DataSound.sFadeDst : 9
+12-05 15:39:41.831 E/sound   ( 2727): ===========>>>>>   002   tipAudio = false  voiceAudio = false  naviAudio = false  DataSound.isLowerTheSound = false  DataMain.sArmMuteAndAmpMute = false vol = 6
+12-05 15:39:41.834 D/cmd     (24042): onMessageHandle:9[5,10,]
+12-05 15:39:41.835 D/cmd     (24042): onMessageHandle:9[6,11,]
+12-05 15:39:41.836 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:39:41.836 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:39:41.836 D/cmd     (24042): onMessageHandle:20[6,34,]
+12-05 15:39:41.838 D/cmd     (24042): onMessageHandle:9[7,10,]
+12-05 15:39:41.839 D/cmd     (24042): onMessageHandle:9[8,9,]
+12-05 15:39:41.840 D/cmd     (24042): onMessageHandle:9[9,9,]
+12-05 15:39:41.841 D/cmd     (24042): onMessageHandle:9[10,10,]
+12-05 15:39:41.842 D/cmd     (24042): onMessageHandle:9[11,10,]
+12-05 15:39:41.843 D/cmd     (24042): onMessageHandle:9[12,9,]
+12-05 15:39:41.843 D/cmd     (24042): onMessageHandle:20[12,9,]
+12-05 15:39:41.845 D/SettingsApplication(22761): message.code ===0Message{module=0, code=0, ints=[10], flts=null, strs=null}
+12-05 15:39:41.845 E/main    ( 7666): Message{module=0, code=0, ints=[10], flts=null, strs=null} true
+12-05 15:39:41.845 D/cmd     (24042): onMessageHandle:9[13,9,]
+12-05 15:39:41.845 E/main    ( 2719): Message{module=0, code=0, ints=[10], flts=null, strs=null} true
+12-05 15:39:41.845 D/cmd     (24042): onMessageHandle:9[14,8,]
+12-05 15:39:41.846 D/cmd     (24042): onMessageHandle:9[15,9,]
+12-05 15:39:41.847 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000 mute true old DataSound.sMuteDst: 0
+12-05 15:39:41.847 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 100000
+12-05 15:39:41.868 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 100000
+12-05 15:39:41.868 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 100000
+12-05 15:39:42.709 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:42.709 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:43.048 E/Qin     ( 2727): checkMainVolume --- DataStore.sCustomerCfgOk : true DataStore.localStore : true DataSound.mSysVol: 0 DataMain.sAppId : 10
+12-05 15:39:43.049 I/hzqvol  ( 1843): auto controller handleSound==mVol=0
+12-05 15:39:43.049 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=0
+12-05 15:39:43.049 D/vol     ( 8352):  00 CarStatus U_VOL = 0
+12-05 15:39:43.049 D/vol     ( 8352):  22 CarStatus U_VOL = 0 mute_value = 0
+12-05 15:39:43.049 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 0
+12-05 15:39:43.101 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:39:43.356 W/ActivityTaskManager( 1243): Permission Denial: starting Intent { flg=0x10000000 cmp=com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo } from null (pid=24138, uid=2000) not exported from uid 10088
+12-05 15:39:43.356 I/ActivityTaskManager( 1243): START u0 {flg=0x10000000 cmp=com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo} with LAUNCH_SINGLE_INSTANCE from uid 2000 pid 24138 result code=START_SUCCESS
+12-05 15:39:43.704 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:43.704 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:44.699 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:44.699 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:44.729 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000 mute false old DataSound.sMuteDst: 100000
+12-05 15:39:44.729 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:39:45.694 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:45.694 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:46.689 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:46.689 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:47.684 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:47.684 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:48.679 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:48.679 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:39:48.832 E/Qin     ( 2727):  newPackage = com.syu.launcher_v2   ModuleSound.getInstance().isIgnored(newPackage) : true
+12-05 15:39:48.832 E/main    ( 7666): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.launcher_v2, com.syu.launcher_v2.MainActivity]} true
+12-05 15:39:48.832 E/main    ( 2719): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.launcher_v2, com.syu.launcher_v2.MainActivity]} true
+12-05 15:42:05.307 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:05.307 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:06.304 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:06.304 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:06.899 E/Qin     ( 2727):  newPackage = com.syu.eq   ModuleSound.getInstance().isIgnored(newPackage) : true
+12-05 15:42:06.900 E/main    ( 7666): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.eq, com.syu.eq.activity.MainActivity]} true
+12-05 15:42:06.900 E/main    ( 2719): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.eq, com.syu.eq.activity.MainActivity]} true
+12-05 15:42:07.297 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:07.297 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:08.292 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:08.292 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:09.288 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:09.289 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:10.282 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:10.282 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:11.277 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:11.277 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:12.273 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:12.274 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:13.266 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:13.266 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:14.261 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:14.261 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:15.260 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:15.260 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:16.251 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:16.252 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:17.246 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:17.246 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:18.243 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:18.243 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:19.236 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:19.236 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:20.232 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:20.232 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:21.228 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:21.228 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:22.222 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:22.222 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:23.217 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:23.217 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:24.214 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:24.214 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:25.207 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:25.207 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:26.300 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:26.300 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:27.295 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:27.295 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:28.290 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:28.290 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:29.285 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:29.285 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:30.280 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:30.280 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:31.274 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:31.274 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:32.270 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:32.270 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:33.265 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:33.265 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:34.260 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:34.260 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:35.254 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:35.255 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:36.250 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:36.250 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:37.245 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:37.245 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:38.240 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:38.240 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:39.097 D/cmd     (24042): onMessageHandle:9[0,12,]
+12-05 15:42:39.098 D/cmd     (24042): onMessageHandle:9[1,12,]
+12-05 15:42:39.099 D/cmd     (24042): onMessageHandle:9[2,12,]
+12-05 15:42:39.099 D/cmd     (24042): onMessageHandle:9[3,12,]
+12-05 15:42:39.100 D/cmd     (24042): onMessageHandle:9[4,12,]
+12-05 15:42:39.100 D/cmd     (24042): onMessageHandle:9[5,12,]
+12-05 15:42:39.101 D/cmd     (24042): onMessageHandle:9[6,12,]
+12-05 15:42:39.101 D/cmd     (24042): onMessageHandle:20[6,14,]
+12-05 15:42:39.102 D/cmd     (24042): onMessageHandle:9[7,12,]
+12-05 15:42:39.102 D/cmd     (24042): onMessageHandle:9[8,12,]
+12-05 15:42:39.103 D/cmd     (24042): onMessageHandle:9[9,12,]
+12-05 15:42:39.103 D/cmd     (24042): onMessageHandle:9[10,12,]
+12-05 15:42:39.104 D/cmd     (24042): onMessageHandle:9[11,12,]
+12-05 15:42:39.104 D/cmd     (24042): onMessageHandle:9[12,12,]
+12-05 15:42:39.104 D/cmd     (24042): onMessageHandle:20[12,14,]
+12-05 15:42:39.105 D/cmd     (24042): onMessageHandle:9[13,12,]
+12-05 15:42:39.105 D/cmd     (24042): onMessageHandle:9[14,12,]
+12-05 15:42:39.106 D/cmd     (24042): onMessageHandle:9[15,12,]
+12-05 15:42:39.106 D/cmd     (24042): onMessageHandle:9[16,12,]
+12-05 15:42:39.107 D/cmd     (24042): onMessageHandle:18[16,30,]
+12-05 15:42:39.107 D/cmd     (24042): onMessageHandle:20[16,14,]
+12-05 15:42:39.107 D/cmd     (24042): onMessageHandle:9[17,12,]
+12-05 15:42:39.107 D/cmd     (24042): onMessageHandle:18[17,50,]
+12-05 15:42:39.108 D/cmd     (24042): onMessageHandle:20[17,14,]
+12-05 15:42:39.108 D/cmd     (24042): onMessageHandle:9[18,12,]
+12-05 15:42:39.108 D/cmd     (24042): onMessageHandle:18[18,80,]
+12-05 15:42:39.108 D/cmd     (24042): onMessageHandle:20[18,14,]
+12-05 15:42:39.109 D/cmd     (24042): onMessageHandle:9[19,12,]
+12-05 15:42:39.109 D/cmd     (24042): onMessageHandle:18[19,125,]
+12-05 15:42:39.109 D/cmd     (24042): onMessageHandle:20[19,14,]
+12-05 15:42:39.109 D/cmd     (24042): onMessageHandle:9[20,12,]
+12-05 15:42:39.110 D/cmd     (24042): onMessageHandle:18[20,200,]
+12-05 15:42:39.110 D/cmd     (24042): onMessageHandle:20[20,14,]
+12-05 15:42:39.110 D/cmd     (24042): onMessageHandle:9[21,12,]
+12-05 15:42:39.111 D/cmd     (24042): onMessageHandle:18[21,320,]
+12-05 15:42:39.111 D/cmd     (24042): onMessageHandle:20[21,14,]
+12-05 15:42:39.111 D/cmd     (24042): onMessageHandle:9[22,12,]
+12-05 15:42:39.111 D/cmd     (24042): onMessageHandle:18[22,500,]
+12-05 15:42:39.112 D/cmd     (24042): onMessageHandle:20[22,14,]
+12-05 15:42:39.112 D/cmd     (24042): onMessageHandle:9[23,12,]
+12-05 15:42:39.112 D/cmd     (24042): onMessageHandle:18[23,800,]
+12-05 15:42:39.112 D/cmd     (24042): onMessageHandle:20[23,14,]
+12-05 15:42:39.113 D/cmd     (24042): onMessageHandle:9[24,12,]
+12-05 15:42:39.113 D/cmd     (24042): onMessageHandle:18[24,1000,]
+12-05 15:42:39.113 D/cmd     (24042): onMessageHandle:20[24,14,]
+12-05 15:42:39.113 D/cmd     (24042): onMessageHandle:9[25,12,]
+12-05 15:42:39.114 D/cmd     (24042): onMessageHandle:18[25,1250,]
+12-05 15:42:39.114 D/cmd     (24042): onMessageHandle:20[25,14,]
+12-05 15:42:39.114 D/cmd     (24042): onMessageHandle:9[26,12,]
+12-05 15:42:39.115 D/cmd     (24042): onMessageHandle:18[26,2000,]
+12-05 15:42:39.115 D/cmd     (24042): onMessageHandle:20[26,14,]
+12-05 15:42:39.115 D/cmd     (24042): onMessageHandle:9[27,12,]
+12-05 15:42:39.115 D/cmd     (24042): onMessageHandle:18[27,3000,]
+12-05 15:42:39.115 D/cmd     (24042): onMessageHandle:20[27,14,]
+12-05 15:42:39.116 D/cmd     (24042): onMessageHandle:9[28,12,]
+12-05 15:42:39.116 D/cmd     (24042): onMessageHandle:18[28,5000,]
+12-05 15:42:39.116 D/cmd     (24042): onMessageHandle:20[28,14,]
+12-05 15:42:39.116 D/cmd     (24042): onMessageHandle:9[29,12,]
+12-05 15:42:39.117 D/cmd     (24042): onMessageHandle:18[29,8000,]
+12-05 15:42:39.117 D/cmd     (24042): onMessageHandle:20[29,14,]
+12-05 15:42:39.117 D/cmd     (24042): onMessageHandle:9[30,12,]
+12-05 15:42:39.148 D/cmd     (24042): onMessageHandle:18[30,12000,]
+12-05 15:42:39.148 D/cmd     (24042): onMessageHandle:20[30,14,]
+12-05 15:42:39.148 D/cmd     (24042): onMessageHandle:9[31,12,]
+12-05 15:42:39.149 D/cmd     (24042): onMessageHandle:18[31,16000,]
+12-05 15:42:39.149 D/cmd     (24042): onMessageHandle:20[31,14,]
+12-05 15:42:39.158 D/cmd     (24042): onMessageHandle:37[1,]
+12-05 15:42:39.235 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:39.235 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:39.663 D/cmd     (24042): onMessageHandle:3[0,]
+12-05 15:42:39.663 D/cmd     (24042): onMessageHandle:9[0,12,]
+12-05 15:42:39.665 D/cmd     (24042): onMessageHandle:9[1,12,]
+12-05 15:42:39.666 D/cmd     (24042): onMessageHandle:9[2,12,]
+12-05 15:42:39.667 D/cmd     (24042): onMessageHandle:9[3,12,]
+12-05 15:42:39.668 D/cmd     (24042): onMessageHandle:9[4,12,]
+12-05 15:42:39.670 D/cmd     (24042): onMessageHandle:9[5,12,]
+12-05 15:42:39.671 D/cmd     (24042): onMessageHandle:9[6,12,]
+12-05 15:42:39.671 D/cmd     (24042): onMessageHandle:9[7,12,]
+12-05 15:42:39.673 D/cmd     (24042): onMessageHandle:9[8,12,]
+12-05 15:42:39.674 D/cmd     (24042): onMessageHandle:9[9,12,]
+12-05 15:42:39.675 D/cmd     (24042): onMessageHandle:9[10,12,]
+12-05 15:42:39.676 D/cmd     (24042): onMessageHandle:9[11,12,]
+12-05 15:42:39.677 D/cmd     (24042): onMessageHandle:9[12,12,]
+12-05 15:42:39.677 D/cmd     (24042): onMessageHandle:9[13,12,]
+12-05 15:42:39.678 D/cmd     (24042): onMessageHandle:9[14,12,]
+12-05 15:42:39.678 D/cmd     (24042): onMessageHandle:9[15,12,]
+12-05 15:42:39.679 D/cmd     (24042): onMessageHandle:9[16,12,]
+12-05 15:42:39.679 D/cmd     (24042): onMessageHandle:9[17,12,]
+12-05 15:42:39.683 D/cmd     (24042): onMessageHandle:9[18,12,]
+12-05 15:42:39.684 D/cmd     (24042): onMessageHandle:9[19,12,]
+12-05 15:42:39.685 D/cmd     (24042): onMessageHandle:9[20,12,]
+12-05 15:42:39.685 D/cmd     (24042): onMessageHandle:9[21,12,]
+12-05 15:42:39.686 D/cmd     (24042): onMessageHandle:9[22,12,]
+12-05 15:42:39.686 D/cmd     (24042): onMessageHandle:9[23,12,]
+12-05 15:42:39.687 D/cmd     (24042): onMessageHandle:9[24,12,]
+12-05 15:42:39.687 D/cmd     (24042): onMessageHandle:9[25,12,]
+12-05 15:42:39.688 D/cmd     (24042): onMessageHandle:9[26,12,]
+12-05 15:42:39.688 D/cmd     (24042): onMessageHandle:9[27,12,]
+12-05 15:42:39.688 D/cmd     (24042): onMessageHandle:9[28,12,]
+12-05 15:42:39.689 D/cmd     (24042): onMessageHandle:9[29,12,]
+12-05 15:42:39.689 D/cmd     (24042): onMessageHandle:9[30,12,]
+12-05 15:42:39.690 D/cmd     (24042): onMessageHandle:9[31,12,]
+12-05 15:42:39.690 D/cmd     (24042): onMessageHandle:20[0,14,]
+12-05 15:42:39.691 D/cmd     (24042): onMessageHandle:20[1,14,]
+12-05 15:42:39.691 D/cmd     (24042): onMessageHandle:20[2,14,]
+12-05 15:42:39.691 D/cmd     (24042): onMessageHandle:20[3,14,]
+12-05 15:42:39.692 D/cmd     (24042): onMessageHandle:20[4,14,]
+12-05 15:42:39.692 D/cmd     (24042): onMessageHandle:20[5,14,]
+12-05 15:42:39.692 D/cmd     (24042): onMessageHandle:20[6,14,]
+12-05 15:42:39.692 D/cmd     (24042): onMessageHandle:20[7,14,]
+12-05 15:42:39.693 D/cmd     (24042): onMessageHandle:20[8,14,]
+12-05 15:42:39.693 D/cmd     (24042): onMessageHandle:20[9,14,]
+12-05 15:42:39.693 D/cmd     (24042): onMessageHandle:20[10,14,]
+12-05 15:42:39.693 D/cmd     (24042): onMessageHandle:20[11,14,]
+12-05 15:42:39.694 D/cmd     (24042): onMessageHandle:20[12,14,]
+12-05 15:42:39.694 D/cmd     (24042): onMessageHandle:20[13,14,]
+12-05 15:42:39.694 D/cmd     (24042): onMessageHandle:20[14,14,]
+12-05 15:42:39.695 D/cmd     (24042): onMessageHandle:20[15,14,]
+12-05 15:42:39.695 D/cmd     (24042): onMessageHandle:20[16,14,]
+12-05 15:42:39.695 D/cmd     (24042): onMessageHandle:20[17,14,]
+12-05 15:42:39.695 D/cmd     (24042): onMessageHandle:20[18,14,]
+12-05 15:42:39.695 D/cmd     (24042): onMessageHandle:20[19,14,]
+12-05 15:42:39.696 D/cmd     (24042): onMessageHandle:20[20,14,]
+12-05 15:42:39.696 D/cmd     (24042): onMessageHandle:20[21,14,]
+12-05 15:42:39.696 D/cmd     (24042): onMessageHandle:20[22,14,]
+12-05 15:42:39.696 D/cmd     (24042): onMessageHandle:20[23,14,]
+12-05 15:42:39.696 D/cmd     (24042): onMessageHandle:20[24,14,]
+12-05 15:42:39.696 D/cmd     (24042): onMessageHandle:20[25,14,]
+12-05 15:42:39.697 D/cmd     (24042): onMessageHandle:20[26,14,]
+12-05 15:42:39.697 D/cmd     (24042): onMessageHandle:20[27,14,]
+12-05 15:42:39.697 D/cmd     (24042): onMessageHandle:20[28,14,]
+12-05 15:42:39.697 D/cmd     (24042): onMessageHandle:20[29,14,]
+12-05 15:42:39.697 D/cmd     (24042): onMessageHandle:20[30,14,]
+12-05 15:42:39.697 D/cmd     (24042): onMessageHandle:20[31,14,]
+12-05 15:42:39.698 D/cmd     (24042): onMessageHandle:10[0,]
+12-05 15:42:39.698 D/cmd     (24042): onMessageHandle:18[0,30,]
+12-05 15:42:39.698 D/cmd     (24042): onMessageHandle:18[1,50,]
+12-05 15:42:39.698 D/cmd     (24042): onMessageHandle:18[2,80,]
+12-05 15:42:39.698 D/cmd     (24042): onMessageHandle:18[3,125,]
+12-05 15:42:39.698 D/cmd     (24042): onMessageHandle:18[4,200,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[5,320,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[6,500,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[7,800,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[8,1000,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[9,1250,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[10,2000,]
+12-05 15:42:39.699 D/cmd     (24042): onMessageHandle:18[11,3000,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[12,5000,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[13,8000,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[14,12000,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[15,16000,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[16,30,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[17,50,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[18,80,]
+12-05 15:42:39.700 D/cmd     (24042): onMessageHandle:18[19,125,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[20,200,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[21,320,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[22,500,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[23,800,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[24,1000,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[25,1250,]
+12-05 15:42:39.701 D/cmd     (24042): onMessageHandle:18[26,2000,]
+12-05 15:42:39.702 D/cmd     (24042): onMessageHandle:18[27,3000,]
+12-05 15:42:39.702 D/cmd     (24042): onMessageHandle:18[28,5000,]
+12-05 15:42:39.702 D/cmd     (24042): onMessageHandle:18[29,8000,]
+12-05 15:42:39.702 D/cmd     (24042): onMessageHandle:18[30,12000,]
+12-05 15:42:39.702 D/cmd     (24042): onMessageHandle:18[31,16000,]
+12-05 15:42:39.702 D/cmd     (24042): onMessageHandle:72[0,]
+12-05 15:42:40.230 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:40.230 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:41.225 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:41.225 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:42.221 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:42.221 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:43.215 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:43.215 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:43.496 D/cmd     (24042): onMessageHandle:8[8,9,]
+12-05 15:42:44.210 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:44.211 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:45.109 E/main    ( 7666): Message{module=0, code=114, ints=[140], flts=null, strs=null} true
+12-05 15:42:45.110 E/main    ( 2719): Message{module=0, code=114, ints=[140], flts=null, strs=null} true
+12-05 15:42:45.206 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:45.206 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:46.200 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:46.201 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:47.196 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:47.196 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:47.983 D/cmd     (24042): onMessageHandle:32[0,]
+12-05 15:42:47.985 D/cmd     (24042): onMessageHandle:33[0,]
+12-05 15:42:47.985 D/cmd     (24042): onMessageHandle:34[69632,0,]
+12-05 15:42:47.988 D/cmd     (24042): onMessageHandle:34[73728,0,]
+12-05 15:42:47.991 D/cmd     (24042): onMessageHandle:34[135168,22,]
+12-05 15:42:47.994 D/cmd     (24042): onMessageHandle:34[139264,22,]
+12-05 15:42:47.996 D/cmd     (24042): onMessageHandle:35[16,0,]
+12-05 15:42:47.997 D/cmd     (24042): onMessageHandle:1003[0,]
+12-05 15:42:47.997 D/cmd     (24042): onMessageHandle:35[32,0,]
+12-05 15:42:48.094 E/main    ( 7666): Message{module=0, code=114, ints=[139], flts=null, strs=null} true
+12-05 15:42:48.094 E/main    ( 2719): Message{module=0, code=114, ints=[139], flts=null, strs=null} true
+12-05 15:42:48.190 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:48.191 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:49.186 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:49.186 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:50.181 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:50.181 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:51.176 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:51.176 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:51.949 D/cmd     (24042): onMessageHandle:28[1,]
+12-05 15:42:51.949 D/cmd     (24042): onMessageHandle:29[65536,0,]
+12-05 15:42:51.949 D/cmd     (24042): onMessageHandle:29[131072,0,]
+12-05 15:42:51.950 D/cmd     (24042): onMessageHandle:30[65536,4,]
+12-05 15:42:51.985 D/cmd     (24042): onMessageHandle:30[131072,5,]
+12-05 15:42:51.988 D/cmd     (24042): onMessageHandle:31[65552,25,]
+12-05 15:42:51.988 D/cmd     (24042): onMessageHandle:31[65568,25,]
+12-05 15:42:51.988 D/cmd     (24042): onMessageHandle:31[131088,250,]
+12-05 15:42:51.988 D/cmd     (24042): onMessageHandle:31[131104,250,]
+12-05 15:42:51.988 D/cmd     (24042): onMessageHandle:11[1,]
+12-05 15:42:51.990 D/cmd     (24042): onMessageHandle:13[1,]
+12-05 15:42:51.990 D/cmd     (24042): onMessageHandle:26[0,]
+12-05 15:42:51.991 D/cmd     (24042): onMessageHandle:27[0,0,]
+12-05 15:42:51.992 D/cmd     (24042): onMessageHandle:27[256,0,]
+12-05 15:42:52.171 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:52.171 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:53.167 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:53.167 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:54.161 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:54.161 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:55.156 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:55.156 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:56.136 D/cmd     (24042): onMessageHandle:31[65552,25,]
+12-05 15:42:56.137 D/cmd     (24042): onMessageHandle:31[65568,25,]
+12-05 15:42:56.137 D/cmd     (24042): onMessageHandle:31[131088,250,]
+12-05 15:42:56.138 D/cmd     (24042): onMessageHandle:31[131104,250,]
+12-05 15:42:56.151 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:56.151 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:57.147 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:57.147 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:58.142 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:58.142 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:59.137 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:42:59.137 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:00.132 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:00.132 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:01.126 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:01.127 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:02.122 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:02.122 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:03.117 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:03.117 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:04.113 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:04.113 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:05.107 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:05.107 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:06.102 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:06.102 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:07.097 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:07.097 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:08.092 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:08.092 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:09.087 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:09.087 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:10.082 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:10.082 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:11.077 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:11.077 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:12.073 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:12.073 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:13.068 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:13.068 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:14.063 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:14.063 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:15.058 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:15.058 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:16.053 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:16.053 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:17.048 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:17.048 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:18.043 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:18.043 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:19.038 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:19.038 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:20.033 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:20.033 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:20.932 E/main    ( 2719): Message{module=0, code=114, ints=[140], flts=null, strs=null} true
+12-05 15:43:20.932 E/main    ( 7666): Message{module=0, code=114, ints=[140], flts=null, strs=null} true
+12-05 15:43:21.028 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:21.028 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:22.023 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:22.023 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:23.019 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:23.019 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:23.917 E/main    ( 7666): Message{module=0, code=114, ints=[139], flts=null, strs=null} true
+12-05 15:43:23.917 E/main    ( 2719): Message{module=0, code=114, ints=[139], flts=null, strs=null} true
+12-05 15:43:24.014 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:24.014 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:25.009 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:25.009 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:26.004 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:26.004 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:26.999 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:27.000 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:27.367 D/cmd     (24042): onMessageHandle:9[0,8,]
+12-05 15:43:27.368 D/cmd     (24042): onMessageHandle:9[1,9,]
+12-05 15:43:27.368 D/cmd     (24042): onMessageHandle:9[2,10,]
+12-05 15:43:27.369 D/cmd     (24042): onMessageHandle:9[3,11,]
+12-05 15:43:27.369 D/cmd     (24042): onMessageHandle:9[4,10,]
+12-05 15:43:27.370 D/cmd     (24042): onMessageHandle:9[5,10,]
+12-05 15:43:27.370 D/cmd     (24042): onMessageHandle:9[6,11,]
+12-05 15:43:27.370 D/cmd     (24042): onMessageHandle:20[6,34,]
+12-05 15:43:27.371 D/cmd     (24042): onMessageHandle:9[7,10,]
+12-05 15:43:27.371 D/cmd     (24042): onMessageHandle:9[8,9,]
+12-05 15:43:27.372 D/cmd     (24042): onMessageHandle:9[9,9,]
+12-05 15:43:27.372 D/cmd     (24042): onMessageHandle:9[10,10,]
+12-05 15:43:27.372 D/cmd     (24042): onMessageHandle:9[11,10,]
+12-05 15:43:27.373 D/cmd     (24042): onMessageHandle:9[12,9,]
+12-05 15:43:27.373 D/cmd     (24042): onMessageHandle:20[12,9,]
+12-05 15:43:27.374 D/cmd     (24042): onMessageHandle:9[13,9,]
+12-05 15:43:27.374 D/cmd     (24042): onMessageHandle:9[14,8,]
+12-05 15:43:27.375 D/cmd     (24042): onMessageHandle:9[15,9,]
+12-05 15:43:27.401 D/cmd     (24042): onMessageHandle:37[0,]
+12-05 15:43:27.905 D/cmd     (24042): onMessageHandle:3[0,]
+12-05 15:43:27.906 D/cmd     (24042): onMessageHandle:9[0,8,]
+12-05 15:43:27.907 D/cmd     (24042): onMessageHandle:9[1,9,]
+12-05 15:43:27.908 D/cmd     (24042): onMessageHandle:9[2,10,]
+12-05 15:43:27.909 D/cmd     (24042): onMessageHandle:9[3,11,]
+12-05 15:43:27.910 D/cmd     (24042): onMessageHandle:9[4,10,]
+12-05 15:43:27.911 D/cmd     (24042): onMessageHandle:9[5,10,]
+12-05 15:43:27.912 D/cmd     (24042): onMessageHandle:9[6,11,]
+12-05 15:43:27.913 D/cmd     (24042): onMessageHandle:9[7,10,]
+12-05 15:43:27.914 D/cmd     (24042): onMessageHandle:9[8,9,]
+12-05 15:43:27.915 D/cmd     (24042): onMessageHandle:9[9,9,]
+12-05 15:43:27.916 D/cmd     (24042): onMessageHandle:9[10,10,]
+12-05 15:43:27.917 D/cmd     (24042): onMessageHandle:9[11,10,]
+12-05 15:43:27.918 D/cmd     (24042): onMessageHandle:9[12,9,]
+12-05 15:43:27.922 D/cmd     (24042): onMessageHandle:9[13,9,]
+12-05 15:43:27.923 D/cmd     (24042): onMessageHandle:9[14,8,]
+12-05 15:43:27.923 D/cmd     (24042): onMessageHandle:9[15,9,]
+12-05 15:43:27.924 D/cmd     (24042): onMessageHandle:20[0,14,]
+12-05 15:43:27.924 D/cmd     (24042): onMessageHandle:20[1,14,]
+12-05 15:43:27.925 D/cmd     (24042): onMessageHandle:20[2,14,]
+12-05 15:43:27.925 D/cmd     (24042): onMessageHandle:20[3,14,]
+12-05 15:43:27.925 D/cmd     (24042): onMessageHandle:20[4,14,]
+12-05 15:43:27.925 D/cmd     (24042): onMessageHandle:20[5,14,]
+12-05 15:43:27.926 D/cmd     (24042): onMessageHandle:20[6,34,]
+12-05 15:43:27.926 D/cmd     (24042): onMessageHandle:20[7,14,]
+12-05 15:43:27.926 D/cmd     (24042): onMessageHandle:20[8,14,]
+12-05 15:43:27.926 D/cmd     (24042): onMessageHandle:20[9,14,]
+12-05 15:43:27.927 D/cmd     (24042): onMessageHandle:20[10,14,]
+12-05 15:43:27.927 D/cmd     (24042): onMessageHandle:20[11,14,]
+12-05 15:43:27.927 D/cmd     (24042): onMessageHandle:20[12,9,]
+12-05 15:43:27.927 D/cmd     (24042): onMessageHandle:20[13,14,]
+12-05 15:43:27.928 D/cmd     (24042): onMessageHandle:20[14,14,]
+12-05 15:43:27.928 D/cmd     (24042): onMessageHandle:20[15,14,]
+12-05 15:43:27.928 D/cmd     (24042): onMessageHandle:10[0,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[0,30,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[1,50,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[2,80,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[3,125,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[4,200,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[5,320,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[6,500,]
+12-05 15:43:27.929 D/cmd     (24042): onMessageHandle:18[7,800,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[8,1000,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[9,1250,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[10,2000,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[11,3000,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[12,5000,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[13,8000,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[14,12000,]
+12-05 15:43:27.930 D/cmd     (24042): onMessageHandle:18[15,16000,]
+12-05 15:43:27.931 D/cmd     (24042): onMessageHandle:72[0,]
+12-05 15:43:27.994 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:27.994 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:28.990 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:28.990 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:29.985 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:29.985 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:30.979 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:30.980 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:31.975 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:31.975 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:32.970 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:32.970 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:33.965 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:33.966 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:34.960 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:34.960 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:35.859 E/main    ( 7666): Message{module=0, code=114, ints=[140], flts=null, strs=null} true
+12-05 15:43:35.859 E/main    ( 2719): Message{module=0, code=114, ints=[140], flts=null, strs=null} true
+12-05 15:43:35.955 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:35.955 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:36.950 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:36.950 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:37.946 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:37.946 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:38.844 E/main    ( 2719): Message{module=0, code=114, ints=[139], flts=null, strs=null} true
+12-05 15:43:38.844 E/main    ( 7666): Message{module=0, code=114, ints=[139], flts=null, strs=null} true
+12-05 15:43:38.941 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:38.941 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:39.936 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:39.936 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:40.930 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:40.930 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:41.926 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:41.926 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:42.417 W/ActivityTaskManager( 1243): Permission Denial: starting Intent { flg=0x10000000 cmp=com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo } from null (pid=24734, uid=2000) not exported from uid 10088
+12-05 15:43:42.417 I/ActivityTaskManager( 1243): START u0 {flg=0x10000000 cmp=com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo} with LAUNCH_SINGLE_INSTANCE from uid 2000 pid 24734 result code=START_SUCCESS
+12-05 15:43:42.921 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:42.921 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:43.916 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:43.916 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:45.010 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:45.010 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:46.006 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:46.006 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:47.001 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:43:47.001 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:07.514 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:07.514 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:08.509 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:08.509 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:09.504 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:09.504 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:10.499 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:10.499 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:11.494 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:11.494 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:12.489 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:12.489 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:13.484 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:13.484 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:14.480 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:14.480 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:15.475 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:15.475 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:16.470 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:16.470 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:17.466 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:17.466 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:18.460 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:18.461 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:19.456 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:19.456 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:20.451 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:20.451 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:21.447 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:21.447 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:22.442 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:22.442 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:23.437 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:23.437 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:24.432 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:24.432 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:25.428 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:25.428 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:26.423 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:26.423 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:27.417 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:27.418 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:28.413 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:28.413 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:29.408 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:29.408 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:30.404 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:30.404 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:31.400 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:31.400 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:32.394 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:32.395 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:33.390 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:33.390 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:34.385 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:34.385 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:35.380 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:35.380 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:36.375 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:36.375 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:37.371 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:37.371 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:38.366 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:38.366 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:39.361 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:39.361 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:40.357 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:40.358 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:41.353 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:41.353 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:42.348 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:42.348 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:43.343 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:43.343 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:44.339 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:44.339 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:45.335 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:45.335 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:46.330 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:46.330 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:47.326 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:47.326 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:48.321 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:48.321 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:49.316 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:49.317 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:50.312 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:50.312 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:51.307 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:51.307 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:52.303 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:52.303 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:53.298 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:53.298 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:54.293 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:54.293 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:55.289 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:55.289 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:56.284 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:56.284 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:57.279 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:57.280 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:58.275 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:58.275 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:59.270 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:20:59.270 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:00.266 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:00.266 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:01.261 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:01.262 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:02.257 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:02.257 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:03.252 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:03.252 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:04.248 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:04.248 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:05.243 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:05.243 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:06.238 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:06.238 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:07.233 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:07.233 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:08.229 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:08.229 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:09.224 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:09.224 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:10.219 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:10.219 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:11.215 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:11.215 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:12.210 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:12.210 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:13.205 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:13.205 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:14.203 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:14.203 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:15.198 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:15.198 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:16.194 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:16.195 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:17.186 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:17.186 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:18.181 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:18.181 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:19.176 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:19.176 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:20.172 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:20.172 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:21.167 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:21.167 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:22.163 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:22.163 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:23.158 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:23.158 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:24.153 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:24.153 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:25.148 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:25.148 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:26.144 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:26.144 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:27.139 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:27.139 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:28.134 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:28.134 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:29.130 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:29.130 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:30.125 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:30.125 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:31.121 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:31.121 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:32.116 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:32.116 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:33.111 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:33.111 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:34.107 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:34.107 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:35.102 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:35.102 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:36.097 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:36.097 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:37.092 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:37.092 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:37.587 D/SettingsActivity( 2228): Switching to fragment com.android.settings.volume.SoundDashboardFragment
+12-05 15:21:37.587 D/SubSettings( 2228): Launching fragment com.android.settings.volume.SoundDashboardFragment
+12-05 15:21:37.614 D/SoundDashboardFragment( 2228): NO dashboard tiles for SoundDashboardFragment
+12-05 15:21:37.614 D/SoundDashboardFragment( 2228): All preferences added, reporting fully drawn
+12-05 15:21:37.630 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=4, ints=[0], flts=null, strs=null}
+12-05 15:21:37.630 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=11, ints=[1], flts=null, strs=null}
+12-05 15:21:37.630 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=13, ints=[1], flts=null, strs=null}
+12-05 15:21:37.630 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=7, ints=[0], flts=null, strs=null}
+12-05 15:21:37.631 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=5, ints=[0], flts=null, strs=null}
+12-05 15:21:37.631 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=14, ints=[0], flts=null, strs=null}
+12-05 15:21:37.631 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=6, ints=[6], flts=null, strs=null}
+12-05 15:21:37.631 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=51, ints=[0, 100], flts=null, strs=null}
+12-05 15:21:37.631 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[78], flts=null, strs=null}
+12-05 15:21:37.631 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=57, ints=[3], flts=null, strs=null}
+12-05 15:21:37.632 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=15, ints=[10], flts=null, strs=null}
+12-05 15:21:37.632 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=23, ints=[18], flts=null, strs=null}
+12-05 15:21:37.632 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[0, 5], flts=null, strs=null}
+12-05 15:21:37.632 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[1, 5], flts=null, strs=null}
+12-05 15:21:37.632 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[2, 5], flts=null, strs=null}
+12-05 15:21:37.632 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[3, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[4, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[5, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[6, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[7, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[8, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[9, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[10, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[11, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[12, 5], flts=null, strs=null}
+12-05 15:21:37.633 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[13, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[14, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=81, ints=[1], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[15, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[16, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[17, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[18, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[19, 5], flts=null, strs=null}
+12-05 15:21:37.634 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[20, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[21, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[22, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[23, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[24, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[25, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[26, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[27, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[28, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[29, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[30, 5], flts=null, strs=null}
+12-05 15:21:37.635 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[31, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[32, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[33, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[34, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[35, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[36, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[37, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[38, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[39, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[40, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[41, 5], flts=null, strs=null}
+12-05 15:21:37.636 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[42, 5], flts=null, strs=null}
+12-05 15:21:37.637 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[43, 5], flts=null, strs=null}
+12-05 15:21:37.637 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[44, 5], flts=null, strs=null}
+12-05 15:21:37.637 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[45, 5], flts=null, strs=null}
+12-05 15:21:37.637 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[46, 5], flts=null, strs=null}
+12-05 15:21:37.637 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=12, ints=[47, 5], flts=null, strs=null}
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=4, ints=[0], flts=null, strs=null}  0
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=11, ints=[1], flts=null, strs=null}  1
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=13, ints=[1], flts=null, strs=null}  1
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=7, ints=[0], flts=null, strs=null}  0
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=5, ints=[0], flts=null, strs=null}  0
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=14, ints=[0], flts=null, strs=null}  0
+12-05 15:21:37.678 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=6, ints=[6], flts=null, strs=null}  6
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=51, ints=[0, 100], flts=null, strs=null}  0
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[78], flts=null, strs=null}  78
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=57, ints=[3], flts=null, strs=null}  3
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=15, ints=[10], flts=null, strs=null}  10
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=23, ints=[18], flts=null, strs=null}  18
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[0, 5], flts=null, strs=null}  0
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[1, 5], flts=null, strs=null}  1
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[2, 5], flts=null, strs=null}  2
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[3, 5], flts=null, strs=null}  3
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[4, 5], flts=null, strs=null}  4
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[5, 5], flts=null, strs=null}  5
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[6, 5], flts=null, strs=null}  6
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[7, 5], flts=null, strs=null}  7
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[8, 5], flts=null, strs=null}  8
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[9, 5], flts=null, strs=null}  9
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[10, 5], flts=null, strs=null}  10
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[11, 5], flts=null, strs=null}  11
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[12, 5], flts=null, strs=null}  12
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[13, 5], flts=null, strs=null}  13
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[14, 5], flts=null, strs=null}  14
+12-05 15:21:37.679 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=81, ints=[1], flts=null, strs=null}  1
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[15, 5], flts=null, strs=null}  15
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[16, 5], flts=null, strs=null}  16
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[17, 5], flts=null, strs=null}  17
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[18, 5], flts=null, strs=null}  18
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[19, 5], flts=null, strs=null}  19
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[20, 5], flts=null, strs=null}  20
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[21, 5], flts=null, strs=null}  21
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[22, 5], flts=null, strs=null}  22
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[23, 5], flts=null, strs=null}  23
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[24, 5], flts=null, strs=null}  24
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[25, 5], flts=null, strs=null}  25
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[26, 5], flts=null, strs=null}  26
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[27, 5], flts=null, strs=null}  27
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[28, 5], flts=null, strs=null}  28
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[29, 5], flts=null, strs=null}  29
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[30, 5], flts=null, strs=null}  30
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[31, 5], flts=null, strs=null}  31
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[32, 5], flts=null, strs=null}  32
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[33, 5], flts=null, strs=null}  33
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[34, 5], flts=null, strs=null}  34
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[35, 5], flts=null, strs=null}  35
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[36, 5], flts=null, strs=null}  36
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[37, 5], flts=null, strs=null}  37
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[38, 5], flts=null, strs=null}  38
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[39, 5], flts=null, strs=null}  39
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[40, 5], flts=null, strs=null}  40
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[41, 5], flts=null, strs=null}  41
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[42, 5], flts=null, strs=null}  42
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[43, 5], flts=null, strs=null}  43
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[44, 5], flts=null, strs=null}  44
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[45, 5], flts=null, strs=null}  45
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[46, 5], flts=null, strs=null}  46
+12-05 15:21:37.680 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=12, ints=[47, 5], flts=null, strs=null}  47
+12-05 15:21:38.088 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:38.088 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:39.083 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:39.083 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:40.078 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:40.078 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:41.074 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:41.074 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:42.069 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:42.069 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:43.064 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:43.064 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:44.059 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:44.060 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:45.055 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:45.055 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:46.050 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:46.050 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:47.045 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:47.045 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:48.041 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:48.041 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:49.036 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:49.036 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:50.031 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:50.031 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:51.026 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:51.027 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:51.050 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[79], flts=null, strs=null}
+12-05 15:21:51.066 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[79], flts=null, strs=null}  79
+12-05 15:21:51.410 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[80], flts=null, strs=null}
+12-05 15:21:51.426 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[80], flts=null, strs=null}  80
+12-05 15:21:52.022 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:52.022 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:52.956 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[81], flts=null, strs=null}
+12-05 15:21:52.973 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[81], flts=null, strs=null}  81
+12-05 15:21:53.017 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:53.017 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:54.013 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:54.013 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:55.007 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:55.007 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:56.003 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:56.003 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:56.999 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:56.999 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:57.994 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:57.994 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:59.054 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[80], flts=null, strs=null}
+12-05 15:21:59.071 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[80], flts=null, strs=null}  80
+12-05 15:21:59.091 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:59.091 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:21:59.379 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[79], flts=null, strs=null}
+12-05 15:21:59.395 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[79], flts=null, strs=null}  79
+12-05 15:21:59.882 D/SoundDashboardFragment( 2228): notifySound: Message{module=4, code=52, ints=[78], flts=null, strs=null}
+12-05 15:21:59.899 D/SoundDashboardFragment( 2228): updateSoundMsg: Message{module=4, code=52, ints=[78], flts=null, strs=null}  78
+12-05 15:22:00.088 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:00.088 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:01.082 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:01.082 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:02.077 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:02.077 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:03.073 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:03.073 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:04.067 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:04.067 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:04.165 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 1
+12-05 15:22:04.165 D/vol     ( 8352):  00 CarStatus U_VOL = 1
+12-05 15:22:04.165 D/vol     ( 8352):  22 CarStatus U_VOL = 1 mute_value = 0
+12-05 15:22:04.165 I/hzqvol  ( 1843): auto controller handleSound==mVol=1
+12-05 15:22:04.165 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=1
+12-05 15:22:04.184 E/sound   ( 2727): ===========>>>>>   002   tipAudio = false  voiceAudio = false  naviAudio = false  DataSound.isLowerTheSound = false  DataMain.sArmMuteAndAmpMute = false vol = 1
+12-05 15:22:04.191 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:04.191 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:04.191 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:04.191 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:04.217 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:22:04.702 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 2
+12-05 15:22:04.702 I/hzqvol  ( 1843): auto controller handleSound==mVol=2
+12-05 15:22:04.702 D/vol     ( 8352):  00 CarStatus U_VOL = 2
+12-05 15:22:04.703 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=2
+12-05 15:22:04.703 D/vol     ( 8352):  22 CarStatus U_VOL = 2 mute_value = 0
+12-05 15:22:04.722 E/sound   ( 2727): ===========>>>>>   002   tipAudio = false  voiceAudio = false  naviAudio = false  DataSound.isLowerTheSound = false  DataMain.sArmMuteAndAmpMute = false vol = 2
+12-05 15:22:04.727 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:04.727 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:04.752 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:22:05.062 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:05.062 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:05.329 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 3
+12-05 15:22:05.329 I/hzqvol  ( 1843): auto controller handleSound==mVol=3
+12-05 15:22:05.330 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=3
+12-05 15:22:05.330 D/vol     ( 8352):  00 CarStatus U_VOL = 3
+12-05 15:22:05.330 D/vol     ( 8352):  22 CarStatus U_VOL = 3 mute_value = 0
+12-05 15:22:05.349 E/sound   ( 2727): ===========>>>>>   002   tipAudio = false  voiceAudio = false  naviAudio = false  DataSound.isLowerTheSound = false  DataMain.sArmMuteAndAmpMute = false vol = 3
+12-05 15:22:05.356 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:05.356 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:05.379 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:22:06.058 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:06.059 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:06.503 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 2
+12-05 15:22:06.503 I/hzqvol  ( 1843): auto controller handleSound==mVol=2
+12-05 15:22:06.503 D/vol     ( 8352):  00 CarStatus U_VOL = 2
+12-05 15:22:06.503 D/vol     ( 8352):  22 CarStatus U_VOL = 2 mute_value = 0
+12-05 15:22:06.504 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=2
+12-05 15:22:06.522 E/sound   ( 2727): ===========>>>>>   002   tipAudio = false  voiceAudio = false  naviAudio = false  DataSound.isLowerTheSound = false  DataMain.sArmMuteAndAmpMute = false vol = 2
+12-05 15:22:06.528 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:06.528 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:06.553 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:22:06.981 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 1
+12-05 15:22:06.981 D/vol     ( 8352):  00 CarStatus U_VOL = 1
+12-05 15:22:06.981 D/vol     ( 8352):  22 CarStatus U_VOL = 1 mute_value = 0
+12-05 15:22:06.981 I/hzqvol  ( 1843): auto controller handleSound==mVol=1
+12-05 15:22:06.981 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=1
+12-05 15:22:07.001 E/sound   ( 2727): ===========>>>>>   002   tipAudio = false  voiceAudio = false  naviAudio = false  DataSound.isLowerTheSound = false  DataMain.sArmMuteAndAmpMute = false vol = 1
+12-05 15:22:07.007 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:07.007 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:07.031 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:22:07.052 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:07.052 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:07.518 I/g       ( 2763):  AccessibilityServiceGesture.onMessageHandle(Line:415)-->vol = 0
+12-05 15:22:07.518 I/hzqvol  ( 1843): auto controller handleSound==mVol=0
+12-05 15:22:07.518 D/vol     ( 8352):  00 CarStatus U_VOL = 0
+12-05 15:22:07.519 D/vol     ( 8352):  22 CarStatus U_VOL = 0 mute_value = 0
+12-05 15:22:07.519 I/hzqvol  ( 1843): vollayout onBusEvent==mVol=0
+12-05 15:22:07.540 E/soundMute( 2727):   ==============>>> muteAmp flag : 100000000 mute false old DataSound.sMuteDst: 0
+12-05 15:22:07.540 E/soundMute( 2727):   ==============>>> muteAmp DataSound.sMuteDst: 0
+12-05 15:22:07.568 I/hzqvol  ( 1843): refresh==38,38.0,1.0
+12-05 15:22:08.047 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:08.047 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:09.044 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:09.044 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:10.037 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:10.037 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:11.033 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:11.033 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:12.030 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:12.030 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:13.023 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:13.023 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:13.537 I/ActivityTaskManager( 1243): START u0 {cmp=com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet} with LAUNCH_SINGLE_INSTANCE from uid 10088 pid 5844 (BAL_ALLOW_ALLOWLISTED_COMPONENT) result code=START_SUCCESS
+12-05 15:22:13.553 I/ActivityTaskManager( 1243): delivered LaunchActivityItem: ActivityRecord{d651b94 u0 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet t13 d0}
+12-05 15:22:13.553 D/WindowManager( 1243): setFocusedApp mFocusedApp = ActivityRecord{d651b94 u0 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet t13 d0}displayId = 0Callers = com.android.server.wm.ActivityTaskManagerService.setLastResumedActivityUncheckL
+12-05 15:22:13.553 D/InputDispatcher( 1243): setFocusedApplication displayId=0 ActivityRecord{d651b94 u0 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet t13 d0}
+12-05 15:22:13.685 I/ActivityTaskManager( 1243): Displayed com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet for user 0: +241ms
+12-05 15:22:13.943 E/Qin     ( 2727):  top Act from: ComponentInfo{com.android.settings/com.android.settings.SubSettings}  to ComponentInfo{com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet}
+12-05 15:22:13.943 E/Qin     ( 2727):  newPackage = com.syu.canbus   ModuleSound.getInstance().isIgnored(newPackage) : true
+12-05 15:22:13.945 E/main    ( 7666): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.canbus, com.syu.carinfo.xp.suburu.SuburuCarSet]} true
+12-05 15:22:13.945 E/main    ( 2719): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.canbus, com.syu.carinfo.xp.suburu.SuburuCarSet]} true
+12-05 15:22:14.018 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:14.018 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:15.015 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:15.015 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:16.008 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:16.008 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:16.706 I/ActivityTaskManager( 1243): START u0 {cmp=com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo} with LAUNCH_SINGLE_INSTANCE from uid 10088 pid 5844 (BAL_ALLOW_ALLOWLISTED_COMPONENT) result code=START_SUCCESS
+12-05 15:22:16.711 I/ActivityTaskManager( 1243): delivered LaunchActivityItem: ActivityRecord{df15c90 u0 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo t14 d0}
+12-05 15:22:16.711 D/WindowManager( 1243): setFocusedApp mFocusedApp = ActivityRecord{df15c90 u0 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo t14 d0}displayId = 0Callers = com.android.server.wm.ActivityTaskManagerService.setLastResumedActivityUnche
+12-05 15:22:16.711 D/InputDispatcher( 1243): setFocusedApplication displayId=0 ActivityRecord{df15c90 u0 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo t14 d0}
+12-05 15:22:16.712 I/WindowManager( 1243): Input focus has changed to null from 52033fb com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet mDisplayId 0 updateInputWindows true
+12-05 15:22:16.801 I/ActivityTaskManager( 1243): Displayed com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo for user 0: +91ms
+12-05 15:22:16.801 V/WindowManager( 1243): Sent Transition #96 createdAt=12-05 15:22:16.694 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.syu.can
+12-05 15:22:16.956 E/Qin     ( 2727):  top Act from: ComponentInfo{com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarSet}  to ComponentInfo{com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo}
+12-05 15:22:16.957 E/Qin     ( 2727):  newPackage = com.syu.canbus   ModuleSound.getInstance().isIgnored(newPackage) : true
+12-05 15:22:16.957 E/main    ( 7666): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.canbus, com.syu.carinfo.xp.suburu.SuburuCarEQInfo]} true
+12-05 15:22:16.957 E/main    ( 2719): Message{module=0, code=138, ints=null, flts=null, strs=[com.syu.canbus, com.syu.carinfo.xp.suburu.SuburuCarEQInfo]} true
+12-05 15:22:17.003 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:17.003 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:18.001 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:18.001 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:18.994 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:18.994 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:19.989 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:19.989 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:20.986 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:20.986 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:21.980 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:21.980 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:22.975 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:22.975 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:23.972 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:23.973 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:24.967 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:24.967 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:25.962 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:25.962 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:26.958 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:26.958 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:27.952 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:27.952 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:28.948 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:28.948 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:29.944 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:29.945 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:30.938 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:30.938 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:31.933 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:31.933 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:32.930 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:32.930 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:33.924 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:33.924 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:34.920 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:34.920 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:35.916 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:35.916 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:36.910 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:36.910 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:37.906 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:37.906 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:38.902 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:38.903 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:39.896 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:39.896 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:40.891 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:40.892 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:41.888 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:41.888 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:42.882 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:42.882 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:43.878 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:43.878 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:44.874 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:44.874 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:45.868 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:45.868 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:46.864 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:46.864 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:47.860 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:47.860 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:48.854 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:48.854 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:49.849 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:49.849 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:50.846 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:50.846 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:51.840 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:51.840 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:52.835 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:52.835 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:53.833 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:53.833 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:54.826 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:54.826 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:55.821 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:55.821 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:56.818 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:56.818 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:57.811 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:57.812 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:58.422 I/WindowManager( 1243): Input focus has changed to Window{d63e64c u0 com.syu.launcher_v2}, [type=2044], surface=null from 8c62545 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo mDisplayId 0 updateInputWindows false
+12-05 15:22:58.808 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:58.808 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:59.804 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:22:59.804 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:23:00.707 I/WindowManager( 1243): Input focus has changed to Window{fb07fb0 u0 com.syu.launcher_v2}, [type=2044], surface=null from 8c62545 com.syu.canbus/com.syu.carinfo.xp.suburu.SuburuCarEQInfo mDisplayId 0 updateInputWindows false
+12-05 15:23:00.797 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:23:00.797 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:23:01.793 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:23:01.793 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:23:02.790 E/main    ( 7666): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
+12-05 15:23:02.790 E/main    ( 2719): Message{module=0, code=139, ints=[0], flts=null, strs=null} true
