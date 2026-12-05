@@ -71,6 +71,61 @@ No.
 Front sides therefore have **three sources per side**: JL woofer, JL tweeter
 and the dash speaker. They overlap from ≈500 Hz up.
 
+### 3a. Dash speaker + Bass Blocker: modelled together
+
+The "600 Hz, 6 dB/oct" label assumes a resistive 4 Ω load. The KSC270 is not
+resistive. Model: series 66 µF with the driver's electromechanical circuit
+(Re 3.3 Ω, Le 0.05 mH, Fs 320 Hz, Qms 4, Qes 4 → Qts 2.0) [C; Fs and Qts from
+the BestCarAudio KSS365 test, Re/Le/Qms assumed U]. Script: `tools/bassblocker.py`.
+
+Driver impedance (no cap): 3.3–3.6 Ω, **peak 6.1 Ω at ≈300 Hz**.
+The real corner on 3.3 Ω is ≈730 Hz, not 600 Hz.
+
+Acoustic output, dB relative to 5 kHz (driver's own response included):
+
+| Hz | 150 | 200 | 250 | 300 | 350 | 400 | 500 | 700 | 1000 | 1600 | 3000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Driver alone | −10.6 | −4.1 | +1.6 | +5.9 | +7.1 | +6.3 | +4.3 | +2.5 | +1.6 | +1.1 | +0.6 |
+| **Driver + 66 µF** | −24.4 | −14.8 | −5.6 | **+2.3** | +1.8 | 0.0 | −1.3 | −1.3 | −0.6 | +0.2 | +0.5 |
+| Driver + 47 µF | −27.5 | −17.9 | −8.6 | −0.1 | −0.2 | −2.2 | −3.4 | −3.1 | −2.0 | −0.5 | +0.3 |
+| Driver + 33 µF | −30.7 | −21.1 | −11.9 | −3.1 | −2.7 | −4.7 | −6.0 | −5.5 | −4.0 | −1.8 | 0.0 |
+
+Findings:
+1. **The acoustic high-pass is ≈250 Hz, not 600 Hz.** The driver's high-Q
+   resonance (+6–7 dB at 300–400 Hz) cancels most of the cap's roll-off there.
+   Below 250 Hz the combination falls ≈3rd order (−15 dB at 200 Hz).
+2. **A resonance hump stays at ≈300 Hz** (+2.3 dB over the mid band), and the
+   dash speaker gives a slight dip of about −1.3 dB at 500–800 Hz. A smaller
+   cap does not remove the hump: the impedance peak lets current through.
+   Only a 2nd-order passive filter (cap + parallel coil) or an impedance
+   (notch) network would.
+3. **Overlap with the doors starts at ≈250 Hz**, where the floor-reflection
+   dip (≈280 Hz) and the L/R interference notch (≈410 Hz) already are. Add the
+   dash/windshield boundary gain (+6…12 dB, 300 Hz–2 kHz) and expect a
+   **lower-midrange build-up around 250–500 Hz** from the dash.
+4. **Phase:** the cap makes the dash speaker lead by **+40–46° from 350 to
+   800 Hz** (+36° at 1 kHz, +21° at 2 kHz) relative to the uncapped door
+   woofer. Together with the path difference this sets where the door and dash
+   add or cancel.
+5. **Excursion near Fs:** the cap protects poorly at 300 Hz (the impedance peak),
+   so loud content near 300 Hz drives the 2.75" cone hardest. That supports the
+   rule: no boost below 500 Hz.
+6. **Sensitivity to unknowns:**
+   - Cap tolerance ±10–20 % changes the result by ±1–1.5 dB.
+   - A hot coil (+30 % Re) softens the cap's effect by ≈1 dB.
+   - Qts 1.7 instead of 2.0 shifts the curve by up to ±3 dB.
+   → **measure**.
+7. **Biggest open question: the HK dash channel.** Subaru calls the factory dash
+   speakers "tweeters", so the HK amp may already high-pass that channel (often
+   2–5 kHz in factory systems) [U]. If so, the KSC270 gets only treble and
+   points 1–5 matter little. The test: a mic 2–3 cm from the dash grille,
+   pink noise, compare with the door woofer. The app's auto-tune does this
+   near-field step.
+
+Consequence for the tune: v2 does not cut 250–500 Hz, because the floor dip
+(280 Hz) and the L/R notch (410 Hz) sit in the same range and a global cut
+would deepen them for the doors. Decide after the near-field measurement.
+
 ## 4. Windshield reflections (dash speakers)
 
 The 2.75" speaker fires up into the glass. The ear is almost in the plane of the
