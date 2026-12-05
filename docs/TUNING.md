@@ -141,8 +141,8 @@ DSP values (solver, Q = 2.5 → raw 19, max error 0.64 dB), raw for bands 0–35
 | Delay left (FL, RL) | **1.20 ms** (raw 15) | head unit `cmd 32` | Near side 0.41 m closer [C]; measure to confirm |
 | Delay right (FR, RR) | 0 | head unit | Reference |
 | Head-unit balance/fade | 8 / 8 (centre) | `cmd 3 [8, 8]` | Head-unit fader mutes the HK feed |
-| HK amp balance | 1 step right (11 of 19) | CAN `module 7` | Near side ≈1–3 dB louder [C]; verify by ear |
-| HK amp fade | 2 steps front (centre ±2) | CAN | Rear fill under the front stage; Kicker/Crutchfield: rear "barely noticed" |
+| HK amp balance | Centre (10 of 19) | CAN `module 7` | Owner choice: centred for both seats |
+| HK amp fade | Centre (10 of 19) | CAN | Owner choice: centred |
 | HK amp bass / mid / treble | 10 / 10 / 10 (flat) | CAN | All tone shaping in the head-unit EQ |
 | All head-unit crossovers | Off | `cmd 84` | HPF would cut the HK sub |
 | Loudness, DTS, surround, bass boost | Off | | Clean feed |
