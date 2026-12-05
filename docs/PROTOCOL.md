@@ -1,0 +1,180 @@
+# FYT / SYU DSP protocol (AK7738, module "7738a13")
+
+Reverse-engineered from the stock `com.syu.eq` APK (build 2026-05-09,
+sha256 `84438c36…6fac7`). Target head unit: UIS7865, Android 14, FYT/SYU firmware.
+
+Status legend: **[C]** confirmed in stock code. **[V]** must be verified on the device.
+
+---
+
+## 1. Transport
+
+| Item | Value |
+|---|---|
+| Service package | `com.syu.ms` **[C]** |
+| Bind intent action | `com.syu.ms.toolkit` (with `setPackage("com.syu.ms")`) **[C]** |
+| Root interface | `com.syu.ipc.IRemoteToolkit` → `getRemoteModule(int moduleCode)` (txn 1) **[C]** |
+| Module interface | `com.syu.ipc.IRemoteModule` **[C]** |
+| Callback interface | `com.syu.ipc.IModuleCallback` → `update(int code, int[] ints, float[] flts, String[] strs)` (txn 1, oneway) **[C]** |
+| Sound module code | `4` (`MODULE_CODE_SOUND`) **[C]** |
+| Canbus module code | `7` (car ID arrives on update `1000`) **[C]** |
+| Stock app UID | `android.uid.system` (sharedUserId) **[C]** |
+| Can a normal app bind? | **[V]** unknown. The stock app is a system app. |
+
+### IRemoteModule transactions **[C]**
+
+| Txn | Method | Parcel (after interface token) | Flags |
+|---|---|---|---|
+| 1 | `cmd(code, int[], float[], String[])` | int, intArray, floatArray, stringArray | oneway |
+| 2 | `get(code, int[], float[], String[]) → ModuleObject` | same; reply: int present, intArray, floatArray, stringArray | sync |
+| 3 | `register(IModuleCallback cb, int updateCode, int update)` | strongBinder, int, int | oneway |
+| 4 | `unregister(IModuleCallback cb, int updateCode)` | strongBinder, int | oneway |
+
+Descriptors: `com.syu.ipc.IRemoteToolkit`, `com.syu.ipc.IRemoteModule`,
+`com.syu.ipc.IModuleCallback`. Our app must declare AIDL files with exactly
+these package and interface names.
+
+After `register(cb, code, 1)` the service pushes the current value of `code`
+at once, and again on every change. The stock app reads state this way, not with `get`.
+
+---
+
+## 2. Channel addressing ("Face" bit masks) **[C]**
+
+| Name | Value | Hex |
+|---|---|---|
+| FRONT | 65536 | 0x10000 |
+| REAR | 131072 | 0x20000 |
+| LEFT | 4096 | 0x01000 |
+| RIGHT | 8192 | 0x02000 |
+| ALL | 1073741824 | 0x40000000 |
+| Front-Left | 69632 | FRONT\|LEFT |
+| Front-Right | 73728 | FRONT\|RIGHT |
+| Rear-Left | 135168 | REAR\|LEFT |
+| Rear-Right | 139264 | REAR\|RIGHT |
+
+---
+
+## 3. Commands for module 15 (AK7738 "7738a13")
+
+Command = `cmd(code, ints)` on module 4. Update = callback code for the same value.
+
+### 3.1 Module identity
+| Function | Update | Payload |
+|---|---|---|
+| Sound module ID | `1` | `[id]`. `15` = AK7738 a13 (16 is mapped to 15). Also 11 = AKM7604, 20 = AK7738 Qualcomm, 6 = customer 86. **[C]** |
+
+### 3.2 Graphic/parametric EQ (global: one EQ for all channels) **[C]**
+| Function | Cmd | Args | Update | Range |
+|---|---|---|---|---|
+| Band gain | `1` | `[band, gain]` | `9` `[band, gain]` | band 0–35. gain 0–20, 10 = 0 dB (step assumed 1 dB **[V]**) |
+| Band Q | `16` | `[band, raw]` | `20` `[band, raw]` | raw 1–74. **Q = (raw + 6) / 10** → 0.7 … 8.0 in 0.1 steps |
+| Band centre freq | `15` (`C_EQ_CF`) | `[band, hz]`? | `18` `[band, hz]` | Stock UI never sends it. Fixed table below. Settable? **[V]** |
+| Save custom EQ | `73` | `[0]` | — | Stock sends after each gain change |
+| Preset | `2` | `[index]` | `10` `[index]` | 0 custom, 1 standard, 2 rock, 3 soft, 4 classic, 5 pop, 6 hall, 7 jazz, 8 cinema |
+| EQ type | `35` | `[0/1]` | `37` | |
+| Loudness | `5` | `[0/1]` | `11` | |
+| Custom multi slots | — | — | `72`, `74` | |
+
+Fixed band centres (Hz), from `Fc_Akm_Value`:
+```
+ 0:20    1:24    2:29    3:36    4:45    5:53    6:65    7:80    8:100
+ 9:120  10:140  11:170  12:210  13:260  14:320  15:390  16:470  17:570
+18:700  19:850  20:1000 21:1300 22:1600 23:1900 24:2300 25:2800 26:3400
+27:4100 28:5000 29:6100 30:7500 31:9000 32:11000 33:14000 34:17000 35:20000
+```
+About 3.6 bands per octave. With per-band Q this is enough to fit almost any
+parametric curve by least squares.
+
+### 3.3 Crossover / output filters **[C]**
+| Function | Cmd | Args | Update |
+|---|---|---|---|
+| Select group shown in UI | `83` | `[group]` | `83` |
+| Filter value | `84` | `[group*4 + k, value]` | `84` `[idx, value]` |
+
+Group: `0` centre, `1` front L/R (linked), `2` rear L/R (linked), `3` subwoofer.
+k: `0` HPF freq, `1` HPF slope, `2` LPF freq, `3` LPF slope.
+
+Slope index: `0` off (pass-through), `1` 6, `2` 12, `3` 24, `4` 36, `5` 48 dB/oct.
+Filter type (Butterworth / Linkwitz-Riley) is not exposed. **[V]**
+
+| Group | HPF freq | LPF freq |
+|---|---|---|
+| Centre | 20–500 Hz | value×100 Hz, 3–20 kHz |
+| Front, Rear | 20–250 Hz | value 30–200 → 3–20 kHz |
+| Sub | 20–200 Hz (subsonic) | 20–250 Hz |
+
+Reset all crossovers: cmd `24` `[11]`.
+
+### 3.4 Time alignment (per speaker) **[C]**
+| Function | Cmd | Args | Update |
+|---|---|---|---|
+| Delay | `32` | `[face, value]` | `34` `[face, value]` |
+
+face: FL 69632, FR 73728, RL 135168, RR 139264 (also FRONT 65536 / REAR 131072 for pairs).
+value 0–100 → **0.08 ms per step, 0–8.0 ms** (2.72 cm per step, 0–272 cm).
+Subwoofer delay: not seen in stock code. **[V]**
+
+| Function | Cmd | Args | Update |
+|---|---|---|---|
+| Listening position pad | `70` | `[y, x]` 0–100 | `70` |
+| Position preset | `71` | `[0 driver, 1 front, 2 all, 3 rear]` | `71` |
+| Surround on/off | `30` | `[0/1]` | `32`? |
+
+### 3.5 Levels
+| Function | Cmd | Args | Update | Range |
+|---|---|---|---|---|
+| Balance / fade | `3` | `[x, y]` | `8` `[x, y]` | 0–16 each, 8 = centre |
+| Field preset | `4` | `[0 driver,1 front,2 all,3 rear]` | — | |
+| Subwoofer level | `23` | `[level]` | `26`? | 0–10 |
+| Subwoofer on | `36` | `[0/1]` | `38` | |
+| Amp / sub amp | `7` | `[0/1]` | `13` | |
+
+No per-channel trim is exposed. Front/rear and left/right level come only from balance/fade. **[V]** for a hidden trim.
+
+### 3.6 Bass enhancement
+| Function | Cmd | Args | Range |
+|---|---|---|---|
+| Bass boost gain | `27` | `[FRONT or REAR, g]` | 0–12 |
+| Bass boost freq | `28` | `[FRONT or REAR, idx]` | 0–10 |
+
+### 3.7 Effects (not used for a clean tune; keep OFF)
+- DTS: cmd `68` `[sub, value]` (power = sub 14, mode = sub 15, phantom = sub 17).
+- Expand / reverb: cmd `69` `[sub, value]`. DSP type cmd `31`.
+- Stereo enhancer: cmd `63` `[0..4, 0..20]` (TG, LG, MG, HG, FC).
+
+### 3.8 Reset (cmd `24`, `C_SETUP`)
+`[1]` EQ, `[2]` field, `[3]` surround/delay, `[4]` bass, `[5]` high-pass,
+`[6]` stereo, `[8]` DTS, `[9]` expand, `[11]` output filters.
+
+### 3.9 Pacing
+The stock app waits 20 ms between commands when it restores a preset
+(`CarManager.doWorking`). We must do the same.
+
+---
+
+## 4. Signal path implications
+
+```
+Android audio ──► [optional Android DynamicsProcessing, stereo, pre-DSP]
+Radio/BT/aux ──┐
+               ▼
+        AK7738:  global 36-band EQ ──► per-group crossover ──► per-speaker delay ──► level ──► amp
+                                         front L/R, rear L/R, sub
+```
+
+- The EQ is **global**. All speakers get the same EQ curve.
+- Per-channel tools: crossover (per group, L/R linked), delay (per speaker),
+  level (balance/fade, sub level).
+- Front door + dash speaker share one output. No DSP setting can separate them.
+
+---
+
+## 5. Open items to verify on the device
+
+1. Can a non-system app bind `com.syu.ms.toolkit`? (`dumpsys package com.syu.ms`)
+2. Gain step size for module 15 (1 dB?).
+3. Does cmd `15` change a band centre frequency?
+4. Is there a subwoofer delay or sub phase command?
+5. Crossover filter type (Butterworth or Linkwitz-Riley).
+6. Pull `com.syu.ms` APK: it holds the full server-side command table.
