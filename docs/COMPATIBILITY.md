@@ -17,7 +17,7 @@ No feature may assume the owner's car.
 | Speakers | Speaker profile (database or user entry) **+ near-field measurement** | Generic profile by size |
 | Passive parts | User entry in the passive filter model; checked by the near-field measurement | None |
 | Cabin acoustics | **Auto-tune measurement** | Car class + dimensions → modelled modes and cabin gain |
-| Media path (CarPlay, Android Auto, apps) | Test whether a global Android effect reaches the CarPlay app's audio | Hardware DSP only |
+| Media path (CarPlay, Android Auto, apps) | Test whether a global Android effect reaches the projection app's audio (CarPlay and Android Auto are tested separately: the head unit may use different apps for them) | Hardware DSP only |
 
 ## 2. Head-unit platforms
 
@@ -90,3 +90,22 @@ enters cabin length/width/height; the app models the first cabin modes
 - iPhone: Settings → Music → EQ Off, Sound Check Off; no volume limit.
 - Live spectrum: Android's Visualizer may not see the CarPlay app's audio on
   every firmware; the app then uses the mic as the spectrum source.
+
+## 8. Android Auto (other users)
+
+- Path: phone app → Android Auto (wired or wireless) → head-unit projection
+  app (on FYT: the built-in phone-link app or a third-party one such as
+  ZLink) → Android mixer → hardware DSP → amp. The hardware DSP always applies,
+  exactly as for CarPlay.
+- Android Auto sends separate streams: media, navigation guidance and
+  voice/system. The head unit mixes and ducks them. The global EQ also applies
+  to guidance and calls; the app's loudness and noise compensation must
+  ignore short guidance prompts (detect the ducking and hold the gain), so
+  that the bass does not "pump" when a prompt plays.
+- The system check runs its effect test for the Android Auto app too.
+- Phone settings: switch off phone-side sound effects (e.g. Samsung
+  "Sound quality and effects" / Dolby Atmos, other brands' equivalents),
+  set media volume to maximum, Spotify **Equalizer Off** (on Android it opens
+  the phone's system EQ), **Audio quality Very high**, **Normalize volume On,
+  Normal**.
+- Same for other phone apps (YouTube Music, Apple Music, Tidal): app EQ off.
