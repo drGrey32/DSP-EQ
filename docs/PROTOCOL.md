@@ -5,6 +5,10 @@ sha256 `84438c36…6fac7`). Target head unit: UIS7865, Android 14, FYT/SYU firmw
 
 Status legend: **[C]** confirmed in stock code. **[V]** must be verified on the device.
 
+> **Module numbering:** "15" below is the sound **chip id** (sound update 1), not an IPC module. IPC module 15 is
+> `com.syu.ms.amp` (FYT add-on amp box). All commands here go to IPC module **4**. On C32107 (chip id 6) the AK7738-only
+> commands 17, 18, 63–66, 68–72, 74–78, 83, 84 are no-ops; use `C32107_DSP.md` / `APP_INTEGRATION.md`.
+>
 > **Device check (2026-12-05): the owner's unit does NOT run the AK7738 driver.** `persist.sys.syu.audio = 32107`,
 > so `com.syu.ms` uses `C32107` (sound module id 6), written over I2C `/dev/i2c-4`. §1 (transport) and §6
 > (HK amp over CAN) are confirmed on the device. §3 describes the stock app's AK7738 (module 15) screens; the

@@ -21,6 +21,9 @@ Status legend: **[L]** seen live on the device. **[C]** read in decompiled code.
 | Transport to the chip | **Android I2C**, `/dev/i2c-4`, slave **0x40**, write = `[regHi, regLo, data…]` **[C]**. The MCU does **not** program the DSP. |
 | Stock EQ app | `com.syu.eq` has a separate UI branch for `SOUND_MODE_ID == 6` (`MainActivity.java:156,308`, `MyActivity.java:123-128`) **[C]** |
 
+**Full register-level spec: `C32107_DSP.md`. App guide: `APP_INTEGRATION.md`.** Correction: balance/fade and
+sub level use 0x0A00–0x0A04; 0x0900–0x0904 are the master volume.
+
 **Consequence:** `PROTOCOL.md` §3 (module 15, 36 bands, Q raw 1–74, crossovers cmd 84) describes the AK7738
 UI. The sound-module command numbers are shared, but band count, ranges and which commands do anything
 must be re-checked against `C32107`. See §6 for what the C32107 driver does.
@@ -85,6 +88,9 @@ Also on the same controls:
 | cmd | Meaning |
 |---|---|
 | 0 | master volume (codes in §4) |
+| 29 | high-pass per channel (`[ch, Hz]`) |
+| 30 / 32 | surround on / delays (delays only apply while surround is on) |
+| 91 / 92 | app amp-mute / DSP-mute request `[on, id]` (no timeout — always release) |
 | 1 / 2 | EQ band gain / EQ preset |
 | 3 | balance/fade, 0..16 |
 | 5 | loudness |
@@ -96,7 +102,7 @@ Also on the same controls:
 | 52 | main volume offset (the Settings "volume") |
 | 57 | speed-dependent volume |
 | 67 | per-app saved volume |
-| 69 / 70 / 71 | delay mixer / listening position / position preset |
+| 69 / 70 / 71 | AK7738 only — **no-ops on C32107** |
 | 86 | Android stream level |
 
 Updates: **2** volume, **3** mute, **8** balance/fade, **11** loudness, **14/15** nav mix, **67** per-app volume,

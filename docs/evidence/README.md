@@ -18,3 +18,5 @@ Note: in the stock EQ app, tapping the "Front Left/Front Right" / "All" tab send
 capture it was switched to 1 and back to 0; `screens/eq_front_lr_custom.png` shows mode 1.
 
 Not committed (owner's machine only, `~/Desktop/headunit_pull/`): pulled APKs, full jadx sources, unfiltered logs.
+| `c32107_init_data.txt` | C32107 init register table from `com.syu.ms` `res/raw` (written at every setup) |
+| `state/audio_effects.xml`, `audio_policy_configuration.xml`, `dumpsys_audio_flinger.txt` | Android effects/policy config and output mixer state |
