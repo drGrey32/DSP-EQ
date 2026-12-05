@@ -138,8 +138,7 @@ DSP values (solver, Q = 2.5 → raw 19, max error 0.64 dB), raw for bands 0–35
 
 | Setting | Value | How | Why |
 |---|---|---|---|
-| Delay left (FL, RL) | **1.20 ms** (raw 15) | head unit `cmd 32` | Near side 0.41 m closer [C]; measure to confirm |
-| Delay right (FR, RR) | 0 | head unit | Reference |
+| Delay, all speakers (default: both seats) | **0 ms** | head unit `cmd 32` | Owner choice: both seats equal. "Driver seat" preset: left 1.20 ms (raw 15), near side 0.41 m closer [C] |
 | Head-unit balance/fade | 8 / 8 (centre) | `cmd 3 [8, 8]` | Head-unit fader mutes the HK feed |
 | HK amp balance | Centre (10 of 19) | CAN `module 7` | Owner choice: centred for both seats |
 | HK amp fade | Centre (10 of 19) | CAN | Owner choice: centred |
