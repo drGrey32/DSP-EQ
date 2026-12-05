@@ -174,34 +174,63 @@ from `dumpsys audio`, `getprop` and the `com.syu.ms.provider` content provider. 
 | Custom slots | 72 / 74 | 0 / 1 |
 | Update 3 (mute) | 3 | 0 (not muted) |
 
-Bands (update 18 = centre Hz, update 9 = gain, 10 = 0 dB at 1 dB/step, update 20 = Q raw, Q = (raw+6)/10):
+Bands (update 18 = centre Hz, update 9 = gain, update 20 = Q raw). Confirmed against the stock EQ screen:
+**gain raw 12 = 0 dB, 1 dB per step** (not 10 as in the AK7738 notes), **Q = (raw + 6) / 10** (screen shows 2.0 / 4.0 / 1.5).
 
 | Band | Centre (Hz) | Gain raw | Gain (dB) | Q raw | Q |
 |---|---|---|---|---|---|
-| 0 | 30 | 8 | −2 | 14 | 2.0 |
-| 1 | 50 | 9 | −1 | 14 | 2.0 |
-| 2 | 80 | 10 | 0 | 14 | 2.0 |
-| 3 | 125 | 11 | +1 | 14 | 2.0 |
-| 4 | 200 | 10 | 0 | 14 | 2.0 |
-| 5 | 320 | 10 | 0 | 14 | 2.0 |
-| 6 | 500 | 11 | +1 | 34 | 4.0 |
-| 7 | 800 | 10 | 0 | 14 | 2.0 |
-| 8 | 1000 | 9 | −1 | 14 | 2.0 |
-| 9 | 1250 | 9 | −1 | 14 | 2.0 |
-| 10 | 2000 | 10 | 0 | 14 | 2.0 |
-| 11 | 3000 | 10 | 0 | 14 | 2.0 |
-| 12 | 5000 | 9 | −1 | 9 | 1.5 |
-| 13 | 8000 | 10 | 0 | 14 | 2.0 |
-| 14 | 12000 | 8 | −2 | 14 | 2.0 |
-| 15 | 16000 | 9 | −1 | 14 | 2.0 |
+| 0 | 30 | 8 | −4 | 14 | 2.0 |
+| 1 | 50 | 9 | −3 | 14 | 2.0 |
+| 2 | 80 | 10 | −2 | 14 | 2.0 |
+| 3 | 125 | 11 | −1 | 14 | 2.0 |
+| 4 | 200 | 10 | −2 | 14 | 2.0 |
+| 5 | 320 | 10 | −2 | 14 | 2.0 |
+| 6 | 500 | 11 | −1 | 34 | 4.0 |
+| 7 | 800 | 10 | −2 | 14 | 2.0 |
+| 8 | 1000 | 9 | −3 | 14 | 2.0 |
+| 9 | 1250 | 9 | −3 | 14 | 2.0 |
+| 10 | 2000 | 10 | −2 | 14 | 2.0 |
+| 11 | 3000 | 10 | −2 | 14 | 2.0 |
+| 12 | 5000 | 9 | −3 | 9 | 1.5 |
+| 13 | 8000 | 10 | −2 | 14 | 2.0 |
+| 14 | 12000 | 8 | −4 | 14 | 2.0 |
+| 15 | 16000 | 9 | −3 | 14 | 2.0 |
 
 Notes:
 - **On C32107 the EQ has 16 bands** with the centres above, not the 36 AK7738 bands in `PROTOCOL.md` §3.2.
-- Each band was pushed twice: first all gains 12 / Q 14, then (after the stock app sent `cmd 35 [0]` and the
-  driver logged `SETUP START`) the stored values above. The table uses the second, stored set.
-- The Q mapping `(raw+6)/10` is from the AK7738 UI; check it against `C32107.J1` **[V]**.
-- Balance/fade (update 8), subwoofer (23/36), delays (34), crossovers (84) and source trims were not pushed on
-  the first EQ screen, so they are not in this snapshot **[V]**.
+- **EQ mode (cmd 35 / update 37): 0 = "All"** (one curve, bands 0–15, the table above); **1 = "Front Left/Front
+  Right"** (per-channel: bands 0–15 and 16–31 are two separate banks, both flat 0 dB / Q 2.0 on this unit).
+  The stock app sends cmd 35 whenever its All / Front-L/R tab is tapped, and the driver reloads (`SETUP START`).
+  So the chip supports **separate EQ per channel pair**; the owner uses "All".
+- Each band is pushed twice on connect: first defaults (gain 12, Q 14), then the stored values.
+
+### 8.2b Other stock DSP pages (stock EQ app, Field / Surround / Bass pages)
+
+| Page | Update | Raw value | Screen shows |
+|---|---|---|---|
+| Amp switch | 13 | 1 | Amp **on** |
+| Balance / fade | 8 | [8, 9] (8 = centre) | Field: Driver/Co-Pilot/Rear/All, no preset highlighted |
+| Surround | 32 | 0 | "The surround sound has been closed" (**off**) |
+| Delay FL / FR / RL / RR | 34 | 69632→0, 73728→0, 135168→22, 139264→22 | Surround page (greyed): FL/FR 0.0 ms 0 cm, RL/RR 1.0 ms 59 cm |
+| Rear surround strength | — | — | −10 (minimum) |
+| Bass enhance gain front / rear | 29 | 65536→0, 131072→0 | both 0 (of 0–12) |
+| Bass enhance freq front / rear | 30 | 65536→4, 131072→5 | **108 Hz** front, **134 Hz** rear |
+| Bass filter (Bass Range) | 31 | 65552→25, 65568→25, 131088→250, 131104→250 | lower slider **25 Hz**, upper slider **250 Hz** |
+| Sub woofer button | 26 / 28 | 0 / 1 | "Sub Woof" (meaning of 26/28 **[V]**) |
+| Other | 27, 33, 35, 1003 | [0,0]/[256,0], 0, [16,0]/[32,0], 0 | unknown **[V]** |
+
+The delay raw → ms mapping on C32107 does not match the AK7738 0.08 ms/step (22 → 1.0 ms / 59 cm on screen) **[V]**.
+
+### 8.2c Factory Harman Kardon amp (com.syu.canbus → Car audio state)
+
+| Item | Value |
+|---|---|
+| The car volume | **38** (0–63) |
+| Fade | **R3** (3 steps to the rear) |
+| Balance | 0 (centre) |
+| Bass | 0 |
+| Middle | 0 |
+| Treble | 0 |
 
 ### 8.3 Volumes
 | Item | Value |
@@ -211,7 +240,7 @@ Notes:
 | Per-source levels (`com.syu.ms` log) | BT 7, player 25, nav 7, voice assistant 7, FM 0, notify 7 |
 | Boot volume `ro.fyt.defvol_boot` | 18 |
 | Nav duck `sys.lsec.volume_duck` | 0 |
-| HK amp volume / fade / balance / bass / mid / treble | not readable without the canbus app logging them **[V]** |
+| HK amp | volume 38, fade R3, balance/bass/mid/treble 0 (§8.2c) |
 
 ### 8.4 Android audio
 | Stream | Volume / max |
