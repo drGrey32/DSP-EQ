@@ -63,3 +63,18 @@ Tuning consequences:
   new speakers get that EQ too; auto-tune measures and corrects the total.
 - Check later whether `MODULE_CODE_AMP = 15` / `U_USE_AMP_EQ` exposes HK amp
   settings over CAN.
+
+## Open tasks for the owner (needed for high accuracy)
+
+1. **Name of the app that controls the car's fade and balance** (Android
+   Settings → Apps). It confirms which CAN protocol the car uses (Hiworld XP,
+   Raise RZC or WC2; see `PROTOCOL.md` §6). If possible, also pull its APK
+   (`adb shell pm path <package>`, then `adb pull <path>`) and upload it to the
+   `v0-source` GitHub release.
+2. **Tape-measure distances** from the driver's head (normal seating position,
+   ear height) to each speaker: front-left door, front-right door, left dash,
+   right dash, rear-left door, rear-right door, and the sub (rear deck centre).
+   These replace the estimated 41 cm / 1.20 ms left-right difference.
+3. **A measurement microphone** (USB, with a calibration file, e.g. miniDSP
+   UMIK-1). With it, auto-tune replaces every estimate in `ACOUSTICS.md` and
+   `TUNING.md` with the car's measured response.
