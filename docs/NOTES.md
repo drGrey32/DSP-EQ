@@ -38,3 +38,14 @@ Tuning consequences:
   channel gets the same EQ, so rear level and rear LPF must compensate.
 - The passive 600 Hz high-pass already splits the dash speaker from the bass.
   No new parts are needed for that.
+
+## Head unit (owner's)
+
+Idoing 9" Android head unit for Subaru WRX/STI/XV/Forester 2016–2022
+(product page lists UIS7870SC / Android 13; the device itself reports
+UIS7865 / Android 14). Screen: 1280×720 or 2000×1200 (page lists both).
+"36-Bands Equalisation", 4 × 48–50 W built-in amp, built-in mic, USB 2.0.
+Sold in three variants: "without harman kardon", "2016-2018 with harman
+kardon", "2019-2022 with harman kardon". The HK variants come with a harness
+for the factory HK amp, so on those the HK amp (and its fixed factory EQ)
+is still in the signal path. **To confirm:** which variant the owner has.
