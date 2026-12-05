@@ -12,14 +12,14 @@ Status legend: **[C]** confirmed in stock code. **[V]** must be verified on the 
 | Item | Value |
 |---|---|
 | Service package | `com.syu.ms` **[C]** |
-| Bind intent action | `com.syu.ms.toolkit` (with `setPackage("com.syu.ms")`) **[C]** |
+| Bind intent action | `com.syu.ms.toolkit` (stock: `setPackage("com.syu.ms")`; FYTCanbusMonitor: explicit component `com.syu.ms/app.ToolkitService`) **[C]** |
 | Root interface | `com.syu.ipc.IRemoteToolkit` → `getRemoteModule(int moduleCode)` (txn 1) **[C]** |
 | Module interface | `com.syu.ipc.IRemoteModule` **[C]** |
 | Callback interface | `com.syu.ipc.IModuleCallback` → `update(int code, int[] ints, float[] flts, String[] strs)` (txn 1, oneway) **[C]** |
 | Sound module code | `4` (`MODULE_CODE_SOUND`) **[C]** |
 | Canbus module code | `7` (car ID arrives on update `1000`) **[C]** |
 | Stock app UID | `android.uid.system` (sharedUserId) **[C]** |
-| Can a normal app bind? | **[V]** unknown. The stock app is a system app. |
+| Can a normal app bind? | **Yes [C].** The open-source FYTCanbusMonitor library (github.com/AxesOfEvil/FYTCanbusMonitor) and the FET app use it from normal, side-loaded apps: no sharedUserId, no permissions. Its example app registers on module 4 (sound). Add `<queries><package android:name="com.syu.ms"/></queries>` for targetSdk ≥ 30. |
 
 ### IRemoteModule transactions **[C]**
 
@@ -67,9 +67,9 @@ Command = `cmd(code, ints)` on module 4. Update = callback code for the same val
 ### 3.2 Graphic/parametric EQ (global: one EQ for all channels) **[C]**
 | Function | Cmd | Args | Update | Range |
 |---|---|---|---|---|
-| Band gain | `1` | `[band, gain]` | `9` `[band, gain]` | band 0–35. gain 0–20, 10 = 0 dB (step assumed 1 dB **[V]**) |
+| Band gain | `1` | `[band, gain]` | `9` `[band, gain]` | band 0–35. gain 0–20, 10 = 0 dB, **1 dB per step [C]** (stock EQ background `eq_bg.webp` prints a −10…+10 dB scale over the 0–20 range) |
 | Band Q | `16` | `[band, raw]` | `20` `[band, raw]` | raw 1–74. **Q = (raw + 6) / 10** → 0.7 … 8.0 in 0.1 steps |
-| Band centre freq | `15` (`C_EQ_CF`) | `[band, hz]`? | `18` `[band, hz]` | Stock UI never sends it. Fixed table below. Settable? **[V]** |
+| Band centre freq | `15` (`C_EQ_CF`) | `[band, hz]`? | `18` `[band, hz]` | Stock UI never sends it. The server pushes the real centres on update 18, and the stock UI shows those, so **our app reads the centres from update 18** and never depends on the table. Whether cmd 15 writes them is server-side; the app checks it once on first connect and reverts. |
 | Save custom EQ | `73` | `[0]` | — | Stock sends after each gain change |
 | Preset | `2` | `[index]` | `10` `[index]` | 0 custom, 1 standard, 2 rock, 3 soft, 4 classic, 5 pop, 6 hall, 7 jazz, 8 cinema |
 | EQ type | `35` | `[0/1]` | `37` | |
@@ -96,7 +96,7 @@ Group: `0` centre, `1` front L/R (linked), `2` rear L/R (linked), `3` subwoofer.
 k: `0` HPF freq, `1` HPF slope, `2` LPF freq, `3` LPF slope.
 
 Slope index: `0` off (pass-through), `1` 6, `2` 12, `3` 24, `4` 36, `5` 48 dB/oct.
-Filter type (Butterworth / Linkwitz-Riley) is not exposed. **[V]**
+Filter type: **not selectable on module 15 [C].** `FILTER_METHOD` (cmd/update 56: Butterworth, Chebyshev, Bezier, Ningke) is observed only by the old `HighPassFragment` for other DSP modules; the AK7738 screen never uses it. The exact type is fixed in the MCU firmware; auto-tune measures the real acoustic slope with the mic, so the app does not need to know it.
 
 | Group | HPF freq | LPF freq |
 |---|---|---|
@@ -113,7 +113,7 @@ Reset all crossovers: cmd `24` `[11]`.
 
 face: FL 69632, FR 73728, RL 135168, RR 139264 (also FRONT 65536 / REAR 131072 for pairs).
 value 0–100 → **0.08 ms per step, 0–8.0 ms** (2.72 cm per step, 0–272 cm).
-Subwoofer delay: not seen in stock code. **[V]**
+Subwoofer delay: **does not exist [C].** No face value other than the six above appears anywhere in the app, and update 34 handles only those. Not needed: the sub is the farthest driver, so the sub is aligned by adding one common delay to all four main speakers (0–8 ms is enough for a rear-shelf sub).
 
 | Function | Cmd | Args | Update |
 |---|---|---|---|
@@ -130,7 +130,9 @@ Subwoofer delay: not seen in stock code. **[V]**
 | Subwoofer on | `36` | `[0/1]` | `38` | |
 | Amp / sub amp | `7` | `[0/1]` | `13` | |
 
-No per-channel trim is exposed. Front/rear and left/right level come only from balance/fade. **[V]** for a hidden trim.
+No per-channel trim is exposed **[C]** (no other level command in the client). Front/rear and left/right level come only from balance/fade, in 1/8-range steps.
+
+Related flags seen but unused on this module: `U_USE_CAR_EQ` (17), `U_USE_AMP_EQ` (19). FYTCanbusMonitor also lists `MODULE_CODE_AMP = 15` (factory-amp control over CAN). Relevant if the stock Harman Kardon amp is still in the signal path.
 
 ### 3.6 Bass enhancement
 | Function | Cmd | Args | Range |
@@ -170,11 +172,12 @@ Radio/BT/aux ──┐
 
 ---
 
-## 5. Open items to verify on the device
+## 5. Open items
 
-1. Can a non-system app bind `com.syu.ms.toolkit`? (`dumpsys package com.syu.ms`)
-2. Gain step size for module 15 (1 dB?).
-3. Does cmd `15` change a band centre frequency?
-4. Is there a subwoofer delay or sub phase command?
-5. Crossover filter type (Butterworth or Linkwitz-Riley).
-6. Pull `com.syu.ms` APK: it holds the full server-side command table.
+Answered from code: binding (yes), gain step (1 dB), sub delay (none; use common main delay),
+filter type (fixed, not selectable), per-channel EQ (none: every EQ command is `[band, value]`
+and the model holds one 36-band array).
+
+Still server-side only (cannot be read from the client APK):
+1. Does cmd `15` move a band centre? The app probes this itself at first connect.
+2. The `com.syu.ms` APK may hold hidden commands. See `docs/NOTES.md`.
