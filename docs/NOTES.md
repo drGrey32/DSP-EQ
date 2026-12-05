@@ -27,9 +27,7 @@ Also useful: `adb shell dumpsys package com.syu.ms` (shows whether the
 | Rear L/R | JL Audio C1-650x (door, 6.5" coaxial) | |
 | Sub | Stock Harman Kardon, rear shelf | |
 
-Amplification: the car came with a stock Harman Kardon amp. The owner thinks
-the head unit now powers the speakers directly. **To confirm:** how the stock
-HK sub is powered if the HK amp is bypassed.
+Amplification: factory Harman Kardon amp, still in use (see below).
 
 Tuning consequences:
 - Front channel: door woofer + coax tweeter play full range, dash speaker adds
@@ -48,4 +46,20 @@ UIS7865 / Android 14). Screen: 1280×720 or 2000×1200 (page lists both).
 Sold in three variants: "without harman kardon", "2016-2018 with harman
 kardon", "2019-2022 with harman kardon". The HK variants come with a harness
 for the factory HK amp, so on those the HK amp (and its fixed factory EQ)
-is still in the signal path. **To confirm:** which variant the owner has.
+is still in the signal path.
+
+**Owner's variant: 2019–2022 with Harman Kardon (2021 car).** So the factory
+HK amp powers all speakers and the sub, and applies its fixed factory EQ.
+
+Tuning consequences:
+- The HK amp probably derives the sub signal from the front/rear inputs.
+  Then a head-unit high-pass on front/rear also removes bass from the sub.
+  Auto-tune must check this (measure sub output with and without a front HPF)
+  before it sets any front/rear high-pass.
+- Head-unit sub crossover and sub level (cmd 84 group 3, cmd 23) may have no
+  effect if the HK harness does not use the head unit's sub output. Check by
+  measurement.
+- The HK amp's own EQ and crossovers were tuned for the factory speakers. The
+  new speakers get that EQ too; auto-tune measures and corrects the total.
+- Check later whether `MODULE_CODE_AMP = 15` / `U_USE_AMP_EQ` exposes HK amp
+  settings over CAN.
