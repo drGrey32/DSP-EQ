@@ -1,8 +1,7 @@
 # Soundstage DSP · design specification
 
-Design system: **to be chosen by the owner** from three directions (section 11.2): **Cockpit strip** (A),
-**Centre stack** (B) or **Segment** (C). The 1.0 system "Judge's seat" (HighBar 1.1.0) stays in the published
-prototype until the owner chooses. Each direction has a dark theme for night and a light theme for day.
+Design system: **Cockpit strip** (direction A, chosen by the owner on 2026-12-05). Colour themes: **Night** (dark,
+default when the head-unit lights are on) and **Day** (light). It replaces design 1.0 "Judge's seat".
 
 This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 4.0.1
 (https://github.com/drGrey32/HighBar, commit `64efd86`). HighBar is cloned next to this repository (`../highbar`),
@@ -106,15 +105,63 @@ AK7738 facts of design 1.0.
 | Persistence | Layer A (IPC) settings are saved by `com.syu.ms` and restored at boot. Layer C (I2C) settings are lost on volume, source, call and wake events | State per setting: "Saved in the head unit" or "Kept by the app". |
 | No-ops on C32107 | Commands 17, 18, 63–66, 68–72, 74–78, 83, 84, 89 | Not shown (STATE-28: say why once, in System). |
 
-### 4.1 The five decisions
+### 4.1 The five decisions (Cockpit strip)
 
-Decided per direction (section 11.2). Shared by all three: tone of voice (ASD-STE100, matter of fact, like a judge's
-score sheet; the owner reads it parked and often tired).
+| Decision | Choice | Reason from the domain | Source era |
+|---|---|---|---|
+| Themes | Night (dark) and Day (light); "Automatic" follows the head-unit lights | The head unit dims with the dash lights; a light screen reads better in sun | Car instrument dimming, 1980s to now |
+| Neutral hue and accent | Warm grey h 70, page C 0.004, chrome C ≤ 0.006; accent green-teal h 160 for selection and focus only | Dash plastic is warm black; the eye is most sensitive to green at night | Night-cockpit lighting, 1990s |
+| Typefaces | B612 (400, 700) for UI and numbers; B612 Mono for codes | Airbus display face, made to be read at a glance on a cockpit screen; tabular figures by default | 2012 |
+| Layout model | The response strip on top of every screen; the work area below; tabs at the bottom, Tune at the driver's end | The response at the seat is the subject of every screen; the bottom edge is the shortest reach on a dash | Flight-deck displays, 1990s to now |
+| Tone of voice | ASD-STE100, matter of fact, like a judge's score sheet | The owner reads it parked and often tired | |
 
-### 4.2–4.6
+### 4.2 Colour
 
-Written for the chosen direction after the owner chooses. Until then, the values per direction are in section 11.2
-and in the concept files `design/directions/*.dc.html`.
+Tokens: `design/cockpit/style.css` (`.app[data-theme=night]`, `.app[data-theme=day]`). Neutral hue 70, lean warm.
+
+| Token | Role (one job) | Night (OKLCH) | Day (OKLCH) |
+|---|---|---|---|
+| `--page` | Page | 0.18 0.004 70 | 0.97 0.004 70 |
+| `--well` | Plot well, tab bar | 0.14 0.004 70 | 0.93 0.004 70 |
+| `--raise` | Controls | 0.23 0.006 70 | 0.995 0.003 70 |
+| `--seg-on` | Selected segment, pressed toggle | 0.34 0.006 70 | 0.86 0.006 70 |
+| `--line`, `--line-ctl` | Hairlines; control borders (≥ 3:1) | 0.27 / 0.55 | 0.88 / 0.58 |
+| `--text-1`, `-2`, `-3` | Text, the EQ curve; secondary; muted (≥ 4.5:1) | 0.93 / 0.80 / 0.70 | 0.20 / 0.36 / 0.46 |
+| `--accent` | Selected band point (the one accent fill), focus, the selection marks | 0.78 0.10 160 | 0.48 0.10 160 |
+| `--caution`, `--danger` | Triangle and octagon marks only, always with a word | 0.80 0.13 75 / 0.70 0.16 25 | 0.60 0.13 75 / 0.52 0.18 25 |
+| `--d-chip`, `--d-meas`, `--d-spec` | Data: chip result, measured, spectrum bars | 0.74 0.06 240 / 0.74 0.07 320 / text at 14 % | 0.50 0.08 240 / 0.50 0.10 320 / text at 9 % |
+
+Every text pair passes WCAG 2.2 AA in both themes (HighBar browser audit, 2026-12-05: 0 findings). Selected
+segments use a neutral fill with an accent underline, so a view has at most one accent fill (COL-04).
+
+### 4.3 Type
+
+| Property | B612 | B612 Mono |
+|---|---|---|
+| Version, licence | Fontsource 5.3.0, SIL OFL 1.1 | same |
+| Cap height per em | 0.75 | |
+| Figures | Tabular by default | Fixed width |
+| Weights shipped | 400, 700 | 400 |
+
+| Role | Size | Weight | Use |
+|---|---|---|---|
+| Axis | 13 px | 400 | Plot ticks only (repeated minor labels) |
+| Label | 14 px | 400/700 | Row details, tags, legends |
+| Body | 16 px | 400/700 | Rows, controls |
+| Title | 20 px | 700 | Screen title, band title, secondary values |
+| Value | 32 px | 700 | Values read without error: cap height 24 px = 20.6 arcmin at 60 cm (TYPE-36) |
+
+B612 ships only 400 and 700, so titles use 700 (TELL-81 reason: the face has no 600). No letter spacing.
+
+### 4.4 Space, size, shape
+
+Space 4, 8, 12, 16, 24, 32. Touch targets 48 px (44 px inside segmented controls). Radii 2, 4, 8 px: soft keys and
+display frames of cockpit screens (this replaces the drawn 4/8/12, which matched the twins with no domain reason).
+Shadows: `--shadow-1` (toast), `--shadow-2` (dialog), each two ink layers.
+
+### 4.5 Icons
+
+Inline SVG on a 24 px grid, 1.75 px stroke, round caps, `currentColor`, always with a word.
 
 ### 4.6 Motion: action frequency (MOT-03)
 
@@ -127,7 +174,9 @@ and in the concept files `design/directions/*.dc.html`.
 
 ## 5. Signature moment
 
-Decided per direction: **M2 auto-tune result** (A, B) or **M3 chip spectrum** (C). See section 11.2.
+**Auto-tune result (M2).** When the Review step opens, the response strip shows the measured curve, the target and the
+corrected curve; the measured curve dims to 35 % in 400 ms (`--dur-sig`), and the strip readout shows the error before
+and after. Off with reduced motion. Everything else uses the gallery components (`design/Gallery.dc.html`).
 
 **Identity carriers (TELL-79), all directions:** (1) the seat marker (the dashed ring at the driver's head, used in
 the car diagram and the measurement positions); (2) the source tag beside every value (Read, Calculated, Measured,
@@ -178,7 +227,7 @@ choose (TELL-63). Concept screen: Tune, low fidelity, grayscale first, then colo
 
 | Direction | Screenshot | Chosen by | Reason |
 |---|---|---|---|
-| A | `design/directions/A.dc.html` | | |
+| A | `design/directions/A.dc.html` | **Owner, 2026-12-05** | No reason given |
 | B | `design/directions/B.dc.html` | | |
 | C | `design/directions/C.dc.html` | | |
 
@@ -201,7 +250,7 @@ None yet. Open: one-second test, five-second test, task test (J2, J4, J7).
 
 ## 12. Design brief for the agent instructions
 
-Written after the owner chooses a direction (TELL-64).
+Copied into `CLAUDE.md` (TELL-64). See that file.
 
 ## Decision log
 
@@ -210,4 +259,5 @@ Written after the owner chooses a direction (TELL-64).
 | 2026-12-05 | Design 1.0 "Judge's seat" (TELL-60): Atkinson Hyperlegible, warm grey + green-teal, Dusk and Noon, rail on the driver side | All | Owner asked to redesign the UI/UX with HighBar 1.1.0 |
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
+| 2026-12-05 | Owner chose direction A, Cockpit strip. Radius set changed from 4/8/12 to 2/4/8 (twin match, no domain reason). Component gallery built first (TELL-82); full prototype rebuilt with the C32107 facts | TELL-62, TELL-63, TELL-82 | Owner's choice; twin test |
 | 2026-12-05 | Device facts changed: C32107 (16 parametric bands, front/rear banks, delays need surround, per-pair high-pass, chip spectrum, three volume stages) | Section 4.0 | Owner's live ADB capture and decompiled `com.syu.ms` |

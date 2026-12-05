@@ -1,66 +1,97 @@
 {
  "v": 3,
- "createdOnFiles": {
-  "v": 1,
-  "at": "2026-12-05T06:10:00Z"
- },
- "title": "Soundstage DSP \u2014 app design",
- "launch": {
-  "view": "canvas"
- },
- "pages": [],
+ "attachments": {},
  "boards": {
-  "Main.dc.html": {
+  "Artboard-6llw.dc.html": {
+   "h": 600,
+   "handmade": true,
+   "page": "page-r5rxkq",
+   "title": "Artboard 1",
+   "w": 800,
    "x": 0,
+   "y": 0
+  },
+  "Direction-A.dc.html": {
+   "h": 720,
+   "is_interactive": true,
+   "radius": 18,
+   "title": "Direction A: Cockpit strip",
+   "w": 1280,
+   "x": 0,
+   "y": 1180
+  },
+  "Direction-B.dc.html": {
+   "h": 720,
+   "is_interactive": true,
+   "radius": 18,
+   "title": "Direction B: Centre stack",
+   "w": 1280,
+   "x": 1360,
+   "y": 1180
+  },
+  "Direction-C.dc.html": {
+   "h": 720,
+   "is_interactive": true,
+   "radius": 18,
+   "title": "Direction C: Segment",
+   "w": 1280,
+   "x": 2720,
+   "y": 1180
+  },
+  "Main.dc.html": {
+   "h": 720,
+   "is_interactive": true,
+   "radius": 18,
+   "title": "Soundstage DSP, Cockpit strip, 9\" head unit, 1280\u00d7720",
+   "w": 1280,
+   "x": 0,
+   "y": 0
+  },
+  "Gallery.dc.html": {
+   "x": 1360,
    "y": 0,
    "w": 1280,
    "h": 720,
-   "title": "Soundstage DSP \u2014 9\" head unit, 1280\u00d7720",
+   "title": "Component gallery (Cockpit strip)",
    "is_interactive": true,
    "radius": 18
-  },
-  "Direction-A.dc.html": {
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-12-05T06:10:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "notes": {
+  "dirs": {
+   "kind": "title1",
+   "maxW": 3920,
+   "text": "Three directions for the Tune screen. The owner chose A (Cockpit strip).",
+   "w": 240,
    "x": 0,
-   "y": 1180,
-   "w": 1280,
-   "h": 720,
-   "title": "Direction A: Cockpit strip",
-   "is_interactive": true,
-   "radius": 18
-  },
-  "Direction-B.dc.html": {
-   "x": 1360,
-   "y": 1180,
-   "w": 1280,
-   "h": 720,
-   "title": "Direction B: Centre stack",
-   "is_interactive": true,
-   "radius": 18
-  },
-  "Direction-C.dc.html": {
-   "x": 2720,
-   "y": 1180,
-   "w": 1280,
-   "h": 720,
-   "title": "Direction C: Segment",
-   "is_interactive": true,
-   "radius": 18
+   "y": 880
   }
  },
  "order": [
   "Main.dc.html",
+  "Gallery.dc.html",
   "Direction-A.dc.html",
   "Direction-B.dc.html",
-  "Direction-C.dc.html"
+  "Direction-C.dc.html",
+  "Artboard-6llw.dc.html"
  ],
- "notes": {
-  "dirs": {
-   "x": 0,
-   "y": 880,
-   "text": "Three directions for the Tune screen. The owner chooses one.",
-   "kind": "title1",
-   "maxW": 3920
+ "pages": [
+  {
+   "id": "page-1",
+   "name": "Page 1"
+  },
+  {
+   "id": "page-r5rxkq",
+   "name": "Page 2"
   }
- },
- "designSystems": []
+ ],
+ "title": "Soundstage DSP \u2014 app design"
 }
