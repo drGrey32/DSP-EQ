@@ -106,59 +106,49 @@ Speakers: JL C1-650x manual (static.garmin.com); Kicker 51KSC manual.
 
 ---
 
-## 3. Recommended starting tune (before measurement)
+## 3. Recommended starting tune — v2 (before measurement)
+
+Based on `ACOUSTICS.md`. Owner confirmed: head-unit EQ changes the sound
+(DSP is in the path); head-unit fader mutes everything (stereo feed to the HK
+amp → **keep the head-unit fader centred**); the real fade/balance is the HK amp,
+over CAN (module 7, see `PROTOCOL.md` §6).
 
 This tune is **relative to the stock HK sound with the head-unit EQ flat**.
-It corrects known problems only. Auto-tune replaces it with a measured tune.
 
 ### Parametric EQ (global)
 
 | # | Type | Freq | Gain | Q | Why |
 |---|---|---|---|---|---|
-| 1 | Low shelf | 45 Hz | +2.0 dB | 0.7 | Keep deep bass against road noise |
-| 2 | Peak | 125 Hz | −3.0 dB | 1.0 | HK mid/high-bass drone (owner reports) |
-| 3 | Peak | 1.0 kHz | −2.0 dB | 1.0 | Door + dash overlap, louder 4 Ω speakers |
-| 4 | Peak | 3.5 kHz | −1.5 dB | 2.0 | Upper-mid glare from two treble sources |
-| 5 | High shelf | 10 kHz | −3.0 dB | 0.7 | Car treble tilt (−3…−6 dB at 20 kHz) |
+| 1 | Bell | 140 Hz | −3.0 dB | 1.4 | Width (122 Hz) / height (156 Hz) cabin modes + HK mid-bass drone |
+| 2 | Bell | 900 Hz | −2.5 dB | 0.9 | Dash/windshield boundary hump + door/dash overlap |
+| 3 | Bell | 3.5 kHz | −1.5 dB | 1.4 | Broad upper-mid glare (two treble sources). Wide only |
+| 4 | High shelf | 12 kHz | −1.5 dB | 0.7 | Mild car tilt. Door tweeters are already off-axis |
 
-### Same tune as DSP commands (solver output, Q = 2.5 → raw 19, max error 0.76 dB)
+No static bass boost: cabin gain gives +10–18 dB at 30 Hz, and the HK tune is
+already bass-heavy. Do not boost the 66–75 Hz front-seat dip or the
+≈280/410 Hz notches (modal / interference; EQ cannot fix them).
 
+DSP values (solver, Q = 2.5 → raw 19, max error 0.64 dB), raw for bands 0–35:
 ```
-band  Hz    dB   raw      band  Hz     dB   raw
- 0    20    +2   12        18   700    −1   9
- 1    24     0   10        19   850     0   10
- 2    29    +1   11        20   1000   −1   9
- 3    36    +1   11        21   1300   −1   9
- 4    45     0   10        22   1600    0   10
- 5    53     0   10        23   1900    0   10
- 6    65     0   10        24   2300    0   10
- 7    80    −1   9         25   2800    0   10
- 8    100   −1   9         26   3400   −2   8
- 9    120    0   10        27   4100    0   10
-10    140   −2   8         28   5000    0   10
-11    170   −1   9         29   6100    0   10
-12    210    0   10        30   7500   −1   9
-13    260   −1   9         31   9000    0   10
-14    320    0   10        32   11000  −1   9
-15    390    0   10        33   14000  −2   8
-16    470    0   10        34   17000  −3   7
-17    570    0   10        35   20000  −6   4
+10,10,10,10,10,10,10,10,10, 9, 8,10, 9,10,10, 9,10,10,
+ 9, 9, 9, 9,10,10, 9,10, 9, 9,10,10,10,10,10, 9, 8, 9
 ```
-`cmd 1 [band, raw]`, then `cmd 16 [band, 19]`, 20 ms apart, then `cmd 73 [0]`.
 
 ### Other settings
 
-| Setting | Value | Command | Why |
+| Setting | Value | How | Why |
 |---|---|---|---|
-| Delay FL (and RL) | 1.44 ms (raw 18) | `cmd 32 [69632, 18]`, `[135168, 18]` | Left speakers ≈0.5 m closer to the driver [U: measure] |
-| Delay FR, RR | 0 | `cmd 32 [73728, 0]`, `[139264, 0]` | Farthest side = reference |
-| Balance / fade | 8 / 8 (centre) | `cmd 3 [8, 8]` | Image by level later, after measurement |
-| All high/low-pass | Off (pass-through) | `cmd 84 [g*4+1, 0]`, `[g*4+3, 0]` | Head-unit HPF would cut the HK sub |
-| Loudness, DTS, surround, expand, bass boost, stereo | Off | `cmd 5 [0]`, `68 [14,0]`, `30 [0]` … | Clean, uncoloured feed into the HK amp |
-
-A "Both seats" preset sets all delays to 0.
-
----
+| Delay left (FL, RL) | **1.20 ms** (raw 15) | head unit `cmd 32` | Near side 0.41 m closer [C]; measure to confirm |
+| Delay right (FR, RR) | 0 | head unit | Reference |
+| Head-unit balance/fade | 8 / 8 (centre) | `cmd 3 [8, 8]` | Head-unit fader mutes the HK feed |
+| HK amp balance | 1 step right (11 of 19) | CAN `module 7` | Near side ≈1–3 dB louder [C]; verify by ear |
+| HK amp fade | 2 steps front (centre ±2) | CAN | Rear fill under the front stage; Kicker/Crutchfield: rear "barely noticed" |
+| HK amp bass / mid / treble | 10 / 10 / 10 (flat) | CAN | All tone shaping in the head-unit EQ |
+| All head-unit crossovers | Off | `cmd 84` | HPF would cut the HK sub |
+| Loudness, DTS, surround, bass boost | Off | | Clean feed |
+| Dynamic loudness | On, 60 % ISO 226 | app | Low-volume balance |
+| Speed compensation | +0.5 dB/dB noise, ≤ +6 dB, < 200 Hz | app (GPS or CAN speed) | Road noise masks bass: 48 → 70 dBA idle → 70 mph |
+| Protection | max boost +3 dB; no boost < 500 Hz above 2 kHz…; bass boosts taper to 0 above 80 % volume | app | Kicker compresses first; JL Xmax below 80 Hz |
 
 ## 4. "Studio" features the app can give on this hardware
 

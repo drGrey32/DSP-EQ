@@ -181,3 +181,19 @@ and the model holds one 36-band array).
 Still server-side only (cannot be read from the client APK):
 1. Does cmd `15` move a band centre? The app probes this itself at first connect.
 2. The `com.syu.ms` APK may hold hidden commands. See `docs/NOTES.md`.
+
+---
+
+## 6. Factory amp over CAN (module 7, canbus) — from decompiled `com.syu.canbus`
+
+Source: github.com/vasyl91/FYT-Launcher-Mod, `decompiled_com.syu.canbus` [S].
+Car ID arrives on module 7 update `1000`; protocol = `carId & 0xFFFF`.
+
+| Decoder | Protocol ids | Command | Sub-codes (value) | Read-back (module 7 update) |
+|---|---|---|---|---|
+| Hiworld / XP | 439, 455 | `cmd(1, [sub, v])` | 2 volume 0–63 · 3 fade · 4 balance · 5 bass · 7 mid · 6 treble (1–19, 10 = centre) | 112 present, 113 vol, 114 fade, 115 bal, 116 bass, 117 mid, 118 treble |
+| Raise / RZC | 452, 454, 455 | `cmd(2, [sub, v])` | same as XP, plus sub 1 = toggle (speed volume or surround, unconfirmed) | 107 present, 108 toggle, 109–114 |
+| WC2 | 443, 444 | `cmd(1, [sub, 1 or 255])` (step up/down) | 1 vol, 2 bal, 3 fade, 4 bass, 5 mid, 6 treble?, 7 speed-vol, 8 surround | 98 vol … 103 treble, 104 speed-vol, 105 surround (signed: 256−n) |
+
+The dB size of one fade/balance/tone step in the HK amp is not published.
+The app measures it (auto-tune plays noise at two settings).
