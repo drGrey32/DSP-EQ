@@ -78,3 +78,32 @@ Tuning consequences:
 3. **A measurement microphone** (USB, with a calibration file, e.g. miniDSP
    UMIK-1). With it, auto-tune replaces every estimate in `ACOUSTICS.md` and
    `TUNING.md` with the car's measured response.
+
+## Main source: CarPlay
+
+- CarPlay audio is played by the head unit's CarPlay app (Android side), so it
+  goes through the AK7738 DSP like all sources: the global EQ, delays and
+  HK-amp settings apply to it.
+- The app's Android post-processing (true parametric EQ, limiter, compressor)
+  needs a global audio effect on the output mix. Check on first connect whether
+  this firmware allows it for the CarPlay app's audio.
+- On the iPhone: Settings → Music → EQ **Off**, Sound Check **Off**, and set
+  the volume limit off, so the phone sends a flat, full-level signal.
+- CarPlay audio is compressed (AAC). Expect no difference above ~16 kHz.
+
+## Auto-tune measurement method (for the build)
+
+1. Microphone: USB measurement mic (with calibration file) or the head unit mic.
+2. The app plays a logarithmic sine sweep (20 Hz–20 kHz, ~6 s) from its own
+   Android player through the full chain: DSP → HK amp → speakers. The sweep
+   is in the **left** channel only, then the **right** only (a stereo file), so
+   each side is measured without touching the HK balance.
+3. The recording is deconvolved to an impulse response → frequency response
+   and arrival time per side (also used to check the delay).
+4. Repeat at 5 microphone positions within 18 cm of the head; power-average
+   L and R; 1/6-octave smoothing.
+5. Extra steps: dash near-field (mic 2–3 cm from the grille) and door
+   near-field, to get each driver's own response; one step with an HK
+   fade/balance change to measure the size of one HK step.
+6. Solver: target curve − measured average → parametric bands (cuts first,
+   Q ≤ 6, max boost per the protection settings) → 36 DSP bands.
