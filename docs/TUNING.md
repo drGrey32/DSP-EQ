@@ -148,7 +148,7 @@ DSP values (solver, Q = 2.5 → raw 19, max error 0.64 dB), raw for bands 0–35
 | Loudness, DTS, surround, bass boost | Off | | Clean feed |
 | Dynamic loudness | On, 60 % ISO 226 | app | Low-volume balance |
 | Speed compensation | +0.5 dB/dB noise, ≤ +6 dB, < 200 Hz | app (GPS or CAN speed) | Road noise masks bass: 48 → 70 dBA idle → 70 mph |
-| Protection | max boost +3 dB; no boost < 500 Hz above 2 kHz…; bass boosts taper to 0 above 80 % volume | app | Kicker compresses first; JL Xmax below 80 Hz |
+| Protection | max boost +3 dB; no static boost below 500 Hz; bass boosts taper to 0 above 80 % volume | app | Kicker compresses first; JL Xmax below 80 Hz |
 
 ## 4. "Studio" features the app can give on this hardware
 
