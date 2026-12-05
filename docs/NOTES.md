@@ -1,0 +1,40 @@
+# Project notes
+
+## Open task: pull the com.syu.ms APK
+
+`com.syu.ms` is the system service that the DSP commands go through. Its APK
+holds the full server-side command table, so it can show DSP controls that
+the stock EQ app hides (for example a subwoofer delay, a per-channel trim or
+a settable band frequency).
+
+To get it (head unit awake, ADB connected):
+
+```bash
+adb shell pm path com.syu.ms
+adb pull <path from the command above> syu.ms.apk
+```
+
+Upload `syu.ms.apk` as an asset to the `v0-source` GitHub release
+(not into the repository).
+Also useful: `adb shell dumpsys package com.syu.ms` (shows whether the
+`com.syu.ms.toolkit` service needs a permission).
+
+## Reference vehicle (owner's car)
+
+| Output | Speakers | Notes |
+|---|---|---|
+| Front L/R | JL Audio C1-650x (door, 6.5" coaxial) **+** Kicker KSC270 (dash, 2.75") | Both on one channel. Dash speaker has an inline Crutchfield Bass Blocker, 600 Hz (passive 1st-order high-pass, 6 dB/oct). |
+| Rear L/R | JL Audio C1-650x (door, 6.5" coaxial) | |
+| Sub | Stock Harman Kardon, rear shelf | |
+
+Amplification: the car came with a stock Harman Kardon amp. The owner thinks
+the head unit now powers the speakers directly. **To confirm:** how the stock
+HK sub is powered if the HK amp is bypassed.
+
+Tuning consequences:
+- Front channel: door woofer + coax tweeter play full range, dash speaker adds
+  output from about 600 Hz up. Expect extra level and comb filtering above
+  600 Hz on the front channel. The global EQ must cut this region; the rear
+  channel gets the same EQ, so rear level and rear LPF must compensate.
+- The passive 600 Hz high-pass already splits the dash speaker from the bass.
+  No new parts are needed for that.
