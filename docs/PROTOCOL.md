@@ -5,6 +5,11 @@ sha256 `84438c36…6fac7`). Target head unit: UIS7865, Android 14, FYT/SYU firmw
 
 Status legend: **[C]** confirmed in stock code. **[V]** must be verified on the device.
 
+> **Device check (2026-12-05): the owner's unit does NOT run the AK7738 driver.** `persist.sys.syu.audio = 32107`,
+> so `com.syu.ms` uses `C32107` (sound module id 6), written over I2C `/dev/i2c-4`. §1 (transport) and §6
+> (HK amp over CAN) are confirmed on the device. §3 describes the stock app's AK7738 (module 15) screens; the
+> command numbers are shared, but ranges and support must be re-checked for C32107. See `HEADUNIT_AUDIO.md`.
+
 ---
 
 ## 1. Transport
@@ -19,7 +24,7 @@ Status legend: **[C]** confirmed in stock code. **[V]** must be verified on the 
 | Sound module code | `4` (`MODULE_CODE_SOUND`) **[C]** |
 | Canbus module code | `7` (car ID arrives on update `1000`) **[C]** |
 | Stock app UID | `android.uid.system` (sharedUserId) **[C]** |
-| Can a normal app bind? | **Yes [C].** The open-source FYTCanbusMonitor library (github.com/AxesOfEvil/FYTCanbusMonitor) and the FET app use it from normal, side-loaded apps: no sharedUserId, no permissions. Its example app registers on module 4 (sound). Add `<queries><package android:name="com.syu.ms"/></queries>` for targetSdk ≥ 30. |
+| Can a normal app bind? | **Yes [C], and checked on the device**: services are exported with no permission, SELinux is permissive, `service call syu 1 i32 4` returns the sound module (see `HEADUNIT_AUDIO.md` §7). The open-source FYTCanbusMonitor library (github.com/AxesOfEvil/FYTCanbusMonitor) and the FET app use it from normal, side-loaded apps: no sharedUserId, no permissions. Its example app registers on module 4 (sound). Add `<queries><package android:name="com.syu.ms"/></queries>` for targetSdk ≥ 30. |
 
 ### IRemoteModule transactions **[C]**
 
@@ -62,7 +67,7 @@ Command = `cmd(code, ints)` on module 4. Update = callback code for the same val
 ### 3.1 Module identity
 | Function | Update | Payload |
 |---|---|---|
-| Sound module ID | `1` | `[id]`. `15` = AK7738 a13 (16 is mapped to 15). Also 11 = AKM7604, 20 = AK7738 Qualcomm, 6 = customer 86. **[C]** |
+| Sound module ID | `1` | `[id]`. **Owner's unit: `6` = C32107 (persist.sys.syu.audio=32107).** `15` = AK7738 a13 (16 is mapped to 15). Also 11 = AKM7604, 20 = AK7738 Qualcomm, 6 = customer 86. **[C]** |
 
 ### 3.2 Graphic/parametric EQ (global: one EQ for all channels) **[C]**
 | Function | Cmd | Args | Update | Range |
@@ -178,9 +183,10 @@ Answered from code: binding (yes), gain step (1 dB), sub delay (none; use common
 filter type (fixed, not selectable), per-channel EQ (none: every EQ command is `[band, value]`
 and the model holds one 36-band array).
 
-Still server-side only (cannot be read from the client APK):
+Still open:
 1. Does cmd `15` move a band centre? The app probes this itself at first connect.
-2. The `com.syu.ms` APK may hold hidden commands. See `docs/NOTES.md`.
+2. `com.syu.ms` is now decompiled: the unit runs C32107, so §3 must be re-checked against `C32107.java`
+   (`HEADUNIT_AUDIO.md` §6, §8).
 
 ---
 
@@ -191,7 +197,7 @@ Car ID arrives on module 7 update `1000`; protocol = `carId & 0xFFFF`.
 
 | Decoder | Protocol ids | Command | Sub-codes (value) | Read-back (module 7 update) |
 |---|---|---|---|---|
-| Hiworld / XP | 439, 455 | `cmd(1, [sub, v])` | 2 volume 0–63 · 3 fade · 4 balance · 5 bass · 7 mid · 6 treble (1–19, 10 = centre) | 112 present, 113 vol, 114 fade, 115 bal, 116 bass, 117 mid, 118 treble |
+| Hiworld / XP (**owner's car: 439, confirmed on device**, handler `j0.bj`, canbox cmd `0x84`, read-back frame `0x31`) | 439, 455 | `cmd(1, [sub, v])` | 2 volume 0–63 · 3 fade · 4 balance · 5 bass · 7 mid · 6 treble (1–19, 10 = centre) | 112 present, 113 vol, 114 fade, 115 bal, 116 bass, 117 mid, 118 treble |
 | Raise / RZC | 452, 454, 455 | `cmd(2, [sub, v])` | same as XP, plus sub 1 = toggle (speed volume or surround, unconfirmed) | 107 present, 108 toggle, 109–114 |
 | WC2 | 443, 444 | `cmd(1, [sub, 1 or 255])` (step up/down) | 1 vol, 2 bal, 3 fade, 4 bass, 5 mid, 6 treble?, 7 speed-vol, 8 surround | 98 vol … 103 treble, 104 speed-vol, 105 surround (signed: 256−n) |
 

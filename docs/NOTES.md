@@ -1,23 +1,10 @@
 # Project notes
 
-## Open task: pull the com.syu.ms APK
+## Done: com.syu.ms pulled and decompiled (2026-12-05)
 
-`com.syu.ms` is the system service that the DSP commands go through. Its APK
-holds the full server-side command table, so it can show DSP controls that
-the stock EQ app hides (for example a subwoofer delay, a per-channel trim or
-a settable band frequency).
-
-To get it (head unit awake, ADB connected):
-
-```bash
-adb shell pm path com.syu.ms
-adb pull <path from the command above> syu.ms.apk
-```
-
-Upload `syu.ms.apk` as an asset to the `v0-source` GitHub release
-(not into the repository).
-Also useful: `adb shell dumpsys package com.syu.ms` (shows whether the
-`com.syu.ms.toolkit` service needs a permission).
+`com.syu.ms` (installed under `/data/app`, signed with the platform key, `sharedUserId android.uid.system`,
+targetSdk 24), `com.syu.canbus` and `com.syu.eq` were pulled and decompiled; findings are in
+`HEADUNIT_AUDIO.md`. The APKs are not in the repository.
 
 ## Reference vehicle (owner's car)
 
@@ -66,11 +53,9 @@ Tuning consequences:
 
 ## Open tasks for the owner (needed for high accuracy)
 
-1. **Name of the app that controls the car's fade and balance** (Android
-   Settings → Apps). It confirms which CAN protocol the car uses (Hiworld XP,
-   Raise RZC or WC2; see `PROTOCOL.md` §6). If possible, also pull its APK
-   (`adb shell pm path <package>`, then `adb pull <path>`) and upload it to the
-   `v0-source` GitHub release.
+1. ~~Name of the app that controls the car's fade and balance~~ **Done:**
+   `com.syu.canbus` → `SuburuCarEQInfo`, protocol 439 (XinPu/XP). See
+   `HEADUNIT_AUDIO.md` §3.
 2. **Tape-measure distances** from the driver's head (normal seating position,
    ear height) to each speaker: front-left door, front-right door, left dash,
    right dash, rear-left door, rear-right door, and the sub (rear deck centre).
@@ -136,3 +121,14 @@ error is > 1 dB, fit the AK7738's real band shape (Q mapping, filter type,
 gain law) and store it in the device profile. The spectrum label shows
 "verified ±x dB" afterwards.
 
+
+## ADB to the head unit (wireless debugging)
+
+The Mac sees the head unit on an IPv6-only hotspot network; its `192.0.0.x` addresses are 464XLAT and
+cannot be reached. Connect by IPv6 link-local address; the port changes whenever wireless debugging
+restarts:
+
+```bash
+adb mdns services                                   # current port
+adb connect "[fe80::f4ae:5fff:fe1a:24da%en0]:PORT"
+```
