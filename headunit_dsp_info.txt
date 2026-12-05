@@ -1,0 +1,302 @@
+===============================================================================
+ HEAD UNIT DSP / AUDIO CONTROL - INFO & REVERSE-ENGINEERING REFERENCE
+ Target: UNISOC UIS7865 (UMS9230, T618-class) Android 14 car head unit
+ Firmware: FYT / SYU (Sinmex) platform
+ Purpose: build a custom DSP app matching or exceeding stock com.syu.eq
+ Generated: 2026-12-03
+===============================================================================
+
+-------------------------------------------------------------------------------
+ 0. DEVICE IDENTITY
+-------------------------------------------------------------------------------
+  ro.product.model .......... uis7865_6h10_Natv
+  ro.product.device ......... uis7865_6h10
+  ro.board.platform ......... ums9230
+  SoC ....................... UNISOC UMS9230 / UIS7865 (T618-class)
+  Audio codec/PMIC .......... UNISOC SC2730
+  Android version ........... 14 (UP1A.231005.007)
+  Build fingerprint ......... UNISOC/uis7865_6h10_Natv/uis7865_6h10:14/
+                              UP1A.231005.007/eng.ls_sha.20260723.204214:user
+  Firmware family ........... FYT / SYU (packages com.syu.*, com.syu.fytgesture)
+
+  ADB WIRELESS NOTE:
+    Device advertises over mDNS as service _adb-tls-connect._tcp on host
+    "Android.local". The debug PORT ROTATES every sleep/reconnect.
+    Reconnect sequence:
+      adb mdns services              # read the current :PORT
+      adb connect Android.local:PORT
+    It also goes "offline" when the screen sleeps - just reconnect.
+
+===============================================================================
+ 1. AUDIO ARCHITECTURE - TWO SEPARATE CONTROL SURFACES
+===============================================================================
+
+  Audio has TWO independent places it can be shaped. This is the most
+  important thing to understand before coding.
+
+  SURFACE A - ANDROID SOFTWARE AUDIO (on the SoC)
+    - Codec: UNISOC SC2730, single ALSA card "sprdphonesc2730" (card 0)
+    - Offload path through UNISOC AGDSP
+    - Standard AOSP audio effects framework fully present
+    - Reachable by ANY app via android.media.audiofx.* (no special perms)
+    - AFFECTS ONLY audio that plays through Android (music/streaming apps)
+    - Does NOT affect radio / Bluetooth / aux (those bypass Android)
+
+  SURFACE B - HARDWARE DSP (the real tuning the stock app uses)
+    - Dedicated external DSP chip: AKM AK7738 (24-bit automotive audio DSP)
+      Evidence: strings SoundWaveAKM, BASS_AKM7604; all UI assets dsp7738a13_*
+    - Sits between SoC and power amp -> affects EVERYTHING the unit outputs
+    - Controlled by the car MCU over UART/CAN; MCU talks to AK7738 over I2C
+    - NOT on the ALSA side, NOT exposed via android.media.audiofx
+    - Reachable ONLY through the FYT/SYU IPC framework (see section 3)
+
+  => To truly beat the stock app you MUST use Surface B. Surface A is an
+     optional complement for Android-internal playback only.
+
+===============================================================================
+ 2. ALSA / SOFTWARE AUDIO DETAIL (Surface A)
+===============================================================================
+
+  ALSA card:
+    0 [sprdphonesc2730] : sprdphone-sc2730
+
+  PCM front-ends (/proc/asound/pcm):
+    00-00 FE_ST_NORMAL_AP01     playback+capture
+    00-01 FE_ST_NORMAL_AP23     playback+capture
+    00-02 FE_ST_CAPTURE_DSP     capture
+    00-03 FE_ST_FAST            playback
+    00-05 FE_ST_VOICE           playback+capture
+    00-06 FE_ST_VOIP            playback+capture
+    00-07 FE_ST_FM              playback
+    00-08 FE_ST_FM_C            capture
+    00-12 FE_ST_A2DP_PCM        playback
+    00-15 FE_ST_FM_DSP          playback
+    00-16 FE_ST_DUMP            capture
+    00-25 FE_ST_MM_P            playback
+    (others: VOICE_C, LOOP, HFP, TEST_CODEC, VAD_CAPTURE_DSP, BTCAP_AP ...)
+
+  tinymix: present at /system/bin/tinymix BUT mixer is root-only for shell
+           user ("Failed to open mixer"). Only reaches SC2730, not AK7738.
+
+  AOSP effect libraries (/vendor/etc/audio_effects.xml):
+    bundle    -> libbundlewrapper2.so   (bassboost, virtualizer, equalizer, volume)
+    reverb    -> libreverbwrapper.so
+    visualizer-> libvisualizer.so
+    downmix   -> libdownmix.so
+    loudness  -> libldnhncr.so
+    dynamics  -> libdynproc.so          (DynamicsProcessing - the strong one)
+    preproc   -> libunisocvoiceprocessing.so (aec/ns/agc)
+
+  Effect UUIDs (from audio_effects.xml):
+    bassboost           8631f300-72e2-11df-b57e-0002a5d5c51b
+    virtualizer         1d4033c0-8557-11df-9f2d-0002a5d5c51b
+    equalizer           ce772f20-847d-11df-bb17-0002a5d5c51b
+    volume              119341a0-8469-11df-81f9-0002a5d5c51b
+    visualizer          d069d9e0-8329-11df-9168-0002a5d5c51b
+    loudness_enhancer   fa415329-2034-4bea-b5dc-5b381c8d1e2c
+    dynamics_processing e0e6539b-1781-7261-676f-6d7573696340
+
+  Usable from app via android.media.audiofx:
+    Equalizer, BassBoost, Virtualizer, DynamicsProcessing (N-band EQ +
+    multiband compressor + limiter), LoudnessEnhancer, PresetReverb,
+    Visualizer (for spectrum UI). No special permissions required.
+
+  Config files on device:
+    /vendor/etc/audio_effects.xml, audio_effects.conf
+    /vendor/etc/audio_policy_configuration.xml (+ engine/volume variants)
+    /vendor/etc/primary_audio_policy_configuration.xml
+    /system/etc/audio_route.xml, audio_route_s.xml   (mixer routing paths)
+    /system/etc/audio_pcm.xml, audio_config.xml
+    /system/etc/audio_params/ , /system/etc/audio/
+   NOTE: FD_tunning_param.xml and raw_orb_turning_param.txt are CAMERA face-
+         detection tuning, NOT audio. Ignore for DSP.
+
+  Audio HAL libs (/vendor/lib[64]/hw/):
+    audio.primary.ums9230.so   (primary HAL)
+    audio.bluetooth.ums9230.so
+    audio.r_submix.default.so, audio.usb.default.so
+    android.hardware.audio@7.1-impl.so
+    android.hardware.audio.effect@7.0-impl.so
+
+===============================================================================
+ 3. FYT / SYU IPC FRAMEWORK (Surface B - THE REAL DSP CHANNEL)
+===============================================================================
+
+  The AK7738 DSP is reached only through FYT/SYU IPC. Architecture:
+
+    Your App  --(AIDL IPC)-->  com.syu.ms (system service)
+              --(UART/CAN)-->  MCU  --(I2C)-->  AKM AK7738 DSP  -->  Amp
+
+  Key classes/interfaces (referenced by stock com.syu.eq):
+    com.syu.ipc.IRemoteModule         (AIDL - main interface, has $Stub)
+    com.syu.ipc.IRemoteToolkit        (AIDL - $Stub)
+    com.syu.remote.MessageObserver    (subscribe to value/update IDs)
+    RemoteModule / remoteModule       (client wrapper)
+    ToolMsg / DataCanbus              (command-send payloads: cmd + int[] args)
+    com.syu.eq.jar.finl.FinalSound    (<-- SOUND/DSP command-ID constant table)
+    com.syu.eq.jar.finl.FinalCanbus   (<-- CAN/MCU command-ID constants)
+    com.syu.eq.jar.finl.FinalRadio    (radio IDs)
+    com.syu.eq.jar.finl.FinalSteer    (steering-wheel IDs)
+
+  Central service to bind: com.syu.ms  (running as uid "system")
+    Supporting services seen running:
+      com.syu.ms       master MCU/IPC service  (system)
+      com.syu.canbus   CAN/MCU protocol layer
+      com.syu.us       update service
+      com.syu.ss / com.syu.cs / com.syu.sha:remote
+    (Full SYU package list captured in section 7.)
+
+  The stock EQ app has NO native .so libraries - it is pure Kotlin/Java over
+  this IPC. Therefore 100% of its behavior is reproducible in your own app;
+  there is no hidden binary blob to replicate.
+
+===============================================================================
+ 4. DSP FEATURES THE STOCK APP CONTROLS (from decompiled symbols/resources)
+===============================================================================
+
+  Confirmed feature set driven on the AK7738 by com.syu.eq:
+
+    EQ (graphic, multi-band)
+      symbols: mEqGainValue, EQ_BAND_BASS, FREQ_BY_STEP
+      presets: EQ_MODE_ROCK, EQ_MODE_JAZZ, Flat, Custom (model_jazz/model_custom)
+    Balance / Fader
+      symbols: setBalfade_x, setBalfade_y
+    Bass enhancement
+      symbols: BassIncrease, bTrubassRear (TruBass), dynamic_bass (DynamicBass)
+    DTS processing
+      class: com.syu.eq.dts.DtsFragment7738a13, ExpandFragment7738a13
+    Surround sound
+      class: SurroundSoundFragment7738a13
+    Time alignment / speaker distance (per speaker delay)
+      class: VoiceOutputFcyFragment7738a13
+    Per-channel addressing
+      symbols: getChannelId, setChannelId, firstChannel
+    Set helpers seen: set_7738_off, pass_7738a13, str_dsp_2313
+
+  UI asset prefix confirming chip/skin: dsp7738a13_*
+
+===============================================================================
+ 5. COMPLETE INFO CHECKLIST TO BUILD THE APP  (status + how to get)
+===============================================================================
+
+  [A] IPC CHANNEL (foundation)
+    [ ] IRemoteModule / IRemoteToolkit AIDL ...... decompile apk OR FYT SDK
+    [ ] com.syu.ms bind target (action/component). dumpsys package com.syu.ms
+    [ ] RemoteModule client wrapper .............. decompile OR FYT SDK
+    [ ] MessageObserver subscribe pattern ........ decompile EQ usage
+    [ ] ToolMsg / DataCanbus send API ............ decompile OR FYT SDK
+
+  [B] COMMAND/DATA-ID TABLES (the actual DSP spec)  <-- HIGHEST VALUE
+      For EACH function need: command ID + arg layout + value range + step
+    [ ] EQ band count, center freqs, gain cmd, gain range (likely +/-12 dB)
+    [ ] EQ preset IDs (Flat/Rock/Jazz/Custom)
+    [ ] Balance/Fader cmd IDs + range
+    [ ] Bass / TruBass / DynamicBass cmd IDs + range
+    [ ] DTS enable + params
+    [ ] Surround params
+    [ ] Time-alignment / per-speaker delay cmd IDs + resolution
+    [ ] Channel/speaker addressing map
+    [ ] Subwoofer / crossover (if present)
+      SOURCE: decompile FinalSound.java + FinalCanbus.java (see section 6)
+
+  [C] CHIP CAPABILITY MAP (to go DEEPER than stock)
+    [ ] AKM AK7738 datasheet (DSP cores, biquads, ASRC, TDM, delay res)
+    [ ] Gap analysis: chip capability vs. what FinalSound exposes
+    [ ] Whether MCU exposes raw biquad coefficients (=> true parametric EQ)
+
+  [D] APP PRIVILEGE & PACKAGING
+    [ ] Permissions: MODIFY_AUDIO_ROUTING, MODIFY_AUDIO_SETTINGS,
+        QUERY_AUDIO_STATE  (stock app holds these)
+    [ ] Install as /odm/app system app OR platform-signed APK
+    [ ] Platform signing key OR root to place in /odm/app
+    [ ] targetSdk <= 28 behavior (stock targets 28)
+
+  [E] OPTIONAL SOFTWARE LAYER (Surface A, for Android playback only)
+    [ ] android.media.audiofx.DynamicsProcessing / Equalizer / BassBoost /
+        Virtualizer / LoudnessEnhancer / PresetReverb / Visualizer
+
+  [F] REFERENCE / ANTI-REGRESSION CAPTURE
+    [ ] Full string/resource dump of stock EQ (preset values, band labels)
+    [ ] com.syu.ms APK (authoritative full command surface)
+    [ ] com.syu.canbus APK (MCU protocol framing)
+    [ ] Live diffing: dumpsys media.audio_flinger / dumpsys audio while
+        toggling each stock setting
+
+===============================================================================
+ 6. EXACT COMMANDS TO EXTRACT THE REMAINING DATA
+===============================================================================
+
+  Already pulled to this Mac:
+    ~/.../scratchpad/headunit/syu.eq.apk      (stock EQ app, 47 MB)
+    ~/.../scratchpad/headunit/eq/             (unzipped: classes.dex, res, ...)
+    (scratchpad is temporary - copy anything you want to keep)
+    Stock APK on device: /odm/app/190000000_7865_com.syu.eq/
+
+  Decompile to get the command IDs (run on your own machine):
+    brew install jadx
+    jadx -d ~/eq_src ~/Desktop/syu.eq.apk      # or path to the pulled apk
+    open ~/eq_src/sources/com/syu/eq/jar/finl/FinalSound.java
+    open ~/eq_src/sources/com/syu/eq/jar/finl/FinalCanbus.java
+
+  Pull the server-side service & CAN layer (device awake + connected):
+    adb connect Android.local:PORT
+    adb shell pm path com.syu.ms
+    adb pull <path from above> ~/Desktop/syu.ms.apk
+    adb shell pm path com.syu.canbus
+    adb pull <path> ~/Desktop/syu.canbus.apk
+    jadx -d ~/ms_src ~/Desktop/syu.ms.apk
+
+  Inspect the service binding target:
+    adb shell dumpsys package com.syu.ms | grep -iE "service|action|provider"
+
+  Live state while you toggle stock EQ settings:
+    adb shell dumpsys audio
+    adb shell dumpsys media.audio_flinger
+
+  Find the FYT SDK (makes [A] and [B] trivial & supported):
+    Search XDA / vendor for "FYT SDK", "RemoteModule jar", "com.syu.ipc"
+
+===============================================================================
+ 7. SYU PACKAGE INVENTORY (context)
+===============================================================================
+  com.syu.ms            master MCU/IPC service (BIND TARGET)   [system]
+  com.syu.canbus        CAN / MCU protocol layer
+  com.syu.eq            stock DSP/EQ app (REFERENCE)           [system]
+  com.syu.us            update service
+  com.syu.ss            (system)
+  com.syu.cs            (system)
+  com.syu.sha           + com.syu.sha:remote process
+  com.syu.carui         car UI
+  com.syu.carlink       phone link / carplay-android auto
+  com.syu.carmark       car markers
+  com.syu.media         media player
+  com.syu.av            AV
+  com.syu.video / frontvideo    video/DVR
+  com.syu.bt            bluetooth
+  com.syu.steer         steering-wheel keys
+  com.syu.fytgesture    gesture (confirms FYT platform)
+  com.syu.launcher / launcher_v2
+  com.syu.calibration / touchscreentest / screensaver / filemanager /
+  com.syu.gallery / market / vehiclehistory / protocolupdate / systemupdate /
+  com.syu.fourcamera2 / rightcamera
+
+===============================================================================
+ 8. STRATEGY SUMMARY
+===============================================================================
+  - Primary path = Surface B (AK7738 via com.syu.ms IPC). Only this reaches
+    radio/BT/aux and matches the stock app.
+  - "Deeper than stock" comes from: (1) raw biquad/parametric EQ if the MCU
+    exposes coefficients, (2) more bands + adjustable Q, (3) finer per-speaker
+    time alignment, (4) crossovers/subwoofer if the chip supports them but the
+    stock UI hides them.
+  - Optionally layer Surface A (DynamicsProcessing) for Android-internal audio.
+  - Must ship as a privileged/platform-signed or /odm/app system app to send
+    privileged DSP commands.
+
+  PRIORITY ORDER:
+    1. Decompile syu.eq.apk -> FinalSound/FinalCanbus + IPC binding code
+    2. Pull & decompile com.syu.ms -> full command surface (hidden controls)
+    3. AK7738 datasheet -> capability ceiling
+    4. Sort platform signing / system-app install
+    5. Obtain FYT SDK jar -> turns 1-2 into reading headers
+===============================================================================
