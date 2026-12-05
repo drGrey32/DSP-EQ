@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, height=720">
+<title>Soundstage DSP — Parametric EQ</title>
+<style>
+  :root{
+    --bg:#0f1115; --rail:#14171d; --panel:#181c23; --panel2:#1e232c; --line:#2a303b;
+    --text:#e8ebf0; --dim:#9aa3b2; --faint:#6b7483;
+    --accent:#5fb3ff; --accent-soft:rgba(95,179,255,.16);
+    --cut:#ff9b6a; --boost:#7be0a6; --warn:#ffcc66;
+    --spec:rgba(120,150,190,.22);
+    --r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1280px;height:720px;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .num{font-variant-numeric:tabular-nums}
+
+  .app{display:grid;grid-template-columns:104px 1fr;height:720px}
+
+  /* Rail */
+  nav{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 8px;gap:4px}
+  nav button{height:76px;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--dim);font-size:13px}
+  nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+  nav button:active{background:var(--panel2)}
+  nav .spacer{flex:1}
+
+  main{display:grid;grid-template-rows:64px 1fr 232px;min-width:0}
+
+  /* Top bar */
+  header{display:flex;align-items:center;gap:16px;padding:0 20px;border-bottom:1px solid var(--line)}
+  header h1{font-size:22px;font-weight:600;letter-spacing:.2px}
+  .preset{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);font-size:16px}
+  .preset small{color:var(--dim);font-size:13px}
+  .preset .chev{color:var(--dim)}
+  .dirty{color:var(--warn);font-size:13px;display:none}
+  .dirty.on{display:inline}
+  header .grow{flex:1}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px;gap:4px}
+  .seg button{min-width:56px;height:40px;border-radius:8px;font-size:17px;font-weight:600;color:var(--dim)}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:#0b1420}
+  .ablabel{font-size:13px;color:var(--dim);max-width:150px;line-height:1.25}
+  .toggle{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);font-size:15px}
+  .sw{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .15s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
+  .toggle[aria-pressed="true"] .sw{background:var(--accent-soft)}
+  .toggle[aria-pressed="true"] .sw::after{transform:translateX(16px);background:var(--accent)}
+
+  /* Graph */
+  .graph{position:relative;padding:12px 20px 4px 20px;min-height:0}
+  .graph canvas{display:block;width:100%;height:100%;touch-action:none}
+  .chip{position:absolute;top:18px;right:30px;font-size:12px;color:var(--faint);text-align:right;line-height:1.4;pointer-events:none}
+
+  /* Bottom */
+  .bottom{display:grid;grid-template-columns:1fr 520px;gap:16px;padding:8px 20px 16px;border-top:1px solid var(--line)}
+  .bands{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .bands .hd{display:flex;align-items:baseline;gap:10px;font-size:14px;color:var(--dim);height:24px}
+  .bands .hd b{color:var(--text);font-weight:600;font-size:15px}
+  .grid16{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:1fr 1fr;gap:8px;flex:1}
+  .band{border-radius:10px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;padding:0 10px;text-align:left;min-height:72px;gap:2px}
+  .band .n{font-size:11px;color:var(--faint)}
+  .band .f{font-size:16px;font-weight:600}
+  .band .g{font-size:13px;color:var(--dim)}
+  .band.off{border-style:dashed;background:transparent;align-items:center;text-align:center}
+  .band.off .f{font-size:13px;font-weight:500;color:var(--faint)}
+  .band[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .band.bypassed .f,.band.bypassed .g{text-decoration:line-through;color:var(--faint)}
+
+  .editor{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  .ehd{display:flex;align-items:center;gap:10px;height:40px}
+  .ehd .t{font-size:16px;font-weight:600}
+  .ehd .grow{flex:1}
+  .typeseg{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:3px}
+  .typeseg button{height:36px;padding:0 10px;border-radius:7px;font-size:13px;color:var(--dim)}
+  .typeseg button[aria-pressed="true"]{background:var(--panel2);color:var(--text)}
+  .small{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--dim)}
+  .small[aria-pressed="true"]{color:var(--warn);border-color:var(--warn)}
+  .params{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .param{display:flex;flex-direction:column;gap:4px}
+  .param .l{font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+  .stepper{display:grid;grid-template-columns:52px 1fr 52px;height:56px;background:var(--bg);border-radius:10px;border:1px solid var(--line);overflow:hidden}
+  .stepper button{font-size:24px;color:var(--dim)}
+  .stepper button:active{background:var(--panel2);color:var(--text)}
+  .stepper button:disabled{opacity:.3}
+  .stepper .v{display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600}
+  .param.na .stepper{opacity:.35;pointer-events:none}
+  .note{font-size:12px;color:var(--warn);min-height:16px}
+  .note button{color:var(--accent);font-size:12px;text-decoration:underline;margin-left:4px;padding:6px 0}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1;color:var(--dim);font-size:15px;text-align:center}
+  .primary{height:52px;padding:0 22px;border-radius:var(--r);background:var(--accent);color:#0b1420;font-weight:600;font-size:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Screens">
+    <button aria-current="page">
+      <svg viewBox="0 0 24 24"><path d="M3 15c3 0 4-8 7-8s3 10 6 10 3-5 5-5"/></svg>EQ</button>
+    <button>
+      <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3.5"/><circle cx="12" cy="7" r="1"/></svg>Speakers</button>
+    <button>
+      <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Auto-tune</button>
+    <button>
+      <svg viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><rect x="3" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="17" y="11" width="4" height="3" rx="1"/></svg>Processing</button>
+    <button>
+      <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Presets</button>
+    <div class="spacer"></div>
+    <button>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>System</button>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Parametric EQ</h1>
+      <button class="preset" aria-label="Active preset">
+        <small>Preset</small> Recommended v2, WRX HK <span class="dirty" id="dirty">· edited</span> <span class="chev">▾</span>
+      </button>
+      <div class="grow"></div>
+      <span class="ablabel" id="ablabel">Comparing: A</span>
+      <div class="seg" role="group" aria-label="Compare settings">
+        <button id="btnA" aria-pressed="true">A</button>
+        <button id="btnB" aria-pressed="false">B</button>
+      </div>
+      <button class="toggle" id="specT" aria-pressed="true"><span class="sw"></span>Live spectrum</button>
+    </header>
+
+    <section class="graph">
+      <canvas id="cv"></canvas>
+      <div class="chip">C32107 · 16 bands<br>Drag a point to set frequency and gain</div>
+    </section>
+
+    <section class="bottom">
+      <div class="bands">
+        <div class="hd"><b>Bands</b><span id="used">4 of 16 in use</span></div>
+        <div class="grid16" id="grid" role="listbox" aria-label="EQ bands"></div>
+      </div>
+      <div class="editor" id="editor"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  const FS = 48000, FMIN = 20, FMAX = 20000, GMAX = 12;
+  const TYPES = {peak:'Peak', lowshelf:'Low shelf', highshelf:'High shelf'};
+
+  function mk(){ return Array.from({length:16}, () => null); }
+  const A = mk();
+  A[0] = {type:'peak', f:140, g:-3, q:1.4, byp:false};
+  A[1] = {type:'peak', f:900, g:-2.5, q:0.9, byp:false};
+  A[2] = {type:'peak', f:3500, g:-1.5, q:1.4, byp:false};
+  A[3] = {type:'highshelf', f:12000, g:-1.5, q:0.7, byp:false};
+  const sets = {A: A, B: A.map(b => b && {...b})};
+  const original = JSON.stringify(A);
+  let cur = 'A', sel = 0, showSpec = true;
+  const bands = () => sets[cur];
+
+  // ---------- formatting ----------
+  const fmtF = f => f >= 1000 ? (f >= 10000 ? (f/1000).toFixed(1).replace(/\.0$/,'') : (f/1000).toFixed(2).replace(/\.?0+$/,'')) + ' kHz' : Math.round(f) + ' Hz';
+  const fmtG = g => (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g).toString().replace('.', '.') + ' dB';
+  const fmtQ = q => q < 10 ? q.toFixed(2).replace(/0$/,'') : q.toFixed(1).replace(/\.0$/,'');
+  const offStep = g => Math.abs(g - Math.round(g)) > 1e-6;
+
+  // ---------- biquad response ----------
+  function coeffs(b){
+    const Aa = Math.pow(10, b.g/40), w0 = 2*Math.PI*b.f/FS, c = Math.cos(w0), s = Math.sin(w0);
+    const al = s/(2*b.q);
+    if (b.type === 'peak') return [1+al*Aa, -2*c, 1-al*Aa, 1+al/Aa, -2*c, 1-al/Aa];
+    const sq = 2*Math.sqrt(Aa)*al;
+    if (b.type === 'highshelf') return [
+      Aa*((Aa+1)+(Aa-1)*c+sq), -2*Aa*((Aa-1)+(Aa+1)*c), Aa*((Aa+1)+(Aa-1)*c-sq),
+      (Aa+1)-(Aa-1)*c+sq, 2*((Aa-1)-(Aa+1)*c), (Aa+1)-(Aa-1)*c-sq];
+    return [
+      Aa*((Aa+1)-(Aa-1)*c+sq), 2*Aa*((Aa-1)-(Aa+1)*c), Aa*((Aa+1)-(Aa-1)*c-sq),
+      (Aa+1)+(Aa-1)*c+sq, -2*((Aa-1)+(Aa+1)*c), (Aa+1)+(Aa-1)*c-sq];
+  }
+  function magDb(k, f){
+    const w = 2*Math.PI*f/FS, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2*w), s2 = Math.sin(2*w);
+    const nr = k[0]+k[1]*c1+k[2]*c2, ni = -(k[1]*s1+k[2]*s2);
+    const dr = k[3]+k[4]*c1+k[5]*c2, di = -(k[4]*s1+k[5]*s2);
+    return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
+  }
+
+  // ---------- canvas ----------
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
+  const pad = {l:44, r:16, t:14, b:26};
+  function resize(){
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const pw = () => W - pad.l - pad.r, ph = () => H - pad.t - pad.b;
+  const fx = f => pad.l + Math.log(f/FMIN)/Math.log(FMAX/FMIN)*pw();
+  const xf = x => FMIN*Math.pow(FMAX/FMIN, (x-pad.l)/pw());
+  const gy = g => pad.t + (GMAX - g)/(2*GMAX)*ph();
+  const yg = y => GMAX - (y-pad.t)/ph()*2*GMAX;
+
+  // simulated music spectrum
+  const NS = 96; const spec = new Float32Array(NS), tgt = new Float32Array(NS);
+  let t0 = 0;
+  function updSpec(t){
+    const beat = Math.pow(Math.max(0, Math.sin(t*0.0042)), 8);
+    for (let i=0;i<NS;i++){
+      const fr = i/NS, f = FMIN*Math.pow(FMAX/FMIN, fr);
+      let base = -18 - fr*22 + 10*Math.exp(-Math.pow((fr-0.18)/0.09,2)) + 5*Math.exp(-Math.pow((fr-0.48)/0.12,2));
+      base += beat*12*Math.exp(-Math.pow((fr-0.12)/0.06,2));
+      base += (Math.sin(t*0.003 + i*0.7) + Math.sin(t*0.0017 + i*1.9))*2.2 + (Math.random()-0.5)*3;
+      tgt[i] = base;
+      spec[i] += (tgt[i]-spec[i]) * (tgt[i] > spec[i] ? 0.5 : 0.12);
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // grid
+    ctx.font = '12px system-ui,sans-serif'; ctx.textBaseline = 'middle';
+    for (let g=-12; g<=12; g+=6){
+      const y = gy(g);
+      ctx.strokeStyle = g === 0 ? '#3a4250' : '#232833'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W-pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#6b7483'; ctx.textAlign = 'right';
+      ctx.fillText((g>0?'+':g<0?'−':'')+Math.abs(g), pad.l-10, y);
+    }
+    const fl = [20,50,100,200,500,1000,2000,5000,10000,20000];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const f of [30,40,60,70,80,90,300,400,600,700,800,900,3000,4000,6000,7000,8000,9000]){
+      const x = fx(f); ctx.strokeStyle = '#1b1f27'; ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,H-pad.b); ctx.stroke();
+    }
+    for (const f of fl){
+      const x = fx(f); ctx.strokeStyle = '#232833';
+      ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,H-pad.b); ctx.stroke();
+      ctx.fillStyle = '#6b7483'; ctx.fillText(f>=1000 ? (f/1000)+'k' : f, Math.min(Math.max(x, pad.l+8), W-pad.r-10), H-pad.b+8);
+    }
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle='#6b7483';
+    ctx.fillText('dB', 4, pad.t+2);
+
+    // spectrum
+    if (showSpec){
+      const bw = pw()/NS;
+      ctx.fillStyle = 'rgba(120,150,190,.20)';
+      for (let i=0;i<NS;i++){
+        const v = Math.max(-60, Math.min(0, spec[i]));
+        const h = (v+60)/60*ph();
+        ctx.fillRect(pad.l + i*bw + 1, H-pad.b-h, bw-2, h);
+      }
+    }
+
+    // curves
+    const bs = bands();
+    const ks = bs.map(b => b && !b.byp ? coeffs(b) : null);
+    const N = Math.max(2, Math.floor(pw()));
+    // selected band contribution
+    if (bs[sel] && !bs[sel].byp){
+      const k = ks[sel];
+      ctx.beginPath(); ctx.moveTo(pad.l, gy(0));
+      for (let i=0;i<=N;i++){ const x = pad.l+i, f = xf(x); ctx.lineTo(x, gy(Math.max(-GMAX-2, Math.min(GMAX+2, magDb(k,f))))); }
+      ctx.lineTo(W-pad.r, gy(0)); ctx.closePath();
+      ctx.fillStyle = 'rgba(95,179,255,.13)'; ctx.fill();
+    }
+    // total
+    ctx.beginPath();
+    for (let i=0;i<=N;i++){
+      const x = pad.l+i, f = xf(x); let s = 0;
+      for (const k of ks) if (k) s += magDb(k,f);
+      const y = gy(Math.max(-GMAX-2, Math.min(GMAX+2, s)));
+      i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle = '#e8ebf0'; ctx.lineWidth = 2.5; ctx.stroke();
+
+    // nodes
+    bs.forEach((b,i) => {
+      if (!b) return;
+      const x = fx(b.f), y = gy(b.g), on = i === sel;
+      ctx.beginPath(); ctx.arc(x,y, on?13:10, 0, Math.PI*2);
+      ctx.fillStyle = b.byp ? '#2a303b' : on ? '#5fb3ff' : '#181c23'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = b.byp ? '#6b7483' : '#5fb3ff'; ctx.stroke();
+      ctx.fillStyle = on ? '#0b1420' : (b.byp ? '#9aa3b2' : '#e8ebf0');
+      ctx.font = '600 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(i+1, x, y+0.5);
+      if (on){
+        const lbl = fmtF(b.f) + '  ' + fmtG(b.g);
+        ctx.font = '600 13px system-ui,sans-serif';
+        const tw = ctx.measureText(lbl).width + 16;
+        let lx = Math.min(Math.max(x - tw/2, pad.l), W-pad.r-tw), ly = y - 44;
+        if (ly < pad.t) ly = y + 22;
+        ctx.fillStyle = '#1e232c'; ctx.strokeStyle = '#2a303b'; ctx.lineWidth = 1;
+        roundRect(lx, ly, tw, 24, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e8ebf0'; ctx.fillText(lbl, lx + tw/2, ly + 12);
+      }
+    });
+  }
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  // ---------- dragging ----------
+  let drag = -1;
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = -1, bd = 40*40;
+    bands().forEach((b,i) => { if (!b) return; const d = (fx(b.f)-x)**2 + (gy(b.g)-y)**2; if (d < bd){ bd = d; best = i; } });
+    if (best >= 0){ drag = best; sel = best; cv.setPointerCapture(e.pointerId); renderAll(); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (drag < 0) return;
+    const r = cv.getBoundingClientRect(), b = bands()[drag];
+    b.f = Math.round(Math.min(FMAX, Math.max(FMIN, xf(e.clientX - r.left))));
+    b.g = Math.round(Math.min(GMAX, Math.max(-GMAX, yg(e.clientY - r.top))));
+    renderAll();
+  });
+  const end = () => { drag = -1; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+  // ---------- band grid ----------
+  const grid = document.getElementById('grid');
+  function renderGrid(){
+    const bs = bands();
+    grid.innerHTML = '';
+    bs.forEach((b,i) => {
+      const el = document.createElement('button');
+      el.setAttribute('role','option');
+      el.setAttribute('aria-selected', i === sel);
+      if (!b){
+        el.className = 'band off';
+        el.innerHTML = '<span class="n">' + (i+1) + '</span><span class="f">+ Add</span>';
+      } else {
+        el.className = 'band' + (b.byp ? ' bypassed' : '');
+        el.innerHTML = '<span class="n">' + (i+1) + ' · ' + (b.type === 'peak' ? 'Peak' : b.type === 'highshelf' ? 'Hi shelf' : 'Lo shelf') + '</span>' +
+          '<span class="f num">' + fmtF(b.f) + '</span><span class="g num">' + fmtG(b.g) + '</span>';
+      }
+      el.onclick = () => { sel = i; renderAll(); };
+      grid.appendChild(el);
+    });
+    document.getElementById('used').textContent = bs.filter(Boolean).length + ' of 16 in use';
+  }
+
+  // ---------- editor ----------
+  const ed = document.getElementById('editor');
+  function stepper(id, val, dis){
+    return '<div class="stepper"><button data-a="' + id + '-" aria-label="Decrease"' + (dis&&dis[0]?' disabled':'') + '>−</button>' +
+      '<span class="v num">' + val + '</span><button data-a="' + id + '+" aria-label="Increase"' + (dis&&dis[1]?' disabled':'') + '>+</button></div>';
+  }
+  function renderEditor(){
+    const b = bands()[sel];
+    if (!b){
+      ed.innerHTML = '<div class="ehd"><span class="t">Band ' + (sel+1) + '</span></div>' +
+        '<div class="empty">This band is not in use.<button class="primary" data-a="add">Add band at 1 kHz</button></div>';
+    } else {
+      const shelf = b.type !== 'peak';
+      const offs = bands().filter(x => x && offStep(x.g)).length;
+      ed.innerHTML =
+        '<div class="ehd"><span class="t">Band ' + (sel+1) + '</span>' +
+          '<div class="typeseg" role="group" aria-label="Filter type">' +
+          Object.keys(TYPES).map(k => '<button data-a="type:' + k + '" aria-pressed="' + (b.type===k) + '">' + TYPES[k] + '</button>').join('') +
+          '</div><div class="grow"></div>' +
+          '<button class="small" data-a="byp" aria-pressed="' + b.byp + '">' + (b.byp ? 'Bypassed' : 'Bypass') + '</button>' +
+          '<button class="small" data-a="del" aria-label="Remove band">Remove</button></div>' +
+        '<div class="params">' +
+          '<div class="param"><span class="l">Frequency</span>' + stepper('f', fmtF(b.f), [b.f<=FMIN, b.f>=FMAX]) + '</div>' +
+          '<div class="param"><span class="l">Gain <span>1 dB steps</span></span>' + stepper('g', fmtG(b.g), [b.g<=-GMAX, b.g>=GMAX]) + '</div>' +
+          '<div class="param' + (shelf ? ' na' : '') + '"><span class="l">Q' + (shelf ? ' <span>fixed for shelf</span>' : '') + '</span>' + stepper('q', shelf ? '—' : fmtQ(b.q), [b.q<=0.7, b.q>=100]) + '</div>' +
+        '</div>' +
+        '<div class="note">' + (offs ? offs + (offs===1?' band is':' bands are') + ' between 1 dB steps.<button data-a="snap">Round to whole dB</button>' : '') + '</div>';
+    }
+  }
+  ed.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    const act = a.dataset.a, bs = bands(), b = bs[sel];
+    if (act === 'add'){ bs[sel] = {type:'peak', f:1000, g:0, q:1.0, byp:false}; }
+    else if (act === 'del'){ bs[sel] = null; }
+    else if (act === 'byp'){ b.byp = !b.byp; }
+    else if (act === 'snap'){ bs.forEach(x => { if (x) x.g = Math.round(x.g); }); }
+    else if (act.startsWith('type:')){ b.type = act.slice(5); }
+    else {
+      const k = act[0], up = act[1] === '+';
+      if (k === 'f') b.f = Math.round(Math.min(FMAX, Math.max(FMIN, b.f * Math.pow(2, (up?1:-1)/12))));
+      if (k === 'g') b.g = Math.min(GMAX, Math.max(-GMAX, up ? Math.floor(b.g) + 1 : Math.ceil(b.g) - 1));
+      if (k === 'q') b.q = Math.min(100, Math.max(0.7, +(b.q * (up ? 1.12 : 1/1.12)).toFixed(b.q < 10 ? 2 : 1)));
+    }
+    renderAll();
+  });
+
+  // ---------- A/B ----------
+  const btnA = document.getElementById('btnA'), btnB = document.getElementById('btnB');
+  function setAB(s){ cur = s; btnA.setAttribute('aria-pressed', s==='A'); btnB.setAttribute('aria-pressed', s==='B'); renderAll(); }
+  btnA.onclick = () => setAB('A'); btnB.onclick = () => setAB('B');
+
+  const specT = document.getElementById('specT');
+  specT.onclick = () => { showSpec = !showSpec; specT.setAttribute('aria-pressed', showSpec); };
+
+  function renderAll(){
+    renderGrid(); renderEditor();
+    const same = JSON.stringify(sets.A) === JSON.stringify(sets.B);
+    document.getElementById('ablabel').textContent = 'Listening to ' + cur + (same ? ' · A and B are the same' : '');
+    document.getElementById('dirty').classList.toggle('on', JSON.stringify(sets[cur]) !== original);
+    draw();
+  }
+
+  function loop(t){ if (showSpec) updSpec(t); draw(); requestAnimationFrame(loop); }
+  window.addEventListener('resize', () => { resize(); draw(); });
+  resize(); for (let i=0;i<NS;i++) spec[i] = -40;
+  renderAll(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

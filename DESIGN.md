@@ -1,179 +1,213 @@
 # Soundstage DSP · design specification
 
-Design system: **Judge's seat**. Colour themes: **Dusk** (dark, for night) and **Noon** (light, for day).
+Design system: **to be chosen by the owner** from three directions (section 11.2): **Cockpit strip** (A),
+**Centre stack** (B) or **Segment** (C). The 1.0 system "Judge's seat" (HighBar 1.1.0) stays in the published
+prototype until the owner chooses. Each direction has a dark theme for night and a light theme for day.
 
-This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 1.1.0
-(https://github.com/drGrey32/HighBar, commit `e4a48d7`). HighBar is cloned next to this repository (`../highbar`),
-because a submodule was not possible in the cloud session (HighBar `ADOPT.md` §1). The evidence for the audio content
-is in `docs/`. This file is binding for every person and agent that changes the interface.
+This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 4.0.1
+(https://github.com/drGrey32/HighBar, commit `64efd86`). HighBar is cloned next to this repository (`../highbar`),
+not as a submodule (the cloud session refused `git submodule add`; HighBar `ADOPT.md` §1). The device facts are in
+`docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md` and `docs/APP_INTEGRATION.md`. This file is binding for every person
+and agent that changes the interface.
 
 ## 1. The idea
 
 At a sound-quality competition (EMMA, MECA), a judge sits in the driver's seat, plays reference tracks and scores
 tonal balance, stage and image. The car is the listening room, and only one place in it counts: the seat. Soundstage
-DSP is a tool for that seat. The owner tunes the car parked, at arm's length from a 9" head unit, often at night. The
-main object on every screen is the response at the seat (the EQ curve, the measurement, the spectrum). Everything
-else is a quiet note next to it.
+DSP is a tool for that seat. The owner tunes the car parked, about 60 cm from a 9" head unit, often at night. The main
+object on every screen is the response at the seat (the EQ curve, the measurement, the spectrum). Everything else is a
+quiet note next to it.
 
-**Personality:** calm, exact, critical listening, in the car.
+**Audience:** the owner first (2021 WRX with the factory Harman Kardon amp, FYT head unit with the C32107 DSP), then
+other owners of FYT/SYU and other Android head units. North America first, English, ages 18–65, car-audio hobbyists
+from beginner to expert. Stress cases: (1) night, dash lights on, eyes adapted to the dark; (2) sun on the screen;
+(3) parked with a measurement mic, long sessions; (4) a quick change while driving (preset, A/B, volume only);
+(5) a firmware update that breaks the DSP connection.
 
-| We want | We do not want |
+**Citation:** Soundstage DSP turns a cheap Android head unit into a measured, honest car-audio tuner. It reads the
+real settings from the DSP chip, shows the exact response that the chip makes at the driver's seat, and labels every
+value with its source: read from the chip, calculated or measured. It measures the car with a microphone, explains
+which controls do nothing in a car with a factory amplifier, and never claims more precision than the chip has.
+(72 words; PROC-24.)
+
+**Personality:** exact, calm, nocturnal.
+
+| Choose | Avoid |
 |---|---|
-| The curve and its numbers as the loudest thing on the screen | Cards, tiles and boxes around every control |
-| Values with units and their source (DSP read-back, model, measured) | Numbers that look exact but are guesses |
+| The curve and its numbers as the strongest element on the screen | Cards, tiles and boxes around every control |
+| Values with units and their source (read from the chip, calculated, measured, entered) | Numbers that look exact but are guesses |
 | Plain words, safe defaults, undo | "Pro", "studio-grade", "AI tune" as selling words |
 | Car conventions that carry meaning: day/night dimming, driver side | Car costume: carbon fibre, gauges, chrome, cockpit cyan, glow |
 
 **Feeling.** In control and unhurried. The user must never feel that the app changed the car by itself, or that a
 number is more exact than it is.
 
+**Posture (SPACE-09):**
+
+| Screen | Posture | What it sets |
+|---|---|---|
+| Tune, Speakers, Auto-tune, Processing, System | Sovereign, parked | Persistent navigation, quiet chrome, rows of 48 px (touch), dense values |
+| Presets and A/B while driving | Transient | One task, targets ≥ 64 px, no text input, no dialogs |
+
+**Viewing geometry (TYPE-36).** Design distance 60 cm (parked, hand on the screen). Screen: 9", 1280 × 720 or
+2000 × 1200 at about 0.15 mm per CSS px (confirm with `adb shell wm size` and `wm density`). A cap height of
+16 arcmin = 2.79 mm = 18.6 px; 20 arcmin = 23.3 px. So a value that the user must read without error (band
+frequency, gain and Q, delay, level, match error) is at least 25–28 px font size, by face (section 4.3).
+
 ## 2. Principles
 
 1. **The seat is the centre.** One focal point per screen: the response graph or the one task of the step.
-2. **Honest values.** Every value says where it comes from: read from the DSP, calculated, measured, or entered.
-   Calculated values say "calculated" until the EQ model check confirms them (HighBar DATA, principle 6).
-3. **Quiet chrome.** Neutrals for the frame. The accent only marks what the user touches or selected.
-4. **A normal state is quiet.** No green "OK". Caution (amber) and danger (red) only for real risks: clipping,
-   excess boost, a speaker past its limit. Each one has a shape and a word.
-5. **Night first.** The app lives in a dark dash. Dusk follows the head-unit lights. No glare, no bright surfaces.
-6. **Undo, not "Are you sure?"** Deleting a preset gives Undo. A dialog only before data is lost.
-7. **Reach from the driver's side.** Navigation is on the edge nearest the driver; it moves for right-hand drive.
+2. **Honest values.** Every value has one quality state: read from the chip, calculated, measured, entered by hand
+   or not read (DATA-41). Calculated values say so until the EQ model check confirms them.
+3. **Quiet chrome.** Neutrals for the frame (C ≤ 0.020, COL-32). At most one accent fill per view (COL-04).
+4. **A normal state is quiet.** No green "OK". Caution and danger only for real risks (clipping, excess boost, a
+   setting that removes bass the owner did not ask to remove). Each with a shape and a word (COL-24).
+5. **Night first.** The app lives in a dark dash. The dark theme follows the head-unit lights.
+6. **Undo, not "Are you sure?"** (STATE-07). A dialog only before a loss that cannot be undone, with the outcome named
+   on both buttons (COMP-12).
+7. **Say what the car ignores.** In a car with a factory amp, some head-unit controls do nothing. The app finds them
+   (system check) and says so in place (STATE-28).
 
-Boldness is spent in one place: **the response graph** on Tune (the white curve and its numbered band nodes).
+## 3. Essential journeys (PROC-03)
 
-## 3. Foundations
+| ID | Journey | Persona and goal | Error paths | Last score | Date |
+|---|---|---|---|---|---|
+| J1 | First open: connect, read the current settings from the chip, see them as a curve | Owner, wants to see what the car does now | `com.syu.ms` missing; chip id not 6; no update 1 | | |
+| J2 | Change one EQ band and hear it | Owner, parked, music playing | Debounce drops a value; echo update does not arrive | | |
+| J3 | Compare A and B while listening | Owner, parked or driving | B empty; source changes during compare | | |
+| J4 | Auto-tune with a USB mic at 5 positions, save as a named preset | Owner with a UMIK-1 | No mic; call or nav prompt during a sweep; level too low | | |
+| J5 | Time-align left and right for the driver seat | Owner with a tape measure | Surround off (delays not applied) | | |
+| J6 | Set the HK amp fade, balance and tone | Owner | Amp page absent (update 112 = 0); CAN read-back late | | |
+| J7 | Find the volume stage that clips | Owner hears distortion at high volume | Three stages out of step (head unit, offset, HK amp) | | |
+| J8 | Share a preset with another car, open it there | Another FYT owner | Different chip; different speakers | | |
+| J9 | Restore after a firmware update | Owner | IPC changes; I2C node not writable | | |
 
-### 3.1 The five decisions
+## 4. Foundations
 
-| Decision | Choice | Reason from the domain |
+### 4.0 Product facts that every direction must show (C32107)
+
+From `docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md`, `docs/APP_INTEGRATION.md` (2026-12-05). These replace the
+AK7738 facts of design 1.0.
+
+| Area | Fact | Interface consequence |
 |---|---|---|
-| Themes | **Dusk** (dark) and **Noon** (light). Default "Automatic": Dusk when the head-unit lights are on (FYT illumination input), Noon when off | The head unit dims with the dash lights at night; a light screen in sun is easier to read than a dark one with glare. |
-| Neutral hue | OKLCH hue 70, chroma 0.006 (warm grey) | The dash around the screen is warm black grained plastic and cloth. A blue-black UI looks foreign in it, and blue light at night hurts dark adaptation. |
-| Accent | Green-teal, OKLCH hue 160. Jobs: selection, focus, the active band node, links. Nothing else | The eye is most sensitive to green-yellow at night, so the accent stays dim and still reads. It is far from the caution and danger hues and from the data colours. |
-| Typefaces | **Atkinson Hyperlegible Next** (UI and numbers, `tnum`), **Atkinson Hyperlegible Mono** (protocol codes only). Shipped with the app (SIL OFL 1.1) | Made by the Braille Institute for low-vision readers: 1/l/I and 0/O differ, which matters for "1.0 kHz", "Q 1.4", "−10 dB" read at arm's length on a dash. Not a template default. |
-| Layout | Rail on the driver's side + one work area; on Tune: graph + band inspector, split by one hairline | The rail is the shortest reach for the driver (left in LHD cars, right in RHD). |
-| Tone of voice | ASD-STE100, matter of fact, like a judge's score sheet | The owner reads it parked, in a car, often tired. |
+| EQ | 16 bands; each band any centre (cmd 15 honoured), Q 0.7–100, gain −12…+12 dB in 1 dB steps | Each user band maps to one chip band. The "DSP result" differs from the user curve only by the 1 dB gain rounding. Band limit 16 (was 8). No least-squares fit. |
+| EQ mode | 0 = one curve for all ("All"); 1 = 32 bands, two banks of 16 (front and rear [I]) | "Linked" and "Separate front and rear" in Tune. Separate shows two curves. Note in place: the HK amp may use only the front pair [V]. |
+| Gain finer than 1 dB | Only through layer D (Android playback) or layer C (exact biquads over I2C) | "Exact gain" switch with its reach stated: media only, or all sources while the app runs. |
+| Spectrum | The chip reports 16 bands after the DSP at 0xA000, every 80 ms (layer C) | New source "Chip": measured, after the DSP, 16 bars, all sources. Media (before EQ, 1/24 octave) and Mic stay. |
+| Time alignment | Delays FL, FR, RL, RR 0–8 ms in 0.08 ms steps; **applied only while surround is on** | Alignment shows "Delays need the surround stage" with a switch; the surround effect strength stays at −10 dB. Owner now: RL/RR 1.75 ms set but not applied (surround off). |
+| High-pass | Per channel pair, cmd 29, any Hz ≥ 20, fixed Q 0.5, ≈ 24 dB/octave | High-pass rows for front and rear; no slope control. Owner now: front 25 Hz, **rear 250 Hz** (caution: removes rear bass; check that this is intended). |
+| Low-pass, crossovers | AK7738 commands 83/84 are no-ops; only the head-unit sub output has LPF/HPF codes (Hz unknown) | Remove the main crossover low-pass and slopes. Sub output rows say "the HK wiring may not use this output". |
+| Bass enhance | On/off, gain 0–12 front/rear, frequency 54, 68, 86, 108, 134, 172 or 214 Hz | Processing → Bass enhance. Owner now: on, gain 0. |
+| Loudness | Stock loudness (chip boost registers) is on now | One loudness only: stock or the app's ISO 226 loudness, never both. |
+| Volume | Three stages: head-unit master 0–36 (steering wheel), offset 46 of 60 (Settings "78 %"), HK amp 0–63 (now 38). Android stream pinned at 25/25 | A "Volume chain" view: the three stages, which one clips first, and a gain-staging suggestion. |
+| Per source | Source id: 1 radio, 2 phone, 3 BT audio, 8 player, 10 third-party (CarPlay, Android Auto) | Presets per source (optional). Measurements pause during calls, nav prompts and reverse. |
+| HK amp | Volume 0–63, fade, balance, bass, mid, treble 1–19 (10 = centre). Owner now: volume 38, **fade R3** | Show the values read from the amp, not the 1.0 assumption "centred". |
+| Persistence | Layer A (IPC) settings are saved by `com.syu.ms` and restored at boot. Layer C (I2C) settings are lost on volume, source, call and wake events | State per setting: "Saved in the head unit" or "Kept by the app". |
+| No-ops on C32107 | Commands 17, 18, 63–66, 68–72, 74–78, 83, 84, 89 | Not shown (STATE-28: say why once, in System). |
 
-Check: a tool asked for "a car EQ app" makes near-black + cyan or orange glow, gauges, Inter, cards. Each choice above
-is different from that and has a reason.
+### 4.1 The five decisions
 
-### 3.2 Colour
+Decided per direction (section 11.2). Shared by all three: tone of voice (ASD-STE100, matter of fact, like a judge's
+score sheet; the owner reads it parked and often tired).
 
-All colours are tokens in the `<style>` block of `design/Main.dc.html` (`.app[data-theme=…]`). Components use only
-`var(--…)`.
+### 4.2–4.6
 
-| Token | Job | Dusk | Noon |
+Written for the chosen direction after the owner chooses. Until then, the values per direction are in section 11.2
+and in the concept files `design/directions/*.dc.html`.
+
+### 4.6 Motion: action frequency (MOT-03)
+
+| Action | Times per day | Started by | Motion |
 |---|---|---|---|
-| `--bg` | Work area | oklch(0.19 0.006 70) | oklch(0.97 0.006 70) |
-| `--bg-rail` | Rail, plot well | oklch(0.165 0.006 70) | oklch(0.93 0.006 70) |
-| `--bg-raise` | Controls | oklch(0.24 0.006 70) | oklch(0.995 0.003 70) |
-| `--bg-sel` | Selected segment, hover | oklch(0.30 0.006 70) | oklch(0.88 0.006 70) |
-| `--line` | Hairlines (decorative) | oklch(0.28 0.006 70) | oklch(0.88 0.006 70) |
-| `--line-ctl` | Control borders (≥ 3:1) | oklch(0.54 0.006 70) | oklch(0.58 0.006 70) |
-| `--fg` | Text, the EQ curve | oklch(0.94 0.006 70) | oklch(0.20 0.006 70) |
-| `--fg-2` | Secondary text | oklch(0.80 0.006 70) | oklch(0.36 0.006 70) |
-| `--fg-3` | Muted text, axis labels (≥ 4.5:1) | oklch(0.68 0.006 70) | oklch(0.46 0.006 70) |
-| `--accent` | Selection, focus, active node | oklch(0.78 0.10 160) | oklch(0.48 0.10 160) |
-| `--on-accent` | Text on accent | oklch(0.18 0.02 160) | oklch(0.98 0.01 160) |
-| `--caution` | Caution mark (triangle + word) | oklch(0.80 0.13 75) | oklch(0.60 0.13 75) |
-| `--danger` | Danger mark (octagon + word) | oklch(0.70 0.16 25) | oklch(0.52 0.18 25) |
-| `--d-dsp` | Data: DSP result line | oklch(0.74 0.06 240) | oklch(0.50 0.08 240) |
-| `--d-meas` | Data: measured response | oklch(0.74 0.07 320) | oklch(0.50 0.10 320) |
-| `--d-spec` | Data: spectrum bars | `--fg` at 16 % | `--fg` at 9 % |
+| Drag a band, step a value, switch A/B, change screen | ≥ 100 | touch | 0 ms |
+| Live spectrum and level meter | data | system | Redraw at the data rate (Chip 12.5/s, Media 25/s); 0 frames at rest (PLAT-39); 4/s with reduced motion |
+| Open a dialog, a sheet or a menu | 1–9 | touch | 150 ms ease-out, opacity only |
+| Auto-tune result (signature moment, if chosen) | rare | system | ≤ 400 ms, off with reduced motion |
 
-Data lines also differ by weight and dash and carry a legend word, so they read in grayscale: EQ 2 px solid, DSP
-1.5 px solid, target 1.5 px dashed (the REW convention for a target), measured 2 px solid.
+## 5. Signature moment
 
-### 3.3 Type
+Decided per direction: **M2 auto-tune result** (A, B) or **M3 chip spectrum** (C). See section 11.2.
 
-| Token | Size | Use |
+**Identity carriers (TELL-79), all directions:** (1) the seat marker (the dashed ring at the driver's head, used in
+the car diagram and the measurement positions); (2) the source tag beside every value (Read, Calculated, Measured,
+Entered); (3) the direction's face. Logo-off test: not done yet.
+
+## 6–10
+
+Components, layout, feedback, engagement and voice from design 1.0 stay valid and move into the chosen direction:
+one filled button per view, segmented controls for modes, tabs for pages, switches with a word, rows on hairlines,
+label/value grids, undo toasts, no middle-dot strings, one name per thing ("band", "preset", "DSP", "HK amp",
+"microphone position"). Dash style: no spaced em dash; "—" only as the mark for an empty value (TELL-47).
+
+## 11. Design record
+
+### 11.1 The design plan and the options table
+
+Written 2026-12-05, before the twin test (TELL-74). Six plan fields, three options each, every option with a reason
+from the domain (TELL-61, TELL-73):
+
+| Field | Option 1 | Option 2 | Option 3 |
+|---|---|---|---|
+| Palette | **P1 Night dash**: warm grey h 70, C ≤ 0.006; accent green-teal h 160 for selection only. Reason: dash plastic is warm black; the eye is most sensitive to green at night (1990s night-cockpit lighting) | **P2 Score-sheet ink**: paper neutral h 95, C ≤ 0.004; accent ink blue h 255. Reason: the judge's score sheet and pen (competition judging, 1980s to now) | **P3 Head-unit LCD**: neutral C ≤ 0.002, no accent hue; selection by inversion. Reason: monochrome head-unit LCD and VFD displays (1990s–2000s) |
+| Faces | **F1 Atkinson Hyperlegible Next** (Braille Institute, 2019/2025): 1/l/I and 0/O differ | **F2 B612** (Airbus cockpit display face, 2012): made for displays read at a glance | **F3 Roboto Flex, configured** (wdth 88, opsz by size, tnum, weights 450/650): the head unit's own Android face, so the app sits in the system |
+| Alignment | **A1 Driver-side rail** + one work area | **A2 Response strip on top**: the seat response stays visible on every screen; tabs at the bottom | **A3 Controls beside a full-height graph**: controls on the driver side, the graph on the passenger side |
+| Radius set | R1 4/8/12 | R2 0/2 (hardware panel) | R3 2/6/10 |
+| Space scale | S1 4, 8, 12, 16, 24, 32 | S2 dense 2, 4, 8, 12, 16, 20 | S3 glance 8, 16, 24, 32, 48 |
+| Signature moment | M1 first read-back: the stock curve builds band by band as the chip reports each band | M2 auto-tune result: the corrected curve replaces the measured one, with the before/after error | M3 chip spectrum: the first time the chip's own spectrum is read, its 16 bars appear under the curve, tagged "Measured at the chip" |
+
+Portfolio register (TELL-75), field by field (palette, faces, alignment, radius, space, signature):
+
+| Earlier app | Its plan | Differs from A / B / C in |
 |---|---|---|
-| `--fs-13` | 13 px | Axis labels, secondary notes. The minimum: the screen is ≈ 70 cm from the eye. |
-| `--fs-14` | 14 px | Body, row details |
-| `--fs-16` | 16 px | Row titles, controls |
-| `--fs-18` | 18 px | Section titles, values in steppers |
-| `--fs-22` | 22 px | Screen title |
-| `--fs-28` | 28 px | Display: one readout per screen (band value, match) |
+| CAN Signal Workbench "Pitwall" | graphite h 250 + cyan h 205; IBM Plex + Barlow; side panel + plot; 2/4/8/12; 2–24; cursor readout | A 6, B 5, C 6 |
+| DASHLENS | neutral grey + amber; IBM Plex; video + timeline; 4/6/8/12; 4–28; evidence workflow | A 6, B 6, C 6 |
+| OBD Inject "Apex" | h 258 + blue; Barlow; road-sign status; app radii; Material-like; first connection | A 5, B 6, C 6 |
 
-Weights 400 and 600 only. Numbers: `font-feature-settings: "tnum"`, a space before each unit ("140 Hz", "−3.0 dB").
-Minus is "−" (U+2212). Sentence case everywhere. No all caps, no letter spacing.
+### 11.2 Three directions
 
-### 3.4 Space, size, shape
+Drawn at random from the options table by `design/directions/draw.py`, seed `990b7c9902749eaf` (2026-12-05), with
+the condition that each pair differs in at least 3 fields (result: 4, 5 and 4). The agent that made them does not
+choose (TELL-63). Concept screen: Tune, low fidelity, grayscale first, then colour.
 
-- Space on a 4 px grid: 4, 8, 12, 16, 24, 32. Inside a group 8–12, between groups 24.
-- Touch targets 48 px for every control (HighBar A11Y-02, touch). The rail items are 88 × 64.
-- Radii: `--r-1` 4 px (small marks), `--r-2` 8 px (controls), `--r-3` 12 px (dialog). Child ≤ parent.
-- Shadows: `--shadow-1` (toast), `--shadow-2` (dialog). Nothing else has a shadow; layers by tone.
-- Hairlines: 1 px `--line`.
+| Direction | Idea | Palette | Faces | Alignment | Radius | Space | Signature | Hard constraints |
+|---|---|---|---|---|---|---|---|---|
+| **A · Cockpit strip** | A flight-deck display: one strip of the seat response is always on top; values in a cockpit face | P1 | F2 B612 | A2 | R1 | S1 | M2 | Values ≥ 20 arcmin at 60 cm; one accent |
+| **B · Centre stack** | Native to the head unit: Android's face, controls on the driver's side, the graph fills the passenger side | P1 | F3 Roboto Flex | A3 | R3 | S2 | M2 | Every control in the driver half of the screen; ≤ 6 text sizes |
+| **C · Segment** | A monochrome head-unit LCD: no hue except status; the chip's own spectrum under the curve | P3 | F1 Atkinson | A2 | R3 | S2 | M3 | No colour except status; selection by inversion |
 
-### 3.5 Icons
+| Direction | Screenshot | Chosen by | Reason |
+|---|---|---|---|
+| A | `design/directions/A.dc.html` | | |
+| B | `design/directions/B.dc.html` | | |
+| C | `design/directions/C.dc.html` | | |
 
-One set of inline SVG icons on a 24 px grid, 1.75 px stroke, round caps, `currentColor`. Each rail icon has a word
-under it. Status marks: triangle (caution), octagon (danger), check (done). No Unicode glyphs as icons.
+### 11.3 Twin test
 
-### 3.6 Motion
+| Date | Tool and brief | Twin | Trait shared with the twin | Changed, or domain reason |
+|---|---|---|---|---|
+| 2026-12-05 | 2 twins, Claude (one maker only; HighBar asks for 4 twins from 2 makers), brief and content only, opened after the directions were drawn | `design/directions/twins/twin1.html`, `twin2.html` | Both twins: blue-black page (`#0F1115`), sky-blue accent (`#5FB3FF`), `system-ui`, radii 8–12, left rail with a filled tile for the current item, spectrum bars under the curve, numbered points, −/+ steppers, A/B at the top right | |
+| | | | All directions: graph with numbered points over spectrum bars, −/+ steppers for frequency, gain and Q, A/B in the header | Domain reason (TELL-76): the standard parametric-EQ pattern (stock `com.syu.eq`, REW, FabFilter Pro-Q) |
+| | | | A: radius set 8/12 | **No domain reason.** Change if A is chosen |
+| | | | B: Roboto Flex is the Android system face (`system-ui` on the head unit) | Domain reason: native to the head unit; configured with wdth 88, optical size, weights 430/640, tabular figures (TELL-05) |
+| | | | C: a row of 16 band cells under the graph (same structure as twin 2) | **Changed**: a 16-segment slot meter and a band readout line |
+| | | | Not shared: palette, faces of A and C, bottom tabs (A, C), controls column (B), inversion (C), source tags, chip rounding readout | |
 
-None in the interface: navigation, selection and steps change at once (frequent actions are instant, MOT-02). The live
-spectrum and the level meter are data, not decoration; they update at the analyser rate (≈ 25 per second) and never
-interpolate between values (TELL-43). With reduced motion on, they update 4 times per second.
+Blind pick test (5 reviewers, TELL-62): not done.
 
-## 4. Components
+### 11.5 Tests with people
 
-- **Buttons.** One filled button per view and per dialog (`.btn.pri`: `--fg` fill, `--bg` text). Others are outlined
-  (`.btn`). Dialog footer: secondary buttons left of the primary.
-- **Segmented control** for modes (A / B / Bypass, filter type, spectrum Off / Before / After).
-- **Tabs** for pages in a panel (Speakers: Alignment, HK amp, Crossovers; System: This car, Compatibility, Display).
-- **Switch** (`role="switch"`) for on/off settings, with the word "On"/"Off" next to it. No pill buttons.
-- **Stepper**: − value + with 48 px buttons; the value has its unit.
-- **Rows on hairlines** for every list (presets, speakers, checks, detected values). One pattern.
-- **Label/value grid** for facts (head-unit facts, filter results, auto-tune result).
-- **Radio rows** for one-of-many choices with a description (microphone, target curve).
-- **Dialog** 480 px, title, one or two sentences, actions. Only for unsaved changes and names.
-- **Toast** for a short confirmation, or Undo after a delete. Never for errors.
+None yet. Open: one-second test, five-second test, task test (J2, J4, J7).
 
-## 5. Layout
+## 12. Design brief for the agent instructions
 
-- Target: 1280 × 720 (most 9"–10" FYT units), also 1024 × 600 (7" units). Check 150 % font scale.
-- Regions: rail (88 px, driver side) + header (64 px) + work area. On Tune the inspector is 320 px.
-- The rail moves to the right for right-hand-drive cars (System → Display → Driver side).
+Written after the owner chooses a direction (TELL-64).
 
-## 6. Feedback and alerts
-
-- **States.** Not connected to the DSP: the header says "DSP not connected" with the reason and "Connect again"; the
-  graph shows the curve, the DSP line is hidden and labelled "not read". Calculated values say "calculated".
-- **Alert levels.** Caution: DSP match worse than ±1 dB, boost above the protection limit, measurement level too low
-  or too high. Danger: clipping into the amp. Each with its shape and a sentence that says what to do.
-- **Undo.** Delete preset, Flat, Delete band: a toast with Undo for 6 s.
-- **Errors** stay on screen until solved.
-
-## 7. Engagement, honestly
-
-The app shows real progress only: measurement positions done, system-check steps done, the DSP match error. No
-streaks, no badges, no "Your car sounds 98 % better". Results say their range ("±1.3 dB, 60 Hz–12 kHz").
-
-## 8. Voice
-
-- ASD-STE100. One name per thing: "band" (not filter/node), "preset" (not tune file/profile), "DSP" (the head-unit
-  chip), "HK amp" (the factory amplifier), "microphone position" (not point/spot).
-- Units: Hz, kHz, dB, ms, cm, %. "1.2 kHz", "−3.0 dB", "Q 1.4", "0.08 ms".
-- No middle-dot strings: HighBar TELL-11, the OBD rule (no "·" anywhere). Use commas, a label/value grid, or a sentence.
-- Error pattern: what happened, then what to do. "DSP not connected. Check that com.syu.ms runs, then connect again."
-
-## 9. Checklist
-
-HighBar `checklists/screen.md` and `checklists/done.md`, plus:
-
-- [ ] Every value on the screen says its source when it is not read from the DSP.
-- [ ] Dusk at night brightness: no surface lighter than `--bg-sel` larger than a control.
-- [ ] Rail on the driver's side in both driver-side settings.
-
-## 10. Deviations from HighBar
-
-None.
-
-## 11. Decision log
+## Decision log
 
 | Date | Decision | Rule changed | Why |
 |---|---|---|---|
-| 2026-12-05 | First design "Judge's seat" (TELL-60). Replaces the earlier graphite + gold look: Inter + IBM Plex Mono from Google Fonts, gradient cards, tracked caps labels, pill toggles, card grids, middle-dot strings, 353 static check errors | All | Owner asked to redesign the UI/UX with HighBar. |
-| 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add`. |
+| 2026-12-05 | Design 1.0 "Judge's seat" (TELL-60): Atkinson Hyperlegible, warm grey + green-teal, Dusk and Noon, rail on the driver side | All | Owner asked to redesign the UI/UX with HighBar 1.1.0 |
+| 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
+| 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
+| 2026-12-05 | Device facts changed: C32107 (16 parametric bands, front/rear banks, delays need surround, per-pair high-pass, chip spectrum, three volume stages) | Section 4.0 | Owner's live ADB capture and decompiled `com.syu.ms` |
