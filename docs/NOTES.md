@@ -107,3 +107,12 @@ Tuning consequences:
    fade/balance change to measure the size of one HK step.
 6. Solver: target curve − measured average → parametric bands (cuts first,
    Q ≤ 6, max boost per the protection settings) → 36 DSP bands.
+
+## Live spectrum: what it really shows (for the build)
+
+| Source | Where it taps | What it shows | Accuracy limits |
+|---|---|---|---|
+| Media (Android `Visualizer`, output mix) | Android mixer, **before** the hardware DSP | Pre: the music signal. Post: music + the **calculated** 36-band DSP response (the realised curve, not the parametric one) | Excludes HK amp, speakers and cabin. `Visualizer` FFT is 8-bit and ≤1024 points: low resolution below ~100 Hz and ~48 dB dynamic range; the app smooths to 1/6 octave and labels it. May not see CarPlay/Android Auto audio on some firmware (system check) |
+| Mic (RTA) | The microphone in the car | What you actually hear at that point: DSP + amp + speakers + cabin + road noise | Single position (use 5-position average for decisions); USB mic needs its calibration file; built-in mic is unreliable above ~8 kHz |
+
+The app must say which one is on screen.
