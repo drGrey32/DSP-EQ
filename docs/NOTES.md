@@ -108,11 +108,31 @@ Tuning consequences:
 6. Solver: target curve − measured average → parametric bands (cuts first,
    Q ≤ 6, max boost per the protection settings) → 36 DSP bands.
 
-## Live spectrum: what it really shows (for the build)
+## Live spectrum (for the build)
 
-| Source | Where it taps | What it shows | Accuracy limits |
+Owner's settings: **highest resolution, real-time bars, no peak hold, 0 dB/oct display slope.**
+
+| Source | Tap | FFT | Display |
 |---|---|---|---|
-| Media (Android `Visualizer`, output mix) | Android mixer, **before** the hardware DSP | Pre: the music signal. Post: music + the **calculated** 36-band DSP response (the realised curve, not the parametric one) | Excludes HK amp, speakers and cabin. `Visualizer` FFT is 8-bit and ≤1024 points: low resolution below ~100 Hz and ~48 dB dynamic range; the app smooths to 1/6 octave and labels it. May not see CarPlay/Android Auto audio on some firmware (system check) |
-| Mic (RTA) | The microphone in the car | What you actually hear at that point: DSP + amp + speakers + cabin + road noise | Single position (use 5-position average for decisions); USB mic needs its calibration file; built-in mic is unreliable above ~8 kHz |
+| Media, preferred | `AudioPlaybackCapture` (Android 10+, MediaProjection consent) of the CarPlay / Android Auto / player app: 16-bit PCM, app's own FFT | 8192 points @ 48 kHz (5.9 Hz bins), Hann, 50 % overlap | 1/24 octave (240 bands, 20 Hz–20 kHz), ≈30 fps, power average per band, no peak hold, no slope |
+| Media, fallback | Android `Visualizer` on the output mix | ≤1024 points, 8-bit | Same layout; bass below ~200 Hz is coarse (label says so) |
+| Mic | `AudioRecord` from the USB/built-in mic + calibration file | 16384 points | Same layout |
 
-The app must say which one is on screen.
+**Post-EQ is calculated** (the AK7738 output cannot be read back):
+post(f) = pre(f) + DSP(f) + dynamic(f) + residual(f), in dB, where
+- DSP(f) = sum of the 36 bands: centre from update `18`, gain from update `9`
+  (1 dB steps, 10 = 0 dB), Q = (raw + 6) / 10 from update `20`, modelled as RBJ
+  peaking biquads at 48 kHz — the values **read back** from the DSP, not the
+  values the app meant to send;
+- dynamic(f) = loudness + road-noise offsets that the app is currently sending
+  as DSP gains;
+- residual(f) = exact parametric − DSP(f), only when "Exact parametric EQ"
+  (Android `DynamicsProcessing`) reaches the media path.
+
+**EQ model check** (system check step 7, once per head unit): mic, pink noise,
+flat EQ vs a test EQ (±6 dB at 100 Hz, 1 kHz, 5 kHz; Q 1.0 and 4.0, i.e. raw
+4 and 34). Difference of the two 5-position averages vs the model. If the
+error is > 1 dB, fit the AK7738's real band shape (Q mapping, filter type,
+gain law) and store it in the device profile. The spectrum label shows
+"verified ±x dB" afterwards.
+
