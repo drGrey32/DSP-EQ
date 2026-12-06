@@ -32,12 +32,12 @@
     <header class="head">
       <h1>{{title}}</h1>
       <button class="chooser" onClick="{{goPre}}" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
-      <div class="grow"></div>
+      <div class="tslot" role="status"><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
       <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
         <div class="seg" role="group" aria-label="EQ mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
       </sc-if>
       <div class="seg" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
-      <button class="{{saveCls}}" onClick="{{save}}">Save</button>
+      <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button>
     </header>
 
 <!-- ============ TUNE ============ -->
@@ -274,14 +274,14 @@
           <p class="note">{{pd.info}}</p>
           <div class="cols2" style="gap:8px">
             <button class="btn" onClick="{{pd.load}}" disabled="{{pd.loadDis}}">{{pd.loadLabel}}</button>
-            <button class="btn" onClick="{{pd.toB}}">Load to B</button>
+            <button class="btn" onClick="{{pd.toB}}" disabled="{{pd.toBDis}}">{{pd.toBLabel}}</button>
             <button class="btn" onClick="{{pd.rename}}" disabled="{{pd.stock}}">Rename</button>
             <button class="btn" onClick="{{pd.share}}">Share</button>
           </div>
           <sc-if value="{{pd.canDel}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{pd.del}}">Delete preset</button></sc-if>
           <div class="grow"></div>
           <p class="note">{{curInfo}}</p>
-          <div class="cols2" style="gap:8px"><button class="{{preSaveCls}}" onClick="{{save}}">Save</button><button class="btn" onClick="{{saveAs}}">Save as new</button></div>
+          <div class="cols2" style="gap:8px"><button class="{{preSaveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button><button class="btn" onClick="{{saveAs}}">Save as new</button></div>
         </section>
       </div>
     </sc-if>
@@ -374,9 +374,6 @@
         <div class="hstack" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><sc-for list="{{dlg.buttons}}" as="b" hint-placeholder-count="2"><button onClick="{{b.go}}" class="{{b.cls}}">{{b.label}}</button></sc-for></div>
       </div>
     </div>
-  </sc-if>
-  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div>
   </sc-if>
 </div>
 </x-dc>

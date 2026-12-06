@@ -32,14 +32,14 @@
     <header class="head">
       <h1>Tune</h1>
       <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
-      <div class="grow"></div>
+      <div class="tslot" role="status"><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
       <div class="seg" role="group" aria-label="EQ mode">
         <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
       </div>
       <div class="seg" role="group" aria-label="Compare A, B or bypass">
         <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
       </div>
-      <button class="btn pri" onClick="{{save}}">Save</button>
+      <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button>
     </header>
 
     <section class="card gcard" aria-label="Response at the driver’s seat">
@@ -56,6 +56,7 @@
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
           <div class="hstack" style="gap:16px;flex-wrap:wrap"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for></div>
           <div class="readout"><span>{{readoutLabel}}</span><b>{{readoutVal}}</b><span>{{chipUse}}</span><span>{{specRes}}</span></div>
+          <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Front and rear EQ: the HK amp may use only the front pair</span></sc-if>
         </div>
         <div class="over" style="right:12px;top:8px">
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
@@ -71,7 +72,7 @@
 
     <section class="card bcard" aria-label="Bands">
       <div class="blist">
-        <div class="hstack"><span class="t-head strong grow">Bands</span><button class="round" onClick="{{addBand}}" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="hstack"><span class="t-head strong grow">Bands</span><button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="chips" role="group" aria-label="Bands, from low to high frequency">
           <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
             <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
@@ -105,9 +106,6 @@
     </section>
   </div>
 
-  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div>
-  </sc-if>
 </div>
 </x-dc>
 /*@SCRIPT@*/

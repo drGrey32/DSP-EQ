@@ -35,6 +35,8 @@ submodule; `DESIGN.md` records the version.
   and with no music). Gradients only on the page light and the spectrum fill; wells are solid (recorded in `DESIGN.md`).
 - Motion: 0 ms for every frequent action; 150 ms for dialogs; 400 ms only for the signature moment (the auto-tune
   result); spectrum redraws only at the data rate.
+- Toast: only for Undo after a destructive action, in the header slot (never over a control). Every other message is
+  inline at its cause (STATE-12, STATE-13).
 - Values: each value says its source (read from the chip, calculated, measured, entered). One primary button per view
   and per dialog.
 - Reference: the device facts in `docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md`, `docs/APP_INTEGRATION.md`.

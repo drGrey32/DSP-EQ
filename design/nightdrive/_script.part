@@ -190,10 +190,10 @@ class Component extends DCLogic {
     const cp = bb => bb.map(x => Object.assign({}, x)).sort((a, b) => a.f - b.f);
     const act = s.presets.find(x => x.id === s.activeId) || s.presets[0];
     const dirty = JSON.stringify(s.bands) !== JSON.stringify(cp(act.bands));
-    const loadP = id => { const t = s.presets.find(x => x.id === id); this.setState({ bands:cp(t.bands), bandsR:cp(t.bands), activeId:id, preSel:id, sel:0, dlg:null }); this.flash('Loaded "' + t.name + '"'); };
+    const loadP = id => { const t = s.presets.find(x => x.id === id); this.setState({ bands:cp(t.bands), bandsR:cp(t.bands), activeId:id, preSel:id, sel:0, dlg:null }); };
     const writeActive = () => this.setState(st => ({ presets:st.presets.map(x => x.id === st.activeId ? Object.assign({}, x, { bands:cp(st.bands) }) : x) }));
     const newPreset = (name, bands, meta, load) => { const id = 'p' + s.nextId; this.setState(st => ({ nextId:st.nextId + 1, presets:st.presets.concat([{ id, name, meta, kind:'user', bands:cp(bands) }]), dlg:null, preSel:id,
-      bands: load ? cp(bands) : st.bands, activeId: load ? id : st.activeId, sel: load ? 0 : st.sel })); this.flash('Saved "' + name + '"'); };
+      bands: load ? cp(bands) : st.bands, activeId: load ? id : st.activeId, sel: load ? 0 : st.sel })); };
     const askLoad = id => { if (id === s.activeId && !dirty) return; if (dirty) this.setState({ dlg:{ kind:'unsaved', target:id } }); else loadP(id); };
     const presets = s.screen === 'pre' ? s.presets.map(p => { const on = p.id === s.activeId, ps = p.id === s.preSel;
       return { name:p.name, meta:p.meta, state: on ? (dirty ? ', in use, changed' : ', in use') : (p.kind === 'stock' ? ', read-only' : ''), on:pr(ps), cls:'prow' + (ps ? ' sel' : ''),
@@ -203,9 +203,9 @@ class Component extends DCLogic {
       info:(pOn ? 'In use now' + (dirty ? ', with changes that are not saved.' : '.') : 'Not in use.') + ' ' + cnt(nb, 'band.', 'bands.') + ' Uses ' + this.chipCount(P0.bands) + ' of 16 chip bands. ' + P0.meta + '.',
       loadLabel: pOn ? (dirty ? 'Revert to saved' : 'In use') : 'Load', loadDis: pOn && !dirty,
       load:() => pOn ? (dirty && loadP(P0.id)) : askLoad(P0.id),
-      toB:() => this.flash('"' + P0.name + '" is on B. Select B to compare.'),
+      toB:() => this.setState({ bId:P0.id }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:P0.name } }), stock: P0.kind === 'stock',
-      share:() => this.flash('The share sheet opens.'), canDel: P0.kind !== 'stock' && !pOn,
+      share:() => {}, canDel: P0.kind !== 'stock' && !pOn,
       del:() => { const idx = s.presets.findIndex(x => x.id === P0.id); this.setState(st => ({ presets:st.presets.filter(x => x.id !== P0.id), preSel:st.activeId })); this.flash('Deleted "' + P0.name + '"', { kind:'preset', p:P0, idx }); } };
     const D = s.dlg; let dlg = { title:'', text:'', hasInput:false, value:'', buttons:[] };
     const setV = e => this.setState({ dlg:Object.assign({}, D, { value:e.target.value }) }), close = () => this.setState({ dlg:null });
@@ -216,7 +216,7 @@ class Component extends DCLogic {
         buttons:[B_('Keep editing', close), B_('Discard changes and load', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My tune' } }), true) : B_('Save, then load', () => { writeActive(); loadP(D.target); }, true)] }; }
     else if (D && D.kind === 'rename') { const t = s.presets.find(x => x.id === D.id);
       dlg = { title:'Rename preset', text:'Type a new name for “' + t.name + '”.', hasInput:true, value:D.value, onInput:setV,
-        buttons:[B_('Cancel', close), B_('Rename', () => { const v = (D.value || '').trim(); if (!v) return; this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })); this.flash('Renamed to "' + v + '"'); }, true)] }; }
+        buttons:[B_('Cancel', close), B_('Rename', () => { const v = (D.value || '').trim(); if (!v) return; this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })); }, true)] }; }
     else if (D && D.kind === 'saveas') {
       dlg = { title:'Save as new preset', text:'The app saves the current tune as a new preset and uses it.', hasInput:true, value:D.value, onInput:setV,
         buttons:[B_('Cancel', close), B_('Save', () => { const v = (D.value || '').trim(); if (!v) return; newPreset(v, s.bands, 'Saved from Tune', true); }, true)] }; }
@@ -301,17 +301,18 @@ class Component extends DCLogic {
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
       title:SC[s.screen], presetName:act.name, presetState:(dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
       ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0]), go:() => this.setState({ ab:o[0] }) })),
-      eqModes:[['linked','Linked'],['split','Front and rear']].map(o => ({ label:o[1], on:pr(s.eqMode === o[0]), go:() => { if (o[0] === 'split' && s.eqMode !== 'split') this.flash('Front and rear now have their own 16 bands. The HK amp may use only the front pair.'); this.setState({ eqMode:o[0], bank:'front', sel:0 }); } })),
+      eqModes:[['linked','Linked'],['split','Front and rear']].map(o => ({ label:o[1], on:pr(s.eqMode === o[0]), go:() => { this.setState({ eqMode:o[0], bank:'front', sel:0 }); } })),
       split, banks:[['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(s.bank === o[0]), go:() => this.setState({ bank:o[0], sel:0 }) })),
-      save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My tune' } }); return; } if (!dirty) { this.flash('No changes to save'); return; } writeActive(); this.flash('Saved "' + act.name + '" in the head unit'); },
+      save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My tune' } }); return; } if (!dirty) return; writeActive(); },
+      saveLabel: act.kind !== 'stock' && !dirty ? 'Saved' : 'Save', saveDis: act.kind !== 'stock' && !dirty,
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       curInfo:'Current tune: ' + act.name + (dirty ? ', changed, not saved.' : ', saved in the head unit.'), dlgOn:!!D, dlg,
-      preSaveCls: s.dlg ? 'btn' : 'btn pri', saveCls: ['tune','spk','fx'].includes(s.screen) || (s.screen === 'sys' && s.sysTab !== 'check') ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : ''),
+      preSaveCls: s.dlg || (act.kind !== 'stock' && !dirty) ? 'btn' : 'btn pri', saveCls: act.kind !== 'stock' && !dirty ? 'btn' : ['tune','spk','fx'].includes(s.screen) || (s.screen === 'sys' && s.sysTab !== 'check') ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : ''),
       isTune, isSpk:s.screen === 'spk', isAuto, isPre:s.screen === 'pre', isFx:s.screen === 'fx', isSys:s.screen === 'sys',
       stripCls: isTune || (isAuto && s.step === 3) ? 'strip tall' : 'strip', plotCls: 'plot' + (s.sigDone ? ' sig-done' : ''),
       vgrid, hgrid, ylabels, legend, readoutLabel, readoutVal, readoutBad,
       eqPath, chipPath, fill:eqPath + ' L1000 200 L0 200 Z', showEq:!showMeas, showChip:!showMeas && s.showChip, showChipS:pr(s.showChip), toggleChip:() => this.setState({ showChip:!s.showChip }),
-      exactS:pr(s.exactChip), toggleExact:() => { this.setState({ exactChip:!s.exactChip }); if (s.exactChip) this.flash('Exact filters off. The chip now rounds gain to 1 dB steps and makes shelves from two bands.'); },
+      exactS:pr(s.exactChip), toggleExact:() => { this.setState({ exactChip:!s.exactChip });  },
       showMeas, measPath, targetPath, afterPath,
       nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
@@ -319,14 +320,14 @@ class Component extends DCLogic {
       toggleTheme:() => this.setState({ theme: (s.theme === 'auto' ? 'night' : s.theme) === 'night' ? 'day' : 'night' }), soloOn:!!soloB, solo,
       chipUse: used + ' of 16 chip bands', specRes: specOn ? SPR[s.spec] : '',
       eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
-        go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } if (!split) this.flash('Front and rear now have their own 16 bands. The HK amp may use only the front pair.'); this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
+        go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params, typeHint: bsel ? (s.exactChip ? THX : TH[bsel.t]) : '',
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'On' : 'Off' }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
       soloS:pr(s.solo), toggleSolo:() => this.setState({ solo:!s.solo }), fineS:pr(s.fine), toggleFine:() => this.setState({ fine:!s.fine }),
       gMove:e => { if (s.drag === null) return; const r = e.currentTarget.getBoundingClientRect(); const fx = cl((e.clientX - r.left) / r.width, 0, 1), fy = cl((e.clientY - r.top) / r.height, 0, 1);
         this.upd(s.drag, { f:cl(Math.round(20 * Math.pow(1000, fx)), 20, 20000), g:cl(Math.round((0.5 - fy) * 30 * (exact ? 10 : 1)) / (exact ? 10 : 1), -12, 12) }); },
       gUp:() => { if (s.drag !== null) this.setState({ drag:null }); },
-      addBand:() => { const nb2 = { t:'pk', f:500, g:0, q:1.4, on:true }; if (used + 1 > 16) { this.flash('The chip has 16 bands, and this tune uses all of them.'); return; } const r = this.sortB(B.concat([nb2]), [nb2]); this.setState({ [bkey]:r.bands, sel:r.idx[0] }); },
+      addDis: used >= 16, addBand:() => { const nb2 = { t:'pk', f:500, g:0, q:1.4, on:true }; if (used + 1 > 16) return; const r = this.sortB(B.concat([nb2]), [nb2]); this.setState({ [bkey]:r.bands, sel:r.idx[0] }); },
       delBand:() => { if (!B.length) return; this.setState({ [bkey]:B.filter((b, i) => i !== sel), sel:Math.max(0, sel - 1) }); this.flash('Deleted band ' + (sel + 1), { kind:'bands', key:bkey, bands:B, sel }); },
       resetEq:() => { this.setState({ [bkey]:B.map(b => Object.assign({}, b, { g:0 })) }); this.flash('All bands at 0 dB', { kind:'bands', key:bkey, bands:B, sel }); },
       undo:() => { const u = s.undo; if (!u) return; clearTimeout(this._t);
@@ -338,7 +339,7 @@ class Component extends DCLogic {
       hpfRows, rearHpfWarn: s.hpf.rear > 60, rearHpf:String(s.hpf.rear), hkRows,
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
       steps, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
-      loadCal:() => this.flash('The file picker opens'), next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
+      loadCal:() => {}, next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
       meter:String(s.meter), meterPct:s.meter + '%', meterText: s.noise ? s.meter + ' dB SPL' : 'Noise off',
       meterWarn: s.noise && !mOk && s.meter > 30, meterWarnText: s.meter > 77 ? 'Too loud. Turn the volume down.' : 'Too quiet. Turn the volume up.',
       noiseLabel: s.noise ? 'Stop the noise' : 'Play pink noise',
@@ -356,7 +357,7 @@ class Component extends DCLogic {
       spdNow: s.spd ? 'At 70 mph the noise is about 11 dB higher than at 20 mph: +' + spdBoost.toFixed(1) + ' dB below 200 Hz.' : 'Road-noise compensation is off.',
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: s.spd && s.speedVol > 0,
       volRows, fxList,
-      presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => this.flash('The file picker opens'), scanQr:() => this.flash('The camera opens'),
+      presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => {}, scanQr:() => {},
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
       spkList, amps, ampNote:AN[s.amp], detect, paths, checks, runCheck, topology, checkLabel: this._chkRun ? 'Checking' : (s.chk >= CH.length ? 'Check again' : 'Run the system check'),
       pfOut, pfDrv, pfIdeal, pfStats, pfRows, pfSpk,

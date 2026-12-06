@@ -241,6 +241,16 @@ separation"):
 | Ambient light | About 40 % weaker | CALM |
 | Day | Segment track L 0.905, selected segment and round buttons L 0.985 (white); switch track and knob have own tokens | COL-27 |
 
+Revision 4 (owner, 2026-12-06: "move the toast so it does not cover any buttons; only a toast for important or
+critical info"):
+
+| Change | Value | Rule |
+|---|---|---|
+| Toast place | A slot in the header row, between the preset chooser and the controls on the right. It is a flex item, so it never covers a control; the chooser text shortens with "…" while the toast shows | STATE-13, STATE-27 |
+| Toast use | Only Undo after a destructive action: delete a band, reset all bands, delete a preset | STATE-13, TELL-54 |
+| Inline in place of toasts | Save shows "Saved" (no fill) when the head unit holds the tune; "Load to B" shows "On B"; a split front/rear EQ shows a caution line (triangle + words) in the graph legend; the add-band button is off at 16 of 16 chip bands; exact-filter state shows in the value-tile tags | STATE-12 (message at its cause) |
+| Removed | "Loaded", "Saved as", "Renamed", "No changes", the share sheet, file picker and camera messages (the system UI opens) | TELL-54 |
+
 Deviations from HighBar (domain reasons; the owner approved them on 2026-12-06):
 - TELL-01, TELL-26: the cabin ambient light behind the page and the soft fill under the spectrum (owner: "give it depth
   and life"). Never on buttons, text or wells.
@@ -264,8 +274,8 @@ the owner rejected that look, and its type sizes would be counted with Night dri
   revision 3: TELL-01/26 (ambient light, spectrum fill), TELL-05, TELL-22, each with the reason above; 0 tells without
   a reason. Revision 3 removed TELL-13, TELL-23, TELL-33 and TELL-34 and the SURF-04 deviation. A reviewer who
   did not make the screens must still accept these reasons (TELL-59); until then the owner's approval is the record.
-- Known limits: a toast stays for 5 s and can cover the lower part of a card; the static checker cannot see that a
-  dialog is a separate layer.
+- Known limit: the static checker cannot see that a dialog is a separate layer. (Revision 4 moved the toast into the
+  header row, so it no longer covers a control.)
 
 ## 11. Design record
 
@@ -344,6 +354,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
 | 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
+| 2026-12-06 | Revision 4: toast in the header row, Undo only; other messages inline at their cause | Night drive | Owner: the toast covered buttons |
 | 2026-12-06 | Revision 3: no cards, hairline regions, shadows only on floating layers, solid wells, plain rail icons | Night drive | Owner: more modern, clean and minimal; too many card shadows |
 | 2026-12-06 | Design frame 1333 × 640 dp (2000 × 1200 panel, FYT bars, density 240). Exact filters on the chip (direct access) remove the shelf and 1 dB rounding error | Sections 1, 4.4, 4.0 | Screenshots from the head unit; C32107 EQ slots take any biquad |
 | 2026-12-05 | Owner chose direction A, Cockpit strip. Radius set changed from 4/8/12 to 2/4/8 (twin match, no domain reason). Component gallery built first (TELL-82); full prototype rebuilt with the C32107 facts | TELL-62, TELL-63, TELL-82 | Owner's choice; twin test |

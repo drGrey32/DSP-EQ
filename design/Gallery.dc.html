@@ -84,6 +84,10 @@ body{margin:0}
 .btn.pri{background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
 .chooser{height:56px;padding:0 16px 0 24px;border-radius:var(--r-4);border:0;background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
 .chooser .ic{color:var(--text-3)}
+.head .chooser{min-width:0;flex:0 1 auto}
+.chooser>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn[disabled]{background:transparent;color:var(--text-3)}
+.head>.btn{min-width:112px}
 .seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-4);background:var(--s2)}
 .seg button{height:48px;min-width:56px;padding:0 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--text-1)}
@@ -229,8 +233,10 @@ body{margin:0}
 .lg i.meas{border-top:2.5px solid var(--b7)}.lg i.tgt{border-top:2px dashed var(--text-3)}.lg i.drv{border-top:2px solid var(--text-3)}
 
 /* ---- layers */
-.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;min-height:56px;padding:0 24px;border-radius:var(--r-4);background:var(--s3);color:var(--text-1);box-shadow:var(--shadow-2);font-weight:var(--fw-medium)}
-.toast button{height:48px;padding:0 8px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
+/* toast: a slot in the header row, so it never covers a control; only for Undo (STATE-13) */
+.tslot{flex:1 1 0;display:flex;justify-content:center;align-items:center}
+.toast{display:flex;align-items:center;gap:12px;height:48px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s3);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
+.toast button{height:48px;min-width:48px;padding:0 12px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
 
 .gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:auto;align-content:start}
@@ -249,7 +255,7 @@ body{margin:0}
     <header class="head">
       <h1>Gallery</h1>
       <span class="sec">Night drive. Screens use only these components (TELL-82).</span>
-      <div class="grow"></div>
+      <div class="tslot" role="status"><div class="toast">Deleted band 2<button>Undo</button></div></div>
       <div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
     </header>
     <div class="gal">
@@ -304,7 +310,6 @@ body{margin:0}
       </section>
     </div>
   </div>
-  <div class="toast" role="status" style="left:auto;right:24px;transform:none">Deleted band 2<button>Undo</button></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":640}}'>
