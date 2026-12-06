@@ -70,26 +70,28 @@
           <div class="diag">
             <div class="stage">
               <svg viewBox="0 0 600 300" aria-hidden="true">
-                <!-- top view of a 2019-2021 WRX sedan, front to the left; left-hand drive, so the driver sits low on the screen -->
-                <rect class="car-wheel" x="104" y="40" width="58" height="20" rx="8"></rect><rect class="car-wheel" x="104" y="240" width="58" height="20" rx="8"></rect>
-                <rect class="car-wheel" x="436" y="40" width="58" height="20" rx="8"></rect><rect class="car-wheel" x="436" y="240" width="58" height="20" rx="8"></rect>
-                <path class="car-body" d="M78 66C54 76 42 108 42 150C42 192 54 224 78 234C120 248 180 252 260 252L470 252C520 252 548 246 556 228C562 206 562 94 556 72C548 54 520 48 470 48L260 48C180 48 120 52 78 66Z"></path>
-                <path class="car-trim" d="M196 50 L182 40 L170 42 L178 54Z M196 250 L182 260 L170 258 L178 246Z"></path>
-                <rect class="car-int" x="118" y="132" width="40" height="36" rx="6"></rect>
-                <path class="car-glass" d="M240 62 L190 74 C176 110 176 190 190 226 L240 238Z"></path>
-                <path class="car-int" d="M240 62 L432 62 C440 62 444 66 444 74 L444 226 C444 234 440 238 432 238 L240 238Z"></path>
+                <!-- top view of a 2015-2021 WRX sedan (VA), front to the left, left-hand drive (driver low on the screen).
+                     Scale 1 unit = 8.84 mm: length 4595 mm = 520, width 1795 mm = 204, wheelbase 2650 mm = 300 (axles at x 154 and 454).
+                     References: published dimensions; Wikimedia Commons photos of the VA (hood scoop, cabin, dash). -->
+                <rect class="car-wheel" x="117" y="42" width="74" height="18" rx="7"></rect><rect class="car-wheel" x="117" y="240" width="74" height="18" rx="7"></rect>
+                <rect class="car-wheel" x="417" y="42" width="74" height="18" rx="7"></rect><rect class="car-wheel" x="417" y="240" width="74" height="18" rx="7"></rect>
+                <path class="car-body" d="M74 64C52 74 42 106 42 150C42 194 52 226 74 236C112 249 170 252 240 252L478 252C528 252 552 246 558 228C563 204 563 96 558 72C552 54 528 48 478 48L240 48C170 48 112 51 74 64Z"></path>
+                <path class="car-trim" d="M228 50 L218 38 L206 40 L212 52Z M228 250 L218 262 L206 260 L212 248Z"></path>
+                <path class="car-int" d="M150 120 L186 114 L186 186 L150 180Z"></path>
+                <path class="car-glass" d="M240 62 L206 70 C194 110 194 190 206 230 L240 238Z"></path>
+                <path class="car-int" d="M240 62 L424 62 C430 62 434 66 434 72 L434 228 C434 234 430 238 424 238 L240 238Z"></path>
                 <path class="car-trim" d="M240 62 L256 62 L256 238 L240 238Z"></path>
-                <path class="car-glass" d="M444 70 L478 80 C486 112 486 188 478 220 L444 230Z"></path>
-                <path class="car-seam" d="M300 48v14M356 48v14M300 238v14M356 238v14M500 70v160"></path>
-                <circle class="car-wheel-s" cx="272" cy="192" r="15"></circle><path class="car-wheel-s" d="M257 192h30"></path>
-                <rect class="car-trim" x="268" y="138" width="96" height="24" rx="8"></rect>
+                <path class="car-glass" d="M434 66 L466 76 C474 110 474 190 466 224 L434 234Z"></path>
+                <path class="car-seam" d="M210 48v14M324 48v14M210 238v14M324 238v14M552 72v156"></path>
+                <circle class="car-wheel-s" cx="276" cy="192" r="15"></circle><path class="car-wheel-s" d="M261 192h30"></path>
+                <rect class="car-trim" x="270" y="138" width="90" height="24" rx="8"></rect>
                 <path class="car-seat" d="M300 80h40a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10h-40a10 10 0 0 1-10-10v-36a10 10 0 0 1 10-10Z"></path>
-                <rect class="car-seat" x="350" y="84" width="16" height="48" rx="6"></rect><rect class="car-seat" x="366" y="96" width="8" height="24" rx="3"></rect>
+                <rect class="car-seat" x="350" y="84" width="14" height="48" rx="6"></rect><rect class="car-seat" x="364" y="96" width="8" height="24" rx="3"></rect>
                 <path class="car-seat" d="M300 164h40a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10h-40a10 10 0 0 1-10-10v-36a10 10 0 0 1 10-10Z"></path>
-                <rect class="car-seat" x="350" y="168" width="16" height="48" rx="6"></rect><rect class="car-seat" x="366" y="180" width="8" height="24" rx="3"></rect>
-                <rect class="car-seat" x="390" y="72" width="36" height="156" rx="12"></rect>
-                <rect class="car-seat" x="426" y="74" width="12" height="152" rx="6"></rect>
-                <path class="car-seam" d="M390 124h36M390 176h36"></path>
+                <rect class="car-seat" x="350" y="168" width="14" height="48" rx="6"></rect><rect class="car-seat" x="364" y="180" width="8" height="24" rx="3"></rect>
+                <rect class="car-seat" x="386" y="72" width="34" height="156" rx="12"></rect>
+                <rect class="car-seat" x="420" y="74" width="12" height="152" rx="6"></rect>
+                <path class="car-seam" d="M386 124h34M386 176h34"></path>
                 <sc-for list="{{fieldRings}}" as="r" hint-placeholder-count="3"><circle class="field" cx="{{fieldX}}" cy="{{fieldY}}" r="{{r.r}}" style="opacity:{{r.o}}"></circle></sc-for>
                 <circle class="field-dot" cx="{{fieldX}}" cy="{{fieldY}}" r="4"></circle>
               </svg>
