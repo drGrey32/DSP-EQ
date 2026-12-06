@@ -520,7 +520,7 @@ class Component extends DCLogic {
       readoutLabel = 'Chip error'; readoutVal = '±' + maxErr.toFixed(1) + ' dB'; readoutBad = maxErr > 1; }
     else { legend = [{ cls:'', label:'Your EQ' }, { cls:'chip', label:'Chip result' }]; readoutLabel = 'Response at the seat'; readoutVal = ''; }
     // speakers
-    const PINS = [['L','Front left door','43.7%','81%',16,'JL Audio C1-650x'],['R','Front right door','43.7%','19%',16,'JL Audio C1-650x'],['L','Front left dash','39.7%','76%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','39.7%','24%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','59%','81%',16,'JL Audio C1-650x'],['R','Rear right door','59%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','75.3%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
+    const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
     const spkPins = PINS.map((p, i) => ({ aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }) }));
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub output']].map(t => ({ label:t[1], on:pr(s.spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
@@ -730,7 +730,7 @@ class Component extends DCLogic {
       undo:() => { const u = s.undo; if (!u) return; clearTimeout(this._t);
         if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, undo:null, toast:'', toastUndo:false }; }); },
-      spkPins, pinInfo, fieldX:'352', fieldY: s.seat === 'driver' ? '192' : '150', fieldRings:[{ r:'14', o:'.9' }, { r:'30', o:'.5' }, { r:'48', o:'.25' }], spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
+      spkPins, pinInfo, fieldX:'350', fieldY: s.seat === 'driver' ? '192' : '150', fieldRings:[{ r:'14', o:'.9' }, { r:'30', o:'.5' }, { r:'48', o:'.25' }], spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
       surrS:pr(s.surround), surrLabel: s.surround ? 'On' : 'Off', toggleSurr:() => this.setState({ surround:!s.surround }),
       dL:(dLr * 0.08).toFixed(2), dR:(dRr * 0.08).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0), alignNote,
       hpfRows, rearHpfWarn: s.hpf.rear > 60, rearHpf:String(s.hpf.rear), hkRows,
