@@ -96,4 +96,26 @@ class LogicTest {
         assertTrue(bands.isNotEmpty()); assertTrue("before $before after $after", after < before / 2)
         assertTrue(bands.all { abs(it.gain) <= 12 && it.q in 0.7..6.0 })
     }
+
+    @Test fun passiveCapacitorCutsBassAndMatchesItsLabel() {
+        val m = com.soundstage.dsp.dsp.PassiveModel(66.0, 0.0, 3.3, 320.0, 2.0, 0.05)
+        assertEquals(603.0, m.labelHz!!, 1.0)                          // 1 / (2π · 4 Ω · 66 µF)
+        assertTrue(m.db(100.0, true) < m.db(100.0, false) - 10)        // the capacitor removes bass
+        assertEquals(0.0, m.db(5000.0, false), 0.01)
+    }
+
+    @Test fun roadBoostFollowsSpeed() {
+        val fx = com.soundstage.dsp.state.FxState(roadOn = true, roadAmt = 50, roadMax = 6)
+        assertEquals(0.0, fx.copy(speedKmh = 30.0).roadBoost(), 1e-9)
+        assertEquals(3.01, fx.copy(speedKmh = 60.0).roadBoost(), 0.01)  // one doubling = 6 dB × 50 %
+        assertEquals(6.0, fx.copy(speedKmh = 400.0).roadBoost(), 1e-9)
+        assertEquals(0.0, fx.copy(roadOn = false, speedKmh = 100.0).roadBoost(), 1e-9)
+    }
+
+    @Test fun clickPhaseFindsAShift() {
+        val period = 12_000
+        fun clicks(at: Int) = FloatArray(period * 4) { if (it % period == at) 1f else 0f }
+        val shift = (com.soundstage.dsp.audio.clickPhase(clicks(4000), period)!! - com.soundstage.dsp.audio.clickPhase(clicks(3904), period)!!)
+        assertEquals(96.0, shift, 0.5)                                 // 2 ms at 48 kHz
+    }
 }

@@ -46,8 +46,11 @@ class TestSignal {
     @Volatile private var running = false
     private var thread: Thread? = null
 
-    /** Pink noise (Voss-McCartney approximation, Paul Kellet filter) or a sine at [sineHz], at [levelDbfs]. */
-    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null) {
+    /**
+     * Pink noise (Paul Kellet filter), a sine at [sineHz], or clicks every [clickMs] ms, at [levelDbfs],
+     * on the left ('L'), right ('R') or both ('B') channels.
+     */
+    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0) {
         stop()
         val rate = 48_000
         val t = AudioTrack.Builder()
@@ -58,19 +61,20 @@ class TestSignal {
         track = t; running = true
         val amp = 10.0.pow(levelDbfs / 20).toFloat()
         thread = Thread({
-            val buf = FloatArray(2048); var phase = 0.0
+            val buf = FloatArray(2048); var phase = 0.0; var n = 0L; val period = clickMs * rate / 1000L
             var b0 = 0.0; var b1 = 0.0; var b2 = 0.0; var b3 = 0.0; var b4 = 0.0; var b5 = 0.0; var b6 = 0.0
             val rnd = Random(1)
             t.play()
             while (running) {
                 var i = 0
                 while (i < buf.size) {
-                    val v = if (sineHz != null) { phase += 2 * PI * sineHz / rate; sin(phase) } else {
+                    val v = if (period > 0) { val k = n % period; if (k < 24) (if (k < 12) 1.0 else -1.0) else 0.0 } else if (sineHz != null) { phase += 2 * PI * sineHz / rate; sin(phase) } else {
                         val w = rnd.nextDouble(-1.0, 1.0)
                         b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520
                         b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980
                         val p = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926; p * 0.11 }
-                    buf[i] = (v * amp).toFloat(); buf[i + 1] = buf[i]; i += 2
+                    val x = (v * amp).toFloat(); n++
+                    buf[i] = if (channel == 'R') 0f else x; buf[i + 1] = if (channel == 'L') 0f else x; i += 2
                 }
                 t.write(buf, 0, buf.size, AudioTrack.WRITE_BLOCKING)
             }
@@ -168,4 +172,38 @@ object AutoEq {
         val after = range.maxOf { abs(dev[it] + Eq.curveDb(bands, freqs[it])) }
         return Triple(bands.sortedBy { it.freq }, before, after)
     }
+}
+
+/** Records [seconds] of mono PCM from the microphone, or null when it cannot. */
+@SuppressLint("MissingPermission")
+fun recordPcm(seconds: Double): FloatArray? {
+    val rate = 48_000; val n = (seconds * rate).toInt()
+    val rec = try {
+        AudioRecord.Builder().setAudioSource(MediaRecorder.AudioSource.UNPROCESSED)
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
+            .setBufferSizeInBytes(rate * 4).build()
+    } catch (e: Exception) { return null }
+    if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return null }
+    return try {
+        val out = FloatArray(n); var got = 0; rec.startRecording()
+        while (got < n) { val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
+        out
+    } finally { runCatching { rec.stop() }; rec.release() }
+}
+
+/** Times (in samples, modulo [period]) of click onsets in [x]: the mean phase of the strongest peak in each period. */
+fun clickPhase(x: FloatArray, period: Int): Double? {
+    val phases = ArrayList<Int>()
+    var start = 0
+    while (start + period <= x.size) {
+        var best = -1; var bv = 0f
+        for (i in start until start + period) { val a = abs(x[i]); if (a > bv) { bv = a; best = i } }
+        if (best >= 0 && bv > 0.01f) phases += (best - start)
+        start += period
+    }
+    if (phases.size < 2) return null
+    // circular mean, so a peak near the period edge does not split
+    val ang = phases.map { 2 * PI * it / period }
+    val m = kotlin.math.atan2(ang.sumOf { kotlin.math.sin(it) }, ang.sumOf { kotlin.math.cos(it) })
+    return ((m / (2 * PI) * period) + period) % period
 }

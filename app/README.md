@@ -3,8 +3,7 @@
 The app for the owner's FYT head unit (UIS7865, Android 14, C32107 DSP, factory Harman Kardon amp). It follows the
 interactive design `design/Main.dc.html` (Night drive) and the device facts in `docs/`.
 
-**No APK is built in this repository until the owner says so.** The code is compile-checked, unit-tested and linted
-without building an APK (see "Checks").
+The owner asked for the first debug APK on 2026-12-06. APKs are not committed (`.gitignore`).
 
 ## Structure
 
@@ -25,10 +24,11 @@ without building an APK (see "Checks").
 ./gradlew :app:compileDebugKotlin :app:externalNativeBuildDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-State on 2026-12-06: compiles; native helper builds for arm64-v8a and armeabi-v7a; 11 of 11 unit tests pass; lint
-0 errors.
+State on 2026-12-06: compiles; native helper for arm64-v8a and armeabi-v7a; 14 logic tests and 12 screen tests pass
+(the screen tests draw each screen at 1333 × 640 dp to `app/build/screens/` with Robolectric; set `ROBOLECTRIC_DEPS`
+to a folder with the Android 14 runtime jar); lint 0 errors.
 
-## Build and sideload (only when the owner says so)
+## Build and sideload
 
 1. Build: `./gradlew :app:assembleDebug` (needs the Android SDK 34 and NDK 26.3; set `sdk.dir` in `local.properties`).
 2. Install over ADB: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
@@ -36,15 +36,14 @@ State on 2026-12-06: compiles; native helper builds for arm64-v8a and armeabi-v7
 4. On the device, check once (`docs/APP_INTEGRATION.md` §8): the chip id is 6; one EQ edit comes back as its echo;
    System, Head unit shows "Direct chip access: Writable"; the media spectrum asks for the capture consent.
 
-## Differences from the design (to settle with the owner)
+## Features that differ from the design in detail
 
 | Design | App | Why |
 |---|---|---|
-| Processing, Road noise (bass rises with speed) | Not in the app; "Stock speed volume" moved to Loudness and bass | No speed signal from the car is known yet (ADB S7/S8) |
-| Processing, Media effects: exact gain for media, stock effects | Limiter and night compressor only | The C32107 has no stock surround or DTS (`APP_INTEGRATION` §2 no-ops); exact filters on the chip replace the media residual |
-| System, This car: speaker list and passive filter model | Not in the app | A calculator, not a control; can be added later |
-| System check: 8 acoustic tests | 8 capability checks the app can run alone (service, chip, chip access, HK amp, protocol, effects, capture, microphone) | The acoustic tests need sweeps and answers by ear that are not designed in detail |
-| Presets: Scan QR code | Import file and Share (system share sheet) | No camera library; a QR code holds too few bytes for 16 bands at full precision |
+| Road noise follows the car speed | Follows the head unit's GPS speed (location permission) | No speed signal from the car is known yet (ADB S7/S8) |
+| Media effects: stock effects (surround, DTS) | Not shown | Those commands do nothing on the C32107 (`APP_INTEGRATION` §2) |
+| Presets: Scan QR code | "Import QR image" (a photo or screenshot of the code) and a QR code in Share | The head unit has no front camera |
+| System check: example results | Real measurements with the microphone at the driver's head; each test sets the changed setting back | |
 
 ## Still to verify on the head unit
 

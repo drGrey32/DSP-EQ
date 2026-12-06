@@ -147,10 +147,10 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
 }
 
 @Composable
-fun ColumnScope.FxScreen(c: Controller, s: UiState) {
+fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current; val fx = s.fx
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Seg(listOf("Loudness and bass", "Volume chain", "Media effects"), tab, { tab = it }, name = "Processing")
+    Seg(listOf("Loudness and bass", "Road noise", "Volume chain", "Media effects"), tab, { tab = it }, name = "Processing")
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -169,7 +169,20 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState) {
                     StepperRow("Frequency", freqs[fx.p2bFreq.coerceIn(0, 7)], enabled = fx.p2bOn, onDec = { c.setP2b(freq = fx.p2bFreq - 1) }, onInc = { c.setP2b(freq = fx.p2bFreq + 1) })
                 }
             }
-            1 -> {
+            1 -> Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                ListRow(true) { Txt("Road-noise compensation", modifier = Modifier.weight(1f)); Toggle(fx.roadOn, "Road-noise compensation") { on -> if (on) host.askLocationPermission { c.setRoad(on = true) } else c.setRoad(on = false) } }
+                StepperRow("Amount", "${fx.roadAmt} %", enabled = fx.roadOn, onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
+                StepperRow("Maximum", "+${fx.roadMax} dB", enabled = fx.roadOn, onDec = { c.setRoad(max = fx.roadMax - 1) }, onInc = { c.setRoad(max = fx.roadMax + 1) })
+                if (fx.roadOn) Box(Modifier.padding(top = 8.dp)) {
+                    when {
+                        fx.speedNote != null -> Status(Mark.CAUTION, fx.speedNote)
+                        fx.speedKmh == null -> Status(Mark.WAIT, "Waiting for the GPS speed")
+                        else -> Note("%.0f km/h (GPS): +%.1f dB below 120 Hz".format(fx.speedKmh, fx.roadBoost()))
+                    }
+                }
+                if (fx.roadOn && fx.speedVol > 0) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, "Stock speed volume is also on. The bass rises twice with speed.") }
+            }
+            2 -> {
                 val v = s.vcheck
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     listOf(Triple("Android media stream", "Held at maximum by the head-unit service", "25 of 25"),
@@ -208,7 +221,11 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState) {
             }
             else -> Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
                 if (fx.effectsAvailable == false) Box(Modifier.padding(bottom = 8.dp)) { Status(Mark.CAUTION, "Android refused effects on the output: they do nothing on this head unit") }
-                ListRow(true) { Txt("Limiter at −1 dBFS", modifier = Modifier.weight(1f)); Toggle(fx.limiter, "Limiter at −1 dBFS") { c.setEffect(limiter = it) } }
+                ListRow(true) {
+                    Column(Modifier.weight(1f)) { Txt("Exact gain for media"); if (s.exact && s.chipWritable) Txt("Not needed: exact filters are on the chip", T.cap, p.text3) }
+                    Toggle(fx.exactMedia && !(s.exact && s.chipWritable), "Exact gain for media", enabled = !(s.exact && s.chipWritable)) { c.setExactMedia(it) }
+                }
+                ListRow { Txt("Limiter at −1 dBFS", modifier = Modifier.weight(1f)); Toggle(fx.limiter, "Limiter at −1 dBFS") { c.setEffect(limiter = it) } }
                 ListRow { Txt("Night compressor", modifier = Modifier.weight(1f)); Toggle(fx.compressor, "Night compressor") { c.setEffect(compressor = it) } }
             }
         }

@@ -35,6 +35,15 @@ class MainActivity : ComponentActivity(), Host {
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) afterMic?.invoke(); afterMic = null }
+    private var afterLocation: (() -> Unit)? = null
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) afterLocation?.invoke() else controller.setRoad(on = true).also { controller.startSpeed() }; afterLocation = null }
+    private val openQr = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@registerForActivityResult
+        val bmp = runCatching { contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }) } }.getOrNull()
+        val text = bmp?.let { com.soundstage.dsp.ui.decodeQr(it) }
+        if (text != null) controller.importJson(text) else controller.importJson("{\"format\":\"no-qr\"}")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +86,12 @@ class MainActivity : ComponentActivity(), Host {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) then()
         else { afterMic = then; micPermission.launch(Manifest.permission.RECORD_AUDIO) }
     }
+
+    override fun askLocationPermission(then: () -> Unit) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) then()
+        else { afterLocation = then; locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION) }
+    }
+    override fun pickQrImage() = openQr.launch(arrayOf("image/*"))
 
     private fun readText(uri: Uri): String? = runCatching {
         contentResolver.openInputStream(uri)?.use { s -> s.readBytes().takeIf { it.size < 1_000_000 }?.toString(Charsets.UTF_8) }

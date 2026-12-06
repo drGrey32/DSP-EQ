@@ -56,3 +56,10 @@ compile, native build (arm64-v8a, armeabi-v7a), 11 unit tests, Android Lint (0 e
 Not checked: the Compose screens were not rendered (no device or emulator here). The design screenshots are the
 reference; check the app screens on the head unit at the first install. Differences from the design are listed in
 `app/README.md`.
+
+### Second pass: missing features (2026-12-06)
+
+Added road-noise compensation (GPS speed), exact gain for media (24-band pre-EQ of the residual), the 8 acoustic
+system checks, This car (speakers, amplifier, passive filter calculator), QR codes for presets. Screen tests
+(Robolectric, 12 screens at 1333 × 640 dp) render without errors; the band list was widened after the first
+screenshots cut the gain value. First debug APK built for the owner.

@@ -38,8 +38,13 @@ data class SpeakerState(val surround: Boolean = false, val seatDriver: Boolean =
 
 data class FxState(val chipLoudness: Boolean = false, val loudMode: String = "chip", val loudAmt: Int = 60, val refVol: Int = 30,
                    val p2bOn: Boolean = false, val p2bGainF: Int = 0, val p2bGainR: Int = 0, val p2bFreq: Int = 4,
-                   val speedVol: Int = 0, val limiter: Boolean = true, val compressor: Boolean = false,
-                   val effectsAvailable: Boolean? = null)
+                   val speedVol: Int = 0, val limiter: Boolean = true, val compressor: Boolean = false, val exactMedia: Boolean = true,
+                   val effectsAvailable: Boolean? = null,
+                   val roadOn: Boolean = false, val roadAmt: Int = 50, val roadMax: Int = 6, val speedKmh: Double? = null, val speedNote: String? = null) {
+    /** Bass boost below about 120 Hz for the road noise at this speed (+6 dB per doubling of speed above 30 km/h, scaled). */
+    fun roadBoost(): Double { val v = speedKmh ?: return 0.0; if (!roadOn || v <= 30) return 0.0
+        return minOf(roadMax.toDouble(), 20 * kotlin.math.log10(v / 30) * roadAmt / 100.0) }
+}
 
 data class VolumeState(val huVol: Int = -1, val offsetUi: Int = -1)
 
@@ -64,6 +69,8 @@ sealed class Dialog {
     data class Rename(val id: String, val value: String) : Dialog()
     data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false) : Dialog()
     object VolumeCheckWarning : Dialog()
+    object SystemCheckWarning : Dialog()
+    data class Qr(val name: String, val json: String) : Dialog()
 }
 
 data class UiState(
@@ -98,6 +105,15 @@ data class UiState(
     val vcheck: VolumeCheck = VolumeCheck(),
     val auto: AutoTune = AutoTune(),
     val checks: List<CheckRow> = emptyList(),
+    val acoustic: List<CheckRow> = emptyList(),
+    val acousticRunning: Boolean = false,
+    val acousticResult: String? = null,
+    val amp: String = "hk",
+    val pfSel: String = "dash",
+    val pf: Map<String, com.soundstage.dsp.dsp.PassiveModel> = mapOf(
+        "dash" to com.soundstage.dsp.dsp.PassiveModel(66.0, 0.0, 3.3, 320.0, 2.0, 0.05),
+        "door" to com.soundstage.dsp.dsp.PassiveModel(0.0, 0.0, 3.4, 65.0, 0.7, 0.3)),
+    val balFade: Pair<Int, Int> = 8 to 8,
     val toast: Toast? = null,
     val dialog: Dialog? = null,
     val importError: String? = null,

@@ -50,6 +50,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Txt("${s.presets.size} ${if (s.presets.size == 1) "preset" else "presets"}", T.head, modifier = Modifier.weight(1f))
                 Pill("Import file") { host.pickPresetFile() }
+                Pill("Import QR image") { host.pickQrImage() }
             }
             s.importError?.let { Status(Mark.CAUTION, "Not imported: $it") }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -81,7 +82,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Rename", enabled = !sel.readOnly, modifier = Modifier.weight(1f)) { c.dialog(Dialog.Rename(sel.id, sel.name)) }
-                Pill("Share", modifier = Modifier.weight(1f)) { c.exportJson(sel.id)?.let { host.sharePreset(sel.name, it) } }
+                Pill("Share", modifier = Modifier.weight(1f)) { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it)) } }
             }
             if (!sel.readOnly && !inUse) Pill("Delete preset") { c.delete(sel.id); selId = s.activeId }
             Spacer(Modifier.weight(1f))
@@ -98,21 +99,83 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
 fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Seg(listOf("Head unit", "Display"), tab, { tab = it }, name = "System")
+    Seg(listOf("This car", "Head unit", "System check", "Display"), tab, { tab = it }, name = "System")
     Row(Modifier.weight(1f).fillMaxWidth()) {
-        if (tab == 0) {
-            Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
-                s.checks.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
+        when (tab) {
+            0 -> {
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    listOf("Front doors" to "JL Audio C1-650x", "Dash" to "Kicker KSC270", "Rear doors" to "JL Audio C1-650x", "Sub" to "Harman Kardon, factory").forEachIndexed { i, (ch, m) ->
+                        ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp)); Txt(m, weight = W.medium, modifier = Modifier.weight(1f)) }
+                    }
+                    ListRow { Seg(listOf("Head unit", "Factory HK amp", "External amp"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.weight(1f), fill = true, name = "Amplifier") }
+                }
+                Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
+                PassiveFilterPanel(c, s, Modifier.weight(1.1f))
             }
-            Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
-            Column(Modifier.width(420.dp).padding(vertical = 8.dp)) {
-                ListRow(true) { Txt("Exact filters", weight = W.medium, modifier = Modifier.weight(1f)); Toggle(s.exact && s.chipWritable, "Exact filters", enabled = s.chipWritable) { c.setExact(it) } }
-                Spacer(Modifier.weight(1f))
-                Pill("Check again", modifier = Modifier.fillMaxWidth()) { c.runSystemCheck() }
+            1 -> {
+                Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
+                    s.checks.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
+                }
+                Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
+                Column(Modifier.width(420.dp).padding(vertical = 8.dp)) {
+                    ListRow(true) { Txt("Exact filters", weight = W.medium, modifier = Modifier.weight(1f)); Toggle(s.exact && s.chipWritable, "Exact filters", enabled = s.chipWritable) { c.setExact(it) } }
+                    Spacer(Modifier.weight(1f))
+                    Pill("Check again", modifier = Modifier.fillMaxWidth()) { c.runSystemCheck() }
+                }
             }
-        } else Column(Modifier.width(820.dp).padding(vertical = 8.dp)) {
-            ListRow(true) { Txt("Theme", modifier = Modifier.weight(1f)); Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Theme") }
-            ListRow { Txt("Driver side", modifier = Modifier.weight(1f)); Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
+            2 -> {
+                Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
+                    val rows = s.acoustic.ifEmpty { listOf("Left and right routing", "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
+                        "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check").map { com.soundstage.dsp.state.CheckRow(it, "Not checked", Mark.NONE) } }
+                    rows.forEachIndexed { i, r -> ListRow(i == 0, 52.dp) {
+                        androidx.compose.foundation.layout.Box(Modifier.width(28.dp)) { Txt("${i + 1}", T.cap, p.text3, W.strong) }
+                        Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
+                }
+                Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
+                Column(Modifier.width(420.dp).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Pill(if (s.acousticRunning) "Checking" else if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, enabled = !s.acousticRunning,
+                        modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SystemCheckWarning) }
+                    s.acousticResult?.let { Note(it) }
+                }
+            }
+            else -> Column(Modifier.width(820.dp).padding(vertical = 8.dp)) {
+                ListRow(true) { Txt("Theme", modifier = Modifier.weight(1f)); Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Theme") }
+                ListRow { Txt("Driver side", modifier = Modifier.weight(1f)); Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
+    val p = LocalPal.current
+    val m = s.pf[s.pfSel] ?: return
+    Column(modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Txt("Passive filter", T.head, modifier = Modifier.weight(1f))
+            Seg(listOf("Dash KSC270", "Door C1-650x"), if (s.pfSel == "dash") 0 else 1, { c.setPfSel(if (it == 0) "dash" else "door") }, name = "Speaker")
+        }
+        Canvas(Modifier.fillMaxWidth().height(104.dp).padding(start = 8.dp)) {
+            val x = { f: Double -> (log10(f / 20) / 3).toFloat() * size.width }; val y = { db: Double -> ((12 - db.coerceIn(-34.0, 12.0)) / 46).toFloat() * size.height }
+            drawLine(p.gridZero, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1f)
+            fun line(fn: (Double) -> Double) = Path().apply { (0..140).forEach { i -> val f = 20 * 1000.0.pow(i / 140.0); if (i == 0) moveTo(x(f), y(fn(f))) else lineTo(x(f), y(fn(f))) } }
+            m.labelHz?.let { fc -> drawPath(line { f -> -10 * log10(1 + (fc / f).pow(2)) }, p.text3, style = Stroke(2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))) }
+            drawPath(line { m.db(it, false) }, p.text3, style = Stroke(2f))
+            drawPath(line { m.db(it, true) }, p.text1, style = Stroke(3f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            listOf("Real −3 dB point" to (m.minus3()?.let { "${it.toInt()} Hz" } ?: "None"), "Label value" to (m.labelHz?.let { "${it.toInt()} Hz at 4 Ω" } ?: "No filter"),
+                "Phase at 700 Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.text3); Txt(v, weight = W.medium) } }
+        }
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            fun row(label: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
+                @Composable { StepperRow(label, "%.${d}f".format(v), first, onDec = { c.setPf(set(((v - step).coerceIn(lo, hi) * 100).toLong() / 100.0)) }, onInc = { c.setPf(set(((v + step).coerceIn(lo, hi) * 100).toLong() / 100.0)) }) }
+            row("Capacitor, µF", m.cUf, 0, 1.0, 0.0, 300.0, true) { m.copy(cUf = it) }()
+            row("Coil, mH", m.lMh, 2, 0.05, 0.0, 5.0, false) { m.copy(lMh = it) }()
+            row("Re, Ω", m.re, 1, 0.1, 1.0, 10.0, false) { m.copy(re = it) }()
+            row("Fs, Hz", m.fs, 0, 5.0, 20.0, 2000.0, false) { m.copy(fs = it) }()
+            row("Qts", m.qts, 1, 0.1, 0.2, 4.0, false) { m.copy(qts = it) }()
+            row("Le, mH", m.leMh, 2, 0.01, 0.0, 2.0, false) { m.copy(leMh = it) }()
         }
     }
 }

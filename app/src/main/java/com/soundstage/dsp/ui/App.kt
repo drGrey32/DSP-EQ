@@ -54,6 +54,9 @@ interface Host {
     fun sharePreset(name: String, json: String)
     fun askCapture()
     fun askMicPermission(then: () -> Unit)
+    fun askLocationPermission(then: () -> Unit)
+    fun pickQrImage()
+    fun shareText(name: String, json: String) = sharePreset(name, json)
 }
 
 @Composable
@@ -79,7 +82,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
                                     Screen.TUNE -> TuneScreen(c, s)
                                     Screen.SPEAKERS -> SpeakersScreen(c, s)
                                     Screen.AUTO -> AutoScreen(c, s, host)
-                                    Screen.FX -> FxScreen(c, s)
+                                    Screen.FX -> FxScreen(c, s, host)
                                     Screen.PRESETS -> PresetsScreen(c, s, host)
                                     Screen.SYSTEM -> SystemScreen(c, s)
                                 }
@@ -88,7 +91,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
                     }
                 }
             }
-            s.dialog?.let { DialogLayer(c, s, it) }
+            s.dialog?.let { DialogLayer(c, s, it, host) }
         }
     }
 }
@@ -186,7 +189,7 @@ private fun StartView(c: Controller, st: Start) {
 }
 
 @Composable
-private fun DialogLayer(c: Controller, s: UiState, d: Dialog) {
+private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     val p = LocalPal.current
     var text by remember(d) { mutableStateOf(when (d) { is Dialog.Rename -> d.value; is Dialog.SaveAs -> d.value; else -> "" }) }
     data class D(val title: String, val body: String, val input: Boolean, val buttons: List<Triple<String, Boolean, () -> Unit>>)
@@ -203,12 +206,17 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog) {
             listOf(Triple("Cancel", false, close), Triple("Save", true) { c.saveAs(text, d.bands, d.toB) }))
         Dialog.VolumeCheckWarning -> D("Start the volume check?", "The app plays a low tone at head-unit volumes 12, 20, 28 and 36, then sets your volume back. Stop the engine and close the doors. The radio or Bluetooth source does not come back by itself.", false,
             listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startVolumeCheck() }))
+        Dialog.SystemCheckWarning -> D("Start the system check?", "Hold the microphone at the driver's head. The app plays noise and clicks for about 3 minutes and changes the fader, sub output, HK balance, delay and one EQ band, then sets them back. The radio or Bluetooth source does not come back by itself.", false,
+            listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startAcousticCheck() }))
+        is Dialog.Qr -> D(d.name, "Scan this code on the other head unit, or share the file.", false,
+            listOf(Triple("Close", false, close), Triple("Share as file", true) { host.sharePreset(d.name, d.json); c.dialog(null) }))
     }
     Box(Modifier.fillMaxSize().background(p.scrim).tap(onClick = {}), contentAlignment = Alignment.Center) {
         Column(Modifier.width(520.dp).shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Txt(dd.title, T.head, modifier = Modifier.semantics { heading() })
             Note(dd.body)
+            if (d is Dialog.Qr) qrBitmap(d.json)?.let { bmp -> androidx.compose.foundation.Image(bmp, "QR code of the preset", Modifier.size(280.dp).align(Alignment.CenterHorizontally)) }
             if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Txt("Name", T.cap, p.text3)
                 BasicTextField(text, { if (it.length <= 40) text = it }, singleLine = true, textStyle = T.body.copy(color = p.text1), cursorBrush = SolidColor(p.accent),

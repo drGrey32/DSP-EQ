@@ -20,6 +20,8 @@ import com.soundstage.dsp.audio.SpectrumSource
 import com.soundstage.dsp.audio.TestSignal
 import com.soundstage.dsp.audio.VisualizerSource
 import com.soundstage.dsp.audio.thdPercent
+import com.soundstage.dsp.audio.recordPcm
+import com.soundstage.dsp.audio.clickPhase
 import com.soundstage.dsp.chip.ChipAccess
 import com.soundstage.dsp.data.ImportResult
 import com.soundstage.dsp.data.Preset
@@ -67,7 +69,9 @@ class Controller(private val ctx: Context) {
         spectrum = runCatching { SpectrumKind.valueOf(settings.spectrum.uppercase()) }.getOrDefault(SpectrumKind.MEDIA),
         speakers = SpeakerState(seatDriver = settings.seatDriver, distL = settings.distL, distR = settings.distR),
         fx = FxState(loudMode = settings.loudMode, loudAmt = settings.loudAmt, refVol = settings.refVol,
-            limiter = settings.limiter, compressor = settings.compressor)))
+            limiter = settings.limiter, compressor = settings.compressor, exactMedia = settings.exactMedia,
+            roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
+        amp = settings.amp))
     val state: StateFlow<UiState> = _state
     private val _frame = MutableStateFlow<SpectrumFrame?>(null)
     val frame: StateFlow<SpectrumFrame?> = _frame
@@ -95,6 +99,7 @@ class Controller(private val ctx: Context) {
         scope.launch(Dispatchers.IO) { val ok = chip.probe(); _state.update { it.copy(chipWritable = ok, exact = it.exact && ok) } }
         syu.connect()
         applyEffects()
+        if (settings.roadOn) startSpeed()
     }
 
     fun stop() {
@@ -212,6 +217,7 @@ class Controller(private val ctx: Context) {
             Syu.UP_P2B_GAIN -> set { it.copy(fx = if (u.int(0) == Syu.FACE_REAR) it.fx.copy(p2bGainR = u.int(1)) else it.fx.copy(p2bGainF = u.int(1))) }
             Syu.UP_P2B_FREQ -> if (u.int(0) != Syu.FACE_REAR) set { it.copy(fx = it.fx.copy(p2bFreq = u.int(1))) }
             Syu.UP_SPEED_VOL -> set { it.copy(fx = it.fx.copy(speedVol = u.int(0))) }
+            Syu.UP_BAL_FADE -> if (u.ints.size >= 2) set { it.copy(balFade = u.int(0) to u.int(1)) }
         }
     }
 
@@ -269,7 +275,7 @@ class Controller(private val ctx: Context) {
         val mode = if (s.linked || s.ab != Ab.A) 0 else 1
         if (mode != chipMode) { syu.cmd(Syu.SOUND, Syu.CMD_EQ_MODE, mode); chipMode = mode; delay(300) }   // a mode change rewrites every band
         for ((base, bands) in banks) {
-            val bells = serviceBells(bands + loudnessBands(s), exact)
+            val bells = serviceBells(bands + dynamicBands(s), exact)
             // which user band each chip band carries (a shelf needs two chip bands without exact filters)
             var k = base
             bands.forEachIndexed { j, b -> if (b.on && b.type != BandType.LOW_CUT) repeat(if (!exact && (b.type == BandType.LOW_SHELF || b.type == BandType.HIGH_SHELF)) 2 else 1) { if (k < base + 16) owner[k++] = j } }
@@ -284,6 +290,7 @@ class Controller(private val ctx: Context) {
             Eq.lowCut(bands)?.let { syu.cmd(Syu.SOUND, Syu.CMD_HPF, if (base == 0) Syu.FACE_FRONT else Syu.FACE_REAR, it.roundToInt()) }
         }
         set { it.copy(chipError = if (exact) 0.0 else Eq.chipError(s.shownBands)) }
+        applyEffects()
         watchEchoes()
         scheduleReapply(400)
     }
@@ -307,12 +314,44 @@ class Controller(private val ctx: Context) {
         if (users.isNotEmpty()) set { it.copy(unconfirmed = it.unconfirmed + users) }
     }
 
-    /** App loudness: two bells that follow the head-unit volume (ISO 226 trend, scaled by the amount). */
-    private fun loudnessBands(s: UiState): List<Band> {
-        if (s.fx.loudMode != "app" || s.volume.huVol < 0) return emptyList()
-        val k = ((s.fx.refVol - s.volume.huVol).coerceAtLeast(0) / 10.0) * (s.fx.loudAmt / 100.0)
-        if (k <= 0) return emptyList()
-        return listOf(Band(BandType.LOW_SHELF, 100.0, (9.4 * k).coerceAtMost(12.0), 0.7), Band(BandType.HIGH_SHELF, 10_000.0, (3.2 * k).coerceAtMost(6.0), 0.7))
+    /**
+     * Bands the app adds on top of the tune: loudness that follows the head-unit volume (ISO 226 trend, scaled by the
+     * amount) and the road-noise bass boost that follows the GPS speed.
+     */
+    private fun dynamicBands(s: UiState): List<Band> {
+        val out = ArrayList<Band>()
+        if (s.fx.loudMode == "app" && s.volume.huVol >= 0) {
+            val k = ((s.fx.refVol - s.volume.huVol).coerceAtLeast(0) / 10.0) * (s.fx.loudAmt / 100.0)
+            if (k > 0) { out += Band(BandType.LOW_SHELF, 100.0, (9.4 * k).coerceAtMost(12.0), 0.7); out += Band(BandType.HIGH_SHELF, 10_000.0, (3.2 * k).coerceAtMost(6.0), 0.7) }
+        }
+        val road = s.fx.roadBoost()
+        if (road >= 0.5) out += Band(BandType.LOW_SHELF, 120.0, Math.round(road * 2) / 2.0, 0.7)
+        return out
+    }
+
+    // ---------- road noise: the speed comes from the head unit's GPS (no speed signal from the car is known)
+    private var lastRoad = 0.0
+    private val speedListener = android.location.LocationListener { loc ->
+        val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else null
+        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null)) }
+        val b = _state.value.fx.roadBoost()
+        if (kotlin.math.abs(b - lastRoad) >= 0.5) { lastRoad = b; schedulePush() }
+    }
+    @android.annotation.SuppressLint("MissingPermission")
+    fun startSpeed() {
+        val lm = ctx.getSystemService(android.location.LocationManager::class.java)
+        try {
+            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000L, 0f, speedListener, android.os.Looper.getMainLooper())
+        } catch (e: Exception) {
+            set { it.copy(fx = it.fx.copy(speedNote = "No GPS speed: allow location for the app")) }
+        }
+    }
+    private fun stopSpeed() = runCatching { ctx.getSystemService(android.location.LocationManager::class.java).removeUpdates(speedListener) }
+    fun setRoad(on: Boolean? = null, amount: Int? = null, max: Int? = null) {
+        on?.let { settings.roadOn = it; if (it) startSpeed() else { stopSpeed(); set { s -> s.copy(fx = s.fx.copy(speedKmh = null)) } } }
+        amount?.let { settings.roadAmt = it.coerceIn(0, 100) }; max?.let { settings.roadMax = it.coerceIn(0, 10) }
+        set { it.copy(fx = it.fx.copy(roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax)) }
+        schedulePush()
     }
 
     /** Re-writes the exact biquads after the service has rewritten the chip (events in C32107_DSP §4). */
@@ -430,7 +469,7 @@ class Controller(private val ctx: Context) {
         toast("Deleted \"${p.name}\"") { set { st -> st.copy(presets = st.presets.toMutableList().apply { add(idx.coerceAtMost(size), p) }) }; persist() }
     }
 
-    fun exportJson(id: String): String? = _state.value.presets.firstOrNull { it.id == id }?.let { PresetJson.toJson(it).toString(2) }
+    fun exportJson(id: String, compact: Boolean = false): String? = _state.value.presets.firstOrNull { it.id == id }?.let { PresetJson.toJson(it).let { j -> if (compact) j.toString() else j.toString(2) } }
 
     fun importJson(text: String) {
         when (val r = PresetJson.import(text, "p" + System.currentTimeMillis())) {
@@ -499,14 +538,26 @@ class Controller(private val ctx: Context) {
         set { it.copy(fx = it.fx.copy(limiter = settings.limiter, compressor = settings.compressor)) }; applyEffects()
     }
 
-    /** Limiter (−1 dBFS) and night compressor on the output mix with DynamicsProcessing. Not every firmware allows it. */
-    private fun applyEffects() {
-        val fx = _state.value.fx
+    /**
+     * Android effects on the output mix (DynamicsProcessing, session 0): exact gain for media (the part of the curve the
+     * 1 dB chip steps miss, as a 24-band pre-EQ; only while exact filters on the chip are off), limiter at −1 dBFS,
+     * night compressor. Not every firmware allows a global effect; then the screen says so.
+     */
+    private val mediaEdges = FloatArray(24) { (20 * Math.pow(1000.0, (it + 1) / 24.0)).toFloat() }
+    @Synchronized private fun applyEffects() {
+        val s = _state.value; val fx = s.fx
+        val residual = fx.exactMedia && !(s.exact && s.chipWritable) && s.start is Start.Ready
         try {
-            if (!fx.limiter && !fx.compressor) { dynamics?.release(); dynamics = null; set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }; return }
-            val cfg = DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, false, 0, true, 1, false, 0, true).build()
-            val dp = dynamics ?: DynamicsProcessing(0, 0, cfg).also { dynamics = it }
+            if (!fx.limiter && !fx.compressor && !residual) { dynamics?.release(); dynamics = null; set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }; return }
+            val dp = dynamics ?: DynamicsProcessing(0, 0, DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                2, true, mediaEdges.size, true, 1, false, 0, true).build()).also { dynamics = it }
+            val bands = s.shownBands; val bells = Eq.toChipBells(bands); val lc = Eq.lowCut(bands)
             for (ch in 0 until 2) {
+                mediaEdges.forEachIndexed { k, edge ->
+                    val fc = edge / Math.pow(1000.0, 0.5 / 24).toFloat()
+                    val g = if (residual) (Eq.curveDb(bands, fc.toDouble()) - Eq.chipCurveDb(bells, lc, fc.toDouble())).toFloat().coerceIn(-6f, 6f) else 0f
+                    dp.setPreEqBandByChannelIndex(ch, k, DynamicsProcessing.EqBand(true, edge, g))
+                }
                 dp.setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, fx.limiter, 0, 1f, 60f, 10f, -1f, 0f))
                 dp.setMbcBandByChannelIndex(ch, 0, DynamicsProcessing.MbcBand(fx.compressor, 20_000f, 3f, 80f, 2f, -30f, 3f, -90f, 1f, 0f, 6f))
             }
@@ -517,6 +568,7 @@ class Controller(private val ctx: Context) {
             set { it.copy(fx = it.fx.copy(effectsAvailable = false)) }
         }
     }
+    fun setExactMedia(on: Boolean) { settings.exactMedia = on; set { it.copy(fx = it.fx.copy(exactMedia = on)) }; applyEffects() }
 
     // ================= volume chain check (J7)
     fun startVolumeCheck() {
@@ -672,6 +724,95 @@ class Controller(private val ctx: Context) {
         spectrumSource = src
     }
     fun stopSpectrum() { spectrumSource?.stop(); spectrumSource = null; _frame.value = null }
+
+    // ================= this car
+    fun setAmp(a: String) { settings.amp = a; set { it.copy(amp = a) } }
+    fun setPfSel(k: String) = set { it.copy(pfSel = k) }
+    fun setPf(m: com.soundstage.dsp.dsp.PassiveModel) = set { it.copy(pf = it.pf + (it.pfSel to m)) }
+
+    // ================= acoustic system check (the design's 8 tests; microphone at the driver's head)
+    private var acousticJob: Job? = null
+    fun startAcousticCheck() {
+        if (acousticJob?.isActive == true) return
+        val names = listOf("Left and right routing", "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
+            "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check")
+        set { it.copy(dialog = null, acousticRunning = true, acousticResult = null, acoustic = names.map { n -> CheckRow(n, "Not checked", Mark.NONE) }) }
+        acousticJob = scope.launch(Dispatchers.IO) {
+            val s0 = _state.value
+            fun row(i: Int, v: String, m: Mark) = set { s -> s.copy(acoustic = s.acoustic.mapIndexed { j, r -> if (j == i) r.copy(value = v, mark = m) else r }) }
+            suspend fun level(seconds: Double = 2.0, ch: Char = 'B', lowOnly: Boolean = false): Double? {
+                signal.start(-12.0, channel = ch); delay(600)
+                val m = Rta.measure(seconds, calibration) { !isActive }; signal.stop()
+                return m?.let { (f, d) -> if (lowOnly) 10 * kotlin.math.log10(f.indices.filter { f[it] in 35.0..90.0 }.sumOf { Math.pow(10.0, d[it] / 10) } + 1e-12) else Rta.level(d, f) }
+            }
+            try {
+                // 1 routing
+                row(0, "Measuring", Mark.WAIT)
+                val quiet = Rta.measure(1.0, calibration) { false }?.let { Rta.level(it.second, it.first) } ?: throw IllegalStateException("mic")
+                val l = level(ch = 'L') ?: throw IllegalStateException("mic"); val r = level(ch = 'R') ?: throw IllegalStateException("mic")
+                row(0, when { l < quiet + 10 -> "Only the right side plays"; r < quiet + 10 -> "Only the left side plays"; else -> "Both sides play, %.1f dB apart".format(l - r) },
+                    if (l < quiet + 10 || r < quiet + 10) Mark.CAUTION else Mark.OK)
+                // 2 fader: front only, then rear only (cmd 3 [bal, fade], 0 = front)
+                row(1, "Measuring", Mark.WAIT)
+                syu.cmd(Syu.SOUND, Syu.CMD_BAL_FADE, 8, 0); delay(400); val front = level()
+                syu.cmd(Syu.SOUND, Syu.CMD_BAL_FADE, 8, 16); delay(400); val rear = level()
+                syu.cmd(Syu.SOUND, Syu.CMD_BAL_FADE, s0.balFade.first, s0.balFade.second)
+                if (front != null && rear != null) row(1, if (kotlin.math.abs(front - rear) < 2) "Mutes nothing apart: the head unit feeds a factory amp" else "Fades %.1f dB between front and rear".format(kotlin.math.abs(front - rear)), Mark.OK)
+                // 3 head-unit sub output, low band level with the sub output at 10 and at 0
+                row(2, "Measuring", Mark.WAIT)
+                syu.cmd(Syu.SOUND, Syu.CMD_SUB_ON, 1); syu.cmd(Syu.SOUND, Syu.CMD_SUB_LEVEL, 10); delay(400); val subOn = level(lowOnly = true)
+                syu.cmd(Syu.SOUND, Syu.CMD_SUB_LEVEL, 0); delay(400); val subOff = level(lowOnly = true)
+                syu.cmd(Syu.SOUND, Syu.CMD_SUB_ON, if (s0.speakers.subOn) 1 else 0); syu.cmd(Syu.SOUND, Syu.CMD_SUB_LEVEL, s0.speakers.subLevel)
+                if (subOn != null && subOff != null) row(2, if (subOn - subOff < 1.5) "No change: the HK amp makes the sub signal" else "Adds %.1f dB below 90 Hz".format(subOn - subOff), Mark.OK)
+                // 4 HK amp step: balance 3 steps away from the driver, level change at the driver's head / 3
+                if (s0.hk.known) {
+                    row(3, "Measuring", Mark.WAIT)
+                    val b0 = level(); setHkRaw(Syu.HK_ITEM_BAL, s0.hk.bal + 3); delay(800); val b1 = level(); setHkRaw(Syu.HK_ITEM_BAL, s0.hk.bal)
+                    if (b0 != null && b1 != null) row(3, "About %.1f dB per step".format(kotlin.math.abs(b0 - b1) / 3), Mark.OK)
+                } else row(3, "No HK amp", Mark.NONE)
+                // 5 volume chain: the result of the volume check
+                val v = _state.value.vcheck
+                row(4, when { v.done && v.clipAbove != null -> "Clips above volume ${v.clipAbove}"; v.done -> "Clean up to volume 36"; else -> "Run the volume check in Processing" },
+                    if (v.done && v.clipAbove != null) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
+                // 6 effects on the output mix
+                applyEffects()
+                row(5, if (_state.value.fx.effectsAvailable == true) "Yes: Android effects reach the output" else "No: Android refused effects on the output", if (_state.value.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION)
+                // 7 delay: click phase with the left delay at 0, then at 25 steps (surround on during the test)
+                row(6, "Measuring", Mark.WAIT)
+                syu.cmd(Syu.SOUND, Syu.CMD_SURROUND, 1); syu.cmd(Syu.SOUND, Syu.CMD_DELAY, Syu.CH_FL, 0); syu.cmd(Syu.SOUND, Syu.CMD_DELAY, Syu.CH_RL, 0)
+                signal.start(-12.0, channel = 'L', clickMs = 250); delay(800)
+                val p0 = recordPcm(2.0)?.let { clickPhase(it, 12_000) }
+                syu.cmd(Syu.SOUND, Syu.CMD_DELAY, Syu.CH_FL, 25); syu.cmd(Syu.SOUND, Syu.CMD_DELAY, Syu.CH_RL, 25); delay(600)
+                val p1 = recordPcm(2.0)?.let { clickPhase(it, 12_000) }
+                signal.stop()
+                syu.cmd(Syu.SOUND, Syu.CMD_SURROUND, if (s0.speakers.surround) 1 else 0); sendDelays()
+                if (p0 != null && p1 != null) { val ms = (((p1 - p0) + 12_000) % 12_000) / 48.0
+                    row(6, "%.3f ms per step".format(ms / 25), if (kotlin.math.abs(ms / 25 - 0.08) < 0.02) Mark.OK else Mark.CAUTION) }
+                else row(6, "No clicks heard", Mark.CAUTION)
+                // 8 EQ model: flat, then +6 dB at 1 kHz (Q 1) on chip band 8; compare the change with the model
+                row(7, "Measuring", Mark.WAIT)
+                val ab0 = s0.ab; set { it.copy(ab = Ab.BYPASS) }; push(); delay(800)
+                val flat = Rta.measure(3.0, calibration) { false }.also { signal.stop() }
+                signal.start(-12.0); delay(600)
+                val m0 = Rta.measure(3.0, calibration) { false }
+                syu.cmd(Syu.SOUND, Syu.CMD_EQ_FREQ, 8, 1000); syu.cmd(Syu.SOUND, Syu.CMD_EQ_Q, 8, Eq.qRaw(1.0)); syu.cmd(Syu.SOUND, Syu.CMD_EQ_GAIN, 8, 18); delay(800)
+                val m1 = Rta.measure(3.0, calibration) { false }
+                signal.stop(); set { it.copy(ab = ab0) }; push()
+                if (flat != null && m0 != null && m1 != null) {
+                    val f = m0.first; val idx = f.indices.filter { f[it] in 700.0..1400.0 }
+                    val err = idx.maxOf { kotlin.math.abs((m1.second[it] - m0.second[it]) - com.soundstage.dsp.dsp.Coeffs.rbj('p', 1000.0, 6.0, 1.0).dbAt(f[it])) }
+                    row(7, "The model agrees to ±%.1f dB".format(err), if (err <= 1.0) Mark.OK else Mark.CAUTION)
+                }
+                set { it.copy(acousticResult = "Measured with the microphone at the driver's head.") }
+            } catch (e: Exception) {
+                signal.stop()
+                set { it.copy(acousticResult = if (e.message == "mic") "No microphone signal" else "The check stopped") }
+            } finally {
+                set { it.copy(acousticRunning = false) }
+            }
+        }
+    }
+    private fun setHkRaw(item: Int, v: Int) = syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, if (item == Syu.HK_ITEM_VOL) v.coerceIn(0, 63) else v.coerceIn(1, 19))
 
     // ================= small things
     fun go(s: Screen) { set { it.copy(screen = s) }; if (s == Screen.AUTO) refreshMics(); if (s == Screen.SYSTEM) runSystemCheck() }

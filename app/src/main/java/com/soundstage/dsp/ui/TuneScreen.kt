@@ -139,13 +139,12 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState) {
             return@Row
         }
         val edit = s.editBands
-        LazyVerticalGrid(GridCells.Fixed(2), Modifier.width(320.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyVerticalGrid(GridCells.Fixed(2), Modifier.width(368.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(edit) { i, b ->
                 Bordered(i == s.sel, Modifier.height(48.dp).tap { c.select(i) }.semantics { contentDescription = "Band ${i + 1}, ${fmtHz(b.freq)}" }) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(14.dp).clip(CircleShape).background(p.bands[i % 8]))
-                        Txt(fmtHz(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1)
-                        Spacer(Modifier.weight(1f))
+                        Txt(fmtHz(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1, modifier = Modifier.weight(1f))
                         Txt(if (!b.on) "off" else if (b.type == BandType.LOW_CUT || b.type == BandType.NOTCH) b.type.label.lowercase() else sgn(b.gain), T.body, p.text2, maxLines = 1)
                     }
                 }

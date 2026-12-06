@@ -46,6 +46,7 @@ object PresetJson {
     fun import(text: String, newId: String): ImportResult = try {
         val o = JSONObject(text)
         when {
+            o.optString("format") == "no-qr" -> ImportResult.Refused("No QR code found in the picture")
             o.optString("format") != FORMAT -> ImportResult.Refused("Not a Soundstage preset file")
             o.optInt("version", 0) > VERSION -> ImportResult.Refused("Made by a newer version of the app")
             o.optString("chip") != "C32107" -> ImportResult.Refused("Made for a different sound chip (${o.optString("chip", "unknown")})")
@@ -111,5 +112,10 @@ class Settings(context: Context) {
     var refVol: Int get() = p.getInt("refVol", 30); set(v) = p.edit().putInt("refVol", v).apply()
     var limiter: Boolean get() = p.getBoolean("limiter", true); set(v) = p.edit().putBoolean("limiter", v).apply()
     var compressor: Boolean get() = p.getBoolean("compressor", false); set(v) = p.edit().putBoolean("compressor", v).apply()
+    var exactMedia: Boolean get() = p.getBoolean("exactMedia", true); set(v) = p.edit().putBoolean("exactMedia", v).apply()
+    var roadOn: Boolean get() = p.getBoolean("roadOn", false); set(v) = p.edit().putBoolean("roadOn", v).apply()
+    var roadAmt: Int get() = p.getInt("roadAmt", 50); set(v) = p.edit().putInt("roadAmt", v).apply()
+    var roadMax: Int get() = p.getInt("roadMax", 6); set(v) = p.edit().putInt("roadMax", v).apply()
+    var amp: String get() = p.getString("amp", "hk")!!; set(v) = p.edit().putString("amp", v).apply()
     var calibration: String? get() = p.getString("calibration", null); set(v) = p.edit().putString("calibration", v).apply()
 }
