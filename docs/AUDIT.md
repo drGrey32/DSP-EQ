@@ -63,3 +63,93 @@ Added road-noise compensation (GPS speed), exact gain for media (24-band pre-EQ 
 system checks, This car (speakers, amplifier, passive filter calculator), QR codes for presets. Screen tests
 (Robolectric, 12 screens at 1333 × 640 dp) render without errors; the band list was widened after the first
 screenshots cut the gain value. First debug APK built for the owner.
+
+## Third pass: every control and the logic (2026-12-06)
+
+Method: (1) `ControlsTest` pushes every button, segment, switch, stepper and text field on every screen through the
+real controller: all about 70 checks pass. (2) Screen tests render each screen; three width faults confirmed by
+screenshot. (3) Two independent code reviews (screens; logic against the protocol docs). Duplicates merged. Open = not
+fixed yet. Severity: S1 safety, sound left wrong, or crash; S2 wrong behaviour; S3 friction or robustness; S4 polish.
+
+### S1: safety, sound left wrong, crash
+
+| ID | Where | Finding |
+|---|---|---|
+| C1 | Auto-tune Level | Pink noise keeps playing after a screen change or leaving the app; nothing stops it but its own button |
+| C2 | Volume check | Plays a 63 Hz tone up to volume 36; runs during calls; cannot be stopped; restores the volume only if the link is up |
+| C3 | System check | An error leaves fade, sub, HK balance, surround, delays, EQ band 8 and Bypass changed; cannot be stopped |
+| C4 | All long runs | Auto-tune, volume check and system check have no Stop button; they keep running on another screen |
+| C5 | HK amp | Only the volume is checked for "not read": a step from an unread fade, balance or tone (−1) sends full front, full left or −9 |
+| C6 | Logic | No crash handler: an audio or microphone error in a job crashes the app (and can leave B or Bypass on the chip) |
+| C7 | Test signal | One shared signal player without a lock: two jobs can start two players, and one cannot be stopped |
+| C8 | Presets import | NaN values pass the checks; loading such a preset crashes, and saving fails for the rest of the session |
+| C9 | Unsaved dialog | The three buttons do not fit: the main one ("Save, then load") is a blue dot (screenshot) |
+| C10 | Tune graph | A drag first moves the previously selected band to the finger, not the touched one |
+| C11 | Dynamic EQ | Road and loudness shelves are saved in the head unit: if the app stops at speed, up to +6 dB of bass stays for all sources |
+
+### S2: wrong behaviour
+
+| ID | Where | Finding |
+|---|---|---|
+| C12 | Tune graph | A touch on a band dot only selects it; drag works only beside the dot |
+| C13 | Tune graph | Notch and low cut: grabbed at the wrong height, and a drag writes a hidden gain |
+| C14 | Tune | Every spectrum frame redraws the whole screen and recalculates all curves on the UI thread |
+| C15 | Tune | With 16 bands the Add band button is squeezed (screenshot) |
+| C16 | Tune | Undo of a deleted band restores into the bank or preset that is open at Undo time |
+| C17 | B and Bypass | Load to B while B is on does not send B; deleting the preset on B leaves "on B"; B and Bypass change the chip to linked mode and the front/rear split is lost |
+| C18 | Presets | "Revert to saved" discards edits with no Undo; "Save, then load" on a read-only preset loses the edits |
+| C19 | Dialogs | Name field cannot be edited (not even Backspace) when the name is longer than 40 |
+| C20 | Speakers | High-pass, sub and surround show made-up defaults until the chip reports; a step starts from them |
+| C21 | Speakers / Tune | A low cut band and the Speakers high-pass drive the same command; each EQ push overwrites the other; the low cut never goes to the rear and is never removed |
+| C22 | Speakers | Delays: rear delays are overwritten; delay update 34 is not read; delays sent while surround is off do nothing |
+| C23 | First run | In front/rear mode the app reads only the front bank and overwrites the rear bank |
+| C24 | Auto-tune | The RTA reads pink noise as −3 dB per octave, so the solver cuts bass and boosts treble wrongly |
+| C25 | Auto-tune | The USB microphone choice is not used (the default input records); a call during a position keeps a partial result |
+| C26 | Auto-tune | The step tabs skip the microphone permission |
+| C27 | Volume check | Suggested values mix units (volume steps against %); first-step clipping gives nonsense |
+| C28 | System check | The delay calibration compares two separate recordings, so its result is random |
+| C29 | Loudness (app) | Does not follow volume changes |
+| C30 | Chip bands | Loudness and road bands are not counted against 16; overflow is dropped silently; shelves become single bells in exact mode |
+| C31 | Exact filters | One failed write turns exact off for the session without resending the service bands |
+| C32 | Chip bus | Slot writes are two transactions (the service can change the selector between them); spectrum reads and the boot probe ignore the setup wait |
+| C33 | Presets file | One bad entry replaces all presets with the defaults, and the next save overwrites the file |
+| C34 | Spectrum | Media spectrum needs the microphone permission but does not ask; the spectrum does not restart after the app returns; the capture prompt opens over the start view |
+| C35 | Road noise | Denied location still turns it on and saves it |
+| C36 | Amplifier choice | Has no effect anywhere |
+| C37 | Model check | The service may use α = sin ω / (2Q/A) (C32107_DSP §2.2); the app uses the standard form. Verify against the decompiled J1 |
+
+### S3: friction and robustness
+
+| ID | Finding |
+|---|---|
+| C38 | No Back button handling: Back closes the app with a dialog open; the dialog comes back next time |
+| C39 | Empty name: Rename and Save stay active and do nothing |
+| C40 | Theme tile on the rail ends Automatic with one tap and never shows "Auto" |
+| C41 | Band list: 4 of 16 visible; the selected band is not scrolled into view |
+| C42 | "Not confirmed by the chip" is cut (screenshot); the mark can stick to the wrong band |
+| C43 | Header slot: the reconnect caution is long and hides a pending Undo |
+| C44 | Passive filter: two rows hidden in a small scroll; values lost on restart |
+| C45 | Radio rows: only the text responds, not the circle |
+| C46 | QR code is re-made on every state change |
+| C47 | "Restore … and -1" when a value was not read |
+| C48 | Tabs return to the first tab after a screen change |
+| C49 | Sub filter codes shown as "Code 11" without Hz |
+| C50 | Service client maps used from four threads; retries stack; commands while the link is down are lost |
+| C51 | Same-band frequency, Q and gain sent 20 ms apart, inside the service's 100 ms debounce |
+| C52 | Pushes from the system check and the editor can interleave |
+| C53 | Wake: fixed 4 s wait instead of waiting for the setup echoes |
+| C54 | Try again does not ask the service for its values again |
+| C55 | Microphone foreground-service type never used; measurements after leaving the app record silence |
+| C56 | Media capture stays on after the spectrum is off; an old capture's stop can drop the new one |
+| C57 | Leaving for the file picker or the capture prompt also resets A/B |
+| C58 | Effects instance leaked on error; no control-status listener |
+| C59 | Two saves can overlap |
+
+### S4: polish
+
+C60 disabled round buttons look enabled; C61 passive steps drift (truncation); C62 Undo 44 dp and not underlined;
+C63 measure positions placed for a fixed box; C64 missing semantics (step tabs, chooser name, scrim, name field);
+C65 help lines left ("Rings: …", "Type a new name."), rings drawn with no HK amp; C66 chip curve line and the 400 ms
+auto-tune moment from the design are missing; C67 Save highlight differs from the design; C68 dead code
+(`stop()`, `disconnect()`, `refresh()`, unused `flat`, unbounded shelf cache); C69 voice/nav updates 57/111 not
+registered; C70 `MEDIA_COARSE` mapped wrong.

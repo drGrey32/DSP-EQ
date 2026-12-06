@@ -73,6 +73,8 @@ class ScreensTest {
     @Test fun startNoService() = shot("start-noservice", base(true).copy(start = Start.NoService))
     @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("2026-11-20", "2026-12-04", "Recommended v2, WRX HK", false)))
     @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
+    @Test fun unsavedDialog() = shot("unsaved", base(true).copy(screen = Screen.PRESETS, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("flat")))
+    @Test fun band16() = shot("band16", base(true).copy(bands = List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -1.0, 1.4) }, sel = 15, unconfirmed = setOf(15)))
     @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec", "Recommended v2, WRX HK")))
     @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr("Recommended v2", "{\"format\":\"soundstage-preset\",\"version\":1,\"chip\":\"C32107\"}")))
 }
