@@ -265,6 +265,18 @@ Revision 5 (owner, 2026-12-06: "do all" of the next UI/UX items):
 | New status marks | Waiting (open ring) and not checked (dash, text-3), in the gallery | STATE-02, TELL-82 |
 | Design-review control | System, Display, "Start state" (design review only, not in the app): opens each start view | Prototype only |
 
+Revision 6 (owner, 2026-12-06: "make the EQ bigger and the buttons smaller; remove redundant info; clear labels need
+no description; clean up the screens"):
+
+| Change | Value | Rule |
+|---|---|---|
+| Graph | About 380 dp tall (was about 260): header 48 (was 64), no visible title, bands area 133 (was 212) | owner |
+| Controls | Buttons, steppers and switches 48 dp (were 56 and 52); segments 44 in a 48 track; rail tiles 76 with 44 icon tiles | A11Y-02 (48 dp kept) |
+| Tune text | No legend, no readout line, no source tags in the value tiles; only cautions in the graph (chip error over 1 dB, front/rear, exact filters off). Exact filters moved to System, Head unit | owner, TELL-54 |
+| Value tile | One row: −, label over value (28), + | owner |
+| Other screens | Removed descriptions under clear labels, source tags, help notes, preset details, speaker details, check method lines (a result shows after the check), code sources | owner |
+| Title | The screen title is for screen readers only (`.vh`); the rail names the screen | owner |
+
 Deviations from HighBar (domain reasons; the owner approved them on 2026-12-06):
 - TELL-01, TELL-26: the cabin ambient light behind the page and the soft fill under the spectrum (owner: "give it depth
   and life"). Never on buttons, text or wells.
@@ -374,6 +386,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
 | 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
+| 2026-12-06 | Revision 6: larger graph, 48 dp controls, text only where it is needed | Night drive, `CLAUDE.md` brief | Owner: make the EQ bigger, buttons smaller, clean up the screens |
 | 2026-12-06 | Spectrum: the default source is Media (16384-point FFT, 2.9 Hz bins, one point per pixel column), the highest resolution. Chip (16 bands, all sources) is last, for radio and other sources that the app cannot capture | Night drive | Owner: keep the spectrum at its highest resolution |
 | 2026-12-06 | Revision 5: start view with its error paths (J1), first start after an update (J9), volume check and suggested values (J7); builder journey walk with scores and friction logs; scripts for the tests with people | Night drive, §3, §11.5 | Owner: "do all" of the next UI/UX items |
 | 2026-12-06 | Revision 4: toast in the header row, Undo only; other messages inline at their cause | Night drive | Owner: the toast covered buttons |

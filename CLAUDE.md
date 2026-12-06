@@ -25,20 +25,20 @@ submodule; `DESIGN.md` records the version.
   only with a triangle or octagon and a word.
 - Type: Inter 4.1 with `cv05` `cv08` `ss03` `tnum`; weights 450 / 560 / 700 (`--fw-*`). Sizes 15 caption, 18 body,
   22 heading, 28 sub-value, 36 title, 40 value.
-- Space 4, 8, 12, 16, 24, 32. Radii 12, 18, 24, 28 and round. Targets 48 dp or more (rail tiles and steppers 56/52).
+- Space 4, 8, 12, 16, 24, 32. Radii 12, 18, 24, 28 and round. Targets 48 dp (buttons, steppers, switches; segments 44 inside a 48 track).
   Two shadows, only on floating layers (dialog, toast, switch knob). No card fills and no card shadows.
 - Frame: 1333 × 640 dp, the app area of the 2000 × 1200 panel at density 240 under the FYT status bar and dock.
-- Layout: rail on the driver side (plain icons; only the current screen in a filled tile); header 64 with the large
-  title, preset chooser, A/B/Bypass and Save; the work area open on the page, at most two regions split by one hairline
-  and 24 dp. Tune: graph well on top, bands area (212) below after one hairline.
+- Layout: rail on the driver side (plain icons with labels; only the current screen in a filled tile); header 48 with
+  the preset chooser, A/B/Bypass and Save (no visible title: the rail names the screen); the work area open on the page, at most two regions split by one hairline
+  and 24 dp. Tune: graph well on top (as large as possible), bands area (133) below after one hairline.
 - Depth: the cabin ambient light follows the music loudness (slow attack 0.08, release 0.02; still with reduced motion
   and with no music). Gradients only on the page light and the spectrum fill; wells are solid (recorded in `DESIGN.md`).
 - Motion: 0 ms for every frequent action; 150 ms for dialogs; 400 ms only for the signature moment (the auto-tune
   result); spectrum redraws only at the data rate.
 - Toast: only for Undo after a destructive action, in the header slot (never over a control). Every other message is
   inline at its cause (STATE-12, STATE-13).
-- Values: each value says its source (read from the chip, calculated, measured, entered). One primary button per view
-  and per dialog.
+- Text: a clear label needs no description. No source tags, notes or help lines, except where the value is an example,
+  calculated, or a caution. One primary button per view and per dialog.
 - Reference: the device facts in `docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md`, `docs/APP_INTEGRATION.md`.
 
 ## Commits

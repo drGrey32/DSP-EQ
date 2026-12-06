@@ -63,15 +63,16 @@ body{margin:0}
 
 /* ---- rail: CarPlay app tiles on the driver's side */
 .rail{width:96px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0}
-.tile{width:88px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-.tile .ib{width:52px;height:52px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
-.tile .ib .ic{width:28px;height:28px}
+.tile{width:88px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.tile .ib{width:44px;height:44px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
+.tile .ib .ic{width:24px;height:24px}
 .tile[aria-current=page]{color:var(--text-1)}
 .tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
 
 /* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;padding:16px 16px 16px 0}
-.head{height:64px;flex-shrink:0;display:flex;align-items:center;gap:12px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:12px 16px 12px 0}
+.head{height:48px;flex-shrink:0;display:flex;align-items:center;gap:8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:8px 0}
@@ -80,34 +81,34 @@ body{margin:0}
 .cols2:has(>.card){gap:0}
 
 /* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
-.btn{height:56px;padding:0 24px;border-radius:var(--r-4);border:0;background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn{height:48px;padding:0 20px;border-radius:var(--r-3);border:0;background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .btn.pri{background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
-.chooser{height:56px;padding:0 16px 0 24px;border-radius:var(--r-4);border:0;background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
+.chooser{height:48px;padding:0 12px 0 20px;border-radius:var(--r-3);border:0;background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
 .chooser .ic{color:var(--text-3)}
 .head .chooser{min-width:0;flex:0 1 auto}
 .chooser>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn[disabled]{background:transparent;color:var(--text-3)}
-.head>.btn{min-width:112px}
-.seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-4);background:var(--s2)}
-.seg button{height:48px;min-width:56px;padding:0 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.head>.btn{min-width:96px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-3);background:var(--s2)}
+.seg button{height:44px;min-width:48px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--text-1)}
-.sw{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
-.sw .trk{position:relative;width:56px;height:32px;flex-shrink:0;border-radius:var(--r-2);background:var(--trk)}
-.sw .knb{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--knob);box-shadow:var(--shadow-1)}
+.sw{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.sw .trk{position:relative;width:48px;height:28px;flex-shrink:0;border-radius:var(--r-2);background:var(--trk)}
+.sw .knb{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:var(--shadow-1)}
 .sw[aria-checked=true]{color:var(--text-1)}
 .sw[aria-checked=true] .trk{background:var(--accent-fill)}
-.sw[aria-checked=true] .knb{left:27px}
-.round{width:56px;height:56px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text-1);display:flex;align-items:center;justify-content:center}
+.sw[aria-checked=true] .knb{left:23px}
+.round{width:48px;height:48px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text-1);display:flex;align-items:center;justify-content:center}
 .round:active,.btn:active,.seg button:active{filter:brightness(1.25)}
 .round[disabled]{opacity:.35}
 
 /* ---- graph: pro-audio analyser in a deep well */
-.gcard{flex:1;min-height:0;padding:0 0 32px 56px;position:relative}
+.gcard{flex:1;min-height:0;padding:0 0 28px 48px;position:relative}
 .well{position:relative;width:100%;height:100%;border-radius:var(--r-2);background:var(--well)}
 .well>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
 .ax{position:absolute;font-size:var(--fs-cap);color:var(--text-3);white-space:nowrap}
-.ax.y{left:-56px;width:44px;text-align:right;transform:translateY(-50%)}
+.ax.y{left:-48px;width:40px;text-align:right;transform:translateY(-50%)}
 .ax.x{bottom:-28px;transform:translateX(-50%)}
 .spec{fill:url(#specfill)}
 .spec-line{fill:none;stroke:var(--spec-edge);stroke-width:1.25;stroke-linejoin:round;opacity:.9}
@@ -115,9 +116,9 @@ body{margin:0}
 .l-band{fill:none;stroke-width:1.5;opacity:.9}
 .f-band{opacity:.18}
 .l-chip{fill:none;stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:5 5}
-.node{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
-.node .dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
-.node.sel .dot{width:38px;height:38px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
+.node .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
+.node.sel .dot{width:34px;height:34px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .node.off .dot{opacity:.4}
 .over{position:absolute;top:12px;display:flex;align-items:center;gap:16px}
 .lg{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
@@ -128,24 +129,24 @@ body{margin:0}
 .readout b{font-size:var(--fs-body);color:var(--text-1);font-weight:var(--fw-strong)}
 
 /* ---- bands and inspector */
-.bcard{height:212px;flex-shrink:0;display:grid;grid-template-columns:344px minmax(0,1fr);gap:24px;padding:16px 0 0;border-top:1px solid var(--sep)}
+.bcard{height:133px;flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto}
-.bchip{height:56px;padding:0 16px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;gap:12px;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:48px;gap:8px;overflow:auto;align-content:start}
+.bchip{height:48px;padding:0 12px;gap:8px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
 .bchip.sel{background:var(--s3);box-shadow:inset 0 0 0 2px var(--accent)}
 .bchip.off{color:var(--text-3)}
-.insp{display:flex;flex-direction:column;gap:12px;min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.vt{height:120px;border-radius:var(--r-1);background:var(--s2);padding:12px;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;grid-template-rows:auto 1fr;align-items:center;column-gap:8px}
-.vt .lab{grid-column:1 / 4;display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
-.vt .lab span:last-child{color:var(--text-3)}
-.vt .round{width:52px;height:52px}
+.insp{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vt{height:64px;border-radius:var(--r-1);background:var(--s2);padding:8px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:4px}
+.vt .vc{display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
+.vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
+.vt .round{width:48px;height:48px}
 .insp .head2{font-size:var(--fs-head);font-weight:var(--fw-strong);white-space:nowrap}
 .seg.compact button{padding:0 12px}
 .over.legend{max-width:60%}
-.vt .vnum{text-align:center;font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em;white-space:nowrap}
+.vt .vnum{text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;white-space:nowrap}
 .vt .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 
 
@@ -161,11 +162,11 @@ body{margin:0}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 
 /* ---- grouped rows (CarPlay list style) */
-.row{display:flex;align-items:center;gap:16px;min-height:64px;padding:4px 0;border-top:1px solid var(--sep)}
+.row{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 0;border-top:1px solid var(--sep)}
 .row:first-child{border-top:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
-.vs{min-width:120px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
+.vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
 .vs .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 .kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
 .kv>span:first-child{color:var(--text-3)}
@@ -175,11 +176,11 @@ body{margin:0}
 .big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 
 /* ---- radio rows and presets */
-.radio{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
+.radio{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
 .radio:first-child{border-top:0}
 .radio .mk{width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--s3)}
 .radio[aria-checked=true] .mk{background:var(--accent-fill);box-shadow:inset 0 0 0 8px var(--accent-fill),inset 0 0 0 14px var(--on-accent)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:center;width:100%;min-height:72px;padding:8px 16px;border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:center;width:100%;min-height:56px;font-size:var(--fs-body);padding:8px 16px;border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
 .prow.sel{background:var(--s2);box-shadow:inset 0 0 0 2px var(--accent)}
 .thumb{width:180px;height:44px}
 
@@ -190,9 +191,9 @@ body{margin:0}
 .st.wait svg{stroke:var(--text-1)}.st.none{color:var(--text-3)}.st.none svg{stroke:var(--text-3)}
 
 /* ---- steps, level bar, microphone positions */
-.steps{list-style:none;margin:0;padding:4px;display:flex;gap:4px;border-radius:var(--r-4);background:var(--s2)}
+.steps{list-style:none;margin:0;padding:2px;display:flex;gap:2px;border-radius:var(--r-3);background:var(--s2)}
 .steps li{flex:1}
-.steps button{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
+.steps button{width:100%;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
 .steps button.done{color:var(--text-2)}
 .steps button[aria-current=step]{background:var(--s3);color:var(--text-1)}
 .num{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s3)}
@@ -236,8 +237,8 @@ body{margin:0}
 /* ---- layers */
 /* toast: a slot in the header row, so it never covers a control; only for Undo (STATE-13) */
 .tslot{flex:1 1 0;display:flex;justify-content:center;align-items:center}
-.toast{display:flex;align-items:center;gap:12px;height:48px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s3);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
-.toast button{height:48px;min-width:48px;padding:0 12px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
+.toast{display:flex;align-items:center;gap:12px;height:44px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s3);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
+.toast button{height:44px;min-width:48px;padding:0 12px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
 .start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:24px 32px}
 .start-in{width:760px;max-width:100%;display:flex;flex-direction:column;gap:12px}
@@ -255,15 +256,13 @@ body{margin:0}
   <sc-if value="{{startOn}}" hint-placeholder-val="{{false}}">
     <main class="start" aria-labelledby="start-title">
       <div class="start-in">
-        <p class="rsub">Soundstage DSP</p>
         <h1 id="start-title">{{su.title}}</h1>
         <p class="lead">{{su.lead}}</p>
         <div class="col" style="gap:0">
           <sc-for list="{{su.rows}}" as="r" hint-placeholder-count="4">
-            <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">{{r.k}}</div><div class="code">{{r.src}}</div></div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg></sc-if>{{r.v}}</span></div>
+            <div class="row" style="min-height:56px"><div class="rlbl med">{{r.k}}</div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg></sc-if>{{r.v}}</span></div>
           </sc-for>
         </div>
-        <p class="note">{{su.note}}</p>
         <div class="hstack" style="justify-content:flex-end;gap:8px"><sc-for list="{{su.buttons}}" as="b" hint-placeholder-count="1"><button class="{{b.cls}}" onClick="{{b.go}}" disabled="{{b.dis}}">{{b.label}}</button></sc-for></div>
       </div>
     </main>
@@ -283,7 +282,7 @@ body{margin:0}
 
   <div class="main">
     <header class="head">
-      <h1>{{title}}</h1>
+      <h1 class="vh">{{title}}</h1>
       <button class="chooser" onClick="{{goPre}}" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
       <div class="tslot" role="status"><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
       <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
@@ -307,14 +306,12 @@ body{margin:0}
           <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
         </svg>
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
-          <div class="hstack" style="gap:16px;flex-wrap:wrap"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for></div>
-          <div class="readout"><span>{{readoutLabel}}</span><b>{{readoutVal}}</b><span>{{chipUse}}</span><span>{{specRes}}</span></div>
-          <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Front and rear EQ: the HK amp may use only the front pair</span></sc-if>
-          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact is off: direct chip access is not writable since the head-unit update</span></sc-if>
+          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Chip error {{readoutVal}}</span></sc-if>
+          <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The HK amp may use only the front pair</span></sc-if>
+          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters off since the head-unit update</span></sc-if>
         </div>
         <div class="over" style="right:12px;top:8px">
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
-          <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>Exact</button>
         </div>
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
@@ -325,37 +322,38 @@ body{margin:0}
     </section>
 
     <section class="card bcard" aria-label="Bands">
-      <div class="blist">
-        <div class="hstack"><span class="t-head strong grow">Bands</span><button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="chips" role="group" aria-label="Bands, from low to high frequency">
-          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-            <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
-          </sc-for>
-        </div>
+      <div class="chips" role="group" aria-label="Bands, from low to high frequency">
+        <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+        </sc-for>
       </div>
       <div class="insp">
-        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-          <div class="hstack">
+        <div class="hstack">
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <span class="head2">Band {{sel.num}}</span>
             <div class="seg compact" role="group" aria-label="Filter type">
               <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
             </div>
-            <div class="grow"></div>
+          </sc-if>
+          <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="head2">No bands</span></sc-if>
+          <div class="grow"></div>
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
             <button class="round" onClick="{{delBand}}" aria-label="Delete band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
-          </div>
+          </sc-if>
+          <button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+        </div>
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="tiles">
             <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
               <div class="vt">
-                <div class="lab"><span>{{p.label}}</span><span>{{p.tag}}</span></div>
                 <button class="round" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                <div class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></div>
+                <div class="vc"><span class="lab">{{p.label}}</span><span class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></span></div>
                 <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
               </div>
             </sc-for>
           </div>
         </sc-if>
-        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><p class="t-head">No bands. Add a band, then drag its point on the graph.</p></sc-if>
       </div>
     </section>
 
@@ -384,44 +382,40 @@ body{margin:0}
             <div class="t-cap sec" style="position:absolute;right:16px;top:12px;max-width:60%;text-align:right">{{pinInfo}}</div>
           </div>
           <div class="key"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Driver’s head</span></div>
-          <p class="note">The head-unit DSP sends one stereo pair to the HK amp. The HK amp feeds the dash, doors, rear and sub.</p>
         </section>
         <section class="card pad col" style="width:540px;flex-shrink:0" aria-label="Speaker settings">
           <div class="seg full" role="tablist" aria-label="Speaker settings"><sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
           <div class="col scroll" style="gap:0">
             <sc-if value="{{tabAlign}}" hint-placeholder-val="{{true}}">
-              <div class="row"><div class="rlbl">Surround stage<div class="rsub">Delays work only while it is on</div></div><button class="sw" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
+              <div class="row"><div class="rlbl">Surround stage</div><button class="sw" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
               <div class="row"><div class="seg full grow" role="group" aria-label="Listening seat"><sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{distRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">Entered by hand</div></div>
+                <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">cm</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
               <div class="row cols2"><div><div class="rsub">Delay, left side</div><div class="big">{{dL}}<span class="u">ms</span></div></div><div><div class="rsub">Delay, right side</div><div class="big">{{dR}}<span class="u">ms</span></div></div></div>
               <sc-if value="{{delayIdle}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not applied: the surround stage is off</span></sc-if>
-              <p class="note">{{alignNote}}</p>
             </sc-if>
             <sc-if value="{{tabHpf}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{hpfRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">Read from the chip</div></div>
+                <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">Hz</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
               <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{true}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The rear high-pass removes the bass below {{rearHpf}} Hz from the rear pair</span></sc-if>
-              <p class="note">Fixed slope, about 24 dB per octave. 20 Hz means off. A front high-pass above 60 Hz also removes bass from the HK sub. The HK amp makes the sub signal from this feed.</p>
             </sc-if>
             <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
                 <div class="row" style="min-height:60px"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="note">Read from the HK amp over CAN (protocol 439). The system check measures the size of one step in dB.</p>
             </sc-if>
             <sc-if value="{{tabSub}}" hint-placeholder-val="{{false}}">
               <div class="row"><div class="rlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" onClick="{{toggleSub}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
               <sc-for list="{{subRows}}" as="r" hint-placeholder-count="3">
-                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="note">The HK wiring sends only the stereo pair to the HK amp, so this output probably drives nothing in this car. The filter codes are not yet mapped to Hz.</p>
+              <p class="note">Not connected with the HK amp.</p>
             </sc-if>
           </div>
         </section>
@@ -439,19 +433,19 @@ body{margin:0}
         <sc-if value="{{st0}}" hint-placeholder-val="{{true}}">
           <div class="screen">
             <section class="card pad col" style="flex:1"><h2 class="t-head strong">Microphone</h2>
-              <div role="radiogroup" aria-label="Microphone"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="radio" role="radio" aria-checked="{{m.on}}" onClick="{{m.go}}"><span class="mk"></span><span><span class="med">{{m.name}}</span><br><span class="rsub">{{m.desc}}</span></span></button></sc-for></div>
+              <div role="radiogroup" aria-label="Microphone"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="radio" role="radio" aria-checked="{{m.on}}" onClick="{{m.go}}"><span class="mk"></span><span class="med">{{m.name}}</span></button></sc-for></div>
               <div class="grow"></div><button class="btn" onClick="{{loadCal}}" style="align-self:flex-start">Load calibration file</button></section>
             <section class="card pad col" style="flex:1"><h2 class="t-head strong">Target curve</h2>
-              <div role="radiogroup" aria-label="Target curve"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="radio" role="radio" aria-checked="{{t.on}}" onClick="{{t.go}}"><span class="mk"></span><span><span class="med">{{t.name}}</span><br><span class="rsub">{{t.desc}}</span></span></button></sc-for></div>
+              <div role="radiogroup" aria-label="Target curve"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="radio" role="radio" aria-checked="{{t.on}}" onClick="{{t.go}}"><span class="mk"></span><span class="med">{{t.name}}</span></button></sc-for></div>
               <div class="grow"></div><button class="btn pri" onClick="{{next}}" style="align-self:flex-end">Next: set the level</button></section>
           </div>
         </sc-if>
         <sc-if value="{{st1}}" hint-placeholder-val="{{false}}">
           <section class="card pad col" style="flex:1;gap:24px">
             <h2 class="t-sub strong" style="font-size:var(--fs-sub)">Set the volume for measurement</h2>
-            <p class="note">The app plays pink noise through all speakers. Turn the volume up until the bar is between the two marks. Stop the engine, and close the windows and doors. The radio or Bluetooth source does not come back by itself after the test.</p>
+            <p class="note">Turn the volume up until the bar is between the marks.</p>
             <div class="bar" role="meter" aria-label="Measurement level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{meter}}"><div class="fill" style="width:{{meterPct}}"></div><div class="zone" style="left:55%;width:22%"></div></div>
-            <div class="kv"><span>Measurement range: 55 to 77 dB SPL</span><span>{{meterText}}</span></div>
+            <div class="kv"><span></span><span>{{meterText}}</span></div>
             <sc-if value="{{meterWarn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{meterWarnText}}</span></sc-if>
             <div class="grow"></div>
             <div class="hstack"><button class="btn" onClick="{{noise}}">{{noiseLabel}}</button><div class="grow"></div><button class="btn pri" onClick="{{next}}">Next: measure</button></div>
@@ -469,10 +463,9 @@ body{margin:0}
               </div>
             </section>
             <section class="card pad col" style="flex:1;gap:16px">
-              <p class="note">The numbers are places for the microphone around your head, not speakers. Hold it at ear height, pointing at the roof. At each place the app plays a sweep, left then right. It stops during calls, navigation prompts and reverse.</p>
+              <p class="note">Hold the microphone at each place, at ear height.</p>
               <div class="big">{{measText}}</div>
               <div class="bar" role="progressbar" aria-label="Positions measured" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{meas}}"><div class="fill" style="width:{{measPct}}"></div></div>
-              <p class="rsub">{{measHint}}</p>
               <div class="grow"></div>
               <button class="btn pri" onClick="{{measure}}" style="align-self:flex-end">{{measLabel}}</button>
             </section>
@@ -495,9 +488,7 @@ body{margin:0}
               </div>
             </section>
             <section class="card pad col" style="width:380px;flex-shrink:0">
-              <p class="rsub">Example result. This design has no real measurement.</p>
               <div class="cols2"><div><div class="rsub">Error before</div><div class="big">±6.8<span class="u">dB</span></div></div><div><div class="rsub">Error after</div><div class="big">±1.3<span class="u">dB</span></div></div></div>
-              <p class="note">60 Hz to 12 kHz. A +4 dB peak near 1.2 kHz, where the door and dash speakers overlap, and a −5 dB dip at 250 Hz. The amp check found a stereo feed.</p>
               <div class="grow"></div>
               <button class="btn pri" onClick="{{applyA}}">Save as preset and use it</button>
               <button class="btn" onClick="{{applyB}}">Save as preset and load to B</button>
@@ -514,16 +505,15 @@ body{margin:0}
         <sc-if value="{{fxLoud}}" hint-placeholder-val="{{true}}">
           <div class="cols2" style="flex:1;min-height:0">
             <section class="card pad col" style="gap:0">
-              <div class="row"><div class="rlbl">Loudness<div class="rsub">Use one: the chip’s own, or the app’s curve that follows the volume</div></div>
+              <div class="row"><div class="rlbl">Loudness</div>
                 <div class="seg" role="group" aria-label="Loudness"><sc-for list="{{loudModes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{loudRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="note" style="padding-top:8px">{{loudNow}}</p>
             </section>
             <section class="card pad col" style="gap:0">
-              <div class="row"><div class="rlbl">Bass enhance<div class="rsub">The chip’s bass boost. Read from the chip: on, gain 0.</div></div>
+              <div class="row"><div class="rlbl">Bass enhance</div>
                 <button class="sw" role="switch" aria-checked="{{p2bS}}" onClick="{{toggleP2b}}"><span class="trk"><span class="knb"></span></span>{{p2bLabel}}</button></div>
               <sc-for list="{{p2bRows}}" as="r" hint-placeholder-count="3">
                 <div class="row"><div class="rlbl">{{r.label}}</div>
@@ -535,16 +525,15 @@ body{margin:0}
         <sc-if value="{{fxRoad}}" hint-placeholder-val="{{false}}">
           <div class="cols2" style="flex:1;min-height:0">
             <section class="card pad col" style="gap:0">
-              <div class="row"><div class="rlbl">Road-noise compensation<div class="rsub">The app lifts the bass below 200 Hz with the speed</div></div>
+              <div class="row"><div class="rlbl">Road-noise compensation</div>
                 <button class="sw" role="switch" aria-checked="{{spdS}}" onClick="{{toggleSpd}}"><span class="trk"><span class="knb"></span></span>{{spdLabel}}</button></div>
               <sc-for list="{{spdRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="note" style="padding-top:8px">{{spdNow}}</p>
             </section>
             <section class="card pad col" style="gap:0">
-              <div class="row"><div class="rlbl">Stock speed volume<div class="rsub">The head unit raises the whole volume with speed. Use this or the app’s compensation.</div></div>
+              <div class="row"><div class="rlbl">Stock speed volume</div>
                 <button class="round" onClick="{{svDec}}" aria-label="Less speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{svVal}}</div><button class="round" onClick="{{svInc}}" aria-label="More speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding-top:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Both are on. The bass rises twice with speed.</span></sc-if>
             </section>
@@ -554,13 +543,12 @@ body{margin:0}
           <div class="screen">
             <section class="card pad col" style="gap:0;flex:1">
               <sc-for list="{{volRows}}" as="r" hint-placeholder-count="4">
-                <div class="row"><span class="num">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><div class="vs" style="text-align:right">{{r.val}}</div><span class="rsub" style="width:170px;text-align:right">{{r.tag}}</span></div>
+                <div class="row"><span class="num">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><div class="vs" style="text-align:right">{{r.val}}</div></div>
               </sc-for>
-              <p class="note" style="padding-top:8px">The level at the speakers is the product of all four stages. Nothing keeps the head-unit volume and the HK amp volume in step.</p>
             </section>
             <section class="card pad col" style="width:440px;flex-shrink:0;gap:12px">
               <h2 class="t-head strong">Find the stage that clips</h2>
-              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><p class="note">The app plays pink noise at 4 head-unit volumes and measures each with the microphone. About 1 minute. Stop the engine and close the doors.</p></sc-if>
+              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><p class="note">Plays pink noise at 4 volumes. About 1 minute.</p></sc-if>
               <div class="col" style="gap:0">
                 <sc-for list="{{vRows}}" as="r" hint-placeholder-count="4">
                   <div class="row" style="min-height:48px"><div class="rlbl med">{{r.k}}</div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg></sc-if>{{r.v}}</span></div>
@@ -581,9 +569,8 @@ body{margin:0}
         </sc-if>
         <sc-if value="{{fxMedia}}" hint-placeholder-val="{{false}}">
           <section class="card pad col" style="gap:0;flex:1">
-            <p class="note" style="padding-bottom:8px">Android playback only (CarPlay, Android Auto, music apps, USB), if the head unit allows global effects. Not radio.</p>
             <sc-for list="{{fxList}}" as="f" hint-placeholder-count="4">
-              <div class="row"><div class="rlbl">{{f.name}}<div class="rsub">{{f.desc}}</div></div>
+              <div class="row"><div class="rlbl">{{f.name}}</div>
                 <button class="sw" role="switch" aria-checked="{{f.onS}}" aria-label="{{f.name}}" onClick="{{f.go}}"><span class="trk"><span class="knb"></span></span>{{f.label}}</button></div>
             </sc-for>
           </section>
@@ -599,7 +586,7 @@ body{margin:0}
           <div class="col scroll" style="gap:4px" role="listbox" aria-label="Presets">
             <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
               <button class="{{p.cls}}" role="option" aria-selected="{{p.on}}" onClick="{{p.pick}}">
-                <span style="min-width:0"><span class="med">{{p.name}}</span><span class="muted">{{p.state}}</span><br><span class="rsub">{{p.meta}}</span></span>
+                <span style="min-width:0"><span class="med">{{p.name}}</span><span class="muted">{{p.state}}</span></span>
                 <svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><line class="gz" x1="0" x2="1000" y1="60" y2="60" vector-effect="non-scaling-stroke"></line><path class="l-eq" d="{{p.path}}" vector-effect="non-scaling-stroke"></path></svg>
               </button>
             </sc-for>
@@ -607,7 +594,6 @@ body{margin:0}
         </section>
         <section class="card pad col" style="width:440px;flex-shrink:0">
           <h2 class="t-head strong">{{pd.name}}</h2>
-          <p class="note">{{pd.info}}</p>
           <div class="cols2" style="gap:8px">
             <button class="btn" onClick="{{pd.load}}" disabled="{{pd.loadDis}}">{{pd.loadLabel}}</button>
             <button class="btn" onClick="{{pd.toB}}" disabled="{{pd.toBDis}}">{{pd.toBLabel}}</button>
@@ -616,7 +602,6 @@ body{margin:0}
           </div>
           <sc-if value="{{pd.canDel}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{pd.del}}">Delete preset</button></sc-if>
           <div class="grow"></div>
-          <p class="note">{{curInfo}}</p>
           <div class="cols2" style="gap:8px"><button class="{{preSaveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button><button class="btn" onClick="{{saveAs}}">Save as new</button></div>
         </section>
       </div>
@@ -630,13 +615,12 @@ body{margin:0}
           <div class="screen">
             <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4">
-                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl"><div class="med">{{s.model}}</div><div class="rsub">{{s.detail}}</div></div><button class="btn" aria-label="{{s.chgA}}">Change</button></div>
+                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl med">{{s.model}}</div><button class="btn" aria-label="{{s.chgA}}">Change</button></div>
               </sc-for>
               <div class="row" style="border-top:1px solid var(--sep)"><div class="seg full grow" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}">{{a.label}}</button></sc-for></div></div>
-              <p class="note">{{ampNote}}</p>
             </section>
             <section class="card pad col" style="flex:1.1;gap:8px">
-              <div class="hstack"><div class="grow"><h2 class="t-head strong">Passive filter model</h2><div class="rsub">Inline parts and driver, calculated together</div></div>
+              <div class="hstack"><h2 class="t-head strong grow">Passive filter</h2>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <div class="well" style="height:104px;margin:0 0 28px 56px;width:auto">
                 <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
@@ -653,7 +637,7 @@ body{margin:0}
               <div class="hstack" style="gap:24px"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med">{{t.v}}</div></div></sc-for></div>
               <div class="col scroll" style="gap:0">
                 <sc-for list="{{pfRows}}" as="r" hint-placeholder-count="6">
-                  <div class="row" style="min-height:60px"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                  <div class="row" style="min-height:52px"><div class="rlbl">{{r.label}}</div>
                     <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="min-width:64px;font-size:var(--fs-head)">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
                 </sc-for>
               </div>
@@ -664,15 +648,15 @@ body{margin:0}
           <div class="screen">
             <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{detect}}" as="d" hint-placeholder-count="8">
-                <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">{{d.k}}</div><div class="code">{{d.src}}</div></div><div class="t-cap" style="text-align:right;max-width:300px">{{d.v}}</div></div>
+                <div class="row" style="min-height:56px"><div class="rlbl med">{{d.k}}</div><div class="t-cap" style="text-align:right;max-width:400px">{{d.v}}</div></div>
               </sc-for>
             </section>
             <section class="card pad col" style="flex:1;gap:0">
               <h2 class="t-head strong" style="padding-bottom:8px">Control paths</h2>
               <sc-for list="{{paths}}" as="p" hint-placeholder-count="3">
-                <div class="row"><div class="rlbl"><div class="med">{{p.k}}</div><div class="rsub">{{p.sub}}</div></div><sc-if value="{{p.ok}}" hint-placeholder-val="{{true}}"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>{{p.v}}</span></sc-if><sc-if value="{{p.cau}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{p.v}}</span></sc-if></div>
+                <div class="row"><div class="rlbl med">{{p.k}}</div><sc-if value="{{p.ok}}" hint-placeholder-val="{{true}}"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>{{p.v}}</span></sc-if><sc-if value="{{p.cau}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{p.v}}</span></sc-if></div>
               </sc-for>
-              <p class="note" style="padding-top:8px">Settings made through the service are saved in the head unit and come back after a restart. Settings that the app writes to the chip directly come back only while the app runs.</p>
+              <div class="row"><div class="rlbl med">Exact filters</div><button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>{{exactLabel}}</button></div>
             </section>
           </div>
         </sc-if>
@@ -681,21 +665,20 @@ body{margin:0}
             <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{checks}}" as="c" hint-placeholder-count="8">
                 <div class="row" style="min-height:52px"><span class="num"><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{c.todo}}" hint-placeholder-val="{{true}}">{{c.n}}</sc-if></span>
-                  <div class="rlbl"><div class="med">{{c.name}}</div><div class="rsub">{{c.res}}</div></div></div>
+                  <div class="rlbl"><div class="med">{{c.name}}</div><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><div class="rsub">{{c.res}}</div></sc-if></div></div>
               </sc-for>
             </section>
             <section class="card pad col" style="width:420px;flex-shrink:0">
-              <p class="note">Finds what each control does in this car and checks the EQ model. Needs a microphone, about 3 minutes. Without a microphone, the app asks four questions that you answer by ear.</p>
               <button class="btn pri" onClick="{{runCheck}}">{{checkLabel}}</button>
-              <p class="note"><span class="strong">Result: </span>{{topology}}</p>
+              <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><p class="note">{{topology}}</p></sc-if>
             </section>
           </div>
         </sc-if>
         <sc-if value="{{sysDisp}}" hint-placeholder-val="{{false}}">
           <section class="card pad col" style="gap:0;max-width:820px">
-            <div class="row"><div class="rlbl">Theme<div class="rsub">{{themeNote}}</div></div><div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-            <div class="row"><div class="rlbl">Driver side<div class="rsub">The rail is on the side nearest the driver.</div></div><div class="seg" role="group" aria-label="Driver side"><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-            <div class="row" style="flex-wrap:wrap"><div class="rlbl">Start state<div class="rsub">Design review only, not in the app. The app shows these screens when it starts.</div></div><div class="seg" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row"><div class="rlbl">Theme</div><div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row"><div class="rlbl">Driver side</div><div class="seg" role="group" aria-label="Driver side"><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row" style="flex-wrap:wrap"><div class="rlbl">Start state<div class="rsub">Design review only</div></div><div class="seg" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </section>
         </sc-if>
       </div>
@@ -881,7 +864,7 @@ class Component extends DCLogic {
     // speakers
     const PINS = [['L','Front left door','44%','79%',16,'JL Audio C1-650x'],['R','Front right door','44%','21%',16,'JL Audio C1-650x'],['L','Front left dash','35.5%','70%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.5%','30%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','58%','79%',16,'JL Audio C1-650x'],['R','Rear right door','58%','21%',16,'JL Audio C1-650x'],['S','Subwoofer','80%','50%',24,'Harman Kardon 8", driven by the HK amp']];
     const spkPins = PINS.map((p, i) => ({ aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }) }));
-    const pinInfo = s.pin == null ? 'Select a speaker to see what it is.' : PINS[s.pin][1] + ': ' + PINS[s.pin][5] + '.';
+    const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub output']].map(t => ({ label:t[1], on:pr(s.spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
     const seats = [['driver','Driver seat'],['both','Both seats']].map(o => ({ label:o[1], on:pr(s.seat === o[0]), go:() => this.setState({ seat:o[0] }) }));
     const distRows = [['Left speakers','distL'],['Right speakers','distR']].map(d => ({ label:d[0], val:String(s[d[1]]),
@@ -1016,8 +999,8 @@ class Component extends DCLogic {
       let f3 = null; for (const f of this.PTS) { if (f3 === null && mag(f, true) > -3 && f > 60) f3 = f; }
       const ph = (() => { const a = resp(700, true).h, b = resp(700, false).h, q = dv(a, b); return Math.atan2(q.im, q.re) * 180 / Math.PI; })();
       pfStats = [{ k:'Real −3 dB point', v: f3 ? Math.round(f3) + ' Hz' : 'None' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + ' Hz at 4 Ω' : 'No filter' }, { k:'Phase at 700 Hz', v:sg(ph, 0) + '°' }]; }
-    const PFR = [['C','Capacitor','µF, 0 = none',1,0,300,0],['L','Coil','mH, 0 = none',0.05,0,5,2],['Re','Re','Ω',0.1,1,10,1],['Fs','Fs','Hz',5,20,2000,0],['Qts','Qts','',0.1,0.2,4,1],['Le','Le','mH',0.01,0,2,2]];
-    const pfRows = PFR.map(r => ({ label:r[1], sub:r[2], val:P[r[0]].toFixed(r[6]), dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Re','Re','Ω',0.1,1,10,1],['Fs','Fs','Hz',5,20,2000,0],['Qts','Qts','',0.1,0.2,4,1],['Le','Le','mH',0.01,0,2,2]];
+    const pfRows = PFR.map(r => ({ label:r[1] + (r[2] ? ', ' + r[2] : ''), sub:'', val:P[r[0]].toFixed(r[6]), dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const pfSpk = [['dash','Dash KSC270'],['door','Door C1-650x']].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
     // start states: first open (J1), its error paths, and the first start after a firmware update (J9)
     const stockB = s.presets.find(x => x.id === 'stock').bands, recP = s.presets.find(x => x.id === 'rec');
@@ -1068,7 +1051,7 @@ class Component extends DCLogic {
       stripCls: isTune || (isAuto && s.step === 3) ? 'strip tall' : 'strip', plotCls: 'plot' + (s.sigDone ? ' sig-done' : ''),
       vgrid, hgrid, ylabels, legend, readoutLabel, readoutVal, readoutBad,
       eqPath, chipPath, fill:eqPath + ' L1000 200 L0 200 Z', showEq:!showMeas, showChip:!showMeas && s.showChip, showChipS:pr(s.showChip), toggleChip:() => this.setState({ showChip:!s.showChip }),
-      exactS:pr(s.exactChip), exactDis:!s.i2cOk, toggleExact:() => { if (s.i2cOk) this.setState({ exactChip:!s.exactChip }); },
+      exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk, toggleExact:() => { if (s.i2cOk) this.setState({ exactChip:!s.exactChip }); },
       showMeas, measPath, targetPath, afterPath,
       nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
@@ -1113,13 +1096,13 @@ class Component extends DCLogic {
       spdNow: s.spd ? 'At 70 mph the noise is about 11 dB higher than at 20 mph: +' + spdBoost.toFixed(1) + ' dB below 200 Hz.' : 'Road-noise compensation is off.',
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: s.spd && s.speedVol > 0,
       volRows, fxList, vRows, vDone, vIdle:!vDone, runV, vRunLabel: this._vRun ? 'Checking' : 'Run the volume check', vApplied:s.vApplied, vNotApplied:!s.vApplied,
-      vResult: s.vApplied ? 'Applied. Calculated: volume 36 stays clean, and volumes up to 30 sound about as loud as before.' : 'The head unit clips first, above volume 30 of 36, with the HK amp at 38. Example result.',
+      vResult: s.vApplied ? 'Applied. Volume 36 stays clean (calculated).' : 'The head unit clips above volume 30. Example result.',
       vSug:[{ k:'Volume offset', v:'78 % to 70 %' }, { k:'HK amp volume', v:'38 to 42' }],
       applyV:() => this.setState(st => ({ vApplied:true, offUi:70, hk:Object.assign({}, st.hk, { vol:42 }) })),
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:78, hk:Object.assign({}, st.hk, { vol:38 }) })),
       presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => {}, scanQr:() => {},
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
-      spkList, amps, ampNote:AN[s.amp], detect, paths, checks, runCheck, topology, checkLabel: this._chkRun ? 'Checking' : (s.chk >= CH.length ? 'Check again' : 'Run the system check'),
+      spkList, amps, ampNote:AN[s.amp], detect, paths, checks, runCheck, topology, chkDone: s.chk >= CH.length, checkLabel: this._chkRun ? 'Checking' : (s.chk >= CH.length ? 'Check again' : 'Run the system check'),
       pfOut, pfDrv, pfIdeal, pfStats, pfRows, pfSpk,
       toast:!!s.toast, toastText:s.toast, toastUndo:s.toastUndo,
       appOn:s.conn === 'ok', startOn:s.conn !== 'ok', su, startStates

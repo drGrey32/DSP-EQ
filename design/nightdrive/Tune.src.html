@@ -30,7 +30,7 @@
 
   <div class="main">
     <header class="head">
-      <h1>Tune</h1>
+      <h1 class="vh">Tune</h1>
       <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
       <div class="tslot" role="status"><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
       <div class="seg" role="group" aria-label="EQ mode">
@@ -54,14 +54,12 @@
           <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
         </svg>
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
-          <div class="hstack" style="gap:16px;flex-wrap:wrap"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for></div>
-          <div class="readout"><span>{{readoutLabel}}</span><b>{{readoutVal}}</b><span>{{chipUse}}</span><span>{{specRes}}</span></div>
-          <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Front and rear EQ: the HK amp may use only the front pair</span></sc-if>
-          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact is off: direct chip access is not writable since the head-unit update</span></sc-if>
+          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Chip error {{readoutVal}}</span></sc-if>
+          <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The HK amp may use only the front pair</span></sc-if>
+          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters off since the head-unit update</span></sc-if>
         </div>
         <div class="over" style="right:12px;top:8px">
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
-          <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>Exact</button>
         </div>
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
@@ -72,37 +70,38 @@
     </section>
 
     <section class="card bcard" aria-label="Bands">
-      <div class="blist">
-        <div class="hstack"><span class="t-head strong grow">Bands</span><button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="chips" role="group" aria-label="Bands, from low to high frequency">
-          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-            <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
-          </sc-for>
-        </div>
+      <div class="chips" role="group" aria-label="Bands, from low to high frequency">
+        <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+        </sc-for>
       </div>
       <div class="insp">
-        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-          <div class="hstack">
+        <div class="hstack">
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <span class="head2">Band {{sel.num}}</span>
             <div class="seg compact" role="group" aria-label="Filter type">
               <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
             </div>
-            <div class="grow"></div>
+          </sc-if>
+          <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="head2">No bands</span></sc-if>
+          <div class="grow"></div>
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
             <button class="round" onClick="{{delBand}}" aria-label="Delete band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
-          </div>
+          </sc-if>
+          <button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+        </div>
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="tiles">
             <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
               <div class="vt">
-                <div class="lab"><span>{{p.label}}</span><span>{{p.tag}}</span></div>
                 <button class="round" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                <div class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></div>
+                <div class="vc"><span class="lab">{{p.label}}</span><span class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></span></div>
                 <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
               </div>
             </sc-for>
           </div>
         </sc-if>
-        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><p class="t-head">No bands. Add a band, then drag its point on the graph.</p></sc-if>
       </div>
     </section>
   </div>

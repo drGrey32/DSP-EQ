@@ -63,15 +63,16 @@ body{margin:0}
 
 /* ---- rail: CarPlay app tiles on the driver's side */
 .rail{width:96px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0}
-.tile{width:88px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-.tile .ib{width:52px;height:52px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
-.tile .ib .ic{width:28px;height:28px}
+.tile{width:88px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.tile .ib{width:44px;height:44px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
+.tile .ib .ic{width:24px;height:24px}
 .tile[aria-current=page]{color:var(--text-1)}
 .tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
 
 /* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;padding:16px 16px 16px 0}
-.head{height:64px;flex-shrink:0;display:flex;align-items:center;gap:12px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:12px 16px 12px 0}
+.head{height:48px;flex-shrink:0;display:flex;align-items:center;gap:8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:8px 0}
@@ -80,34 +81,34 @@ body{margin:0}
 .cols2:has(>.card){gap:0}
 
 /* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
-.btn{height:56px;padding:0 24px;border-radius:var(--r-4);border:0;background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn{height:48px;padding:0 20px;border-radius:var(--r-3);border:0;background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .btn.pri{background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
-.chooser{height:56px;padding:0 16px 0 24px;border-radius:var(--r-4);border:0;background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
+.chooser{height:48px;padding:0 12px 0 20px;border-radius:var(--r-3);border:0;background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
 .chooser .ic{color:var(--text-3)}
 .head .chooser{min-width:0;flex:0 1 auto}
 .chooser>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn[disabled]{background:transparent;color:var(--text-3)}
-.head>.btn{min-width:112px}
-.seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-4);background:var(--s2)}
-.seg button{height:48px;min-width:56px;padding:0 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.head>.btn{min-width:96px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-3);background:var(--s2)}
+.seg button{height:44px;min-width:48px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--text-1)}
-.sw{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
-.sw .trk{position:relative;width:56px;height:32px;flex-shrink:0;border-radius:var(--r-2);background:var(--trk)}
-.sw .knb{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--knob);box-shadow:var(--shadow-1)}
+.sw{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.sw .trk{position:relative;width:48px;height:28px;flex-shrink:0;border-radius:var(--r-2);background:var(--trk)}
+.sw .knb{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:var(--shadow-1)}
 .sw[aria-checked=true]{color:var(--text-1)}
 .sw[aria-checked=true] .trk{background:var(--accent-fill)}
-.sw[aria-checked=true] .knb{left:27px}
-.round{width:56px;height:56px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text-1);display:flex;align-items:center;justify-content:center}
+.sw[aria-checked=true] .knb{left:23px}
+.round{width:48px;height:48px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text-1);display:flex;align-items:center;justify-content:center}
 .round:active,.btn:active,.seg button:active{filter:brightness(1.25)}
 .round[disabled]{opacity:.35}
 
 /* ---- graph: pro-audio analyser in a deep well */
-.gcard{flex:1;min-height:0;padding:0 0 32px 56px;position:relative}
+.gcard{flex:1;min-height:0;padding:0 0 28px 48px;position:relative}
 .well{position:relative;width:100%;height:100%;border-radius:var(--r-2);background:var(--well)}
 .well>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
 .ax{position:absolute;font-size:var(--fs-cap);color:var(--text-3);white-space:nowrap}
-.ax.y{left:-56px;width:44px;text-align:right;transform:translateY(-50%)}
+.ax.y{left:-48px;width:40px;text-align:right;transform:translateY(-50%)}
 .ax.x{bottom:-28px;transform:translateX(-50%)}
 .spec{fill:url(#specfill)}
 .spec-line{fill:none;stroke:var(--spec-edge);stroke-width:1.25;stroke-linejoin:round;opacity:.9}
@@ -115,9 +116,9 @@ body{margin:0}
 .l-band{fill:none;stroke-width:1.5;opacity:.9}
 .f-band{opacity:.18}
 .l-chip{fill:none;stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:5 5}
-.node{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
-.node .dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
-.node.sel .dot{width:38px;height:38px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
+.node .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
+.node.sel .dot{width:34px;height:34px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .node.off .dot{opacity:.4}
 .over{position:absolute;top:12px;display:flex;align-items:center;gap:16px}
 .lg{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
@@ -128,24 +129,24 @@ body{margin:0}
 .readout b{font-size:var(--fs-body);color:var(--text-1);font-weight:var(--fw-strong)}
 
 /* ---- bands and inspector */
-.bcard{height:212px;flex-shrink:0;display:grid;grid-template-columns:344px minmax(0,1fr);gap:24px;padding:16px 0 0;border-top:1px solid var(--sep)}
+.bcard{height:133px;flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto}
-.bchip{height:56px;padding:0 16px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;gap:12px;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:48px;gap:8px;overflow:auto;align-content:start}
+.bchip{height:48px;padding:0 12px;gap:8px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
 .bchip.sel{background:var(--s3);box-shadow:inset 0 0 0 2px var(--accent)}
 .bchip.off{color:var(--text-3)}
-.insp{display:flex;flex-direction:column;gap:12px;min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.vt{height:120px;border-radius:var(--r-1);background:var(--s2);padding:12px;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;grid-template-rows:auto 1fr;align-items:center;column-gap:8px}
-.vt .lab{grid-column:1 / 4;display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
-.vt .lab span:last-child{color:var(--text-3)}
-.vt .round{width:52px;height:52px}
+.insp{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vt{height:64px;border-radius:var(--r-1);background:var(--s2);padding:8px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:4px}
+.vt .vc{display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
+.vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
+.vt .round{width:48px;height:48px}
 .insp .head2{font-size:var(--fs-head);font-weight:var(--fw-strong);white-space:nowrap}
 .seg.compact button{padding:0 12px}
 .over.legend{max-width:60%}
-.vt .vnum{text-align:center;font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em;white-space:nowrap}
+.vt .vnum{text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;white-space:nowrap}
 .vt .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 
 
@@ -161,11 +162,11 @@ body{margin:0}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 
 /* ---- grouped rows (CarPlay list style) */
-.row{display:flex;align-items:center;gap:16px;min-height:64px;padding:4px 0;border-top:1px solid var(--sep)}
+.row{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 0;border-top:1px solid var(--sep)}
 .row:first-child{border-top:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
-.vs{min-width:120px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
+.vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
 .vs .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 .kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
 .kv>span:first-child{color:var(--text-3)}
@@ -175,11 +176,11 @@ body{margin:0}
 .big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 
 /* ---- radio rows and presets */
-.radio{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
+.radio{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
 .radio:first-child{border-top:0}
 .radio .mk{width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--s3)}
 .radio[aria-checked=true] .mk{background:var(--accent-fill);box-shadow:inset 0 0 0 8px var(--accent-fill),inset 0 0 0 14px var(--on-accent)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:center;width:100%;min-height:72px;padding:8px 16px;border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:center;width:100%;min-height:56px;font-size:var(--fs-body);padding:8px 16px;border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
 .prow.sel{background:var(--s2);box-shadow:inset 0 0 0 2px var(--accent)}
 .thumb{width:180px;height:44px}
 
@@ -190,9 +191,9 @@ body{margin:0}
 .st.wait svg{stroke:var(--text-1)}.st.none{color:var(--text-3)}.st.none svg{stroke:var(--text-3)}
 
 /* ---- steps, level bar, microphone positions */
-.steps{list-style:none;margin:0;padding:4px;display:flex;gap:4px;border-radius:var(--r-4);background:var(--s2)}
+.steps{list-style:none;margin:0;padding:2px;display:flex;gap:2px;border-radius:var(--r-3);background:var(--s2)}
 .steps li{flex:1}
-.steps button{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
+.steps button{width:100%;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
 .steps button.done{color:var(--text-2)}
 .steps button[aria-current=step]{background:var(--s3);color:var(--text-1)}
 .num{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s3)}
@@ -236,8 +237,8 @@ body{margin:0}
 /* ---- layers */
 /* toast: a slot in the header row, so it never covers a control; only for Undo (STATE-13) */
 .tslot{flex:1 1 0;display:flex;justify-content:center;align-items:center}
-.toast{display:flex;align-items:center;gap:12px;height:48px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s3);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
-.toast button{height:48px;min-width:48px;padding:0 12px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
+.toast{display:flex;align-items:center;gap:12px;height:44px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s3);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
+.toast button{height:44px;min-width:48px;padding:0 12px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
 .start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:24px 32px}
 .start-in{width:760px;max-width:100%;display:flex;flex-direction:column;gap:12px}
@@ -287,22 +288,22 @@ body{margin:0}
         <button class="bchip"><span class="cd" style="background:var(--b2)"></span><span class="med">900 Hz</span><span class="gv">−2.5</span></button>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Value tile (40 dp value, 52 dp buttons, source tag)</div>
-        <div class="vt"><div class="lab"><span>Gain</span><span>Read from the chip</span></div>
+        <div class="cap">Value tile: label, value, 48 dp steppers</div>
+        <div class="vt" style="max-width:300px">
           <button class="round" aria-label="Less gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-          <div class="vnum">−3.0<span class="u">dB</span></div>
+          <div class="vc"><span class="lab">Gain</span><span class="vnum">−3.0<span class="u">dB</span></span></div>
           <button class="round" aria-label="More gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Row with a stepper; label/value facts</div>
-        <div class="row"><div class="rlbl">Fade<div class="rsub">Read from the HK amp</div></div>
+        <div class="row"><div class="rlbl">Fade</div>
           <button class="round" aria-label="Fade to the front"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">Rear 3</div><button class="round" aria-label="Fade to the rear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="kv"><span>DSP chip</span><span>C32107, sound id 6</span></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Radio rows; preset row (selected)</div>
-        <div role="radiogroup" aria-label="Microphone"><button class="radio" role="radio" aria-checked="true"><span class="mk"></span><span><span class="med">USB measurement microphone</span><br><span class="rsub">With its calibration file</span></span></button></div>
-        <button class="prow sel"><span><span class="med">Recommended v2, WRX HK</span><br><span class="rsub">In use</span></span><svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="l-eq" d="M0 60 L300 60 L380 80 L460 62 L700 70 L1000 66" vector-effect="non-scaling-stroke"></path></svg></button>
+        <div role="radiogroup" aria-label="Microphone"><button class="radio" role="radio" aria-checked="true"><span class="mk"></span><span class="med">USB measurement microphone</span></button></div>
+        <button class="prow sel"><span><span class="med">Recommended v2, WRX HK</span><span class="muted">, in use</span></span><svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="l-eq" d="M0 60 L300 60 L380 80 L460 62 L700 70 L1000 66" vector-effect="non-scaling-stroke"></path></svg></button>
       </section>
       <section class="card gc">
         <div class="cap">Status: shape and word</div>

@@ -164,7 +164,7 @@ class Component extends DCLogic {
     // speakers
     const PINS = [['L','Front left door','44%','79%',16,'JL Audio C1-650x'],['R','Front right door','44%','21%',16,'JL Audio C1-650x'],['L','Front left dash','35.5%','70%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.5%','30%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','58%','79%',16,'JL Audio C1-650x'],['R','Rear right door','58%','21%',16,'JL Audio C1-650x'],['S','Subwoofer','80%','50%',24,'Harman Kardon 8", driven by the HK amp']];
     const spkPins = PINS.map((p, i) => ({ aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }) }));
-    const pinInfo = s.pin == null ? 'Select a speaker to see what it is.' : PINS[s.pin][1] + ': ' + PINS[s.pin][5] + '.';
+    const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub output']].map(t => ({ label:t[1], on:pr(s.spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
     const seats = [['driver','Driver seat'],['both','Both seats']].map(o => ({ label:o[1], on:pr(s.seat === o[0]), go:() => this.setState({ seat:o[0] }) }));
     const distRows = [['Left speakers','distL'],['Right speakers','distR']].map(d => ({ label:d[0], val:String(s[d[1]]),
@@ -299,8 +299,8 @@ class Component extends DCLogic {
       let f3 = null; for (const f of this.PTS) { if (f3 === null && mag(f, true) > -3 && f > 60) f3 = f; }
       const ph = (() => { const a = resp(700, true).h, b = resp(700, false).h, q = dv(a, b); return Math.atan2(q.im, q.re) * 180 / Math.PI; })();
       pfStats = [{ k:'Real −3 dB point', v: f3 ? Math.round(f3) + ' Hz' : 'None' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + ' Hz at 4 Ω' : 'No filter' }, { k:'Phase at 700 Hz', v:sg(ph, 0) + '°' }]; }
-    const PFR = [['C','Capacitor','µF, 0 = none',1,0,300,0],['L','Coil','mH, 0 = none',0.05,0,5,2],['Re','Re','Ω',0.1,1,10,1],['Fs','Fs','Hz',5,20,2000,0],['Qts','Qts','',0.1,0.2,4,1],['Le','Le','mH',0.01,0,2,2]];
-    const pfRows = PFR.map(r => ({ label:r[1], sub:r[2], val:P[r[0]].toFixed(r[6]), dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Re','Re','Ω',0.1,1,10,1],['Fs','Fs','Hz',5,20,2000,0],['Qts','Qts','',0.1,0.2,4,1],['Le','Le','mH',0.01,0,2,2]];
+    const pfRows = PFR.map(r => ({ label:r[1] + (r[2] ? ', ' + r[2] : ''), sub:'', val:P[r[0]].toFixed(r[6]), dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const pfSpk = [['dash','Dash KSC270'],['door','Door C1-650x']].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
     // start states: first open (J1), its error paths, and the first start after a firmware update (J9)
     const stockB = s.presets.find(x => x.id === 'stock').bands, recP = s.presets.find(x => x.id === 'rec');
@@ -351,7 +351,7 @@ class Component extends DCLogic {
       stripCls: isTune || (isAuto && s.step === 3) ? 'strip tall' : 'strip', plotCls: 'plot' + (s.sigDone ? ' sig-done' : ''),
       vgrid, hgrid, ylabels, legend, readoutLabel, readoutVal, readoutBad,
       eqPath, chipPath, fill:eqPath + ' L1000 200 L0 200 Z', showEq:!showMeas, showChip:!showMeas && s.showChip, showChipS:pr(s.showChip), toggleChip:() => this.setState({ showChip:!s.showChip }),
-      exactS:pr(s.exactChip), exactDis:!s.i2cOk, toggleExact:() => { if (s.i2cOk) this.setState({ exactChip:!s.exactChip }); },
+      exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk, toggleExact:() => { if (s.i2cOk) this.setState({ exactChip:!s.exactChip }); },
       showMeas, measPath, targetPath, afterPath,
       nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
@@ -396,13 +396,13 @@ class Component extends DCLogic {
       spdNow: s.spd ? 'At 70 mph the noise is about 11 dB higher than at 20 mph: +' + spdBoost.toFixed(1) + ' dB below 200 Hz.' : 'Road-noise compensation is off.',
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: s.spd && s.speedVol > 0,
       volRows, fxList, vRows, vDone, vIdle:!vDone, runV, vRunLabel: this._vRun ? 'Checking' : 'Run the volume check', vApplied:s.vApplied, vNotApplied:!s.vApplied,
-      vResult: s.vApplied ? 'Applied. Calculated: volume 36 stays clean, and volumes up to 30 sound about as loud as before.' : 'The head unit clips first, above volume 30 of 36, with the HK amp at 38. Example result.',
+      vResult: s.vApplied ? 'Applied. Volume 36 stays clean (calculated).' : 'The head unit clips above volume 30. Example result.',
       vSug:[{ k:'Volume offset', v:'78 % to 70 %' }, { k:'HK amp volume', v:'38 to 42' }],
       applyV:() => this.setState(st => ({ vApplied:true, offUi:70, hk:Object.assign({}, st.hk, { vol:42 }) })),
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:78, hk:Object.assign({}, st.hk, { vol:38 }) })),
       presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => {}, scanQr:() => {},
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
-      spkList, amps, ampNote:AN[s.amp], detect, paths, checks, runCheck, topology, checkLabel: this._chkRun ? 'Checking' : (s.chk >= CH.length ? 'Check again' : 'Run the system check'),
+      spkList, amps, ampNote:AN[s.amp], detect, paths, checks, runCheck, topology, chkDone: s.chk >= CH.length, checkLabel: this._chkRun ? 'Checking' : (s.chk >= CH.length ? 'Check again' : 'Run the system check'),
       pfOut, pfDrv, pfIdeal, pfStats, pfRows, pfSpk,
       toast:!!s.toast, toastText:s.toast, toastUndo:s.toastUndo,
       appOn:s.conn === 'ok', startOn:s.conn !== 'ok', su, startStates
