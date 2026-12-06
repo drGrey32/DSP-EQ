@@ -1,7 +1,9 @@
 # Soundstage DSP · design specification
 
-Design system: **Cockpit strip** (direction A, chosen by the owner on 2026-12-05). Colour themes: **Night** (dark,
-default when the head-unit lights are on) and **Day** (light). It replaces design 1.0 "Judge's seat".
+Design system: **Night drive** (approved by the owner on 2026-12-06). Colour themes: **Night** (dark, default when
+the head-unit lights are on) and **Day** (light). It replaces **Cockpit strip** (direction A, 2026-12-05), which the
+owner rejected as "outdated and cheap". Sections 4.1 to 4.6 keep the Cockpit strip record; the binding values are in
+the section "Night drive" below.
 
 This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 4.0.1
 (https://github.com/drGrey32/HighBar, commit `64efd86`). HighBar is cloned next to this repository (`../highbar`),
@@ -194,19 +196,23 @@ one filled button per view, segmented controls for modes, tabs for pages, switch
 label/value grids, undo toasts, no middle-dot strings, one name per thing ("band", "preset", "DSP", "HK amp",
 "microphone position"). Dash style: no spaced em dash; "—" only as the mark for an empty value (TELL-47).
 
-## Night drive concept (2026-12-06, for owner review)
+## Night drive (approved 2026-12-06; binding)
 
 The owner found Cockpit strip "outdated and cheap" and asked for "CarPlay style mixed with modern car OEM, with a hint
-of pro audio plugin on the EQ and spectrum". Concept: `design/NightDrive-Tune.dc.html` (source `design/nightdrive/`).
-Only the Tune screen is built; the rest follows after the owner approves it.
+of pro audio plugin on the EQ and spectrum". The owner approved the Tune concept
+(`design/NightDrive-Tune.dc.html`). The full prototype is `design/Main.dc.html` and the component gallery is
+`design/Gallery.dc.html`, built from `design/nightdrive/` by `python3 design/assemble.py`. The Cockpit strip record is
+`design/Cockpit-Main.dc.html` and `design/Cockpit-Gallery.dc.html`.
 
 | Field | Night drive | Reason |
 |---|---|---|
-| Palette | Near-black page L 0.145 C 0; tonal surfaces L 0.205 / 0.255 / 0.315 (hue 260, C ≤ 0.006); blue accent L 0.68 for rings, L 0.54 for fills (white text 4.8:1) | CarPlay dark: black, tonal cards, one blue |
-| Face | Inter 4.1 (full release), optical size auto, `cv05` `cv08` `ss03` `tnum`, weights 450 / 560 / 680 | Closest open face to SF Pro; the character variants separate 1, l and I at a glance |
-| Layout | Rail of app tiles on the driver side; large title; the graph in a deep well; bands and value tiles below | CarPlay rail; car-OEM tiles |
-| Radius | 10, 16, 24, round buttons | Modern car UIs |
-| Graph | One colour per band (point, chip, own band curve), white sum curve, spectrum with a soft vertical fill | Pro-audio plugins (FabFilter-like) |
+| Palette | Page L 0.15 C 0.004 h 265 (Day L 0.94); tonal surfaces L 0.215 / 0.27 / 0.33 (C ≤ 0.010); blue accent L 0.70 C 0.15 h 252 for rings and lines, fill L 0.54 h 256 (white text 4.8:1); text L 0.96 / 0.80 / 0.72 | CarPlay dark: black, tonal cards, one blue |
+| Face | Inter 4.1, optical size auto, `cv05` `cv08` `ss03` `tnum`; weights 450 / 560 / 700 (tokens `--fw-normal`, `--fw-medium`, `--fw-strong`) | Closest open face to SF Pro; the character variants separate 1, l and I at a glance |
+| Title weight (TELL-81) | Large titles and value numbers 700; labels 560; text 450 | CarPlay and iOS large titles are bold; values read at a glance |
+| Layout | Rail of app tiles on the driver side, 56 dp; large title and one header row; work area in at most two cards | CarPlay rail; car-OEM tiles |
+| Radius | 12 children, 18 tiles, 24 segments, 28 cards; round buttons | Modern car UIs; concentric (SURF-21) |
+| Graph | One colour per band (point with its number, chip, own band curve), white sum curve, spectrum with a soft vertical fill | Pro-audio plugins (FabFilter-like) |
+| Speaker marks | Left circle, right diamond, sub square, each with its colour | Colour plus shape (COL-24), readable in grayscale |
 
 Revision 2 (owner, 2026-12-06: "spectrum at the highest resolution the DSP takes; sizes do not fit the theme; the page
 is too plain and dark, give it depth and life; more engaging; use the psychology in HighBar"):
@@ -223,16 +229,35 @@ is too plain and dark, give it depth and life; more engaging; use the psychology
 | Familiar structure | CarPlay rail and title; standard EQ graph with band inspector | PSY-36 prototypicality (η²p .66 at 50 ms; +0.69 of 7 in attitude) |
 | Fewer regions | Spectrum and Exact controls inside the graph; EQ mode and bank in one control (Linked, Front, Rear) | PSY-32 complexity first (inverted U, peak 4.2 of 10); PSY-31 no hidden modes |
 
-Deviations from HighBar that this concept needs (owner agreement asked):
-- TELL-01: a soft gradient fill under the spectrum (data area only, not chrome).
+Deviations from HighBar (domain reasons; the owner approved the concept with them on 2026-12-06):
+- TELL-01, TELL-26: the cabin ambient light behind the page, the graph-well gradient, the car-diagram gradient and the
+  soft fill under the spectrum (owner: "give it depth and life"). Data areas and the page background only, never on
+  buttons or text.
 - TELL-05: Inter, configured with four settings (allowed by the rule).
-- COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status still uses only shape + word.
-- TELL-13 / SURF-01: rounded tonal surfaces (CarPlay grouped style), one level only, no card in a card.
-- TELL-01, TELL-26: the cabin ambient light behind the page and the graph-well gradient (owner: "give it depth and life").
-- SURF-04: soft shadows on the two cards, not only on floating layers.
+- COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status uses only shape + word.
+- TELL-13, TELL-33, SURF-01: rounded tonal cards (CarPlay grouped style), one level only, no card in a card, no icon
+  chip on rows, no floating action button. In Day this is a light grey page with white cards.
+- TELL-34: icons in rounded tiles in the rail only. They are the CarPlay and Android Auto launcher convention and the
+  56 dp touch target; no icon tile on rows or above headings.
+- SURF-04, TELL-23: two soft shadows on the cards, not only on floating layers (depth, owner request).
 
-The Cockpit strip files (`Main.dc.html`, `Gallery.dc.html`, `cockpit/`) are excluded from the check while Night drive
-replaces them: the owner rejected that look, and its type sizes are counted with Night drive's otherwise.
+The Cockpit strip files (`Cockpit-*.dc.html`, `cockpit/`) and the archived directions are excluded from the check:
+the owner rejected that look, and its type sizes would be counted with Night drive's otherwise.
+
+### HighBar review of the full prototype (2026-12-06)
+
+- Static check, `node ../highbar/checks/highbar-check.mjs --root design`: 0 errors, 0 warnings.
+- Browser audit (`highbar-page` audit at 1333 × 640) on 25 views in Night and Day (Tune 4, Speakers 5, Auto-tune 4,
+  Processing 4, Presets 4 with the dialog, System 4) and on the gallery: only the recorded gradients. With the rename
+  dialog open, the Save button under the scrim is a normal button, so each layer has one primary.
+- Screenshots and grayscale looked at for each screen. Fixed in this review: the value-tile number took the step-circle
+  style (class collision, now `.vnum`); the passive-filter rows in one column; speaker marks with shapes; page chroma
+  0.006 to 0.004 (TELL-19); text-3 L 0.72 and the toast Undo underlined (contrast).
+- Stacking test, per screen: Tune, Speakers, Auto-tune, Processing, Presets, System, Gallery. Tells seen: TELL-01/26,
+  TELL-05, TELL-13/33, TELL-22, TELL-23, TELL-34, each with the reason above; 0 tells without a reason. A reviewer who
+  did not make the screens must still accept these reasons (TELL-59); until then the owner's approval is the record.
+- Known limits: a toast stays for 5 s and can cover the lower part of a card; the static checker cannot see that a
+  dialog is a separate layer.
 
 ## 11. Design record
 

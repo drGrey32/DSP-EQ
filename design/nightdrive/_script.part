@@ -253,7 +253,7 @@ class Component extends DCLogic {
     const AN = { hu:'The head unit powers the speakers, 4 × 50 W maximum.', hk:'2019 to 2022 HK wiring: one stereo pair to the HK amp (440 W, 8 channels). Volume, fade, balance and tone of the amp go over CAN.', ext:'Set the gains on the external amp first. The app treats it as flat.' };
     const detect = [
       { k:'DSP chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
-      { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4, updates 9, 18, 20, 37' },
+      { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4: 9, 18, 20, 37' },
       { k:'Delays', v:'4 speakers, 0 to 8 ms; only with surround on', src:'module 4, update 34' },
       { k:'High-pass', v:'Front and rear pairs, fixed slope', src:'module 4, update 31' },
       { k:'Spectrum', v:'16 bands after the DSP', src:'register 0xA000' },
@@ -306,6 +306,7 @@ class Component extends DCLogic {
       save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My tune' } }); return; } if (!dirty) { this.flash('No changes to save'); return; } writeActive(); this.flash('Saved "' + act.name + '" in the head unit'); },
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       curInfo:'Current tune: ' + act.name + (dirty ? ', changed, not saved.' : ', saved in the head unit.'), dlgOn:!!D, dlg,
+      preSaveCls: s.dlg ? 'btn' : 'btn pri', saveCls: ['tune','spk','fx'].includes(s.screen) || (s.screen === 'sys' && s.sysTab !== 'check') ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : ''),
       isTune, isSpk:s.screen === 'spk', isAuto, isPre:s.screen === 'pre', isFx:s.screen === 'fx', isSys:s.screen === 'sys',
       stripCls: isTune || (isAuto && s.step === 3) ? 'strip tall' : 'strip', plotCls: 'plot' + (s.sigDone ? ' sig-done' : ''),
       vgrid, hgrid, ylabels, legend, readoutLabel, readoutVal, readoutBad,

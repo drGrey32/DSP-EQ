@@ -1,15 +1,22 @@
-"""Assemble the artboards: put cockpit/style.css into each cockpit/*.src.html (marker /*@STYLE@*/).
-Run: python3 assemble.py  -> Gallery.dc.html, Main.dc.html in this folder."""
-import glob, os
+"""Assemble the artboards from their sources.
+- nightdrive/: style.css + _script.part; Main.tpl.html takes the Tune blocks from Tune.src.html.
+  Outputs: Main.dc.html, Gallery.dc.html (Night drive), NightDrive-Tune.dc.html (the approved concept).
+- cockpit/: superseded design, kept as a record: Cockpit-Main.dc.html, Cockpit-Gallery.dc.html.
+Run: python3 assemble.py"""
+import os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
-css = open(os.path.join(HERE, 'cockpit', 'style.css')).read()
-for src in sorted(glob.glob(os.path.join(HERE, 'cockpit', '*.src.html'))) + sorted(glob.glob(os.path.join(HERE, 'nightdrive', '*.src.html'))):
-    d = os.path.dirname(src); css = open(os.path.join(d, 'style.css')).read()
-    name = os.path.basename(src).replace('.src.html', '.dc.html')
-    html = open(src).read()
-    assert '/*@STYLE@*/' in html, src
-    html = html.replace('/*@STYLE@*/', css)
-    if '/*@SCRIPT@*/' in html: html = html.replace('/*@SCRIPT@*/', open(os.path.join(d, '_script.part')).read())
-    if os.path.basename(d) == 'nightdrive': name = 'NightDrive-' + name
-    open(os.path.join(HERE, name), 'w').write(html)
-    print('wrote', name)
+rd = lambda *p: open(os.path.join(HERE, *p)).read()
+def out(name, html): open(os.path.join(HERE, name), 'w').write(html); print('wrote', name)
+
+css = rd('cockpit', 'style.css')
+out('Cockpit-Main.dc.html', rd('cockpit', 'Main.src.html').replace('/*@STYLE@*/', css))
+out('Cockpit-Gallery.dc.html', rd('cockpit', 'Gallery.src.html').replace('/*@STYLE@*/', css))
+
+css, js = rd('nightdrive', 'style.css'), rd('nightdrive', '_script.part')
+tune = rd('nightdrive', 'Tune.src.html')
+graph = re.search(r'    <section class="card gcard".*?\n    </section>\n', tune, re.S).group(0)
+bands = re.search(r'    <section class="card bcard".*?\n    </section>\n', tune, re.S).group(0)
+out('NightDrive-Tune.dc.html', tune.replace('/*@STYLE@*/', css).replace('/*@SCRIPT@*/', js))
+main = rd('nightdrive', 'Main.tpl.html').replace('/*@GRAPH@*/', graph).replace('/*@BANDS@*/', bands)
+out('Main.dc.html', main.replace('/*@STYLE@*/', css).replace('/*@SCRIPT@*/', js))
+out('Gallery.dc.html', rd('nightdrive', 'Gallery.src.html').replace('/*@STYLE@*/', css))

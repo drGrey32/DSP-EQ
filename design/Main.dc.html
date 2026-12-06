@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="theme-color" content="#1c1b1a" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6f5f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
 <title>Soundstage DSP</title>
 <script src="./support.js"></script>
 </head>
@@ -11,320 +11,332 @@
 <x-dc>
 <helmet>
 <style>
-/* Frame: 1333 x 640 dp = the app area of the 2000 x 1200 panel at density 240, under the FYT status bar and dock.
-   Cockpit strip: the one stylesheet of Soundstage DSP (DESIGN.md section 4). Tokens first, then components.
-   Only custom properties hold literal values; every rule below uses var(--...). */
-@font-face{font-family:"B612";src:url(/_blob/bd6691c195dc3321c76fa0dce6e96a12) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"B612";src:url(/_blob/c9bfcb8323f05bf44af10131b26096d4) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"B612 Mono";src:url(/_blob/0cb48ba6434a616d12a365e247f5f6e0) format("woff2");font-weight:400;font-display:swap}
+/* Night drive: CarPlay structure, car-OEM surfaces, pro-audio graph, cabin ambient light. Frame 1333 x 640 dp.
+   Only custom properties hold literal values; every rule below uses var(--...). DESIGN.md, Night drive. */
+@font-face{font-family:"Inter";src:url(/_blob/821b77b05b01bc5e899d0f54e8219bb5) format("woff2");font-weight:100 900;font-display:swap}
 body{margin:0}
 
-/* ---- tokens: type, shape, space */
-.app{--fs-axis:13px;--fs-label:14px;--fs-body:16px;--fs-title:20px;--fs-value:32px;
-  --w-normal:400;--w-strong:700;
-  --r-1:2px;--r-2:4px;--r-3:8px;
-  --shadow-1:0 4px 12px oklch(0 0 0 / .30),0 1px 3px oklch(0 0 0 / .30);
-  --shadow-2:0 16px 40px oklch(0 0 0 / .45),0 2px 6px oklch(0 0 0 / .35);
-  --dur-ui:150ms;--dur-sig:400ms;--ease-out:cubic-bezier(.2,0,0,1)}
-/* ---- tokens: colour, Night (dark) */
+/* ---- tokens: type (ratio about 1.25), weight, shape, motion */
+.app{--fs-cap:15px;--fs-body:18px;--fs-head:22px;--fs-sub:28px;--fs-title:36px;--fs-value:40px;
+  --fw-normal:450;--fw-medium:560;--fw-strong:700;
+  --r-1:12px;--r-2:18px;--r-3:24px;--r-4:28px;
+  --shadow-1:0 8px 24px oklch(0 0 0 / .40),0 1px 3px oklch(0 0 0 / .35);
+  --shadow-2:0 24px 64px oklch(0 0 0 / .55),0 2px 8px oklch(0 0 0 / .40);
+  --dur-ui:160ms;--dur-sig:400ms;--ease-out:cubic-bezier(.2,0,0,1)}
+/* ---- tokens: colour, Night */
 .app[data-theme=night]{color-scheme:dark;
-  --page:oklch(.18 .004 70);--well:oklch(.14 .004 70);--raise:oklch(.23 .006 70);--seg-on:oklch(.34 .006 70);
-  --line:oklch(.27 .006 70);--line-ctl:oklch(.55 .006 70);
-  --text-1:oklch(.93 .006 70);--text-2:oklch(.80 .006 70);--text-3:oklch(.70 .006 70);
-  --accent:oklch(.78 .10 160);--on-accent:oklch(.18 .02 160);
-  --caution:oklch(.80 .13 75);--danger:oklch(.70 .16 25);
-  --d-chip:oklch(.74 .06 240);--d-meas:oklch(.74 .07 320);--d-spec:oklch(.93 .006 70 / .14);
-  --grid:oklch(.20 .004 70);--grid-zero:oklch(.40 .006 70);--scrim:oklch(.10 .004 70 / .7);--pen:#8a8378}
-/* ---- tokens: colour, Day (light) */
+  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.12 .010 265);
+  --edge:oklch(1 0 0 / .07);--sep:oklch(1 0 0 / .08);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.20 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --text-1:oklch(.96 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
+  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .19 256);--on-accent:oklch(.99 0 0);
+  --caution:oklch(.82 .14 80);--danger:oklch(.70 .18 25);
+  --amb-1:oklch(.62 .17 255 / .55);--amb-2:oklch(.58 .15 305 / .30);--amb-3:oklch(.60 .10 200 / .18);
+  --well-top:oklch(.10 .012 265);--well-bottom:oklch(.15 .014 262);
+  --spec-top:oklch(.72 .14 240 / .70);--spec-bottom:oklch(.72 .14 240 / .02);--spec-edge:oklch(.86 .10 235);
+  --b1:oklch(.76 .14 25);--b2:oklch(.82 .14 75);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
+  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 330);--b8:oklch(.80 .09 100);--on-band:oklch(.15 0 0)}
+/* ---- tokens: colour, Day */
 .app[data-theme=day]{color-scheme:light;
-  --page:oklch(.97 .004 70);--well:oklch(.93 .004 70);--raise:oklch(.995 .003 70);--seg-on:oklch(.86 .006 70);
-  --line:oklch(.88 .006 70);--line-ctl:oklch(.58 .006 70);
-  --text-1:oklch(.20 .006 70);--text-2:oklch(.36 .006 70);--text-3:oklch(.46 .006 70);
-  --accent:oklch(.48 .10 160);--on-accent:oklch(.98 .01 160);
-  --caution:oklch(.60 .13 75);--danger:oklch(.52 .18 25);
-  --d-chip:oklch(.50 .08 240);--d-meas:oklch(.50 .10 320);--d-spec:oklch(.20 .006 70 / .09);
-  --grid:oklch(.91 .004 70);--grid-zero:oklch(.62 .006 70);--scrim:oklch(.20 .006 70 / .45);--pen:#8a8378}
+  --bg:oklch(.94 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.93 .005 265);--s3:oklch(.88 .006 265);--well:oklch(.975 .004 265);
+  --edge:oklch(1 0 0 / .8);--sep:oklch(.2 .01 265 / .10);--scrim:oklch(.3 .01 265 / .35);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
+  --text-1:oklch(.18 .006 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
+  --accent:oklch(.55 .19 255);--accent-fill:oklch(.52 .20 256);--on-accent:oklch(.99 0 0);
+  --caution:oklch(.60 .14 70);--danger:oklch(.54 .19 25);
+  --amb-1:oklch(.80 .10 250 / .55);--amb-2:oklch(.85 .08 310 / .45);--amb-3:oklch(.86 .07 200 / .40);
+  --well-top:oklch(.99 .003 265);--well-bottom:oklch(.95 .008 262);
+  --spec-top:oklch(.58 .15 240 / .45);--spec-bottom:oklch(.58 .15 240 / .02);--spec-edge:oklch(.48 .14 240);
+  --b1:oklch(.52 .17 25);--b2:oklch(.52 .12 65);--b3:oklch(.50 .14 140);--b4:oklch(.50 .10 180);
+  --b5:oklch(.50 .14 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .19 335);--b8:oklch(.50 .09 100);--on-band:oklch(.99 0 0)}
 
-/* ---- base */
-.app{width:1333px;height:640px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;position:relative;
-  background:var(--page);color:var(--text-1);font-family:"B612",sans-serif;font-size:var(--fs-body);line-height:1.35}
-.app[data-side=right] .tabs{flex-direction:row-reverse}
+/* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
+.app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
+  font-family:"Inter",sans-serif;font-optical-sizing:auto;font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:1.3}
+.amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
+.app[data-side=right]{flex-direction:row-reverse}
 .app *{box-sizing:border-box}
-.app button{font-family:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
-.app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.app p,.app h1,.app h2,.app h3{margin:0}
-.code{font-family:"B612 Mono",monospace;font-size:var(--fs-label)}
-.ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.grow{flex:1}.b{font-weight:var(--w-strong)}.muted{color:var(--text-3)}.sec{color:var(--text-2)}
-.t-label{font-size:var(--fs-label)}.t-body{font-size:var(--fs-body)}.t-title{font-size:var(--fs-title)}.t-value{font-size:var(--fs-value)}
-.h2{font-size:var(--fs-body);font-weight:var(--w-strong)}
+.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
+.app :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.app p,.app h1,.app h2{margin:0}
+.ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grow{flex:1}.muted{color:var(--text-3)}.sec{color:var(--text-2)}.med{font-weight:var(--fw-medium)}.strong{font-weight:var(--fw-strong)}
+.t-cap{font-size:var(--fs-cap)}.t-head{font-size:var(--fs-head)}
 .hstack{display:flex;align-items:center;gap:12px}
-.vstack{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 
-/* ---- frame: top bar, strip, work area, tabs */
-.top{height:56px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line)}
-.top h1{font-size:var(--fs-title);font-weight:var(--w-strong)}
-.strip{position:relative;flex-shrink:0;margin:8px 24px 24px 72px;height:80px}
-.strip.tall{height:232px;margin-top:8px}
-.strip .plot{position:absolute;left:0;top:0;right:0;bottom:0}
-.work{flex:1;min-height:0;padding:0 24px 16px}
-.tabs{height:56px;flex-shrink:0;display:flex;border-top:1px solid var(--line);background:var(--well)}
-.tabs .tab{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:0;border:0;background:transparent;color:var(--text-3);font-size:var(--fs-label);font-weight:var(--w-strong)}
-.tabs .tab[aria-current=page]{color:var(--text-1);box-shadow:inset 0 3px 0 var(--accent)}
-.status{display:flex;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--text-3)}
+/* ---- rail: CarPlay app tiles on the driver's side */
+.rail{width:96px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0}
+.tile{width:88px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.tile .ib{width:52px;height:52px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:var(--s2);box-shadow:inset 0 1px 0 var(--edge)}
+.tile .ib .ic{width:28px;height:28px}
+.tile[aria-current=page]{color:var(--text-1)}
+.tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent);box-shadow:var(--shadow-1),inset 0 1px 0 var(--edge)}
 
-/* ---- plot */
-.plot{position:relative;background:var(--well);border:1px solid var(--line);border-radius:var(--r-1)}
-.plot>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
-.ax{position:absolute;font-size:var(--fs-axis);color:var(--text-3);white-space:nowrap}
-.ax.y{left:-48px;width:40px;text-align:right;transform:translateY(-50%)}
-.ax.x{bottom:-24px;transform:translateX(-50%)}
-.l-eq{fill:none;stroke:var(--text-1);stroke-width:2.5;stroke-linejoin:round}
-.l-chip{fill:none;stroke:var(--d-chip);stroke-width:1.5}
-.l-meas{fill:none;stroke:var(--d-meas);stroke-width:2}
-.l-tgt{fill:none;stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:6 6}
-.l-2{fill:none;stroke:var(--text-3);stroke-width:2}
-.f-eq{fill:var(--text-1);fill-opacity:.05}.f-spec{fill:var(--d-spec)}.f-solo{fill:var(--text-1);fill-opacity:.07}
-.over{position:absolute;top:8px;display:flex;align-items:center;gap:16px}
-.lg{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--text-2)}
-.lg i{display:block;width:20px;border-top:2.5px solid var(--text-1)}
-.lg i.chip{border-top:2px solid var(--d-chip)}.lg i.meas{border-top:2px solid var(--d-meas)}
-.lg i.tgt{border-top:2px dashed var(--text-3)}.lg i.drv{border-top:2px solid var(--text-3)}
-.lg i.spec{height:12px;border:0;background:var(--d-spec)}
-.node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
-.node .dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-label);font-weight:var(--w-strong);background:var(--well);color:var(--text-1);box-shadow:inset 0 0 0 2px var(--text-1)}
-.node.sel .dot{width:32px;height:32px;background:var(--accent);color:var(--on-accent);box-shadow:none}
-.node.off .dot{color:var(--text-3);box-shadow:inset 0 0 0 2px var(--line-ctl)}
+/* ---- main column and floating cards (soft shadows on cards: owner decision, deviation from SURF-04) */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;padding:16px 16px 16px 0}
+.head{height:64px;flex-shrink:0;display:flex;align-items:center;gap:12px}
+.head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
+.card{background:var(--s1);border-radius:var(--r-4);box-shadow:var(--shadow-1),inset 0 1px 0 var(--edge)}
 
-/* ---- controls */
-.btn{height:48px;padding:0 16px;border-radius:var(--r-2);border:1px solid var(--line-ctl);background:var(--raise);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--w-strong);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
-.btn.pri{background:var(--text-1);border-color:var(--text-1);color:var(--page)}
-.btn[aria-pressed=true]{background:var(--seg-on);border:2px solid var(--accent)}
-.btn[disabled]{opacity:.45}
-@media (hover:hover){.btn:hover,.stp:hover,.seg button:hover{background:var(--seg-on)}.btn.pri:hover{background:var(--text-2);border-color:var(--text-2)}}
-.btn:active,.stp:active{background:var(--seg-on);border-color:var(--text-1)}
-.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-2);border:1px solid var(--line-ctl);background:var(--raise)}
-.seg button{height:44px;min-width:48px;padding:0 12px;border:0;border-radius:var(--r-1);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--w-strong);white-space:nowrap}
-.seg button[aria-pressed=true]{background:var(--seg-on);color:var(--text-1);box-shadow:inset 0 -3px 0 var(--accent)}
-.seg button[disabled]{opacity:.45}
-.seg.full{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.seg.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.seg.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.ptabs{display:flex;gap:24px;border-bottom:1px solid var(--line);flex-shrink:0}
-.ptabs button{height:48px;padding:0;border:0;background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--w-strong)}
-.ptabs button[aria-selected=true]{color:var(--text-1);box-shadow:inset 0 -3px 0 var(--accent)}
-.sw{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--w-strong);white-space:nowrap}
-.sw .trk{position:relative;width:48px;height:28px;flex-shrink:0;border-radius:var(--r-2);background:var(--well);border:1px solid var(--line-ctl)}
-.sw .knb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:var(--r-1);background:var(--text-2)}
+/* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
+.btn{height:56px;padding:0 24px;border-radius:var(--r-4);border:0;background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;box-shadow:inset 0 1px 0 var(--edge)}
+.btn.pri{background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong);box-shadow:var(--shadow-1),inset 0 1px 0 var(--edge)}
+.chooser{height:56px;padding:0 16px 0 24px;border-radius:var(--r-4);border:0;background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1);box-shadow:inset 0 1px 0 var(--edge)}
+.chooser .ic{color:var(--text-3)}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-4);background:var(--s2);box-shadow:inset 0 1px 0 var(--edge)}
+.seg button{height:48px;min-width:56px;padding:0 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--text-1);box-shadow:var(--shadow-1),inset 0 1px 0 var(--edge)}
+.sw{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.sw .trk{position:relative;width:56px;height:32px;flex-shrink:0;border-radius:var(--r-2);background:var(--s3)}
+.sw .knb{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--text-1);box-shadow:var(--shadow-1)}
 .sw[aria-checked=true]{color:var(--text-1)}
-.sw[aria-checked=true] .trk{background:var(--accent);border-color:var(--accent)}
-.sw[aria-checked=true] .knb{left:23px;background:var(--on-accent)}
-.sw[disabled]{opacity:.45}
-.stepper{display:flex;align-items:center;gap:8px}
-.stp{width:48px;height:48px;flex-shrink:0;padding:0;border-radius:var(--r-2);border:1px solid var(--line-ctl);background:var(--raise);display:flex;align-items:center;justify-content:center}
-.stp[disabled]{opacity:.45}
-.val{flex:1;min-width:96px;text-align:center;font-size:var(--fs-value);font-weight:var(--w-strong);white-space:nowrap}
-.val.s{font-size:var(--fs-title);min-width:80px}
-.u{font-size:var(--fs-body);font-weight:var(--w-normal);color:var(--text-3);margin-left:4px}
-.plabel{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-label);color:var(--text-2);margin-bottom:4px}
-.tag{font-size:var(--fs-label);color:var(--text-3);white-space:nowrap}
-.inp{height:48px;padding:0 12px;border-radius:var(--r-2);border:1px solid var(--line-ctl);background:var(--page);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
+.sw[aria-checked=true] .trk{background:var(--accent-fill)}
+.sw[aria-checked=true] .knb{left:27px;background:var(--on-accent)}
+.round{width:56px;height:56px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text-1);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 var(--edge)}
+.round:active,.btn:active,.seg button:active{filter:brightness(1.25)}
+.round[disabled]{opacity:.35}
 
-/* ---- lists and facts */
-.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 0;border-top:1px solid var(--line)}
-.rowlbl{flex:1;min-width:0}
-.kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-label)}
+/* ---- graph: pro-audio analyser in a deep well */
+.gcard{flex:1;min-height:0;padding:16px 16px 40px 64px;position:relative}
+.well{position:relative;width:100%;height:100%;border-radius:var(--r-1);background:linear-gradient(var(--well-top),var(--well-bottom))} /* highbar-disable-line no-gradient: depth of the graph well, owner decision 2026-12-06 */
+.well>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
+.ax{position:absolute;font-size:var(--fs-cap);color:var(--text-3);white-space:nowrap}
+.ax.y{left:-56px;width:44px;text-align:right;transform:translateY(-50%)}
+.ax.x{bottom:-28px;transform:translateX(-50%)}
+.spec{fill:url(#specfill)}
+.spec-line{fill:none;stroke:var(--spec-edge);stroke-width:1.25;stroke-linejoin:round;opacity:.9}
+.l-eq{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linejoin:round}
+.l-band{fill:none;stroke-width:1.5;opacity:.9}
+.f-band{opacity:.18}
+.l-chip{fill:none;stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:5 5}
+.node{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
+.node .dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);box-shadow:var(--shadow-1)}
+.node.sel .dot{width:38px;height:38px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well-top),0 0 0 6px var(--text-1),var(--shadow-1)}
+.node.off .dot{opacity:.4}
+.over{position:absolute;top:12px;display:flex;align-items:center;gap:16px}
+.lg{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
+.lg i{display:block;width:20px;border-top:3px solid var(--text-1)}
+.lg i.chip{border-top:1.5px dashed var(--text-3)}
+.lg i.spec{width:16px;height:12px;border:0;background:var(--spec-top)}
+.readout{display:flex;align-items:baseline;gap:12px;white-space:nowrap;font-size:var(--fs-cap);color:var(--text-3)}
+.readout b{font-size:var(--fs-body);color:var(--text-1);font-weight:var(--fw-strong)}
+
+/* ---- bands and inspector (children of a 28 dp card with 16 dp padding use the 12 dp radius) */
+.bcard{height:220px;flex-shrink:0;display:grid;grid-template-columns:344px minmax(0,1fr);gap:24px;padding:16px}
+.blist{display:flex;flex-direction:column;gap:12px;min-width:0}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto}
+.bchip{height:56px;padding:0 16px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;gap:12px;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden;box-shadow:inset 0 1px 0 var(--edge)}
+.bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.bchip .gv{margin-left:auto;color:var(--text-2)}
+.bchip.sel{background:var(--s3);box-shadow:inset 0 0 0 2px var(--accent)}
+.bchip.off{color:var(--text-3)}
+.insp{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vt{height:120px;border-radius:var(--r-1);background:var(--s2);padding:12px;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;grid-template-rows:auto 1fr;align-items:center;column-gap:8px;box-shadow:inset 0 1px 0 var(--edge)}
+.vt .lab{grid-column:1 / 4;display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
+.vt .lab span:last-child{color:var(--text-3)}
+.vt .round{width:52px;height:52px}
+.insp .head2{font-size:var(--fs-head);font-weight:var(--fw-strong);white-space:nowrap}
+.seg.compact button{padding:0 12px}
+.over.legend{max-width:60%}
+.vt .vnum{text-align:center;font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em;white-space:nowrap}
+.vt .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+
+
+/* ---- tabs inside a screen: the segmented look, role tab */
+.seg button[aria-selected=true]{background:var(--s3);color:var(--text-1);box-shadow:var(--shadow-1),inset 0 1px 0 var(--edge)}
+.seg.full{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+
+/* ---- screen layout helpers */
+.screen{flex:1;min-height:0;display:flex;gap:16px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.pad{padding:16px}
+.scroll{overflow:auto}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+
+/* ---- grouped rows (CarPlay list style) */
+.row{display:flex;align-items:center;gap:16px;min-height:64px;padding:4px 0;border-top:1px solid var(--sep)}
+.row:first-child{border-top:0}
+.rlbl{flex:1;min-width:0}
+.rsub{font-size:var(--fs-cap);color:var(--text-3)}
+.vs{min-width:120px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
+.vs .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
 .kv>span:first-child{color:var(--text-3)}
-.kvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.bandb{height:48px;min-width:0;padding:0 12px;border-radius:var(--r-2);border:1px solid var(--line-ctl);background:var(--raise);display:flex;align-items:center;gap:8px;font-size:var(--fs-body);color:var(--text-2);white-space:nowrap;overflow:hidden}
-.bandb.sel{background:var(--seg-on);border:2px solid var(--accent);color:var(--text-1)}
-.bandb.sel .muted{color:var(--text-2)}
-.bandb.off{color:var(--text-3)}
-.radio{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;color:var(--text-1)}
-.radio .mk{width:20px;height:20px;flex-shrink:0;margin-top:2px;border-radius:50%;border:2px solid var(--line-ctl)}
-.radio[aria-checked=true] .mk{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--page),inset 0 0 0 10px var(--accent)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:16px;align-items:center;width:100%;padding:12px 16px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;color:var(--text-1)}
-.prow.sel{background:var(--raise);box-shadow:inset 3px 0 0 var(--accent)}
-.thumb{width:160px;height:40px}
+.code{font-family:ui-monospace,monospace;font-size:var(--fs-cap);color:var(--text-3)}
+.note{font-size:var(--fs-cap);color:var(--text-2);max-width:72ch}
+.big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em}
+.big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 
-/* ---- status marks and messages */
-.st{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-label);font-weight:var(--w-strong);color:var(--text-1)}
-.st svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ---- radio rows and presets */
+.radio{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
+.radio:first-child{border-top:0}
+.radio .mk{width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--s3)}
+.radio[aria-checked=true] .mk{background:var(--accent-fill);box-shadow:inset 0 0 0 8px var(--accent-fill),inset 0 0 0 14px var(--on-accent)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:center;width:100%;min-height:72px;padding:8px 16px;border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
+.prow.sel{background:var(--s2);box-shadow:inset 0 0 0 2px var(--accent)}
+.thumb{width:180px;height:44px}
+
+/* ---- status marks: shape + word */
+.st{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
+.st svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .st.cau svg{stroke:var(--caution)}.st.dan svg{stroke:var(--danger)}.st.ok svg{stroke:var(--text-2)}
-.note{font-size:var(--fs-label);color:var(--text-2);max-width:72ch}
-.bar{position:relative;height:16px;border-radius:var(--r-1);background:var(--well);border:1px solid var(--line-ctl)}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--text-2)}
-.bar .zone{position:absolute;top:-8px;bottom:-8px;border-left:2px solid var(--text-1);border-right:2px solid var(--text-1)}
-.num{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-label);box-shadow:inset 0 0 0 1.5px currentColor}
-.num svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.steps{list-style:none;margin:0;padding:0;display:flex;gap:32px;border-bottom:1px solid var(--line);flex-shrink:0}
-.steps button{height:48px;display:flex;align-items:center;gap:8px;padding:0;border:0;background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--w-strong)}
+
+/* ---- steps, level bar, microphone positions */
+.steps{list-style:none;margin:0;padding:4px;display:flex;gap:4px;border-radius:var(--r-4);background:var(--s2)}
+.steps li{flex:1}
+.steps button{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
 .steps button.done{color:var(--text-2)}
-.steps button[aria-current=step]{color:var(--text-1);box-shadow:inset 0 -3px 0 var(--accent)}
-.pos{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--w-strong);background:var(--raise);color:var(--text-3);box-shadow:inset 0 0 0 1px var(--line-ctl)}
-.pos.done{background:var(--text-1);color:var(--page);box-shadow:none}
-.pos.now{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.steps button[aria-current=step]{background:var(--s3);color:var(--text-1);box-shadow:var(--shadow-1)}
+.num{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s3)}
+.num svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s3);overflow:visible}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--accent)}
+.bar .zone{position:absolute;top:-8px;bottom:-8px;border-left:3px solid var(--text-1);border-right:3px solid var(--text-1)}
+.pos{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--fw-strong);background:var(--s3);color:var(--text-2)}
+.pos.done{background:var(--text-1);color:var(--bg)}
+.pos.now{background:var(--accent-fill);color:var(--on-accent);box-shadow:var(--shadow-1)}
 
 /* ---- car diagram */
-.diag{position:relative;background:var(--well);border:1px solid var(--line);border-radius:var(--r-1);overflow:hidden}
+.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-1);background:linear-gradient(var(--well-top),var(--well-bottom));overflow:hidden} /* highbar-disable-line no-gradient: same depth as the graph well, owner decision 2026-12-06 */
 .stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
 .stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.cab{fill:var(--page);stroke:var(--line-ctl);stroke-width:2}.dv{stroke:var(--line);stroke-width:2}
-.seat{fill:var(--raise);stroke:var(--line-ctl)}.head{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:3 3}
-.svgt{fill:var(--text-3);font-size:var(--fs-axis);font-family:inherit}
-.pin{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
-.pin i{display:block;border-radius:50%;background:var(--text-2)}
-.pin.R i{background:transparent;box-shadow:inset 0 0 0 2px var(--text-2)}
-.pin.S i{border-radius:var(--r-1)}
-.pin.sel i{background:var(--accent)}.pin.sel.R i{background:transparent;box-shadow:inset 0 0 0 3px var(--accent)}
-.key{display:flex;gap:16px;font-size:var(--fs-label);color:var(--text-2)}
+.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
+.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
+.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.pin i{display:block;border-radius:50%;background:var(--b5)}
+.pin.R i{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}
+.pin.S i{border-radius:0;background:var(--b7)}
+.pin.sel i{box-shadow:0 0 0 3px var(--well-top),0 0 0 6px var(--text-1)}
+.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
 .key span{display:inline-flex;align-items:center;gap:8px}
-.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
-.key i.R{background:transparent;box-shadow:inset 0 0 0 2px var(--text-2)}.key i.S{border-radius:var(--r-1)}
-.key i.H{background:transparent;border:2px dashed var(--text-3)}
+.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--b5)}
+.key i.R{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--b7)}
+.key i.H{background:transparent;border:2px dashed var(--text-2)}
 
-/* ---- layers */
-.scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center}
-.dlg{width:480px;padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r-3);box-shadow:var(--shadow-2)}
-.toast{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;min-height:48px;padding:0 16px;border-radius:var(--r-2);background:var(--text-1);color:var(--page);box-shadow:var(--shadow-1);font-weight:var(--w-strong)}
-.toast button{height:44px;padding:0 8px;border:0;background:transparent;color:var(--page);font-weight:var(--w-strong);text-decoration:underline}
-
-/* ---- the signature moment: the measured curve gives way to the corrected one (auto-tune result) */
+/* ---- dialog */
+.scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
+.dlg{width:520px;padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:var(--shadow-2),inset 0 1px 0 var(--edge)}
+.inp{height:56px;padding:0 16px;border-radius:var(--r-1);border:2px solid var(--s3);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
+.l-meas{fill:none;stroke:var(--b7);stroke-width:2.5}
+.l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
+.l-2{fill:none;stroke:var(--text-3);stroke-width:2}
 .sig-meas{transition:opacity var(--dur-sig) var(--ease-out)}
 .sig-done .sig-meas{opacity:.35}
+.lg i.meas{border-top:2.5px solid var(--b7)}.lg i.tgt{border-top:2px dashed var(--text-3)}.lg i.drv{border-top:2px solid var(--text-3)}
+
+/* ---- layers */
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;min-height:56px;padding:0 24px;border-radius:var(--r-4);background:var(--s3);color:var(--text-1);box-shadow:var(--shadow-2);font-weight:var(--fw-medium)}
+.toast button{height:48px;padding:0 8px;border:0;background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
 
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}">
+  <div class="amb" style="opacity:{{ambOp}}" aria-hidden="true"></div>
 
-  <header class="top">
-    <h1>{{title}}</h1>
-    <span class="sec">{{presetName}}<span class="muted">{{presetState}}</span></span>
+  <nav class="rail" aria-label="Main">
+    <button class="tile" onClick="{{goTune}}" aria-current="{{cur.tune}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
+    <button class="tile" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><circle cx="12" cy="14.5" r="3.5"></circle><circle cx="12" cy="7" r="1.3"></circle></svg></span>Speakers</button>
+    <button class="tile" onClick="{{goAuto}}" aria-current="{{cur.auto}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path></svg></span>Auto-tune</button>
+    <button class="tile" onClick="{{goFx}}" aria-current="{{cur.fx}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
+    <button class="tile" onClick="{{goPre}}" aria-current="{{cur.pre}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
+    <button class="tile" onClick="{{goSys}}" aria-current="{{cur.sys}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>System</button>
     <div class="grow"></div>
-    <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
-      <div class="seg" role="group" aria-label="EQ mode">
-        <sc-for list="{{eqModes}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
-      </div>
-    </sc-if>
-    <div class="seg" role="group" aria-label="Compare A, B or bypass">
-      <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
-    </div>
-    <button class="btn" onClick="{{save}}">Save</button>
-  </header>
+    <button class="tile" onClick="{{toggleTheme}}" aria-label="{{themeAria}}"><span class="ib"><sc-if value="{{isNight}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg></sc-if></span>{{themeLabel}}</button>
+  </nav>
 
-  <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
-    <div class="hstack" style="margin:8px 24px 0">
-      <div class="seg" role="group" aria-label="Spectrum">
-        <sc-for list="{{specModes}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
-      </div>
-      <sc-if value="{{split}}" hint-placeholder-val="{{false}}">
-        <div class="seg" role="group" aria-label="EQ bank">
-          <sc-for list="{{banks}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
-        </div>
-      </sc-if>
+  <div class="main">
+    <header class="head">
+      <h1>{{title}}</h1>
+      <button class="chooser" onClick="{{goPre}}" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
       <div class="grow"></div>
-      <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact filters</button>
-      <button class="sw" role="switch" aria-checked="{{showChipS}}" onClick="{{toggleChip}}"><span class="trk"><span class="knb"></span></span>Chip result</button>
-    </div>
-  </sc-if>
-
-  <section class="{{stripCls}}" aria-label="Response at the driver’s seat">
-    <div class="{{plotCls}}" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
-      <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-        <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
-        <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
-        <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><path class="f-spec" d="{{specPath}}"></path></sc-if>
-        <sc-if value="{{soloOn}}" hint-placeholder-val="{{false}}"><rect class="f-solo" x="{{solo.x}}" width="{{solo.w}}" y="0" height="400"></rect></sc-if>
-        <sc-if value="{{showEq}}" hint-placeholder-val="{{true}}"><path class="f-eq" d="{{fill}}"></path></sc-if>
-        <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
-        <sc-if value="{{showEq}}" hint-placeholder-val="{{true}}"><path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
-        <sc-if value="{{showMeas}}" hint-placeholder-val="{{false}}">
-          <path class="l-meas sig-meas" d="{{measPath}}" vector-effect="non-scaling-stroke"></path>
-          <path class="l-tgt" d="{{targetPath}}" vector-effect="non-scaling-stroke"></path>
-          <path class="l-eq" d="{{afterPath}}" vector-effect="non-scaling-stroke"></path>
-        </sc-if>
-      </svg>
-      <div class="over" style="left:12px">
-        <sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for>
-      </div>
-      <div class="over" style="right:12px">
-        <span class="t-label sec">{{readoutLabel}}</span><span class="b">{{readoutVal}}</span>
-        <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Above 1 dB</span></sc-if>
-      </div>
-      <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
-      <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
-      <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-        <button class="{{n.cls}}" onPointerDown="{{n.down}}" aria-label="{{n.aria}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot">{{n.num}}</span></button>
-      </sc-for>
-    </div>
-  </section>
-
-  <div class="work">
+      <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
+        <div class="seg" role="group" aria-label="EQ mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+      </sc-if>
+      <div class="seg" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+      <button class="{{saveCls}}" onClick="{{save}}">Save</button>
+    </header>
 
 <!-- ============ TUNE ============ -->
     <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
-      <div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;height:100%">
-        <section class="vstack" style="gap:8px" aria-label="Bands">
-          <div class="hstack"><span class="t-label sec grow">{{chipUse}}</span><button class="btn" onClick="{{addBand}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto" role="group" aria-label="Bands, from low to high frequency">
-            <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-              <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="b">{{n.num}}</span><span>{{n.freq}}</span><span class="muted">{{n.gain}}</span></button>
+    <section class="card gcard" aria-label="Response at the driver’s seat">
+      <div class="well" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="specfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--spec-top)"></stop><stop offset="1" style="stop-color:var(--spec-bottom)"></stop></linearGradient></defs>
+          <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
+          <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
+          <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><path class="spec" d="{{specPath}}"></path><path class="spec-line" d="{{specLine}}" vector-effect="non-scaling-stroke"></path></sc-if>
+          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><path class="f-band" d="{{n.bfill}}" style="{{n.fcol}}"></path><path class="l-band" d="{{n.bpath}}" style="{{n.scol}}" vector-effect="non-scaling-stroke"></path></sc-for>
+          <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
+          <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
+          <div class="hstack" style="gap:16px;flex-wrap:wrap"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for></div>
+          <div class="readout"><span>{{readoutLabel}}</span><b>{{readoutVal}}</b><span>{{chipUse}}</span><span>{{specRes}}</span></div>
+        </div>
+        <div class="over" style="right:12px;top:8px">
+          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+          <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact</button>
+        </div>
+        <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
+        <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
+        <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+          <button class="{{n.cls}}" onPointerDown="{{n.down}}" aria-label="{{n.aria}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span></button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="card bcard" aria-label="Bands">
+      <div class="blist">
+        <div class="hstack"><span class="t-head strong grow">Bands</span><button class="round" onClick="{{addBand}}" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="chips" role="group" aria-label="Bands, from low to high frequency">
+          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+            <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="insp">
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
+          <div class="hstack">
+            <span class="head2">Band {{sel.num}}</span>
+            <div class="seg compact" role="group" aria-label="Filter type">
+              <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
+            </div>
+            <div class="grow"></div>
+            <button class="sw" role="switch" aria-checked="{{sel.onS}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
+            <button class="round" onClick="{{delBand}}" aria-label="Delete band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
+          </div>
+          <div class="tiles">
+            <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
+              <div class="vt">
+                <div class="lab"><span>{{p.label}}</span><span>{{p.tag}}</span></div>
+                <button class="round" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+                <div class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></div>
+                <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+              </div>
             </sc-for>
           </div>
-        </section>
-        <section class="vstack" style="gap:8px" aria-label="Selected band">
-          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-            <div class="hstack">
-              <h2 class="t-title b">Band {{sel.num}}</h2>
-              <div class="seg" role="group" aria-label="Filter type">
-                <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
-              </div>
-              <div class="grow"></div>
-              <button class="sw" role="switch" aria-checked="{{sel.onS}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
-              <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
-                <div>
-                  <div class="plabel">{{p.label}}<span class="tag">{{p.tag}}</span></div>
-                  <div class="stepper">
-                    <button class="stp" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                    <div class="val">{{p.val}}<span class="u">{{p.unit}}</span></div>
-                    <button class="stp" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-                  </div>
-                </div>
-              </sc-for>
-            </div>
-            <div class="hstack" style="gap:8px">
-              <p class="t-label sec grow">{{typeHint}}</p>
-              <button class="btn" aria-pressed="{{soloS}}" onClick="{{toggleSolo}}">Solo</button>
-              <button class="btn" aria-pressed="{{fineS}}" onClick="{{toggleFine}}">Fine steps</button>
-              <button class="btn" onClick="{{delBand}}">Delete band</button>
-              <button class="btn" onClick="{{resetEq}}">Set all to 0 dB</button>
-            </div>
-          </sc-if>
-          <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}">
-            <h2 class="t-title b">No bands</h2>
-            <p class="note">The EQ is flat. Add a band, then drag its point on the graph.</p>
-          </sc-if>
-        </section>
+        </sc-if>
+        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><p class="t-head">No bands. Add a band, then drag its point on the graph.</p></sc-if>
       </div>
+    </section>
+
     </sc-if>
 
 <!-- ============ SPEAKERS ============ -->
     <sc-if value="{{isSpk}}" hint-placeholder-val="{{false}}">
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:24px;height:100%">
-        <section class="vstack">
-          <div class="diag" style="flex:1">
+      <div class="screen">
+        <section class="card pad col" style="flex:1" aria-label="Speakers in the car">
+          <div class="diag">
             <div class="stage">
               <svg viewBox="0 0 600 300" aria-hidden="true">
                 <rect class="cab" x="70" y="60" width="460" height="190" rx="70"></rect>
                 <path class="dv" d="M200 64v182M392 64v182"></path>
-                <rect class="seat" x="232" y="90" width="58" height="48" rx="6"></rect>
-                <rect class="seat" x="232" y="172" width="58" height="48" rx="6"></rect>
-                <rect class="seat" x="320" y="90" width="58" height="130" rx="6"></rect>
+                <rect class="seat" x="232" y="90" width="58" height="48" rx="12"></rect>
+                <rect class="seat" x="232" y="172" width="58" height="48" rx="12"></rect>
+                <rect class="seat" x="320" y="90" width="58" height="130" rx="12"></rect>
                 <circle class="head" cx="262" cy="196" r="11"></circle>
                 <text class="svgt" x="80" y="36">Front</text>
                 <text class="svgt" x="490" y="36">Rear</text>
@@ -333,146 +345,127 @@ body{margin:0}
                 <button class="{{p.cls}}" onClick="{{p.pick}}" aria-label="{{p.aria}}" aria-pressed="{{p.on}}" style="left:{{p.x}};top:{{p.y}}"><i style="width:{{p.size}};height:{{p.size}}"></i></button>
               </sc-for>
             </div>
-            <div class="t-label" style="position:absolute;right:12px;top:8px;max-width:60%;text-align:right">{{pinInfo}}</div>
-            <div class="key" style="position:absolute;left:12px;bottom:8px"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Driver’s head</span></div>
+            <div class="t-cap sec" style="position:absolute;right:16px;top:12px;max-width:60%;text-align:right">{{pinInfo}}</div>
           </div>
-          <p class="t-label sec">The head-unit DSP sends one stereo pair to the HK amp. The HK amp feeds the dash, doors, rear and sub.</p>
+          <div class="key"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Driver’s head</span></div>
+          <p class="note">The head-unit DSP sends one stereo pair to the HK amp. The HK amp feeds the dash, doors, rear and sub.</p>
         </section>
-        <aside class="vstack" style="gap:8px;overflow:auto">
-          <div class="ptabs" role="tablist" aria-label="Speaker settings">
-            <sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for>
-          </div>
-          <sc-if value="{{tabAlign}}" hint-placeholder-val="{{true}}">
-            <div class="vstack" style="gap:8px">
-              <div class="row" style="border-top:0">
-                <div class="rowlbl"><div>Surround stage</div><div class="t-label muted">Delays work only while it is on</div></div>
-                <button class="sw" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button>
-              </div>
-              <div class="seg full" role="group" aria-label="Listening seat">
-                <sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
-              </div>
+        <section class="card pad col" style="width:540px;flex-shrink:0" aria-label="Speaker settings">
+          <div class="seg full" role="tablist" aria-label="Speaker settings"><sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
+          <div class="col scroll" style="gap:0">
+            <sc-if value="{{tabAlign}}" hint-placeholder-val="{{true}}">
+              <div class="row"><div class="rlbl">Surround stage<div class="rsub">Delays work only while it is on</div></div><button class="sw" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
+              <div class="row"><div class="seg full grow" role="group" aria-label="Listening seat"><sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{distRows}}" as="r" hint-placeholder-count="2">
-                <div class="stepper">
-                  <div class="rowlbl">{{r.label}}<div class="t-label muted">Entered by hand</div></div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                  <div class="val s">{{r.val}}<span class="u">cm</span></div>
-                  <button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-                </div>
+                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">Entered by hand</div></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">cm</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-top:8px;border-top:1px solid var(--line)">
-                <div><div class="t-label muted">Delay, left side</div><div class="t-value b">{{dL}}<span class="u">ms</span></div></div>
-                <div><div class="t-label muted">Delay, right side</div><div class="t-value b">{{dR}}<span class="u">ms</span></div></div>
-              </div>
+              <div class="row cols2"><div><div class="rsub">Delay, left side</div><div class="big">{{dL}}<span class="u">ms</span></div></div><div><div class="rsub">Delay, right side</div><div class="big">{{dR}}<span class="u">ms</span></div></div></div>
               <sc-if value="{{delayIdle}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not applied: the surround stage is off</span></sc-if>
-              <p class="t-label sec">{{alignNote}}</p>
-            </div>
-          </sc-if>
-          <sc-if value="{{tabHpf}}" hint-placeholder-val="{{false}}">
-            <div class="vstack" style="gap:0">
+              <p class="note">{{alignNote}}</p>
+            </sc-if>
+            <sc-if value="{{tabHpf}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{hpfRows}}" as="r" hint-placeholder-count="2">
-                <div class="row" style="border-top:0">
-                  <div class="rowlbl">{{r.label}}<div class="t-label muted">Read from the chip</div></div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                  <div class="val">{{r.val}}<span class="u">Hz</span></div>
-                  <button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-                </div>
+                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">Read from the chip</div></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">Hz</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
               <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{true}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The rear high-pass removes the bass below {{rearHpf}} Hz from the rear pair</span></sc-if>
-              <p class="t-label sec" style="padding-top:8px;border-top:1px solid var(--line)">Fixed slope, about 24 dB per octave. 20 Hz means off. A front high-pass above 60 Hz also removes bass from the HK sub. The HK amp makes the sub signal from this feed.</p>
-            </div>
-          </sc-if>
-          <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
-            <div class="vstack" style="gap:0">
+              <p class="note">Fixed slope, about 24 dB per octave. 20 Hz means off. A front high-pass above 60 Hz also removes bass from the HK sub. The HK amp makes the sub signal from this feed.</p>
+            </sc-if>
+            <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
-                <div class="row" style="border-top:0">
-                  <div class="rowlbl">{{r.label}}</div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                  <div class="val s">{{r.val}}</div>
-                  <button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-                </div>
+                <div class="row" style="min-height:60px"><div class="rlbl">{{r.label}}</div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="t-label muted" style="padding-top:4px">Read from the HK amp over CAN (protocol 439). The size of one step in dB is not published; the system check measures it.</p>
-            </div>
-          </sc-if>
-          <sc-if value="{{tabSub}}" hint-placeholder-val="{{false}}">
-            <div class="vstack" style="gap:0">
-              <div class="row" style="border-top:0"><div class="rowlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" onClick="{{toggleSub}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
+              <p class="note">Read from the HK amp over CAN (protocol 439). The system check measures the size of one step in dB.</p>
+            </sc-if>
+            <sc-if value="{{tabSub}}" hint-placeholder-val="{{false}}">
+              <div class="row"><div class="rlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" onClick="{{toggleSub}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
               <sc-for list="{{subRows}}" as="r" hint-placeholder-count="3">
-                <div class="row">
-                  <div class="rowlbl">{{r.label}}<div class="t-label muted">{{r.sub}}</div></div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-                  <div class="val s">{{r.val}}</div>
-                  <button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-                </div>
+                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="t-label sec" style="padding-top:8px;border-top:1px solid var(--line)">The HK wiring sends only the stereo pair to the HK amp, so this output probably drives nothing in this car. The HK sub is set in the HK amp. The filter codes are not yet mapped to Hz.</p>
-            </div>
-          </sc-if>
-        </aside>
+              <p class="note">The HK wiring sends only the stereo pair to the HK amp, so this output probably drives nothing in this car. The filter codes are not yet mapped to Hz.</p>
+            </sc-if>
+          </div>
+        </section>
       </div>
     </sc-if>
 
 <!-- ============ AUTO-TUNE ============ -->
     <sc-if value="{{isAuto}}" hint-placeholder-val="{{false}}">
-      <div class="vstack" style="height:100%;gap:16px">
+      <div class="col" style="flex:1;gap:16px">
         <ol class="steps" aria-label="Auto-tune steps">
           <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
             <li><button class="{{s.cls}}" onClick="{{s.go}}" aria-current="{{s.cur}}"><span class="num"><sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if></span>{{s.label}}</button></li>
           </sc-for>
         </ol>
         <sc-if value="{{st0}}" hint-placeholder-val="{{true}}">
-          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:32px;align-items:start">
-            <div role="radiogroup" aria-label="Microphone">
-              <sc-for list="{{mics}}" as="m" hint-placeholder-count="2">
-                <button class="radio" role="radio" aria-checked="{{m.on}}" onClick="{{m.go}}"><span class="mk"></span><span><span class="b">{{m.name}}</span><br><span class="t-label sec">{{m.desc}}</span></span></button>
-              </sc-for>
-            </div>
-            <div role="radiogroup" aria-label="Target curve">
-              <sc-for list="{{targets}}" as="t" hint-placeholder-count="3">
-                <button class="radio" role="radio" aria-checked="{{t.on}}" onClick="{{t.go}}"><span class="mk"></span><span><span class="b">{{t.name}}</span><br><span class="t-label sec">{{t.desc}}</span></span></button>
-              </sc-for>
-            </div>
-            <div class="vstack"><button class="btn" onClick="{{loadCal}}">Load calibration file</button><button class="btn pri" onClick="{{next}}">Next: set the level</button></div>
+          <div class="screen">
+            <section class="card pad col" style="flex:1"><h2 class="t-head strong">Microphone</h2>
+              <div role="radiogroup" aria-label="Microphone"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="radio" role="radio" aria-checked="{{m.on}}" onClick="{{m.go}}"><span class="mk"></span><span><span class="med">{{m.name}}</span><br><span class="rsub">{{m.desc}}</span></span></button></sc-for></div>
+              <div class="grow"></div><button class="btn" onClick="{{loadCal}}" style="align-self:flex-start">Load calibration file</button></section>
+            <section class="card pad col" style="flex:1"><h2 class="t-head strong">Target curve</h2>
+              <div role="radiogroup" aria-label="Target curve"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="radio" role="radio" aria-checked="{{t.on}}" onClick="{{t.go}}"><span class="mk"></span><span><span class="med">{{t.name}}</span><br><span class="rsub">{{t.desc}}</span></span></button></sc-for></div>
+              <div class="grow"></div><button class="btn pri" onClick="{{next}}" style="align-self:flex-end">Next: set the level</button></section>
           </div>
         </sc-if>
         <sc-if value="{{st1}}" hint-placeholder-val="{{false}}">
-          <div class="vstack" style="max-width:720px;gap:16px">
+          <section class="card pad col" style="flex:1;gap:24px">
+            <h2 class="t-sub strong" style="font-size:var(--fs-sub)">Set the volume for measurement</h2>
             <p class="note">The app plays pink noise through all speakers. Turn the volume up until the bar is between the two marks. Stop the engine, and close the windows and doors. The radio or Bluetooth source does not come back by itself after the test.</p>
             <div class="bar" role="meter" aria-label="Measurement level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{meter}}"><div class="fill" style="width:{{meterPct}}"></div><div class="zone" style="left:55%;width:22%"></div></div>
             <div class="kv"><span>Measurement range: 55 to 77 dB SPL</span><span>{{meterText}}</span></div>
             <sc-if value="{{meterWarn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{meterWarnText}}</span></sc-if>
-            <div class="hstack"><button class="btn" onClick="{{noise}}">{{noiseLabel}}</button><button class="btn pri" onClick="{{next}}">Next: measure</button></div>
-          </div>
+            <div class="grow"></div>
+            <div class="hstack"><button class="btn" onClick="{{noise}}">{{noiseLabel}}</button><div class="grow"></div><button class="btn pri" onClick="{{next}}">Next: measure</button></div>
+          </section>
         </sc-if>
         <sc-if value="{{st2}}" hint-placeholder-val="{{false}}">
-          <div style="display:grid;grid-template-columns:360px minmax(0,1fr);gap:32px;flex:1;min-height:0">
-            <div class="diag" style="height:100%">
-              <svg width="360" height="300" viewBox="0 0 360 300" aria-hidden="true" style="position:absolute;left:0;top:0">
-                <ellipse class="seat" cx="180" cy="150" rx="62" ry="76" stroke-width="2"></ellipse>
-                <path class="dv" d="M118 150h-14M242 150h14" stroke-width="6" stroke-linecap="round"></path>
-              </svg>
-              <sc-for list="{{pos}}" as="p" hint-placeholder-count="5"><div class="{{p.cls}}" style="left:{{p.x}};top:{{p.y}}">{{p.n}}</div></sc-for>
-            </div>
-            <div class="vstack">
+          <div class="screen">
+            <section class="card pad col" style="width:440px;flex-shrink:0">
+              <div class="diag">
+                <svg width="400" height="300" viewBox="0 0 400 300" aria-hidden="true" style="position:absolute;left:0;top:0">
+                  <ellipse class="seat" cx="200" cy="150" rx="62" ry="76" stroke-width="2"></ellipse>
+                  <path class="dv" d="M138 150h-14M262 150h14" stroke-width="6" stroke-linecap="round"></path>
+                </svg>
+                <sc-for list="{{pos}}" as="p" hint-placeholder-count="5"><div class="{{p.cls}}" style="left:{{p.x}};top:{{p.y}}">{{p.n}}</div></sc-for>
+              </div>
+            </section>
+            <section class="card pad col" style="flex:1;gap:16px">
               <p class="note">The numbers are places for the microphone around your head, not speakers. Hold it at ear height, pointing at the roof. At each place the app plays a sweep, left then right. It stops during calls, navigation prompts and reverse.</p>
-              <div class="t-value b">{{measText}}</div>
+              <div class="big">{{measText}}</div>
               <div class="bar" role="progressbar" aria-label="Positions measured" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{meas}}"><div class="fill" style="width:{{measPct}}"></div></div>
-              <div class="hstack"><button class="btn pri" onClick="{{measure}}">{{measLabel}}</button><span class="t-label muted">{{measHint}}</span></div>
-            </div>
+              <p class="rsub">{{measHint}}</p>
+              <div class="grow"></div>
+              <button class="btn pri" onClick="{{measure}}" style="align-self:flex-end">{{measLabel}}</button>
+            </section>
           </div>
         </sc-if>
         <sc-if value="{{st3}}" hint-placeholder-val="{{false}}">
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px">
-            <div class="vstack" style="gap:8px">
-              <p class="t-label muted">Example result. This design has no real measurement.</p>
-              <div class="kvg">
-                <div><div class="t-label muted">Error before, 60 Hz to 12 kHz</div><div class="t-value b">±6.8<span class="u">dB</span></div></div>
-                <div><div class="t-label muted">Error after</div><div class="t-value b">±1.3<span class="u">dB</span></div></div>
-                <div><div class="t-label muted">Chip bands</div><div class="t-value b">7<span class="u">of 16</span></div></div>
+          <div class="screen">
+            <section class="card gcard" style="flex:1" aria-label="Measured and corrected response">
+              <div class="{{wellCls}}">
+                <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+                  <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
+                  <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
+                  <path class="l-meas sig-meas" d="{{measPath}}" vector-effect="non-scaling-stroke"></path>
+                  <path class="l-tgt" d="{{targetPath}}" vector-effect="non-scaling-stroke"></path>
+                  <path class="l-eq" d="{{afterPath}}" vector-effect="non-scaling-stroke"></path>
+                </svg>
+                <div class="over" style="left:16px"><span class="lg"><i class="meas"></i>Measured (example)</span><span class="lg"><i class="tgt"></i>Target</span><span class="lg"><i></i>After correction</span></div>
+                <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
+                <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
               </div>
-              <p class="note">A +4 dB peak near 1.2 kHz, where the door and dash speakers overlap, and a −5 dB dip at 250 Hz. The amp check found a stereo feed.</p>
-            </div>
-            <div class="vstack" style="gap:8px"><button class="btn pri" onClick="{{applyA}}">Save as preset and use it</button><button class="btn" onClick="{{applyB}}">Save as preset and load to B</button></div>
+            </section>
+            <section class="card pad col" style="width:380px;flex-shrink:0">
+              <p class="rsub">Example result. This design has no real measurement.</p>
+              <div class="cols2"><div><div class="rsub">Error before</div><div class="big">±6.8<span class="u">dB</span></div></div><div><div class="rsub">Error after</div><div class="big">±1.3<span class="u">dB</span></div></div></div>
+              <p class="note">60 Hz to 12 kHz. A +4 dB peak near 1.2 kHz, where the door and dash speakers overlap, and a −5 dB dip at 250 Hz. The amp check found a stereo feed.</p>
+              <div class="grow"></div>
+              <button class="btn pri" onClick="{{applyA}}">Save as preset and use it</button>
+              <button class="btn" onClick="{{applyB}}">Save as preset and load to B</button>
+            </section>
           </div>
         </sc-if>
       </div>
@@ -480,91 +473,84 @@ body{margin:0}
 
 <!-- ============ PROCESSING ============ -->
     <sc-if value="{{isFx}}" hint-placeholder-val="{{false}}">
-      <div class="vstack" style="height:100%;gap:8px">
-        <div class="ptabs" role="tablist" aria-label="Processing">
-          <sc-for list="{{fxTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for>
-        </div>
+      <div class="col" style="flex:1;gap:16px">
+        <div class="seg" role="tablist" aria-label="Processing" style="align-self:flex-start"><sc-for list="{{fxTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
         <sc-if value="{{fxLoud}}" hint-placeholder-val="{{true}}">
-          <div class="cols2">
-            <div class="vstack" style="gap:0">
-              <div class="row" style="border-top:0"><div class="rowlbl">Loudness<div class="t-label muted">Use one: the chip’s own, or the app’s ISO 226 curve that follows the volume</div></div>
+          <div class="cols2" style="flex:1;min-height:0">
+            <section class="card pad col" style="gap:0">
+              <div class="row"><div class="rlbl">Loudness<div class="rsub">Use one: the chip’s own, or the app’s curve that follows the volume</div></div>
                 <div class="seg" role="group" aria-label="Loudness"><sc-for list="{{loudModes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{loudRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rowlbl">{{r.label}}<div class="t-label muted">{{r.sub}}</div></div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="val s">{{r.val}}</div><button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="t-label sec" style="padding-top:8px">{{loudNow}}</p>
-            </div>
-            <div class="vstack" style="gap:0">
-              <div class="row" style="border-top:0"><div class="rowlbl">Bass enhance<div class="t-label muted">The chip’s bass boost. Read from the chip: on, gain 0.</div></div>
+              <p class="note" style="padding-top:8px">{{loudNow}}</p>
+            </section>
+            <section class="card pad col" style="gap:0">
+              <div class="row"><div class="rlbl">Bass enhance<div class="rsub">The chip’s bass boost. Read from the chip: on, gain 0.</div></div>
                 <button class="sw" role="switch" aria-checked="{{p2bS}}" onClick="{{toggleP2b}}"><span class="trk"><span class="knb"></span></span>{{p2bLabel}}</button></div>
               <sc-for list="{{p2bRows}}" as="r" hint-placeholder-count="3">
-                <div class="row"><div class="rowlbl">{{r.label}}</div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="val s">{{r.val}}</div><button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <div class="row"><div class="rlbl">{{r.label}}</div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-            </div>
+            </section>
           </div>
         </sc-if>
         <sc-if value="{{fxRoad}}" hint-placeholder-val="{{false}}">
-          <div class="cols2">
-            <div class="vstack" style="gap:0">
-              <div class="row" style="border-top:0"><div class="rowlbl">Road-noise compensation<div class="t-label muted">The app lifts the bass below 200 Hz with the speed</div></div>
+          <div class="cols2" style="flex:1;min-height:0">
+            <section class="card pad col" style="gap:0">
+              <div class="row"><div class="rlbl">Road-noise compensation<div class="rsub">The app lifts the bass below 200 Hz with the speed</div></div>
                 <button class="sw" role="switch" aria-checked="{{spdS}}" onClick="{{toggleSpd}}"><span class="trk"><span class="knb"></span></span>{{spdLabel}}</button></div>
               <sc-for list="{{spdRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rowlbl">{{r.label}}<div class="t-label muted">{{r.sub}}</div></div>
-                  <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="val s">{{r.val}}</div><button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <div class="row"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <p class="t-label sec" style="padding-top:8px">{{spdNow}}</p>
-            </div>
-            <div class="vstack" style="gap:0">
-              <div class="row" style="border-top:0"><div class="rowlbl">Stock speed volume<div class="t-label muted">The head unit raises the whole volume with speed. Use this or the app’s compensation, not both.</div></div>
-                <button class="stp" onClick="{{svDec}}" aria-label="Less speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="val s">{{svVal}}</div><button class="stp" onClick="{{svInc}}" aria-label="More speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+              <p class="note" style="padding-top:8px">{{spdNow}}</p>
+            </section>
+            <section class="card pad col" style="gap:0">
+              <div class="row"><div class="rlbl">Stock speed volume<div class="rsub">The head unit raises the whole volume with speed. Use this or the app’s compensation.</div></div>
+                <button class="round" onClick="{{svDec}}" aria-label="Less speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{svVal}}</div><button class="round" onClick="{{svInc}}" aria-label="More speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding-top:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Both are on. The bass rises twice with speed.</span></sc-if>
-            </div>
+            </section>
           </div>
         </sc-if>
         <sc-if value="{{fxVol}}" hint-placeholder-val="{{false}}">
-          <div class="vstack" style="gap:0;max-width:960px">
+          <section class="card pad col" style="gap:0;flex:1">
             <sc-for list="{{volRows}}" as="r" hint-placeholder-count="4">
-              <div class="row" style="border-top:0">
-                <span class="num">{{r.n}}</span>
-                <div class="rowlbl">{{r.label}}<div class="t-label muted">{{r.sub}}</div></div>
-                <div class="val s" style="flex:none;text-align:right">{{r.val}}</div>
-                <span class="tag" style="width:160px;text-align:right">{{r.tag}}</span>
-              </div>
+              <div class="row"><span class="num">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><div class="vs" style="text-align:right">{{r.val}}</div><span class="rsub" style="width:190px;text-align:right">{{r.tag}}</span></div>
             </sc-for>
-            <p class="note" style="padding-top:8px;border-top:1px solid var(--line)">The level at the speakers is the product of all four stages. Nothing keeps the head-unit volume and the HK amp volume in step. The system check finds the stage that clips first and suggests the HK amp volume.</p>
-          </div>
+            <p class="note" style="padding-top:8px">The level at the speakers is the product of all four stages. Nothing keeps the head-unit volume and the HK amp volume in step. The system check finds the stage that clips first and suggests the HK amp volume.</p>
+          </section>
         </sc-if>
         <sc-if value="{{fxMedia}}" hint-placeholder-val="{{false}}">
-          <div class="vstack" style="gap:0">
-            <p class="t-label sec" style="padding-bottom:4px">Android playback only (CarPlay, Android Auto, music apps, USB), if the head unit allows global effects. Not radio.</p>
+          <section class="card pad col" style="gap:0;flex:1">
+            <p class="note" style="padding-bottom:8px">Android playback only (CarPlay, Android Auto, music apps, USB), if the head unit allows global effects. Not radio.</p>
             <sc-for list="{{fxList}}" as="f" hint-placeholder-count="4">
-              <div class="row"><div class="rowlbl">{{f.name}}<div class="t-label muted">{{f.desc}}</div></div>
+              <div class="row"><div class="rlbl">{{f.name}}<div class="rsub">{{f.desc}}</div></div>
                 <button class="sw" role="switch" aria-checked="{{f.onS}}" aria-label="{{f.name}}" onClick="{{f.go}}"><span class="trk"><span class="knb"></span></span>{{f.label}}</button></div>
             </sc-for>
-          </div>
+          </section>
         </sc-if>
       </div>
     </sc-if>
 
 <!-- ============ PRESETS ============ -->
     <sc-if value="{{isPre}}" hint-placeholder-val="{{false}}">
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;height:100%">
-        <section class="vstack" style="gap:0;min-height:0">
-          <div class="hstack" style="padding-bottom:8px"><h2 class="h2 grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Scan QR code</button></div>
-          <div style="overflow:auto;border-bottom:1px solid var(--line)" role="listbox" aria-label="Presets">
+      <div class="screen">
+        <section class="card pad col" style="flex:1">
+          <div class="hstack"><h2 class="t-head strong grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Scan QR code</button></div>
+          <div class="col scroll" style="gap:4px" role="listbox" aria-label="Presets">
             <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
               <button class="{{p.cls}}" role="option" aria-selected="{{p.on}}" onClick="{{p.pick}}">
-                <span style="min-width:0"><span class="b">{{p.name}}</span><span class="t-label muted">{{p.state}}</span><br><span class="t-label sec">{{p.meta}}</span></span>
+                <span style="min-width:0"><span class="med">{{p.name}}</span><span class="muted">{{p.state}}</span><br><span class="rsub">{{p.meta}}</span></span>
                 <svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><line class="gz" x1="0" x2="1000" y1="60" y2="60" vector-effect="non-scaling-stroke"></line><path class="l-eq" d="{{p.path}}" vector-effect="non-scaling-stroke"></path></svg>
               </button>
             </sc-for>
           </div>
         </section>
-        <aside class="vstack" style="gap:8px">
-          <h2 class="t-title b">{{pd.name}}</h2>
-          <p class="t-label sec">{{pd.info}}</p>
+        <section class="card pad col" style="width:440px;flex-shrink:0">
+          <h2 class="t-head strong">{{pd.name}}</h2>
+          <p class="note">{{pd.info}}</p>
           <div class="cols2" style="gap:8px">
             <button class="btn" onClick="{{pd.load}}" disabled="{{pd.loadDis}}">{{pd.loadLabel}}</button>
             <button class="btn" onClick="{{pd.toB}}">Load to B</button>
@@ -573,35 +559,29 @@ body{margin:0}
           </div>
           <sc-if value="{{pd.canDel}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{pd.del}}">Delete preset</button></sc-if>
           <div class="grow"></div>
-          <div class="hstack" style="padding-top:8px;border-top:1px solid var(--line)"><p class="t-label sec grow">{{curInfo}}</p></div>
-          <div class="cols2" style="gap:8px"><button class="btn pri" onClick="{{save}}">Save</button><button class="btn" onClick="{{saveAs}}">Save as new</button></div>
-        </aside>
+          <p class="note">{{curInfo}}</p>
+          <div class="cols2" style="gap:8px"><button class="{{preSaveCls}}" onClick="{{save}}">Save</button><button class="btn" onClick="{{saveAs}}">Save as new</button></div>
+        </section>
       </div>
     </sc-if>
 
 <!-- ============ SYSTEM ============ -->
     <sc-if value="{{isSys}}" hint-placeholder-val="{{false}}">
-      <div class="vstack" style="height:100%;gap:8px">
-        <div class="ptabs" role="tablist" aria-label="System">
-          <sc-for list="{{sysTabs}}" as="t" hint-placeholder-count="4"><button role="tab" onClick="{{t.go}}" aria-selected="{{t.on}}">{{t.label}}</button></sc-for>
-        </div>
+      <div class="col" style="flex:1;gap:16px">
+        <div class="seg" role="tablist" aria-label="System" style="align-self:flex-start"><sc-for list="{{sysTabs}}" as="t" hint-placeholder-count="4"><button role="tab" onClick="{{t.go}}" aria-selected="{{t.on}}">{{t.label}}</button></sc-for></div>
         <sc-if value="{{sysCar}}" hint-placeholder-val="{{true}}">
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;min-height:0">
-            <section class="vstack" style="gap:0">
+          <div class="screen">
+            <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4">
-                <div class="row" style="border-top:0;min-height:48px">
-                  <div class="t-label muted" style="width:96px;flex-shrink:0">{{s.ch}}</div>
-                  <div class="rowlbl"><div class="b">{{s.model}}</div><div class="t-label muted">{{s.detail}}</div></div>
-                  <button class="btn" aria-label="{{s.chgA}}">Change</button>
-                </div>
+                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl"><div class="med">{{s.model}}</div><div class="rsub">{{s.detail}}</div></div><button class="btn" aria-label="{{s.chgA}}">Change</button></div>
               </sc-for>
-              <div class="seg full" role="group" aria-label="Amplifier" style="margin-top:8px"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}">{{a.label}}</button></sc-for></div>
-              <p class="t-label sec" style="padding-top:8px">{{ampNote}}</p>
+              <div class="row" style="border-top:1px solid var(--sep)"><div class="seg full grow" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}">{{a.label}}</button></sc-for></div></div>
+              <p class="note">{{ampNote}}</p>
             </section>
-            <section class="vstack" style="gap:8px">
-              <div class="hstack"><div class="grow"><h2 class="h2">Passive filter model</h2><div class="t-label muted">Inline parts and driver, calculated together</div></div>
+            <section class="card pad col" style="flex:1.1;gap:8px">
+              <div class="hstack"><div class="grow"><h2 class="t-head strong">Passive filter model</h2><div class="rsub">Inline parts and driver, calculated together</div></div>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-              <div class="plot" style="height:96px;margin:0 0 24px 48px">
+              <div class="well" style="height:104px;margin:0 0 28px 56px;width:auto">
                 <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
                   <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="200" vector-effect="non-scaling-stroke"></line></sc-for>
                   <line class="gz" x1="0" x2="1000" y1="50" y2="50" vector-effect="non-scaling-stroke"></line>
@@ -612,81 +592,65 @@ body{margin:0}
                 <div class="ax y" style="top:25%">0 dB</div><div class="ax y" style="top:85%">−30</div>
                 <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
               </div>
-              <div class="kvg"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="t-label muted">{{t.k}}</div><div class="b">{{t.v}}</div></div></sc-for></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px">
+              <div class="hstack" style="gap:24px"><span class="lg"><i class="drv"></i>Driver alone</span><span class="lg"><i></i>With filter</span><span class="lg"><i class="tgt"></i>Label value</span></div>
+              <div class="hstack" style="gap:24px"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med">{{t.v}}</div></div></sc-for></div>
+              <div class="col scroll" style="gap:0">
                 <sc-for list="{{pfRows}}" as="r" hint-placeholder-count="6">
-                  <div class="stepper"><div class="rowlbl"><div class="t-label b">{{r.label}}</div><div class="t-label muted">{{r.sub}}</div></div>
-                    <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="val s" style="min-width:64px">{{r.val}}</div><button class="stp" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                  <div class="row" style="min-height:60px"><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div>
+                    <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="min-width:64px;font-size:var(--fs-head)">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
                 </sc-for>
               </div>
             </section>
           </div>
         </sc-if>
         <sc-if value="{{sysHu}}" hint-placeholder-val="{{false}}">
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;min-height:0">
-            <section class="vstack" style="gap:0;overflow:auto">
+          <div class="screen">
+            <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{detect}}" as="d" hint-placeholder-count="8">
-                <div class="row" style="border-top:0;min-height:44px"><div class="rowlbl"><div class="t-label b">{{d.k}}</div><div class="code muted">{{d.src}}</div></div><div class="t-label" style="text-align:right;max-width:240px">{{d.v}}</div></div>
+                <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">{{d.k}}</div><div class="code">{{d.src}}</div></div><div class="t-cap" style="text-align:right;max-width:300px">{{d.v}}</div></div>
               </sc-for>
             </section>
-            <section class="vstack" style="gap:0">
-              <h2 class="h2" style="padding-bottom:4px">Control paths</h2>
-              <sc-for list="{{paths}}" as="p" hint-placeholder-count="4">
-                <div class="row"><div class="rowlbl"><div class="b">{{p.k}}</div><div class="t-label muted">{{p.sub}}</div></div><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>{{p.v}}</span></div>
+            <section class="card pad col" style="flex:1;gap:0">
+              <h2 class="t-head strong" style="padding-bottom:8px">Control paths</h2>
+              <sc-for list="{{paths}}" as="p" hint-placeholder-count="3">
+                <div class="row"><div class="rlbl"><div class="med">{{p.k}}</div><div class="rsub">{{p.sub}}</div></div><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>{{p.v}}</span></div>
               </sc-for>
-              <p class="t-label sec" style="padding-top:8px;border-top:1px solid var(--line)">Settings made through the service are saved in the head unit and come back after a restart. Settings that the app writes to the chip directly come back only while the app runs.</p>
+              <p class="note" style="padding-top:8px">Settings made through the service are saved in the head unit and come back after a restart. Settings that the app writes to the chip directly come back only while the app runs.</p>
             </section>
           </div>
         </sc-if>
         <sc-if value="{{sysCheck}}" hint-placeholder-val="{{false}}">
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;min-height:0">
-            <section class="vstack" style="gap:0;overflow:auto">
+          <div class="screen">
+            <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{checks}}" as="c" hint-placeholder-count="8">
-                <div class="row" style="border-top:0;min-height:44px">
-                  <span class="num"><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{c.todo}}" hint-placeholder-val="{{true}}">{{c.n}}</sc-if></span>
-                  <div class="rowlbl"><div class="t-label b">{{c.name}}</div><div class="t-label muted">{{c.res}}</div></div>
-                </div>
+                <div class="row" style="min-height:52px"><span class="num"><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{c.todo}}" hint-placeholder-val="{{true}}">{{c.n}}</sc-if></span>
+                  <div class="rlbl"><div class="med">{{c.name}}</div><div class="rsub">{{c.res}}</div></div></div>
               </sc-for>
             </section>
-            <aside class="vstack">
+            <section class="card pad col" style="width:420px;flex-shrink:0">
               <p class="note">Finds what each control does in this car and checks the EQ model. Needs a microphone, about 3 minutes. Without a microphone, the app asks four questions that you answer by ear.</p>
               <button class="btn pri" onClick="{{runCheck}}">{{checkLabel}}</button>
-              <p class="t-label"><span class="b">Result: </span><span class="sec">{{topology}}</span></p>
-            </aside>
+              <p class="note"><span class="strong">Result: </span>{{topology}}</p>
+            </section>
           </div>
         </sc-if>
         <sc-if value="{{sysDisp}}" hint-placeholder-val="{{false}}">
-          <div class="vstack" style="max-width:760px;gap:0">
-            <div class="row" style="border-top:0"><div class="rowlbl">Theme<div class="t-label muted">{{themeNote}}</div></div>
-              <div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-            <div class="row"><div class="rowlbl">Driver side<div class="t-label muted">The Tune tab is at the end nearest the driver.</div></div>
-              <div class="seg" role="group" aria-label="Driver side"><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-          </div>
+          <section class="card pad col" style="gap:0;max-width:820px">
+            <div class="row"><div class="rlbl">Theme<div class="rsub">{{themeNote}}</div></div><div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row"><div class="rlbl">Driver side<div class="rsub">The rail is on the side nearest the driver.</div></div><div class="seg" role="group" aria-label="Driver side"><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+          </section>
         </sc-if>
       </div>
     </sc-if>
   </div>
 
-  <nav class="tabs" aria-label="Main">
-    <button class="tab" onClick="{{goTune}}" aria-current="{{cur.tune}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg>Tune</button>
-    <button class="tab" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><circle cx="12" cy="14.5" r="3.5"></circle><circle cx="12" cy="7" r="1.3"></circle></svg>Speakers</button>
-    <button class="tab" onClick="{{goAuto}}" aria-current="{{cur.auto}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path></svg>Auto-tune</button>
-    <button class="tab" onClick="{{goFx}}" aria-current="{{cur.fx}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg>Processing</button>
-    <button class="tab" onClick="{{goPre}}" aria-current="{{cur.pre}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg>Presets</button>
-    <button class="tab" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>System</button>
-  </nav>
-
   <sc-if value="{{dlgOn}}" hint-placeholder-val="{{false}}">
     <div class="scrim">
       <div class="dlg" role="dialog" aria-modal="true" aria-label="{{dlg.title}}">
-        <h2 class="t-title b">{{dlg.title}}</h2>
-        <p class="t-label sec">{{dlg.text}}</p>
-        <sc-if value="{{dlg.hasInput}}" hint-placeholder-val="{{true}}">
-          <label class="vstack t-label muted" style="gap:4px">Name<input class="inp" value="{{dlg.value}}" onChange="{{dlg.onInput}}" maxlength="40"></label>
-        </sc-if>
-        <div class="hstack" style="gap:8px;justify-content:flex-end;flex-wrap:wrap">
-          <sc-for list="{{dlg.buttons}}" as="b" hint-placeholder-count="2"><button onClick="{{b.go}}" class="{{b.cls}}">{{b.label}}</button></sc-for>
-        </div>
+        <h2 class="t-head strong">{{dlg.title}}</h2>
+        <p class="note">{{dlg.text}}</p>
+        <sc-if value="{{dlg.hasInput}}" hint-placeholder-val="{{true}}"><label class="col rsub" style="gap:4px">Name<input class="inp" value="{{dlg.value}}" onChange="{{dlg.onInput}}" maxlength="40"></label></sc-if>
+        <div class="hstack" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><sc-for list="{{dlg.buttons}}" as="b" hint-placeholder-count="2"><button onClick="{{b.go}}" class="{{b.cls}}">{{b.label}}</button></sc-for></div>
       </div>
     </div>
   </sc-if>
@@ -718,14 +682,17 @@ class Component extends DCLogic {
       spd:true, spdAmt:50, spdMax:6, speedVol:0, fx:{ exact:true, comp:false, lim:true, eff:false },
       sysTab:'car', chk:0, chkModel:null, theme:'auto', side:'left',
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
-      step:0, mic:'usb', target:'ref', noise:false, meter:0, meas:0, amp:'hk', sigDone:false
+      step:0, mic:'usb', target:'ref', noise:false, meter:0, meas:0, amp:'hk', sigDone:false, amb:0.6
     };
   }
   componentDidMount() {
     const rm = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this._rm = rm;
     // Live data only: the spectrum redraws at the source rate (chip 12.5/s, media 25/s), 4/s with reduced motion, and not at all when off or hidden.
-    const tick = () => { const s = this.state; if (s.screen === 'tune' && s.spec !== 'off' && !(typeof document !== 'undefined' && document.hidden)) this.setState(st => ({ specT: st.specT + 1 })); };
+    const tick = () => { const s = this.state; if (s.screen === 'tune' && s.spec !== 'off' && !(typeof document !== 'undefined' && document.hidden)) this.setState(st => {
+      const T = (st.specT + 1) * 0.36, loud = 0.5 + 0.28 * Math.sin(T * 0.045) + 0.12 * Math.sin(T * 0.017 + 1);
+      const k = loud > st.amb ? 0.08 : 0.02, amb = rm ? 0.6 : st.amb + (loud - st.amb) * k;
+      return { specT: st.specT + 1, amb }; }); };
     this._iv = setInterval(tick, rm ? 250 : 40);
   }
   componentWillUnmount() { clearInterval(this._iv); clearInterval(this._ni); clearTimeout(this._t); clearTimeout(this._sig); }
@@ -808,35 +775,38 @@ class Component extends DCLogic {
       return { num:String(i + 1), x:(this.X(b.f) * 100).toFixed(2) + '%', y:(this.Y(yv) * 100).toFixed(2) + '%',
         aria:'Band ' + (i + 1) + ', ' + TN[b.t] + ', ' + fmtHz(b.f) + (flat ? '' : ', ' + sg(b.g, 1) + ' dB') + (b.on ? '' : ', off'),
         freq:fmtHz(b.f), gain: b.on ? (flat ? TN[b.t].toLowerCase() : sg(b.g, 1)) : 'off',
-        cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bandb' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
+        cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
+        col:'background:var(--b' + (i % 8 + 1) + ')', scol:'stroke:var(--b' + (i % 8 + 1) + ')', fcol:'fill:var(--b' + (i % 8 + 1) + ')',
+        bpath: b.on ? this.path(f => this.bandAt(b, f), 400) : '', bfill: b.on ? this.path(f => this.bandAt(b, f), 400) + ' L1000 200 L0 200 Z' : '',
         pick:() => this.setState({ sel:i }),
         down:e => { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); this.setState({ sel:i, drag:i }); } }; }) : [];
     const types = ['pk','ls','hs','nt','lc'].map(t => ({ label:TN[t], on:pr(bsel && bsel.t === t), go:() => this.upd(sel, { t, q: t === 'pk' ? 1.4 : (t === 'nt' ? 4 : 0.7) }) }));
     const exact = s.exactChip || s.fx.exact;
     const gStep = s.fine && exact ? 0.1 : (exact ? 0.5 : 1);
-    const cbOf = b => s.exactChip ? 'Exact, kept by the app' : (b.t === 'pk' || b.t === 'nt' ? 'Chip band' : (b.t === 'lc' ? 'Chip high-pass' : 'Two chip bands'));
+    const cbOf = b => s.exactChip ? 'Exact on chip' : (b.t === 'pk' || b.t === 'nt' ? 'Chip band' : (b.t === 'lc' ? 'Chip high-pass' : 'Two chip bands'));
     const params = bsel ? [
       { label:'Frequency', tag:cbOf(bsel), val:fmtF(bsel.f), unit:'Hz', dis:false, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
       { label:'Gain', tag: bsel.t === 'lc' || bsel.t === 'nt' ? 'Not used' : (s.exactChip ? '0.1 dB steps' : (Math.round(bsel.g) === bsel.g ? '1 dB steps on the chip' : 'Chip: ' + sg(Math.round(bsel.g), 0) + ' dB')), val:sg(bsel.g, 1), unit:'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
-      { label: bsel.t === 'lc' ? 'Slope' : 'Q', tag: bsel.t === 'lc' ? 'Fixed' : 'Q 0.7 to 100', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(s.fine ? 2 : 1), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), decA:'Wider', incA:'Narrower' }
+      { label: bsel.t === 'lc' ? 'Slope' : 'Q', tag: bsel.t === 'lc' ? 'Fixed' : '0.7 to 100', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(s.fine ? 2 : 1), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), decA:'Wider', incA:'Narrower' }
     ] : [];
     const THX = 'The app writes this filter to the chip exactly and writes it again after volume, source and call changes.';
     const TH = { pk:'Bell: one chip band. The chip sets gain in 1 dB steps.', ls:'Low shelf: the chip has bell bands only, so it uses two. Exact gain writes the exact shelf.', hs:'High shelf: the chip has bell bands only, so it uses two. Exact gain writes the exact shelf.', nt:'Notch: one chip band at −12 dB, the deepest that the chip allows.', lc:'Low cut: uses the chip high-pass for this pair, about 24 dB per octave.' };
     // live spectrum (simulated music): chip = measured after the DSP, 16 bands; media = 1/24 octave; mic = whole system
-    let specPath = '', specOn = isTune && s.spec !== 'off';
+    let specPath = '', specLine = '', specOn = isTune && s.spec !== 'off';
     if (specOn) { const T = s.specT * 0.36, beat = Math.pow(Math.max(0, Math.sin(T * 1.6)), 8), snare = Math.pow(Math.max(0, Math.sin(T * 1.6 + 1.6)), 10);
       const music = (f, i) => -26 - 2.6 * Math.abs(Math.log2(f / 1000)) - (f > 7000 ? 6 * Math.log2(f / 7000) : 0) + 12 * beat * Math.exp(-Math.pow(Math.log2(f / 55), 2) * 3) + 7 * snare * Math.exp(-Math.pow(Math.log2(f / 2500), 2) * 0.6) + 4 * Math.sin(T * 0.9 + i * 0.21) * Math.sin(T * 0.53 + i * 0.047) + 2.2 * Math.sin(T * 3.1 + i * 1.37);
       const yy = db => (40 + (-Math.max(-90, Math.min(0, db)) / 84) * 360).toFixed(1);
       if (s.spec === 'chip') { const FC = this.CHIP_FC, e = FC.slice(0, 15).map((c, i) => Math.sqrt(c * FC[i + 1])), lo = [20].concat(e), hi = e.concat([20000]);
         specPath = FC.map((fc, i) => { const db = music(fc, i * 15) + this.chipAt(chip, fc); return 'M' + (this.X(lo[i]) * 1000 + 3).toFixed(1) + ' 400V' + yy(db) + 'H' + (this.X(hi[i]) * 1000 - 3).toFixed(1) + 'V400Z'; }).join(''); }
-      else { const sp = [];
-        for (let i = 0; i < 240; i++) { const f = 20 * Math.pow(2, (i + 0.5) / 24); let db = music(f, i);
+      else { const NPX = 1150, pts = []; let line = '';
+        for (let i = 0; i <= NPX; i++) { const f = 20 * Math.pow(1000, i / NPX); let db = music(f, i / 4.8) + 1.6 * Math.sin(i * 0.71 + T * 2.3) * Math.sin(i * 0.13 - T);
           if (s.spec === 'post') db += this.chipAt(chip, f) + (exact ? this.eqAt(B, f) - this.chipAt(chip, f) : 0);
           if (s.spec === 'mic') db += this.chipAt(chip, f) + 0.7 * this.meas(f);
-          sp.push('M' + (this.X(20 * Math.pow(2, i / 24)) * 1000 + 0.35).toFixed(2) + ' 400V' + yy(db) + 'H' + (this.X(20 * Math.pow(2, (i + 1) / 24)) * 1000 - 0.35).toFixed(2) + 'V400Z'); }
-        specPath = sp.join(''); } }
-    const SPN = { chip:'Chip spectrum, after the DSP, 16 bands', pre:'Media before the EQ, 1/24 octave', post:'Media after the EQ, calculated, 1/24 octave', mic:'Microphone in the car, 1/24 octave' };
-    const specModes = [['off','Off'],['chip','Chip'],['pre','Media, before EQ'],['post','Media, after EQ'],['mic','Microphone']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), go:() => this.setState({ spec:o[0] }) }));
+          const x = (i / NPX * 1000).toFixed(1); pts.push(x + ' ' + yy(db)); }
+        specLine = 'M' + pts.join(' L'); specPath = specLine + ' L1000 400 L0 400 Z'; } }
+    const SPN = { chip:'Chip spectrum', pre:'Media before EQ', post:'Media after EQ', mic:'Microphone' };
+    const SPR = { chip:'Spectrum: 16 bands, measured', pre:'Spectrum: 2.9 Hz bins', post:'Spectrum: 2.9 Hz bins, calculated', mic:'Spectrum: 2.9 Hz bins' };
+    const specModes = [['off','Off'],['chip','Chip'],['post','Media'],['mic','Mic']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), go:() => this.setState({ spec:o[0] }) }));
     const soloB = isTune && bsel && s.solo ? bsel : null, sbw = soloB ? Math.min(4, 2 * Math.asinh(1 / (2 * soloB.q)) / Math.LN2) : 0;
     const solo = soloB ? { x:(this.X(soloB.f * Math.pow(2, -sbw / 2)) * 1000).toFixed(1), w:((this.X(soloB.f * Math.pow(2, sbw / 2)) - this.X(soloB.f * Math.pow(2, -sbw / 2))) * 1000).toFixed(1) } : { x:'0', w:'0' };
     // strip content by screen
@@ -849,7 +819,7 @@ class Component extends DCLogic {
       if (!s.sigDone) { clearTimeout(this._sig); this._sig = setTimeout(() => this.setState({ sigDone:true }), this._rm ? 0 : 60); } }
     else if (isTune) {
       legend = [{ cls:'', label: split ? (s.bank === 'rear' ? 'Your EQ, rear' : 'Your EQ, front') : 'Your EQ' }].concat(s.showChip ? [{ cls:'chip', label:'Chip result' }] : []).concat(specOn ? [{ cls:'spec', label:SPN[s.spec] + ' (simulated music)' }] : []);
-      readoutLabel = s.exactChip ? 'Chip error, exact filters' : 'Chip rounding error'; readoutVal = '±' + maxErr.toFixed(1) + ' dB'; readoutBad = maxErr > 1; }
+      readoutLabel = 'Chip error'; readoutVal = '±' + maxErr.toFixed(1) + ' dB'; readoutBad = maxErr > 1; }
     else { legend = [{ cls:'', label:'Your EQ' }, { cls:'chip', label:'Chip result' }]; readoutLabel = 'Response at the seat'; readoutVal = ''; }
     // speakers
     const PINS = [['L','Front left door','44%','79%',16,'JL Audio C1-650x'],['R','Front right door','44%','21%',16,'JL Audio C1-650x'],['L','Front left dash','35.5%','70%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.5%','30%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','58%','79%',16,'JL Audio C1-650x'],['R','Rear right door','58%','21%',16,'JL Audio C1-650x'],['S','Subwoofer','80%','50%',24,'Harman Kardon 8", driven by the HK amp']];
@@ -944,7 +914,7 @@ class Component extends DCLogic {
     const AN = { hu:'The head unit powers the speakers, 4 × 50 W maximum.', hk:'2019 to 2022 HK wiring: one stereo pair to the HK amp (440 W, 8 channels). Volume, fade, balance and tone of the amp go over CAN.', ext:'Set the gains on the external amp first. The app treats it as flat.' };
     const detect = [
       { k:'DSP chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
-      { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4, updates 9, 18, 20, 37' },
+      { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4: 9, 18, 20, 37' },
       { k:'Delays', v:'4 speakers, 0 to 8 ms; only with surround on', src:'module 4, update 34' },
       { k:'High-pass', v:'Front and rear pairs, fixed slope', src:'module 4, update 31' },
       { k:'Spectrum', v:'16 bands after the DSP', src:'register 0xA000' },
@@ -997,14 +967,20 @@ class Component extends DCLogic {
       save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My tune' } }); return; } if (!dirty) { this.flash('No changes to save'); return; } writeActive(); this.flash('Saved "' + act.name + '" in the head unit'); },
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       curInfo:'Current tune: ' + act.name + (dirty ? ', changed, not saved.' : ', saved in the head unit.'), dlgOn:!!D, dlg,
+      preSaveCls: s.dlg ? 'btn' : 'btn pri', saveCls: ['tune','spk','fx'].includes(s.screen) || (s.screen === 'sys' && s.sysTab !== 'check') ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : ''),
       isTune, isSpk:s.screen === 'spk', isAuto, isPre:s.screen === 'pre', isFx:s.screen === 'fx', isSys:s.screen === 'sys',
       stripCls: isTune || (isAuto && s.step === 3) ? 'strip tall' : 'strip', plotCls: 'plot' + (s.sigDone ? ' sig-done' : ''),
       vgrid, hgrid, ylabels, legend, readoutLabel, readoutVal, readoutBad,
       eqPath, chipPath, fill:eqPath + ' L1000 200 L0 200 Z', showEq:!showMeas, showChip:!showMeas && s.showChip, showChipS:pr(s.showChip), toggleChip:() => this.setState({ showChip:!s.showChip }),
       exactS:pr(s.exactChip), toggleExact:() => { this.setState({ exactChip:!s.exactChip }); if (s.exactChip) this.flash('Exact filters off. The chip now rounds gain to 1 dB steps and makes shelves from two bands.'); },
       showMeas, measPath, targetPath, afterPath,
-      nodes, specOn, specPath, specModes, soloOn:!!soloB, solo,
-      chipUse: cnt(B.length, 'band uses', 'bands use') + ' ' + used + ' of 16 chip bands' + (split ? ' (' + s.bank + ')' : ''),
+      nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
+      isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
+      themeLabel: (s.theme === 'auto' ? 'night' : s.theme) === 'night' ? 'Night' : 'Day', themeAria: 'Theme: ' + ((s.theme === 'auto' ? 'night' : s.theme) === 'night' ? 'Night. Switch to Day' : 'Day. Switch to Night'),
+      toggleTheme:() => this.setState({ theme: (s.theme === 'auto' ? 'night' : s.theme) === 'night' ? 'day' : 'night' }), soloOn:!!soloB, solo,
+      chipUse: used + ' of 16 chip bands', specRes: specOn ? SPR[s.spec] : '',
+      eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
+        go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } if (!split) this.flash('Front and rear now have their own 16 bands. The HK amp may use only the front pair.'); this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params, typeHint: bsel ? (s.exactChip ? THX : TH[bsel.t]) : '',
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'On' : 'Off' }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
       soloS:pr(s.solo), toggleSolo:() => this.setState({ solo:!s.solo }), fineS:pr(s.fine), toggleFine:() => this.setState({ fine:!s.fine }),

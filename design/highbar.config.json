@@ -4,7 +4,6 @@
     "**/twins/**",
     "directions/**",
     "cockpit/**",
-    "Main.dc.html",
-    "Gallery.dc.html"
+    "Cockpit-*.dc.html"
   ]
 }
