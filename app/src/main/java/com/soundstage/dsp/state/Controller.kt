@@ -109,6 +109,9 @@ class Controller(private val ctx: Context) {
 
     private fun set(block: (UiState) -> UiState) = _state.update(block)
 
+    /** Tests only: puts the controller in a known state without a head unit. */
+    @androidx.annotation.VisibleForTesting internal fun setStateForTest(s: UiState) { _state.value = s }
+
     // ================= start states (J1, J9)
     private fun onLink(s: LinkState) {
         when (s) {

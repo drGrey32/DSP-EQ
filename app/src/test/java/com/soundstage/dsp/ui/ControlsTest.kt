@@ -1,0 +1,157 @@
+package com.soundstage.dsp.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.soundstage.dsp.data.Preset
+import com.soundstage.dsp.data.PresetKind
+import com.soundstage.dsp.data.PresetStore
+import com.soundstage.dsp.dsp.Band
+import com.soundstage.dsp.dsp.BandType
+import com.soundstage.dsp.state.Ab
+import com.soundstage.dsp.state.Controller
+import com.soundstage.dsp.state.HkAmp
+import com.soundstage.dsp.state.Screen
+import com.soundstage.dsp.state.Start
+import com.soundstage.dsp.state.UiState
+import com.soundstage.dsp.state.VolumeState
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Pushes every control of every screen through the real controller (no head unit: commands go nowhere) and checks
+ * that the state changes as the label says. Collects all failures, then fails once with the full list.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w1333dp-h640dp-land-hdpi", sdk = [34])
+class ControlsTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val fails = ArrayList<String>()
+    private lateinit var c: Controller
+    private val s get() = c.state.value
+
+    private val host = object : Host {
+        override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+    }
+
+    private fun check(what: String, ok: Boolean) { if (!ok) fails += what }
+    private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle(); true }
+        catch (e: Throwable) { fails += "cannot push \"$text\": ${e.message?.lineSequence()?.first()}"; false }
+    private fun tapDesc(d: String) = try { rule.onNodeWithContentDescription(d, useUnmergedTree = true).performClick(); rule.waitForIdle(); true }
+        catch (e: Throwable) { fails += "cannot push [$d]: ${e.message?.lineSequence()?.first()}"; false }
+    private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun start() {
+        c = Controller(ApplicationProvider.getApplicationContext())
+        val presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults() +
+            Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
+        c.setStateForTest(UiState(start = Start.Ready, presets = presets, activeId = "rec", bands = presets[1].bands, savedBands = presets[1].bands,
+            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), carProtocol = 439, volume = VolumeState(14, 78)))
+        rule.setContent { val st by c.state.collectAsState(); Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
+        rule.waitForIdle()
+    }
+
+    @Test fun everyControl() {
+        start()
+        // ---------- Tune
+        val n0 = s.bands.size
+        tapDesc("Add band"); check("Add band adds a band", s.bands.size == n0 + 1)
+        tapDesc("Delete band"); check("Delete band removes a band", s.bands.size == n0)
+        check("Delete band shows Undo", shows("Undo"))
+        tap("Undo"); check("Undo restores the band", s.bands.size == n0 + 1)
+        c.select(0); rule.waitForIdle()
+        val g0 = s.bands[0].gain
+        tapDesc("More Gain"); check("Gain + raises gain", s.bands[0].gain > g0)
+        tapDesc("Less Gain"); check("Gain − lowers gain", s.bands[0].gain == g0)
+        val f0 = s.bands[0].freq
+        tapDesc("More Frequency"); check("Frequency + raises", s.bands[0].freq > f0)
+        val q0 = s.bands[0].q
+        tapDesc("More Q"); check("Q + raises", s.bands[0].q > q0)
+        tapDesc("Fine steps"); check("Fine switch", s.fine)
+        tapDesc("Band on"); check("Band on switch turns the band off", !s.editBands[s.sel].on)
+        tapDesc("Band on")
+        tap("Low shelf"); check("Type Low shelf", s.editBands[s.sel].type == BandType.LOW_SHELF)
+        tap("Bell"); check("Type Bell", s.editBands[s.sel].type == BandType.BELL)
+        tap("Front"); check("EQ Front bank", !s.linked && !s.rear)
+        tap("Rear"); check("EQ Rear bank", !s.linked && s.rear)
+        tap("Linked"); check("EQ Linked", s.linked)
+        tap("Off"); check("Spectrum Off", s.spectrum.name == "OFF")
+        tap("Media")
+        tap("Bypass"); check("Bypass", s.ab == Ab.BYPASS); check("Bypass shows Back to A", shows("Back to A"))
+        tap("Back to A"); check("Back to A", s.ab == Ab.A)
+        tap("B"); check("Empty B opens Presets", s.screen == Screen.PRESETS && s.bHint)
+        check("Header Save shows Save when changed", shows("Save"))
+        // ---------- Presets
+        tap("Second tune"); tap("Load to B"); check("Load to B", s.bId == "p9"); check("Load to B becomes On B", shows("On B"))
+        tap("B"); check("B with a preset", s.ab == Ab.B)
+        tap("A")
+        tap("Rename"); check("Rename opens a dialog", s.dialog != null)
+        try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
+        tap("Rename", 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
+        tap("Delete preset"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
+        tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
+        tap("Discard changes and load"); check("Discard and load", s.activeId == "flat")
+        tap("Save as new"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
+        tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
+        // ---------- Speakers
+        tap("Speakers"); check("Rail Speakers", s.screen == Screen.SPEAKERS)
+        tapDesc("Surround stage"); check("Surround switch", s.speakers.surround)
+        tap("Driver seat"); check("Driver seat", s.speakers.seatDriver)
+        val dl = s.speakers.distL; tapDesc("Left speakers up"); check("Left distance +", s.speakers.distL == dl + 5)
+        tap("High-pass"); val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
+        tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade +", s.hk.fade == fade + 1)
+        val vol = s.hk.vol; tapDesc("Volume down"); check("HK volume −", s.hk.vol == vol - 1)
+        tap("Sub output"); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn)
+        tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
+        // ---------- Auto-tune
+        tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
+        tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
+        tap("Built-in microphone"); check("Built-in microphone", !s.auto.usbMic)
+        tap("Next: set the level"); check("Next: level", s.auto.step == 1)
+        tap("Next: measure"); check("Next: measure", s.auto.step == 2)
+        tap("Microphone"); check("Step tab back to 1", s.auto.step == 0)
+        // ---------- Processing
+        tap("Processing"); check("Rail Processing", s.screen == Screen.FX)
+        tap("App"); check("Loudness App", s.fx.loudMode == "app")
+        val la = s.fx.loudAmt; tapDesc("Amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
+        tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn)
+        tapDesc("Stock speed volume up"); check("Stock speed volume +", s.fx.speedVol == 1)
+        tap("Road noise"); tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
+        tap("Volume chain"); check("Volume chain shows the check button", shows("Run the volume check"))
+        tap("Run the volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
+        tap("Media effects"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
+        // ---------- System
+        tap("System"); check("Rail System", s.screen == Screen.SYSTEM)
+        tap("External amp"); check("Amplifier choice", s.amp == "ext")
+        tap("Door C1-650x"); check("Passive filter speaker", s.pfSel == "door")
+        val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor, µF up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
+        tap("Head unit", 0); check("Head unit tab shows Exact filters", shows("Exact filters"))
+        tap("System check"); tap("Run the system check"); check("System check asks first", s.dialog != null); tap("Cancel")
+        tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
+        tap("Night")
+        assertTrue("Controls that failed:\n" + fails.joinToString("\n"), fails.isEmpty())
+    }
+}
