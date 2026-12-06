@@ -67,7 +67,7 @@ Tuning consequences:
 ## Main source: CarPlay
 
 - CarPlay audio is played by the head unit's CarPlay app (Android side), so it
-  goes through the AK7738 DSP like all sources: the global EQ, delays and
+  goes through the C32107 DSP like all sources: the global EQ, delays and
   HK-amp settings apply to it.
 - The app's Android post-processing (true parametric EQ, limiter, compressor)
   needs a global audio effect on the output mix. Check on first connect whether
@@ -91,35 +91,34 @@ Tuning consequences:
    near-field, to get each driver's own response; one step with an HK
    fade/balance change to measure the size of one HK step.
 6. Solver: target curve − measured average → parametric bands (cuts first,
-   Q ≤ 6, max boost per the protection settings) → 36 DSP bands.
+   Q ≤ 6, max boost per the protection settings) → up to 16 chip bands (2 × 16 front and rear).
 
 ## Live spectrum (for the build)
 
-Owner's settings: **highest resolution, real-time bars, no peak hold, 0 dB/oct display slope.**
+Owner's settings: **highest resolution, real-time, no peak hold, no smoothing, 0 dB/oct display slope.** The design
+opens on Media (`DESIGN.md`, Night drive). Chip: C32107 (sound id 6); older AK7738 notes do not apply.
 
-| Source | Tap | FFT | Display |
+| Source | Tap | Analysis | Display |
 |---|---|---|---|
-| Media, preferred | `AudioPlaybackCapture` (Android 10+, MediaProjection consent) of the CarPlay / Android Auto / player app: 16-bit PCM, app's own FFT | 8192 points @ 48 kHz (5.9 Hz bins), Hann, 50 % overlap | 1/24 octave (240 bands, 20 Hz–20 kHz), ≈30 fps, power average per band, no peak hold, no slope |
-| Media, fallback | Android `Visualizer` on the output mix | ≤1024 points, 8-bit | Same layout; bass below ~200 Hz is coarse (label says so) |
-| Mic | `AudioRecord` from the USB/built-in mic + calibration file | 16384 points | Same layout |
+| Media, preferred | `AudioPlaybackCapture` (Android 10+, MediaProjection consent, once per session) of CarPlay / Android Auto / player apps: 16-bit PCM, 48 kHz, the app's own FFT | 16384 points (2.9 Hz bins), Hann, 75 % overlap, new frame each 85 ms | One point per pixel column, log frequency 20 Hz–20 kHz, no octave smoothing, no peak hold |
+| Media, fallback | Android `Visualizer` on the output mix, when the source app does not allow capture | ≤ 1024 points, 8-bit | Same layout; bass below about 200 Hz is coarse |
+| Mic | `AudioRecord` from the USB or built-in microphone, with the calibration file | 16384 points, as Media | Same layout; shows the sound in the car, all sources |
+| Chip | Direct chip access (`/dev/i2c-4`, 0x40): read 32 bytes at register **0xA000** every 80 ms = 16 big-endian u16 levels after the DSP (`C32107_DSP.md` §1) | None: the chip gives 16 bands | 16 bars at the 16 chip band edges; all sources, also radio |
 
-**Post-EQ is calculated** (the AK7738 output cannot be read back):
-post(f) = pre(f) + DSP(f) + dynamic(f) + residual(f), in dB, where
-- DSP(f) = sum of the 36 bands: centre from update `18`, gain from update `9`
-  (1 dB steps, 10 = 0 dB), Q = (raw + 6) / 10 from update `20`, modelled as RBJ
-  peaking biquads at 48 kHz — the values **read back** from the DSP, not the
-  values the app meant to send;
-- dynamic(f) = loudness + road-noise offsets that the app is currently sending
-  as DSP gains;
-- residual(f) = exact parametric − DSP(f), only when "Exact parametric EQ"
-  (Android `DynamicsProcessing`) reaches the media path.
+Not confirmed on the head unit (`ADB_NEXT.md` S13, S14): whether CarPlay and Android Auto allow playback capture, and
+whether 0xA000 gives live levels while music plays.
 
-**EQ model check** (system check step 7, once per head unit): mic, pink noise,
-flat EQ vs a test EQ (±6 dB at 100 Hz, 1 kHz, 5 kHz; Q 1.0 and 4.0, i.e. raw
-4 and 34). Difference of the two 5-position averages vs the model. If the
-error is > 1 dB, fit the AK7738's real band shape (Q mapping, filter type,
-gain law) and store it in the device profile. The spectrum label shows
-"verified ±x dB" afterwards.
+**Media after EQ is calculated** (Android cannot read back the chip output):
+post(f) = pre(f) + EQ(f) + dynamic(f), in dB, where
+- EQ(f) = the bands as the chip holds them: with exact filters, the biquads written to the EQ slots; without, the
+  16 (or 2 × 16) bell bands read back from the service (centre, Q, gain in 1 dB steps), as RBJ peaking biquads at
+  48 kHz;
+- dynamic(f) = loudness and road-noise offsets that the app sends at that moment.
+
+**EQ model check** (system check step 8, once per head unit): mic, pink noise,
+flat EQ against a test EQ (±6 dB at 100 Hz, 1 kHz, 5 kHz; Q 1.0 and 4.0). Difference of the two 5-position averages
+against the model. If the error is more than 1 dB, fit the C32107's real band shape (Q mapping, filter type, gain
+law) and store it in the device profile.
 
 
 ## ADB to the head unit (wireless debugging)

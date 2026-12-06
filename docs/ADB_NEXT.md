@@ -1,7 +1,7 @@
 # Next ADB session: what to collect
 
 Every technical fact that is still open for Soundstage DSP. The read-only script `tools/adb_next.sh` collects
-items S1–S12. Run it on a computer with ADB connected to the head unit. It changes no setting. It asks you to do the
+items S1–S14. Run it on a computer with ADB connected to the head unit. It changes no setting. It asks you to do the
 car actions in turn. Commit the output folder (`docs/evidence/<date>/`).
 
 Raw logs can hold personal data (Bluetooth MAC addresses, phone names, location). Remove it before you commit, as
@@ -27,9 +27,13 @@ page, and the volume-control logs.
 | S10 | I2C device | `ls -lZ /dev/i2c-*`, `ls /sys/bus/i2c/devices`, `cat /sys/class/i2c-dev/i2c-4/name`, `getenforce` | Who can open `/dev/i2c-4`. A real write test needs a test APK; do it only when you say so | HEADUNIT_AUDIO §9.3, §9.5 |
 | S11 | Audio policy include files | `cat` of `primary_audio_policy_configuration.xml`, `usb_audio_policy_configuration.xml`, `r_submix_…`, `bluetooth_…`, volume tables | Output ports and formats; only the top-level file is captured | — |
 | S12 | Audio server while music plays | `dumpsys media.audio_flinger` and `dumpsys media.audio_policy` with CarPlay music playing | The capture shows the output in standby; latency and tracks need it active | — |
+| S13 | Playback capture for the Media spectrum | Find the CarPlay and Android Auto apps (`pm list packages`); `dumpsys package` of each (`targetSdk`, `privateFlags` with or without `ALLOW_AUDIO_PLAYBACK_CAPTURE`); `dumpsys audio` (players and their attribute flags) while CarPlay plays, then while Android Auto plays | The Media spectrum needs capture of these apps' audio. If an app does not allow it, Media falls back to the 1024-point `Visualizer` | NOTES "Live spectrum" |
+| S14 | Chip spectrum register 0xA000 | Log while the stock EQ page with spectrum bars is open and music plays; `which i2cget i2ctransfer`. The script does not read the chip: a read sends a READBACK command on the bus that the service also uses | The Chip spectrum reads 0xA000 every 80 ms; confirm that the stock app reads it and that the levels move with the music | C32107 §1 |
 
 ## Needs your approval (not in the scripts)
 
 - A test APK to confirm the IPC binding and an I2C write from a normal app (S10). The owner rule: no APK until you
   say so.
 - A microphone measurement of the volume steps in dB (S4).
+- A direct read of 0xA000 (S14), and a test capture with `AudioPlaybackCapture` (S13): both need a test APK or your
+  go-ahead for a bus read from the shell.

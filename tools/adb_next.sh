@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Collect the open Soundstage DSP specs (docs/ADB_NEXT.md, items S1-S12).
+# Collect the open Soundstage DSP specs (docs/ADB_NEXT.md, items S1-S14).
 # Read-only: it changes no setting on the head unit. Run it on a computer with ADB connected to the head unit.
 # Usage: tools/adb_next.sh [output-folder]     (default: docs/evidence/<date-time>)
 set -u
@@ -48,6 +48,20 @@ wait_user "S12: Start music from CarPlay and keep it playing."
 save S12-audio_flinger.txt A dumpsys media.audio_flinger
 save S12-audio_policy.txt A dumpsys media.audio_policy
 save S12-dumpsys-audio.txt A dumpsys audio
+
+echo "S13 Playback capture (CarPlay, Android Auto)"
+save S13-packages.txt A "pm list packages | grep -iE 'carplay|zlink|autokit|carbit|easyconn|gearhead|android.projection|tlink'"
+for p in $(A "pm list packages" | tr -d '\r' | sed 's/^package://' | grep -iE 'carplay|zlink|autokit|carbit|easyconn|gearhead|android.projection|tlink'); do
+  save "S13-$p.txt" A "dumpsys package $p | grep -E 'versionName|targetSdk|privateFlags|flags='"
+done
+wait_user "S13: Play music from CarPlay."
+save S13-audio-carplay.txt A dumpsys audio
+wait_user "S13: Play music from Android Auto (push Enter to skip if you have no Android phone)."
+save S13-audio-androidauto.txt A dumpsys audio
+
+echo "S14 Chip spectrum"
+save S14-i2c-tools.txt A 'which i2cget i2cset i2ctransfer i2cdump 2>&1; ls /system/bin /vendor/bin | grep -i i2c'
+step S14-logcat-spectrum.txt "S14: Play music. Open the stock EQ page that shows the spectrum bars. Keep it open 10 seconds."
 
 echo "S4 Volume table"
 step S4a-logcat-master.txt "S4a: PAUSE ALL MUSIC first (no sound plays). Set the steering volume to 0. Then press + one time each second up to 36. Then set it back to a safe level."

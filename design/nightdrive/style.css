@@ -40,6 +40,9 @@ body{margin:0}
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
 .app[data-side=right]{flex-direction:row-reverse}
 .app *{box-sizing:border-box}
+/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
+.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
+.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
 .app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
 .app :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .app p,.app h1,.app h2{margin:0}

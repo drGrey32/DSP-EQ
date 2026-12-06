@@ -281,6 +281,8 @@ Deviations from HighBar (domain reasons; the owner approved them on 2026-12-06):
 - TELL-01, TELL-26: the cabin ambient light behind the page and the soft fill under the spectrum (owner: "give it depth
   and life"). Never on buttons, text or wells.
 - TELL-05: Inter, configured with four settings (allowed by the rule).
+- PLAT-08: no visible scroll bars (owner: "scroll bars are an eye sore"). Areas still scroll by touch; a list that
+  continues shows its next row cut at the edge.
 - COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status uses only shape + word.
 
 The Cockpit strip files (`Cockpit-*.dc.html`, `cockpit/`) and the archived directions are excluded from the check:
@@ -386,6 +388,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
 | 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
+| 2026-12-06 | Scroll bars hidden in the app and the gallery | PLAT-08 (deviation) | Owner request |
 | 2026-12-06 | Revision 6: larger graph, 48 dp controls, text only where it is needed | Night drive, `CLAUDE.md` brief | Owner: make the EQ bigger, buttons smaller, clean up the screens |
 | 2026-12-06 | Spectrum: the default source is Media (16384-point FFT, 2.9 Hz bins, one point per pixel column), the highest resolution. Chip (16 bands, all sources) is last, for radio and other sources that the app cannot capture | Night drive | Owner: keep the spectrum at its highest resolution |
 | 2026-12-06 | Revision 5: start view with its error paths (J1), first start after an update (J9), volume check and suggested values (J7); builder journey walk with scores and friction logs; scripts for the tests with people | Night drive, §3, §11.5 | Owner: "do all" of the next UI/UX items |
