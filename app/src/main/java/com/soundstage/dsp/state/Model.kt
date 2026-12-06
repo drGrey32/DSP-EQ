@@ -19,14 +19,24 @@ sealed class Start {
     object Ready : Start()
 }
 
+/** HK amp values as the amp reports them; −1 = not read yet. Volume 0..63, the others 1..19 (10 = centre or 0). */
 data class HkAmp(val present: Boolean = false, val vol: Int = -1, val fade: Int = -1, val bal: Int = -1,
                  val bass: Int = -1, val mid: Int = -1, val treble: Int = -1) {
     val known get() = present && vol >= 0
+    val allKnown get() = present && vol >= 0 && fade >= 1 && bal >= 1 && bass >= 1 && mid >= 1 && treble >= 1
+    /** The value of one item (Syu.HK_ITEM_*), −1 when not read. */
+    fun item(i: Int) = when (i) { 2 -> vol; 3 -> fade; 4 -> bal; 5 -> bass; 7 -> mid; else -> treble }
+    fun itemKnown(i: Int) = present && if (i == 2) vol >= 0 else item(i) >= 1
 }
 
-data class SpeakerState(val surround: Boolean = false, val seatDriver: Boolean = false, val distL: Int = 95, val distR: Int = 136,
-                        val hpfFront: Int = 20, val hpfRear: Int = 20, val subOn: Boolean = false, val subLevel: Int = 0,
-                        val subLpf: Int = 11, val subHpf: Int = 2) {
+/**
+ * Speaker settings. Values from the chip are null or −1 until the service reports them, and the screen shows "Not read"
+ * with its steppers off until then. [hpfFront]/[hpfRear] are the Speakers high-pass (the base); a Low cut band on Tune
+ * can raise the effective value ([lowCutHz]).
+ */
+data class SpeakerState(val surround: Boolean? = null, val seatDriver: Boolean = false, val distL: Int = 95, val distR: Int = 136,
+                        val hpfFront: Int = -1, val hpfRear: Int = -1, val subOn: Boolean? = null, val subLevel: Int = -1,
+                        val subLpf: Int = -1, val subHpf: Int = -1, val delays: Map<Int, Int> = emptyMap(), val lowCutHz: Int? = null) {
     /** Delay in 0.08 ms steps for the left and right speakers (only the nearer side waits, driver seat only). */
     fun delaySteps(): Pair<Int, Int> {
         if (!seatDriver) return 0 to 0
@@ -67,7 +77,7 @@ data class Toast(val text: String, val undo: (() -> Unit)?)
 sealed class Dialog {
     data class Unsaved(val targetId: String) : Dialog()
     data class Rename(val id: String, val value: String) : Dialog()
-    data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false) : Dialog()
+    data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false, val thenLoad: String? = null) : Dialog()
     object VolumeCheckWarning : Dialog()
     object SystemCheckWarning : Dialog()
     data class Qr(val name: String, val json: String) : Dialog()
@@ -85,6 +95,11 @@ data class UiState(
     val savedBands: List<Band> = emptyList(),
     val bId: String? = null,
     val bHint: Boolean = false,
+    val spkTab: Int = 0,
+    val fxTab: Int = 0,
+    val sysTab: Int = 0,
+    /** Dynamic bands (loudness, road noise) left out because the 16 chip bands are full. */
+    val dynamicDropped: Boolean = false,
     val ab: Ab = Ab.A,
     val linked: Boolean = true,
     val rear: Boolean = false,

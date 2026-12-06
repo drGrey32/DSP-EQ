@@ -1,6 +1,9 @@
 package com.soundstage.dsp.audio
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -40,50 +43,101 @@ class Calibration(private val f: DoubleArray, private val db: DoubleArray) {
     }
 }
 
-/** Plays pink noise or a sine through Android media playback. The head unit then switches its source to the app. */
+/**
+ * Plays pink noise, a sine or clicks through Android media playback. The head unit then switches its source to the app.
+ * Thread-safe: one player at a time; start and stop may be called from any thread; failures never escape.
+ */
 class TestSignal {
+    private val lock = Any()
     private var track: AudioTrack? = null
-    @Volatile private var running = false
     private var thread: Thread? = null
+    @Volatile private var generation = 0
+    val playing get() = synchronized(lock) { track != null }
 
     /**
-     * Pink noise (Paul Kellet filter), a sine at [sineHz], or clicks every [clickMs] ms, at [levelDbfs],
-     * on the left ('L'), right ('R') or both ('B') channels.
+     * Pink noise (Paul Kellet filter), a sine at [sineHz], or clicks every [clickMs] ms, at [levelDbfs], on the left
+     * ('L'), right ('R') or both ('B') channels. Channel 'X' plays left clicks at phase 0 and right clicks half a period
+     * later, for the delay calibration. Returns false when Android refuses the player.
      */
-    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0) {
-        stop()
+    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0): Boolean = synchronized(lock) {
+        stopLocked()
         val rate = 48_000
-        val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-            .setBufferSizeInBytes(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT) * 2)
-            .build()
-        track = t; running = true
+        val t = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                .setBufferSizeInBytes(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT) * 2)
+                .build().also { it.play() }
+        } catch (e: Exception) { return false }
+        track = t
+        val gen = ++generation
         val amp = 10.0.pow(levelDbfs / 20).toFloat()
         thread = Thread({
             val buf = FloatArray(2048); var phase = 0.0; var n = 0L; val period = clickMs * rate / 1000L
             var b0 = 0.0; var b1 = 0.0; var b2 = 0.0; var b3 = 0.0; var b4 = 0.0; var b5 = 0.0; var b6 = 0.0
             val rnd = Random(1)
-            t.play()
-            while (running) {
-                var i = 0
-                while (i < buf.size) {
-                    val v = if (period > 0) { val k = n % period; if (k < 24) (if (k < 12) 1.0 else -1.0) else 0.0 } else if (sineHz != null) { phase += 2 * PI * sineHz / rate; sin(phase) } else {
-                        val w = rnd.nextDouble(-1.0, 1.0)
-                        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520
-                        b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980
-                        val p = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926; p * 0.11 }
-                    val x = (v * amp).toFloat(); n++
-                    buf[i] = if (channel == 'R') 0f else x; buf[i + 1] = if (channel == 'L') 0f else x; i += 2
+            fun click(k: Long) = if (k < 24) (if (k < 12) 1.0 else -1.0) else 0.0
+            try {
+                while (generation == gen) {
+                    var i = 0
+                    while (i < buf.size) {
+                        var l: Double; var r: Double
+                        if (period > 0 && channel == 'X') { l = click(n % period); r = click((n + period / 2) % period) }
+                        else {
+                            val v = if (period > 0) click(n % period) else if (sineHz != null) { phase += 2 * PI * sineHz / rate; sin(phase) } else {
+                                val w = rnd.nextDouble(-1.0, 1.0)
+                                b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520
+                                b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980
+                                val pk = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926; pk * 0.11 }
+                            l = if (channel == 'R') 0.0 else v; r = if (channel == 'L') 0.0 else v
+                        }
+                        buf[i] = (l * amp).toFloat(); buf[i + 1] = (r * amp).toFloat(); i += 2; n++
+                    }
+                    if (t.write(buf, 0, buf.size, AudioTrack.WRITE_BLOCKING) < 0) break
                 }
-                t.write(buf, 0, buf.size, AudioTrack.WRITE_BLOCKING)
-            }
+            } catch (e: Exception) { /* the player was released by stop() */ }
         }, "test-signal").apply { isDaemon = true; start() }
+        true
     }
 
-    fun stop() {
-        running = false; thread?.join(300); thread = null
-        track?.let { runCatching { it.stop() }; it.release() }; track = null
+    fun stop() = synchronized(lock) { stopLocked() }
+
+    private fun stopLocked() {
+        generation++
+        track?.let { runCatching { it.pause(); it.flush(); it.stop() } }
+        thread?.join(300); thread = null
+        track?.let { runCatching { it.release() } }; track = null
+    }
+}
+
+/**
+ * The microphone input: the USB measurement microphone when chosen and connected, else the built-in one. The source is
+ * UNPROCESSED when the head unit supports it (no automatic gain or noise suppression), else VOICE_RECOGNITION.
+ */
+object Mic {
+    @Volatile var device: AudioDeviceInfo? = null
+    @Volatile var unprocessed = true
+    fun configure(ctx: Context, useUsb: Boolean) {
+        val am = ctx.getSystemService(AudioManager::class.java)
+        unprocessed = am.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+        device = if (useUsb) am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET } else null
+    }
+    @SuppressLint("MissingPermission")
+    fun open(rate: Int, bufferBytes: Int): AudioRecord? = try {
+        AudioRecord.Builder().setAudioSource(if (unprocessed) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
+            .setBufferSizeInBytes(bufferBytes).build()
+            .let { r -> if (r.state != AudioRecord.STATE_INITIALIZED) { r.release(); null } else { device?.let { r.setPreferredDevice(it) }; r } }
+    } catch (e: Exception) { null }
+
+    /** Records exactly [n] samples; null on any failure (busy, permission revoked, device gone). */
+    fun record(n: Int, rate: Int = 48_000): FloatArray? {
+        val rec = open(rate, maxOf(n * 4, rate * 4)) ?: return null
+        return try {
+            val out = FloatArray(n); var got = 0; rec.startRecording()
+            while (got < n) { val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
+            out
+        } catch (e: Exception) { null } finally { runCatching { rec.stop() }; rec.release() }
     }
 }
 
@@ -91,29 +145,28 @@ class TestSignal {
 object Rta {
     const val COLUMNS = 240   // 1/24 octave over 20 Hz–20 kHz
 
-    /** Records [seconds] and returns the power-averaged level per column (dB SPL-relative) and the column frequencies. */
-    @SuppressLint("MissingPermission")
+    /**
+     * Records [seconds] and returns the column frequencies and the power-averaged level per column (dB, relative).
+     * The power is SUMMED over each 1/24-octave column, so pink noise reads flat. Returns null on a microphone failure
+     * or when [cancelled] stops it before the full time (an interrupted measurement is never returned as complete).
+     */
     fun measure(seconds: Double, calibration: Calibration?, cancelled: () -> Boolean): Pair<DoubleArray, DoubleArray>? {
         val rate = 48_000; val n = 16_384
-        val rec = try {
-            AudioRecord.Builder().setAudioSource(MediaRecorder.AudioSource.UNPROCESSED)
-                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
-                .setBufferSizeInBytes(n * 4 * 2).build()
-        } catch (e: Exception) { return null }
-        if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return null }
-        val fft = Fft(n); val cols = LogColumns(n, rate, COLUMNS); val frame = FloatArray(n); val bins = DoubleArray(n / 2 + 1)
+        val rec = Mic.open(rate, n * 4 * 2) ?: return null
+        val fft = Fft(n); val cols = LogColumns(n, rate, COLUMNS, sum = true); val frame = FloatArray(n); val bins = DoubleArray(n / 2 + 1)
         val acc = DoubleArray(COLUMNS); var frames = 0
         val end = System.nanoTime() + (seconds * 1e9).toLong()
         try {
             rec.startRecording()
-            while (System.nanoTime() < end && !cancelled()) {
+            while (System.nanoTime() < end) {
+                if (cancelled()) return null
                 var got = 0
                 while (got < n) { val r = rec.read(frame, got, n - got, AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
                 fft.magnitudeDb(frame, bins)
                 cols.map(bins).forEachIndexed { i, v -> acc[i] += 10.0.pow(v / 10.0) }
                 frames++
             }
-        } finally { runCatching { rec.stop() }; rec.release() }
+        } catch (e: Exception) { return null } finally { runCatching { rec.stop() }; rec.release() }
         if (frames == 0) return null
         val cal = calibration?.at(cols.freqs)
         return cols.freqs to DoubleArray(COLUMNS) { 10 * log10(acc[it] / frames) - (cal?.get(it) ?: 0f) }
@@ -174,36 +227,33 @@ object AutoEq {
     }
 }
 
-/** Records [seconds] of mono PCM from the microphone, or null when it cannot. */
-@SuppressLint("MissingPermission")
-fun recordPcm(seconds: Double): FloatArray? {
-    val rate = 48_000; val n = (seconds * rate).toInt()
-    val rec = try {
-        AudioRecord.Builder().setAudioSource(MediaRecorder.AudioSource.UNPROCESSED)
-            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
-            .setBufferSizeInBytes(rate * 4).build()
-    } catch (e: Exception) { return null }
-    if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return null }
-    return try {
-        val out = FloatArray(n); var got = 0; rec.startRecording()
-        while (got < n) { val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
-        out
-    } finally { runCatching { rec.stop() }; rec.release() }
-}
-
-/** Times (in samples, modulo [period]) of click onsets in [x]: the mean phase of the strongest peak in each period. */
-fun clickPhase(x: FloatArray, period: Int): Double? {
+/**
+ * Phase (in samples, 0 until [period]) of the strongest click in the window [from, from + len) of each period of [x],
+ * as a circular mean over all periods. Null when fewer than two periods hold a clear click.
+ */
+fun clickPhase(x: FloatArray, period: Int, from: Int = 0, len: Int = period): Double? {
     val phases = ArrayList<Int>()
     var start = 0
     while (start + period <= x.size) {
         var best = -1; var bv = 0f
-        for (i in start until start + period) { val a = abs(x[i]); if (a > bv) { bv = a; best = i } }
-        if (best >= 0 && bv > 0.01f) phases += (best - start)
+        for (k in 0 until len) { val i = start + (from + k) % period; val a = abs(x[i]); if (a > bv) { bv = a; best = (from + k) % period } }
+        if (best >= 0 && bv > 0.01f) phases += best
         start += period
     }
     if (phases.size < 2) return null
-    // circular mean, so a peak near the period edge does not split
     val ang = phases.map { 2 * PI * it / period }
     val m = kotlin.math.atan2(ang.sumOf { kotlin.math.sin(it) }, ang.sumOf { kotlin.math.cos(it) })
     return ((m / (2 * PI) * period) + period) % period
+}
+
+/**
+ * Left-minus-right arrival offset (ms) from one recording of the 'X' click train: left clicks at phase 0, right clicks
+ * half a period later. Because both sides are in the same recording, the start time of the recording cancels out.
+ */
+fun leftRightOffsetMs(x: FloatArray, period: Int, rate: Int = 48_000): Double? {
+    val q = period / 4
+    val l = clickPhase(x, period, (period - q) % period, 2 * q) ?: return null   // window around phase 0
+    val r = clickPhase(x, period, period / 2 - q, 2 * q) ?: return null           // window around phase period/2
+    val d = (if (l > period / 2) l - period else l) - (r - period / 2.0)
+    return d / rate * 1000
 }

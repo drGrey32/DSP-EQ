@@ -26,9 +26,11 @@ object PresetJson {
 
     fun bandToJson(b: Band) = JSONObject().put("type", b.type.name).put("hz", b.freq).put("db", b.gain).put("q", b.q).put("on", b.on)
 
+    /** Throws on a missing or non-finite number, so a damaged file is refused instead of crashing later. */
     fun bandFromJson(o: JSONObject) = Band(
         type = runCatching { BandType.valueOf(o.getString("type")) }.getOrDefault(BandType.BELL),
-        freq = o.getDouble("hz"), gain = o.optDouble("db", 0.0), q = o.optDouble("q", 1.4), on = o.optBoolean("on", true)).clamped()
+        freq = o.getDouble("hz"), gain = o.optDouble("db", 0.0), q = o.optDouble("q", 1.4), on = o.optBoolean("on", true))
+        .also { require(it.finite) { "not a number" } }.clamped()
 
     fun toJson(p: Preset): JSONObject = JSONObject()
         .put("format", FORMAT).put("version", VERSION).put("chip", "C32107")
@@ -55,7 +57,7 @@ object PresetJson {
                 when {
                     p.bands.size > 16 || (p.rear?.size ?: 0) > 16 -> ImportResult.Refused("More than 16 bands")
                     p.name.isBlank() -> ImportResult.Refused("The preset has no name")
-                    else -> ImportResult.Ok(p.copy(id = newId, kind = PresetKind.USER))
+                    else -> ImportResult.Ok(p.copy(id = newId, kind = PresetKind.USER, name = p.name.trim().take(40)))
                 }
             }
         }
@@ -68,11 +70,17 @@ object PresetJson {
 class PresetStore(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "presets.json"))
 
-    fun load(): List<Preset> = try {
-        val a = JSONArray(String(file.readFully()))
-        List(a.length()) { PresetJson.fromJson(a.getJSONObject(it)) }.filter { it.kind == PresetKind.USER }
-    } catch (e: Exception) {
-        defaults()
+    /** Skips a damaged entry; an unreadable file is kept as presets.bad-<time>.json, never overwritten. */
+    fun load(): List<Preset> {
+        val base = file.baseFile
+        if (!base.exists()) return defaults()
+        return try {
+            val a = JSONArray(String(file.readFully()))
+            (0 until a.length()).mapNotNull { runCatching { PresetJson.fromJson(a.getJSONObject(it)) }.getOrNull() }.filter { it.kind == PresetKind.USER }
+        } catch (e: Exception) {
+            runCatching { base.renameTo(File(base.parentFile, "presets.bad-${System.currentTimeMillis()}.json")) }
+            defaults()
+        }
     }
 
     fun save(presets: List<Preset>) {
@@ -117,5 +125,8 @@ class Settings(context: Context) {
     var roadAmt: Int get() = p.getInt("roadAmt", 50); set(v) = p.edit().putInt("roadAmt", v).apply()
     var roadMax: Int get() = p.getInt("roadMax", 6); set(v) = p.edit().putInt("roadMax", v).apply()
     var amp: String get() = p.getString("amp", "hk")!!; set(v) = p.edit().putString("amp", v).apply()
+    var hpfFront: Int get() = p.getInt("hpfFront", -1); set(v) = p.edit().putInt("hpfFront", v).apply()
+    var hpfRear: Int get() = p.getInt("hpfRear", -1); set(v) = p.edit().putInt("hpfRear", v).apply()
+    var pf: String? get() = p.getString("pf", null); set(v) = p.edit().putString("pf", v).apply()
     var calibration: String? get() = p.getString("calibration", null); set(v) = p.edit().putString("calibration", v).apply()
 }

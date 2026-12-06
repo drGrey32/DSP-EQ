@@ -118,4 +118,41 @@ class LogicTest {
         val shift = (com.soundstage.dsp.audio.clickPhase(clicks(4000), period)!! - com.soundstage.dsp.audio.clickPhase(clicks(3904), period)!!)
         assertEquals(96.0, shift, 0.5)                                 // 2 ms at 48 kHz
     }
+    // ---- third-pass fixes (docs/AUDIT.md C1–C70)
+
+    /** Pink noise has equal power per octave: summed log columns must be flat (the mean alone falls 3 dB per octave). */
+    @Test fun rtaSumColumnsAreFlatForPinkNoise() {
+        val n = 8192; val rate = 48_000
+        val bins = DoubleArray(n / 2 + 1) { k -> if (k == 0) -100.0 else -10 * log10(k.toDouble()) }
+        val cols = com.soundstage.dsp.audio.LogColumns(n, rate, 61, sum = true)
+        val v = cols.map(bins).filterIndexed { i, _ -> cols.freqs[i] in 200.0..16000.0 }
+        assertTrue("spread ${v.max() - v.min()} dB", v.max() - v.min() < 1.0)
+    }
+
+    /** The delay test reads both sides from one recording: a right click 1.2 ms late gives −1.2 ms. */
+    @Test fun leftRightOffsetFromClickTrain() {
+        val rate = 48_000; val period = 4800; val lateR = (0.0012 * rate).toInt()
+        val x = FloatArray(period * 6)
+        for (k in 0 until 6) { x[k * period + 100] = 1f; x[k * period + period / 2 + 100 + lateR] = 1f }
+        assertEquals(-1.2, com.soundstage.dsp.audio.leftRightOffsetMs(x, period, rate)!!, 0.05)
+    }
+
+    @Test fun importRefusesNonFiniteValues() {
+        val p = Preset("x", "Test", PresetKind.USER, listOf(Band(BandType.BELL, 100.0, 3.0, 1.0)))
+        val bad = PresetJson.toJson(p).toString().replaceFirst(Regex("\"db\":[-0-9.Ee]+"), "\"db\":\"NaN\"")
+        assertTrue(bad.contains("NaN"))
+        when (val r = PresetJson.import(bad, "n")) {
+            is ImportResult.Ok -> assertTrue(r.preset.bands.all { it.gain.isFinite() && it.freq.isFinite() && it.q.isFinite() })
+            else -> {}
+        }
+    }
+
+    /** The service scales alpha by A: we send Q·A, and the chip model divides it out again. */
+    @Test fun serviceQRoundTrip() {
+        for (g in listOf(-12, -6, 0, 6, 12)) {
+            val sent = Eq.serviceQ(1.4, g)
+            val bell = com.soundstage.dsp.dsp.ChipBell(1000, g + 12, 0).let { it.copy(qRaw = ((sent * 10).let { q -> Math.round(q) } - 6).toInt()) }
+            assertEquals(1.4, bell.stdQ, 0.06 * 1.4 + 0.05)
+        }
+    }
 }

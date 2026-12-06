@@ -40,6 +40,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -103,8 +104,8 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
 @Composable
 fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPal.current
-    Box(Modifier.size(S.target).clip(CircleShape).background(p.s3).alpha(if (enabled) 1f else 0.35f)
-        .semantics { contentDescription = label }.tap(enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(S.target).alpha(if (enabled) 1f else 0.35f).clip(CircleShape).background(p.s3)
+        .semantics { contentDescription = label; if (!enabled) disabled() }.tap(enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, p.text1)
     }
 }
@@ -118,7 +119,7 @@ fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier:
         options.forEachIndexed { i, o ->
             val on = i == selected; val dis = i in disabled
             Box((if (fill) Modifier.weight(1f) else Modifier).height(44.dp).defaultMinSize(minWidth = 48.dp).clip(RoundedCornerShape(Rad.r3))
-                .background(if (on) p.s3 else Color.Transparent).semantics { this.selected = on }
+                .background(if (on) p.s3 else Color.Transparent).semantics { this.selected = on; if (dis) disabled() }
                 .tap(!dis) { onSelect(i) }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Txt(o, T.body, color = if (dis) p.text3.copy(alpha = 0.6f) else if (on) p.text1 else p.text2, weight = W.medium, maxLines = 1)
             }
@@ -203,11 +204,14 @@ fun Hairline(vertical: Boolean = false) {
 @Composable
 fun RadioRow(label: String, checked: Boolean, first: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPal.current
-    ListRow(first) {
-        Box(Modifier.size(28.dp).clip(CircleShape).background(if (checked) p.accentFill else p.s3), contentAlignment = Alignment.Center) {
-            if (checked) Box(Modifier.size(12.dp).clip(CircleShape).background(p.onAccent))
+    // the whole row responds, circle included
+    Box(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { selected = checked; role = Role.RadioButton; if (!enabled) disabled() }.tap(enabled, Role.RadioButton, onClick)) {
+        ListRow(first) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(if (checked) p.accentFill else p.s3), contentAlignment = Alignment.Center) {
+                if (checked) Box(Modifier.size(12.dp).clip(CircleShape).background(p.onAccent))
+            }
+            Txt(label, T.body, if (enabled) p.text1 else p.text3, W.medium, Modifier.weight(1f))
         }
-        Txt(label, T.body, if (enabled) p.text1 else p.text3, W.medium, Modifier.weight(1f).semantics { selected = checked; role = Role.RadioButton }.tap(enabled, Role.RadioButton, onClick))
     }
 }
 

@@ -35,10 +35,12 @@ import com.soundstage.dsp.dsp.Eq
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Dialog
 import com.soundstage.dsp.state.Mark
+import com.soundstage.dsp.state.Screen
 import com.soundstage.dsp.state.ThemeMode
 import com.soundstage.dsp.state.UiState
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToLong
 
 @Composable
 fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
@@ -78,7 +80,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             val inUse = sel.id == s.activeId
             Txt(sel.name, T.head)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(if (inUse) (if (s.dirty) "Revert to saved" else "In use") else "Load", enabled = !inUse || s.dirty, modifier = Modifier.weight(1f)) { if (inUse) c.load(sel.id) else c.requestLoad(sel.id) }
+                Pill(if (inUse) (if (s.dirty) "Revert to saved" else "In use") else "Load", enabled = !inUse || s.dirty, modifier = Modifier.weight(1f)) { if (inUse) c.revert() else c.requestLoad(sel.id) }
                 Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f)) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,8 +101,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
 @Composable
 fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    Seg(listOf("This car", "Head unit", "System check", "Display"), tab, { tab = it }, name = "System")
+    val tab = s.sysTab
+    Seg(listOf("This car", "Head unit", "System check", "Display"), tab, { c.setTab(Screen.SYSTEM, it) }, name = "System")
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -108,10 +110,10 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                     listOf("Front doors" to "JL Audio C1-650x", "Dash" to "Kicker KSC270", "Rear doors" to "JL Audio C1-650x", "Sub" to "Harman Kardon, factory").forEachIndexed { i, (ch, m) ->
                         ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp)); Txt(m, weight = W.medium, modifier = Modifier.weight(1f)) }
                     }
-                    ListRow { Seg(listOf("Head unit", "Factory HK amp", "External amp"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.weight(1f), fill = true, name = "Amplifier") }
+                    ListRow { Seg(listOf("Head unit", "HK amp", "External amp"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.weight(1f), fill = true, name = "Amplifier") }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
-                PassiveFilterPanel(c, s, Modifier.weight(1.1f))
+                PassiveFilterPanel(c, s, Modifier.weight(1.5f))
             }
             1 -> {
                 Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
@@ -134,8 +136,8 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(420.dp).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Pill(if (s.acousticRunning) "Checking" else if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, enabled = !s.acousticRunning,
-                        modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SystemCheckWarning) }
+                    if (s.acousticRunning) Pill("Stop", modifier = Modifier.fillMaxWidth()) { c.stopRun() }
+                    else Pill(if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SystemCheckWarning) }
                     s.acousticResult?.let { Note(it) }
                 }
             }
@@ -156,7 +158,7 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
             Txt("Passive filter", T.head, modifier = Modifier.weight(1f))
             Seg(listOf("Dash KSC270", "Door C1-650x"), if (s.pfSel == "dash") 0 else 1, { c.setPfSel(if (it == 0) "dash" else "door") }, name = "Speaker")
         }
-        Canvas(Modifier.fillMaxWidth().height(104.dp).padding(start = 8.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(88.dp).padding(start = 8.dp)) {
             val x = { f: Double -> (log10(f / 20) / 3).toFloat() * size.width }; val y = { db: Double -> ((12 - db.coerceIn(-34.0, 12.0)) / 46).toFloat() * size.height }
             drawLine(p.gridZero, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1f)
             fun line(fn: (Double) -> Double) = Path().apply { (0..140).forEach { i -> val f = 20 * 1000.0.pow(i / 140.0); if (i == 0) moveTo(x(f), y(fn(f))) else lineTo(x(f), y(fn(f))) } }
@@ -168,15 +170,21 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
             listOf("Real −3 dB point" to (m.minus3()?.let { "${it.toInt()} Hz" } ?: "None"), "Label value" to (m.labelHz?.let { "${it.toInt()} Hz at 4 Ω" } ?: "No filter"),
                 "Phase at 700 Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.text3); Txt(v, weight = W.medium) } }
         }
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            fun row(label: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
-                @Composable { StepperRow(label, "%.${d}f".format(v), first, onDec = { c.setPf(set(((v - step).coerceIn(lo, hi) * 100).toLong() / 100.0)) }, onInc = { c.setPf(set(((v + step).coerceIn(lo, hi) * 100).toLong() / 100.0)) }) }
-            row("Capacitor, µF", m.cUf, 0, 1.0, 0.0, 300.0, true) { m.copy(cUf = it) }()
-            row("Coil, mH", m.lMh, 2, 0.05, 0.0, 5.0, false) { m.copy(lMh = it) }()
-            row("Re, Ω", m.re, 1, 0.1, 1.0, 10.0, false) { m.copy(re = it) }()
-            row("Fs, Hz", m.fs, 0, 5.0, 20.0, 2000.0, false) { m.copy(fs = it) }()
-            row("Qts", m.qts, 1, 0.1, 0.2, 4.0, false) { m.copy(qts = it) }()
-            row("Le, mH", m.leMh, 2, 0.01, 0.0, 2.0, false) { m.copy(leMh = it) }()
+        // all six values visible at once: two columns of three (no hidden rows under a scroll)
+        fun r2(v: Double) = (v * 100).roundToLong() / 100.0              // rounds, so 0.1 + 0.2 does not become 0.29
+        @Composable fun row(label: String, unit: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
+            StepperRow(label, "%.${d}f".format(v) + if (unit.isEmpty()) "" else " $unit", first, onDec = { c.setPf(set(r2((v - step).coerceIn(lo, hi)))) }, onInc = { c.setPf(set(r2((v + step).coerceIn(lo, hi)))) })
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f)) {
+                row("Capacitor", "µF", m.cUf, 0, 1.0, 0.0, 300.0, true) { m.copy(cUf = it) }
+                row("Coil", "mH", m.lMh, 2, 0.05, 0.0, 5.0, false) { m.copy(lMh = it) }
+                row("Le", "mH", m.leMh, 2, 0.01, 0.0, 2.0, false) { m.copy(leMh = it) }
+            }
+            Column(Modifier.weight(1f)) {
+                row("Re", "Ω", m.re, 1, 0.1, 1.0, 10.0, true) { m.copy(re = it) }
+                row("Fs", "Hz", m.fs, 0, 5.0, 20.0, 2000.0, false) { m.copy(fs = it) }
+                row("Qts", "", m.qts, 1, 0.1, 0.2, 4.0, false) { m.copy(qts = it) }
+            }
         }
     }
 }

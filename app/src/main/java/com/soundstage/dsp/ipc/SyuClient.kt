@@ -11,10 +11,12 @@ import android.util.Log
 import com.syu.ipc.IModuleCallback
 import com.syu.ipc.IRemoteModule
 import com.syu.ipc.IRemoteToolkit
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -75,6 +77,8 @@ object Syu {
     const val UP_REVERSE = 12
     const val UP_WAKE = 43
     const val UP_ACC = 50
+    const val UP_VOICE = 57
+    const val UP_NAV_VOICE = 111
 
     // canbus module
     const val CMD_CAN_ITEM = 1         // [item, value]
@@ -108,7 +112,7 @@ object Syu {
     val SOUND_UPDATES = intArrayOf(UP_CHIP_ID, UP_VOLUME, UP_MUTE, UP_BAL_FADE, UP_EQ_GAIN, UP_LOUDNESS, UP_EQ_FREQ, UP_EQ_Q,
         UP_SUB_LEVEL, UP_SUB_FILTER, UP_P2B_ON, UP_P2B_GAIN, UP_P2B_FREQ, UP_HPF, UP_SURROUND, UP_DELAY, UP_EQ_MODE,
         UP_SUB_ON, UP_VOL_OFFSET, UP_SPEED_VOL)
-    val MAIN_UPDATES = intArrayOf(UP_SOURCE, UP_STANDBY, UP_REVERSE, UP_WAKE, UP_ACC)
+    val MAIN_UPDATES = intArrayOf(UP_SOURCE, UP_STANDBY, UP_REVERSE, UP_WAKE, UP_ACC, UP_VOICE, UP_NAV_VOICE)
     val CAN_UPDATES = intArrayOf(UP_CAR_ID, UP_HK_PRESENT, UP_HK_VOL, UP_HK_FADE, UP_HK_BAL, UP_HK_BASS, UP_HK_MID, UP_HK_TREBLE)
 }
 
@@ -122,36 +126,42 @@ enum class LinkState { CONNECTING, CONNECTED, MISSING, DISCONNECTED }
 /**
  * Binds to com.syu.ms, keeps the binding, and re-registers every update code after each reconnect
  * (the stock client loses them, APP_INTEGRATION §1 rule 2). One single-thread executor per module keeps oneway
- * commands in order (rule 4). Callbacks arrive on binder threads and are emitted to [updates].
+ * commands in order (rule 4). Binding state lives on the main thread; the module maps are concurrent because
+ * commands come from any thread. Updates go through an unbounded channel, so no echo is ever dropped. Commands sent
+ * while the link is down wait in a small queue and go out after the reconnect.
  */
 class SyuClient(private val context: Context) {
     private val tag = "SyuClient"
     private val main = Handler(Looper.getMainLooper())
-    private val executors = mutableMapOf<Int, ExecutorService>()
-    private val modules = mutableMapOf<Int, IRemoteModule>()
-    private val callbacks = mutableMapOf<Int, IModuleCallback.Stub>()
-    private var toolkit: IRemoteToolkit? = null
+    private val executors = ConcurrentHashMap<Int, ExecutorService>()
+    private val modules = ConcurrentHashMap<Int, IRemoteModule>()
+    private val callbacks = ConcurrentHashMap<Int, IModuleCallback.Stub>()
+    private val waiting = ArrayDeque<Triple<Int, Int, IntArray>>()      // commands while the link is down (max 64)
+    @Volatile private var toolkit: IRemoteToolkit? = null
+    private var binder: IBinder? = null
     private var bound = false
     private var retryMs = 1000L
+    private val reconnect = Runnable { connect() }
 
     private val _state = MutableStateFlow(LinkState.CONNECTING)
     val state: StateFlow<LinkState> = _state
-    private val _updates = MutableSharedFlow<SyuUpdate>(extraBufferCapacity = 512)
-    val updates: SharedFlow<SyuUpdate> = _updates
+    private val channel = Channel<SyuUpdate>(Channel.UNLIMITED)
+    val updates: Flow<SyuUpdate> = channel.receiveAsFlow()
 
-    private val death = IBinder.DeathRecipient { onLost("binder died") }
+    private val death = IBinder.DeathRecipient { main.post { onLost("binder died") } }
 
     private val conn = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             if (service == null) { onLost("null binder"); return }
             try {
-                service.linkToDeath(death, 0)
+                service.linkToDeath(death, 0); binder = service
                 toolkit = IRemoteToolkit.Stub.asInterface(service)
                 attach(Syu.SOUND, Syu.SOUND_UPDATES)
                 attach(Syu.MAIN, Syu.MAIN_UPDATES)
                 attach(Syu.CANBUS, Syu.CAN_UPDATES)
                 retryMs = 1000L
                 _state.value = LinkState.CONNECTED
+                flushWaiting()
             } catch (e: Exception) {
                 Log.w(tag, "attach failed", e); onLost("attach failed")
             }
@@ -161,7 +171,10 @@ class SyuClient(private val context: Context) {
         override fun onNullBinding(name: ComponentName?) = onLost("null binding")
     }
 
+    /** Main thread only (posts itself there otherwise). */
     fun connect() {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { connect() }; return }
+        main.removeCallbacks(reconnect)
         if (bound) return
         _state.value = LinkState.CONNECTING
         val intent = Intent(Syu.ACTION_TOOLKIT).setPackage(Syu.PKG)
@@ -170,30 +183,42 @@ class SyuClient(private val context: Context) {
     }
 
     fun disconnect() {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { disconnect() }; return }
+        main.removeCallbacks(reconnect)
         releaseMute()
         callbacks.forEach { (m, cb) -> modules[m]?.let { mod -> codesFor(m).forEach { runCatching { mod.unregister(cb, it) } } } }
+        runCatching { binder?.unlinkToDeath(death, 0) }; binder = null
         if (bound) runCatching { context.unbindService(conn) }
         bound = false; modules.clear(); callbacks.clear(); toolkit = null
         executors.values.forEach { it.shutdown() }; executors.clear()
     }
 
-    /** Sends a oneway command on the module's own thread. Returns false when the module is not attached. */
+    /**
+     * Sends a oneway command on the module's own thread. While the link is down the command waits (newest 64 kept)
+     * and goes out after the reconnect; the return value says whether it went out now.
+     */
     fun cmd(module: Int, code: Int, vararg ints: Int): Boolean {
-        val mod = modules[module] ?: return false
+        val mod = modules[module]
+        if (mod == null) { synchronized(waiting) { if (waiting.size >= 64) waiting.removeFirst(); waiting.addLast(Triple(module, code, ints.copyOf())) }; return false }
         executor(module).execute {
-            try { mod.cmd(code, ints, null, null) } catch (e: Exception) { Log.w(tag, "cmd $module/$code failed", e); onLost("cmd failed") }
+            try { mod.cmd(code, ints, null, null) } catch (e: Exception) { Log.w(tag, "cmd $module/$code failed", e); main.post { onLost("cmd failed") } }
         }
         return true
     }
 
-    /** Asks the service to push the current value of one code again. */
-    fun refresh(module: Int, code: Int) {
+    /** Asks the service to push the current values of these codes again. */
+    fun refresh(module: Int, codes: IntArray = codesFor(module)) {
         val mod = modules[module] ?: return
         val cb = callbacks[module] ?: return
-        executor(module).execute { runCatching { mod.register(cb, code, 1) } }
+        executor(module).execute { codes.forEach { runCatching { mod.register(cb, it, 1) } } }
     }
 
     fun releaseMute() { cmd(Syu.SOUND, Syu.CMD_APP_MUTE, 0, Syu.APP_MUTE_ID) }
+
+    private fun flushWaiting() {
+        val list = synchronized(waiting) { waiting.toList().also { waiting.clear() } }
+        list.forEach { (m, c, i) -> cmd(m, c, *i) }
+    }
 
     private fun codesFor(module: Int) = when (module) { Syu.SOUND -> Syu.SOUND_UPDATES; Syu.MAIN -> Syu.MAIN_UPDATES; else -> Syu.CAN_UPDATES }
 
@@ -206,7 +231,7 @@ class SyuClient(private val context: Context) {
         modules[module] = mod
         val cb = object : IModuleCallback.Stub() {
             override fun update(updateCode: Int, ints: IntArray?, flts: FloatArray?, strs: Array<String>?) {
-                _updates.tryEmit(SyuUpdate(module, updateCode, ints ?: IntArray(0), flts, strs))
+                channel.trySend(SyuUpdate(module, updateCode, ints ?: IntArray(0), flts, strs))
             }
         }
         callbacks[module] = cb
@@ -214,12 +239,16 @@ class SyuClient(private val context: Context) {
         executor(module).execute { codes.forEach { c -> runCatching { mod.register(cb, c, 1) } } }
     }
 
+    /** Main thread. Schedules one reconnect, with back-off up to 30 s. */
     private fun onLost(why: String) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { onLost(why) }; return }
         Log.w(tag, "link lost: $why")
         modules.clear(); callbacks.clear(); toolkit = null
+        runCatching { binder?.unlinkToDeath(death, 0) }; binder = null
         if (bound) { runCatching { context.unbindService(conn) }; bound = false }
         _state.value = LinkState.DISCONNECTED
-        main.postDelayed({ connect() }, retryMs)
+        main.removeCallbacks(reconnect)
+        main.postDelayed(reconnect, retryMs)
         retryMs = (retryMs * 2).coerceAtMost(30_000L)
     }
 }

@@ -22,6 +22,7 @@ import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Dialog
 import com.soundstage.dsp.state.HkAmp
 import com.soundstage.dsp.state.Screen
+import com.soundstage.dsp.state.SpeakerState
 import com.soundstage.dsp.state.Start
 import com.soundstage.dsp.state.ThemeMode
 import com.soundstage.dsp.state.UiState
@@ -49,7 +50,7 @@ class ScreensTest {
         start = Start.Ready, theme = if (night) ThemeMode.NIGHT else ThemeMode.DAY,
         presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults(),
         activeId = "rec", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
-        hk = HkAmp(true, 38, 13, 10, 10, 10, 10), carProtocol = 439, volume = VolumeState(14, 78))
+        hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78))
 
     private fun shot(name: String, s: UiState) {
         val c = Controller(ApplicationProvider.getApplicationContext())
@@ -75,6 +76,20 @@ class ScreensTest {
     @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
     @Test fun unsavedDialog() = shot("unsaved", base(true).copy(screen = Screen.PRESETS, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("flat")))
     @Test fun band16() = shot("band16", base(true).copy(bands = List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -1.0, 1.4) }, sel = 15, unconfirmed = setOf(15)))
+    @Test fun speakers1() = shot("speakers-1", base(true).copy(screen = Screen.SPEAKERS, spkTab = 1))
+    @Test fun speakers2() = shot("speakers-2", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2))
+    @Test fun speakers3() = shot("speakers-3", base(true).copy(screen = Screen.SPEAKERS, spkTab = 3))
+    @Test fun speakersNotRead0() = shot("speakers-notread-0", base(true).copy(screen = Screen.SPEAKERS, spkTab = 0, speakers = SpeakerState(), hk = HkAmp(present = true)))
+    @Test fun speakersNotRead1() = shot("speakers-notread-1", base(true).copy(screen = Screen.SPEAKERS, spkTab = 1, speakers = SpeakerState(), hk = HkAmp(present = true)))
+    @Test fun speakersNotRead2() = shot("speakers-notread-2", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2, speakers = SpeakerState(), hk = HkAmp(present = true)))
+    @Test fun speakersNotRead3() = shot("speakers-notread-3", base(true).copy(screen = Screen.SPEAKERS, spkTab = 3, speakers = SpeakerState(), hk = HkAmp(present = true)))
+    @Test fun fx1() = shot("fx-1", base(true).copy(screen = Screen.FX, fxTab = 1))
+    @Test fun fx2() = shot("fx-2", base(true).copy(screen = Screen.FX, fxTab = 2))
+    @Test fun fx3() = shot("fx-3", base(true).copy(screen = Screen.FX, fxTab = 3))
+    @Test fun system1() = shot("system-1", base(true).copy(screen = Screen.SYSTEM, sysTab = 1))
+    @Test fun system2() = shot("system-2", base(true).copy(screen = Screen.SYSTEM, sysTab = 2))
+    @Test fun system3() = shot("system-3", base(true).copy(screen = Screen.SYSTEM, sysTab = 3))
+    @Test fun unsavedReadOnly() = shot("unsaved-ro", base(true).copy(screen = Screen.PRESETS, activeId = "flat", bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("rec")))
     @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec", "Recommended v2, WRX HK")))
     @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr("Recommended v2", "{\"format\":\"soundstage-preset\",\"version\":1,\"chip\":\"C32107\"}")))
 }

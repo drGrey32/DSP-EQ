@@ -1,5 +1,6 @@
 package com.soundstage.dsp.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -104,14 +106,16 @@ private fun Rail(c: Controller, s: UiState) {
             Tile(sc.title, ic, s.screen == sc) { c.go(sc) }
         }
         Spacer(Modifier.weight(1f))
-        Tile(if (s.night) "Night" else "Day", if (s.night) Ic.moon else Ic.sun, false) { c.setTheme(if (s.night) ThemeMode.DAY else ThemeMode.NIGHT) }
+        // Automatic → Night → Day → Automatic; the tile says which
+        Tile(when (s.theme) { ThemeMode.AUTO -> "Auto"; ThemeMode.NIGHT -> "Night"; ThemeMode.DAY -> "Day" }, if (s.night) Ic.moon else Ic.sun, false, "Theme: ${s.theme.name.lowercase()}. Change theme") {
+            c.setTheme(when (s.theme) { ThemeMode.AUTO -> ThemeMode.NIGHT; ThemeMode.NIGHT -> ThemeMode.DAY; ThemeMode.DAY -> ThemeMode.AUTO }) }
     }
 }
 
 @Composable
-private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, onClick: () -> Unit) {
+private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, description: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    Column(Modifier.width(88.dp).height(76.dp).semantics { selected = current }.tap(onClick = onClick),
+    Column(Modifier.width(88.dp).height(76.dp).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
             Icon(icon, if (current) p.onAccent else p.text2)
@@ -127,7 +131,8 @@ private fun Header(c: Controller, s: UiState) {
     val active = s.active
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(s.screen.title, T.cap, Color.Transparent, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
-        Row(Modifier.widthIn(max = 420.dp).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2).tap { c.go(Screen.PRESETS) }
+        Row(Modifier.widthIn(max = 420.dp).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
+            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name}. Change preset" }.tap { c.go(Screen.PRESETS) }
             .padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(active?.name ?: "", T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
             val state = (if (s.dirty) ", changed" else "") + when (s.ab) { Ab.BYPASS -> ", bypassed"; Ab.B -> ", on B"; else -> "" }
@@ -136,19 +141,22 @@ private fun Header(c: Controller, s: UiState) {
         }
         // header slot: Undo toast, or the lost-link caution (inline at its cause)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            // a pending Undo comes first; the link caution is short so it fits the slot
             when {
-                s.linkLost -> Status(Mark.CAUTION, "Head-unit service lost: reconnecting")
                 s.toast != null -> Row(Modifier.height(44.dp).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3)
                     .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Txt(s.toast.text, T.cap, weight = W.medium, maxLines = 1)
-                    s.toast.undo?.let { u -> Txt("Undo", T.cap, p.text1, W.strong, Modifier.height(44.dp).tap(onClick = u).padding(horizontal = 12.dp, vertical = 12.dp)) }
+                    s.toast.undo?.let { u -> Box(Modifier.height(48.dp).semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Txt("Undo", T.cap.copy(textDecoration = TextDecoration.Underline), p.text1, W.strong) } }
                 }
+                s.linkLost -> Status(Mark.CAUTION, "Reconnecting")
             }
         }
         if (s.screen == Screen.TUNE) Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
         Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass")
         val saved = active != null && !active.readOnly && !s.dirty
-        val primaryHere = !saved && (s.screen == Screen.TUNE || s.screen == Screen.SPEAKERS)
+        // Save stores the EQ, so it is the primary button only on Tune (the other screens apply their settings at once)
+        val primaryHere = !saved && s.screen == Screen.TUNE
         Pill(if (saved) "Saved" else "Save", primary = primaryHere, enabled = !saved, modifier = Modifier.widthIn(min = 96.dp)) { c.save() }
     }
 }
@@ -191,7 +199,9 @@ private fun StartView(c: Controller, st: Start) {
 @Composable
 private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     val p = LocalPal.current
-    var text by remember(d) { mutableStateOf(when (d) { is Dialog.Rename -> d.value; is Dialog.SaveAs -> d.value; else -> "" }) }
+    var text by remember(d) { mutableStateOf(when (d) { is Dialog.Rename -> d.value; is Dialog.SaveAs -> d.value; else -> "" }.take(40)) }
+    BackHandler { c.dialog(null) }                                     // Back closes the dialog, not the app
+    val qr = remember((d as? Dialog.Qr)?.json) { (d as? Dialog.Qr)?.let { qrBitmap(it.json) } }
     data class D(val title: String, val body: String, val input: Boolean, val buttons: List<Triple<String, Boolean, () -> Unit>>)
     val close = { c.dialog(null) }
     val dd = when (d) {
@@ -199,11 +209,11 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             val a = s.active; val t = s.presets.firstOrNull { it.id == d.targetId }
             D("Unsaved changes", "“${a?.name}” has changes that are not saved. Loading “${t?.name}” loses them.", false, listOf(
                 Triple("Keep editing", false, close), Triple("Discard changes and load", false) { c.load(d.targetId) },
-                if (a?.readOnly == true) Triple("Save as new", true) { c.dialog(Dialog.SaveAs("My tune")) } else Triple("Save, then load", true) { c.saveThenLoad(d.targetId) }))
+                if (a?.readOnly == true) Triple("Save as new, then load", true) { c.saveThenLoad(d.targetId) } else Triple("Save, then load", true) { c.saveThenLoad(d.targetId) }))
         }
-        is Dialog.Rename -> D("Rename preset", "Type a new name.", true, listOf(Triple("Cancel", false, close), Triple("Rename", true) { c.rename(d.id, text) }))
+        is Dialog.Rename -> D("Rename preset", "", true, listOf(Triple("Cancel", false, close), Triple("Rename", true) { c.rename(d.id, text) }))
         is Dialog.SaveAs -> D(if (d.bands != null) "Save the auto-tune result" else "Save as new preset", if (d.toB) "The app saves the result as a new preset and puts it on B." else "The app saves it as a new preset and uses it.", true,
-            listOf(Triple("Cancel", false, close), Triple("Save", true) { c.saveAs(text, d.bands, d.toB) }))
+            listOf(Triple("Cancel", false, close), Triple("Save", true) { c.saveAs(text, d.bands, d.toB, d.thenLoad) }))
         Dialog.VolumeCheckWarning -> D("Start the volume check?", "The app plays a low tone at head-unit volumes 12, 20, 28 and 36, then sets your volume back. Stop the engine and close the doors. The radio or Bluetooth source does not come back by itself.", false,
             listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startVolumeCheck() }))
         Dialog.SystemCheckWarning -> D("Start the system check?", "Hold the microphone at the driver's head. The app plays noise and clicks for about 3 minutes and changes the fader, sub output, HK balance, delay and one EQ band, then sets them back. The radio or Bluetooth source does not come back by itself.", false,
@@ -211,19 +221,24 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
         is Dialog.Qr -> D(d.name, "Scan this code on the other head unit, or share the file.", false,
             listOf(Triple("Close", false, close), Triple("Share as file", true) { host.sharePreset(d.name, d.json); c.dialog(null) }))
     }
-    Box(Modifier.fillMaxSize().background(p.scrim).tap(onClick = {}), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(p.scrim).semantics { contentDescription = "Dialog background" }.tap(onClick = {}), contentAlignment = Alignment.Center) {
         Column(Modifier.width(520.dp).shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Txt(dd.title, T.head, modifier = Modifier.semantics { heading() })
-            Note(dd.body)
-            if (d is Dialog.Qr) qrBitmap(d.json)?.let { bmp -> androidx.compose.foundation.Image(bmp, "QR code of the preset", Modifier.size(280.dp).align(Alignment.CenterHorizontally)) }
+            if (dd.body.isNotEmpty()) Note(dd.body)
+            qr?.let { bmp -> androidx.compose.foundation.Image(bmp, "QR code of the preset", Modifier.size(280.dp).align(Alignment.CenterHorizontally)) }
             if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Txt("Name", T.cap, p.text3)
-                BasicTextField(text, { if (it.length <= 40) text = it }, singleLine = true, textStyle = T.body.copy(color = p.text1), cursorBrush = SolidColor(p.accent),
-                    modifier = Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(Rad.r1)).background(p.bg).padding(horizontal = 16.dp, vertical = 16.dp))
+                // shorter text is always accepted (Backspace works even on a long name); longer only up to 40
+                BasicTextField(text, { if (it.length <= 40 || it.length < text.length) text = it }, singleLine = true, textStyle = T.body.copy(color = p.text1), cursorBrush = SolidColor(p.accent),
+                    modifier = Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(Rad.r1)).background(p.bg).semantics { contentDescription = "Name" }.padding(horizontal = 16.dp, vertical = 16.dp))
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                dd.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, onClick = go) }
+            // three buttons do not fit in one row: they stack, the main one last (nearest the thumb)
+            val emptyName = dd.input && text.isBlank()
+            if (dd.buttons.size > 2) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                dd.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, enabled = !(pri && emptyName), modifier = Modifier.fillMaxWidth(), onClick = go) }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                dd.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, enabled = !(pri && emptyName), onClick = go) }
             }
         }
     }

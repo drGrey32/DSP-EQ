@@ -29,6 +29,7 @@ import com.soundstage.dsp.state.Ab
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.HkAmp
 import com.soundstage.dsp.state.Screen
+import com.soundstage.dsp.state.SpeakerState
 import com.soundstage.dsp.state.Start
 import com.soundstage.dsp.state.UiState
 import com.soundstage.dsp.state.VolumeState
@@ -69,7 +70,7 @@ class ControlsTest {
         val presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults() +
             Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
         c.setStateForTest(UiState(start = Start.Ready, presets = presets, activeId = "rec", bands = presets[1].bands, savedBands = presets[1].bands,
-            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), carProtocol = 439, volume = VolumeState(14, 78)))
+            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78)))
         rule.setContent { val st by c.state.collectAsState(); Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
         rule.waitForIdle()
     }
@@ -118,13 +119,13 @@ class ControlsTest {
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         // ---------- Speakers
         tap("Speakers"); check("Rail Speakers", s.screen == Screen.SPEAKERS)
-        tapDesc("Surround stage"); check("Surround switch", s.speakers.surround)
+        tapDesc("Surround stage"); check("Surround switch", s.speakers.surround == true)
         tap("Driver seat"); check("Driver seat", s.speakers.seatDriver)
         val dl = s.speakers.distL; tapDesc("Left speakers up"); check("Left distance +", s.speakers.distL == dl + 5)
         tap("High-pass"); val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
         tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade +", s.hk.fade == fade + 1)
         val vol = s.hk.vol; tapDesc("Volume down"); check("HK volume −", s.hk.vol == vol - 1)
-        tap("Sub output"); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn)
+        tap("Sub output"); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
         // ---------- Auto-tune
         tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
@@ -147,7 +148,7 @@ class ControlsTest {
         tap("System"); check("Rail System", s.screen == Screen.SYSTEM)
         tap("External amp"); check("Amplifier choice", s.amp == "ext")
         tap("Door C1-650x"); check("Passive filter speaker", s.pfSel == "door")
-        val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor, µF up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
+        val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         tap("Head unit", 0); check("Head unit tab shows Exact filters", shows("Exact filters"))
         tap("System check"); tap("Run the system check"); check("System check asks first", s.dialog != null); tap("Cancel")
         tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")

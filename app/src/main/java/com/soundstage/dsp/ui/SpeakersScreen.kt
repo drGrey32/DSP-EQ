@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.soundstage.dsp.ipc.Syu
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Mark
+import com.soundstage.dsp.state.Screen
 import com.soundstage.dsp.state.UiState
 import kotlin.math.pow
 
@@ -64,7 +65,7 @@ private val SCOOP = PathParser().parsePathString("M150 118 L184 114 L184 186 L15
 @Composable
 fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tab = s.spkTab
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Rad.r2)).background(p.well), contentAlignment = Alignment.Center) {
@@ -74,39 +75,28 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
                 listOf("Left" to p.bands[4], "Right" to p.bands[1], "Sub" to p.bands[6]).forEach { (l, col) ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.width(12.dp).aspectRatio(1f).background(col, RoundedCornerShape(if (l == "Left") 6.dp else 0.dp))); Txt(l, T.cap, p.text2) }
                 }
-                Txt("Rings: sound image and delays", T.cap, p.text2)
+                if (s.amp == "hk" && s.hk.known) Txt("Sound image", T.cap, p.text2)
+                Txt("Delay", T.cap, p.text2)
             }
         }
         Box(Modifier.padding(horizontal = 24.dp)) { Hairline(vertical = true) }
         Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val tabs = listOf("Alignment", "High-pass", "HK amp", "Sub output")
-            Seg(tabs, tab, { tab = it }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings")
+            Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings")
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when (tab) {
                     0 -> AlignmentTab(c, s)
-                    1 -> {
-                        StepperRow("Front pair", "${s.speakers.hpfFront} Hz", first = true, onDec = { c.setHpf(true, (s.speakers.hpfFront / 2.0.pow(1 / 6.0)).toInt()) }, onInc = { c.setHpf(true, (s.speakers.hpfFront * 2.0.pow(1 / 6.0)).toInt() + 1) })
-                        StepperRow("Rear pair", "${s.speakers.hpfRear} Hz", onDec = { c.setHpf(false, (s.speakers.hpfRear / 2.0.pow(1 / 6.0)).toInt()) }, onInc = { c.setHpf(false, (s.speakers.hpfRear * 2.0.pow(1 / 6.0)).toInt() + 1) })
-                        if (s.speakers.hpfRear > 60) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${s.speakers.hpfRear} Hz from the rear pair") }
-                    }
-                    2 -> if (!s.hk.present) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The HK amp has not answered yet" else "No factory HK amp found on the CAN bus") }
-                    else {
-                        val hk = s.hk
-                        fun side(v: Int, a: String, b: String) = if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
-                        fun tone(v: Int) = if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
-                        StepperRow("Volume", "${hk.vol} of 63", first = true, onDec = { c.setHk(Syu.HK_ITEM_VOL, hk.vol - 1) }, onInc = { c.setHk(Syu.HK_ITEM_VOL, hk.vol + 1) })
-                        StepperRow("Fade", side(hk.fade, "Front", "Rear"), onDec = { c.setHk(Syu.HK_ITEM_FADE, hk.fade - 1) }, onInc = { c.setHk(Syu.HK_ITEM_FADE, hk.fade + 1) })
-                        StepperRow("Balance", side(hk.bal, "Left", "Right"), onDec = { c.setHk(Syu.HK_ITEM_BAL, hk.bal - 1) }, onInc = { c.setHk(Syu.HK_ITEM_BAL, hk.bal + 1) })
-                        StepperRow("Bass", tone(hk.bass), onDec = { c.setHk(Syu.HK_ITEM_BASS, hk.bass - 1) }, onInc = { c.setHk(Syu.HK_ITEM_BASS, hk.bass + 1) })
-                        StepperRow("Mid", tone(hk.mid), onDec = { c.setHk(Syu.HK_ITEM_MID, hk.mid - 1) }, onInc = { c.setHk(Syu.HK_ITEM_MID, hk.mid + 1) })
-                        StepperRow("Treble", tone(hk.treble), onDec = { c.setHk(Syu.HK_ITEM_TREBLE, hk.treble - 1) }, onInc = { c.setHk(Syu.HK_ITEM_TREBLE, hk.treble + 1) })
-                    }
+                    1 -> HighPassTab(c, s)
+                    2 -> HkTab(c, s)
                     else -> {
-                        ListRow(true) { Txt("Head-unit sub output", modifier = Modifier.weight(1f)); Toggle(s.speakers.subOn, "Head-unit sub output") { c.setSub(on = it) } }
-                        StepperRow("Level", "${s.speakers.subLevel}", enabled = s.speakers.subOn, onDec = { c.setSub(level = s.speakers.subLevel - 1) }, onInc = { c.setSub(level = s.speakers.subLevel + 1) })
-                        StepperRow("Low-pass code", "Code ${s.speakers.subLpf}", enabled = s.speakers.subOn, onDec = { c.setSub(lpf = s.speakers.subLpf - 1) }, onInc = { c.setSub(lpf = s.speakers.subLpf + 1) })
-                        StepperRow("High-pass code", "Code ${s.speakers.subHpf}", enabled = s.speakers.subOn, onDec = { c.setSub(hpf = s.speakers.subHpf - 1) }, onInc = { c.setSub(hpf = s.speakers.subHpf + 1) })
-                        Note("Not connected with the HK amp.")
+                        val sp = s.speakers
+                        ListRow(true) { Txt("Head-unit sub output", modifier = Modifier.weight(1f))
+                            if (sp.subOn == null) Status(Mark.NONE, "Not read") else Toggle(sp.subOn, "Head-unit sub output") { c.setSub(on = it) } }
+                        val on = sp.subOn == true
+                        StepperRow("Level", if (sp.subLevel < 0) "Not read" else "${sp.subLevel}", enabled = on && sp.subLevel >= 0, onDec = { c.setSub(level = sp.subLevel - 1) }, onInc = { c.setSub(level = sp.subLevel + 1) })
+                        StepperRow("Low-pass code", if (sp.subLpf < 0) "Not read" else "Code ${sp.subLpf}", enabled = on && sp.subLpf >= 0, onDec = { c.setSub(lpf = sp.subLpf - 1) }, onInc = { c.setSub(lpf = sp.subLpf + 1) })
+                        StepperRow("High-pass code", if (sp.subHpf < 0) "Not read" else "Code ${sp.subHpf}", enabled = on && sp.subHpf >= 0, onDec = { c.setSub(hpf = sp.subHpf - 1) }, onInc = { c.setSub(hpf = sp.subHpf + 1) })
+                        Note("Not connected with the HK amp. The codes are not yet mapped to Hz.")
                     }
                 }
             }
@@ -115,18 +105,53 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
 }
 
 @Composable
+private fun HighPassTab(c: Controller, s: UiState) {
+    val sp = s.speakers
+    fun down(v: Int) = (v / 2.0.pow(1 / 6.0)).toInt()
+    fun up(v: Int) = (v * 2.0.pow(1 / 6.0)).toInt() + 1
+    StepperRow("Front pair", if (sp.hpfFront < 0) "Not read" else "${sp.hpfFront} Hz", first = true, enabled = sp.hpfFront >= 0,
+        onDec = { c.setHpf(true, down(sp.hpfFront)) }, onInc = { c.setHpf(true, up(sp.hpfFront)) })
+    StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else "${sp.hpfRear} Hz", enabled = sp.hpfRear >= 0,
+        onDec = { c.setHpf(false, down(sp.hpfRear)) }, onInc = { c.setHpf(false, up(sp.hpfRear)) })
+    sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc Hz") } }
+    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${sp.hpfRear} Hz from the rear pair") }
+}
+
+@Composable
+private fun HkTab(c: Controller, s: UiState) {
+    val hk = s.hk
+    when {
+        s.amp != "hk" -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, "No factory HK amp chosen in System, This car") }
+        !hk.present -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The HK amp has not answered yet" else "No factory HK amp found on the CAN bus") }
+        else -> {
+            fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
+            fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
+            @Composable fun row(item: Int, label: String, text: String, first: Boolean = false) =
+                StepperRow(label, text, first, enabled = hk.itemKnown(item), onDec = { c.setHk(item, hk.item(item) - 1) }, onInc = { c.setHk(item, hk.item(item) + 1) })
+            row(Syu.HK_ITEM_VOL, "Volume", if (hk.vol < 0) "Not read" else "${hk.vol} of 63", true)
+            row(Syu.HK_ITEM_FADE, "Fade", side(hk.fade, "Front", "Rear"))
+            row(Syu.HK_ITEM_BAL, "Balance", side(hk.bal, "Left", "Right"))
+            row(Syu.HK_ITEM_BASS, "Bass", tone(hk.bass))
+            row(Syu.HK_ITEM_MID, "Mid", tone(hk.mid))
+            row(Syu.HK_ITEM_TREBLE, "Treble", tone(hk.treble))
+        }
+    }
+}
+
+@Composable
 private fun AlignmentTab(c: Controller, s: UiState) {
     val sp = s.speakers
-    ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f)); Toggle(sp.surround, "Surround stage") { c.setSurround(it) } }
+    ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f))
+        if (sp.surround == null) Status(Mark.NONE, "Not read") else Toggle(sp.surround, "Surround stage") { c.setSurround(it) } }
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
     StepperRow("Left speakers", "${sp.distL} cm", onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
     StepperRow("Right speakers", "${sp.distR} cm", onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     val (l, r) = sp.delaySteps()
     ListRow {
-        Column(Modifier.weight(1f)) { Txt("Delay, left side", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(l * 0.08), T.value) }
-        Column(Modifier.weight(1f)) { Txt("Delay, right side", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(r * 0.08), T.value) }
+        Column(Modifier.weight(1f)) { Txt("Delay, left front", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(l * 0.08), T.value) }
+        Column(Modifier.weight(1f)) { Txt("Delay, right front", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(r * 0.08), T.value) }
     }
-    if (!sp.surround && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off")
+    if (sp.surround != true && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off")
 }
 
 /** The car diagram follows the settings (DESIGN.md decision log, 2026-12-06). */
@@ -153,7 +178,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
         val fadeR = if (hk.fade > 0) hk.fade - 10 else 0; val balR = if (hk.bal > 0) hk.bal - 10 else 0
         val ix = 300f + fadeR * 60f / 9f; val iy = 150f - balR * 93f / 9f
         val volK = 0.6f + (if (hk.vol >= 0) hk.vol else 38) / 63f * 0.8f
-        listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.accent.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(2f)) }
+        if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.accent.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(2f)) }
         drawCircle(p.accent, 4f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))
         // speakers: size by level (fade, balance, tone), delay rings
         val (dl, dr) = s.speakers.delaySteps()
@@ -169,8 +194,9 @@ private fun DrawScope.car(s: UiState, p: Pal) {
                 'R' -> rotate(45f, Offset(sp.x, sp.y)) { drawRect(col, Offset(sp.x - half * 0.86f, sp.y - half * 0.86f), Size(half * 1.72f, half * 1.72f)) }
                 else -> drawRect(col, Offset(sp.x - half, sp.y - half), Size(half * 2, half * 2))
             }
-            val ms = when (sp.side) { 'L' -> dl * 0.08f; 'R' -> dr * 0.08f; else -> 0f }
-            if (ms > 0) drawCircle(p.accent.copy(alpha = if (s.speakers.surround) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
+            val ms = when { sp.pos == "front" && sp.side == 'L' -> dl * 0.08f; sp.pos == "front" && sp.side == 'R' -> dr * 0.08f
+                sp.pos == "rear" -> (s.speakers.delays[if (sp.side == 'L') Syu.CH_RL else Syu.CH_RR] ?: 0) * 0.08f; else -> 0f }
+            if (ms > 0) drawCircle(p.accent.copy(alpha = if (s.speakers.surround == true) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
                 style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
         }
     }

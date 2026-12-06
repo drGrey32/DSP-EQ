@@ -24,6 +24,10 @@ class ChipAccess(private val path: String = "/dev/i2c-4", private val addr7: Int
     private val bus = Executors.newSingleThreadExecutor { r -> Thread(r, "chip-i2c").apply { isDaemon = true } }
     private var fd = -1
 
+    /** No bus traffic before this time (the head-unit service runs its setup; C32107_DSP §4). */
+    @Volatile var quietUntil = 0L
+    private fun quiet() = System.currentTimeMillis() < quietUntil
+
     /** Result of the start-up probe: the node opens and register 0x0001 reads 0x1C. */
     @Volatile var writable = false
         private set
@@ -38,16 +42,28 @@ class ChipAccess(private val path: String = "/dev/i2c-4", private val addr7: Int
         ok
     }.also { writable = it }
 
-    /** Writes one EQ slot: selector 0x1000 ← slot, coefficients 0x1001 ← b0 b1 b2 a1 a2 as Q5.27 big-endian. */
+    /**
+     * Writes one EQ slot: selector 0x1000 ← slot, coefficients 0x1001 ← b0 b1 b2 a1 a2 as Q5.27 big-endian. The service
+     * uses the same selector with no shared lock, so the selector is read back before and after the coefficients; if it
+     * changed in between (the service wrote its own slot), the slot is written again (up to 3 tries).
+     */
     fun writeEqSlot(slot: Int, c: Coeffs): Boolean = call(false) {
-        if (fd < 0) return@call false
-        I2cNative.write(fd, 0x1000, byteArrayOf(slot.toByte())) == 0 &&
-            I2cNative.write(fd, 0x1001, c.toQ527Bytes()) == 0
+        if (fd < 0 || quiet()) return@call false
+        val bytes = c.toQ527Bytes()
+        repeat(3) {
+            if (I2cNative.write(fd, 0x1000, byteArrayOf(slot.toByte())) != 0) return@call false
+            val before = I2cNative.read(fd, 0x1000, 1)?.get(0)?.toInt()?.and(0xFF)
+            if (I2cNative.write(fd, 0x1001, bytes) != 0) return@call false
+            val after = I2cNative.read(fd, 0x1000, 1)?.get(0)?.toInt()?.and(0xFF)
+            // the service did not move the selector during our write (unreadable selector: accept the write)
+            if (before == null || after == null || before == after) return@call true
+        }
+        false
     }
 
     /** 16 levels after the DSP (register 0xA000, 32 bytes, big-endian u16). Null when the read fails. */
     fun readSpectrum(): IntArray? = call(null) {
-        if (fd < 0) return@call null
+        if (fd < 0 || quiet()) return@call null
         val b = I2cNative.read(fd, 0xA000, 32) ?: return@call null
         IntArray(16) { i -> ((b[2 * i].toInt() and 0xFF) shl 8) or (b[2 * i + 1].toInt() and 0xFF) }
     }

@@ -26,6 +26,8 @@ import com.soundstage.dsp.SoundstageApp
  */
 class DspService : Service() {
     private var projection: MediaProjection? = null
+    private var micInUse = false
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,8 +35,9 @@ class DspService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Sound settings", NotificationManager.IMPORTANCE_MIN))
-        foreground(if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
-        (application as SoundstageApp).controller   // starts the controller
+        foreground()
+        // Android 14 lets a service record only while it holds the microphone type: add it for each measurement
+        (application as SoundstageApp).controller.onMicInUse = { on -> main.post { if (micInUse != on) { micInUse = on; foreground() } } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -44,10 +47,11 @@ class DspService : Service() {
             val c = (application as SoundstageApp).controller
             if (code == Activity.RESULT_OK && data != null) {
                 try {
-                    foreground((if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0) or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-                    projection?.stop()
+                    val old = projection; projection = null; old?.stop()
+                    foreground(withProjection = true)
                     projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)?.also { p ->
-                        p.registerCallback(object : MediaProjection.Callback() { override fun onStop() { c.onProjection(null) } }, null)
+                        // only the current token may clear the spectrum: the stop of an older one arrives late
+                        p.registerCallback(object : MediaProjection.Callback() { override fun onStop() { if (projection === p) { projection = null; c.onProjection(null); foreground() } } }, main)
                     }
                     c.onProjection(projection)
                 } catch (e: Exception) {
@@ -59,9 +63,19 @@ class DspService : Service() {
     }
 
     override fun onDestroy() {
-        (application as SoundstageApp).controller.returnToA()
-        projection?.stop(); projection = null
+        val c = (application as SoundstageApp).controller
+        c.onMicInUse = null
+        c.stop()                                        // ends runs, returns to A, stops the spectrum
+        val p = projection; projection = null; p?.stop()
         super.onDestroy()
+    }
+
+    private fun foreground(withProjection: Boolean = projection != null) {
+        if (Build.VERSION.SDK_INT < 34) return foreground(0)
+        var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        if (withProjection) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+        if (micInUse) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        try { foreground(t) } catch (e: Exception) { Log.w("DspService", "foreground type $t refused", e) }
     }
 
     private fun foreground(types: Int) {

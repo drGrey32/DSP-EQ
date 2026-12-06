@@ -17,7 +17,10 @@ enum class BandType(val label: String) { BELL("Bell"), LOW_SHELF("Low shelf"), H
 
 /** One user band. Gain in dB (−12…+12), Q 0.7…100, frequency 20 Hz…20 kHz. */
 data class Band(val type: BandType = BandType.BELL, val freq: Double = 500.0, val gain: Double = 0.0, val q: Double = 1.4, val on: Boolean = true) {
-    fun clamped() = copy(freq = freq.coerceIn(20.0, 20_000.0), gain = gain.coerceIn(-12.0, 12.0), q = q.coerceIn(0.7, 100.0))
+    /** Inside the chip's ranges; a value that is not a number becomes the default (never NaN or infinity). */
+    fun clamped() = copy(freq = (if (freq.isFinite()) freq else 500.0).coerceIn(20.0, 20_000.0), gain = (if (gain.isFinite()) gain else 0.0).coerceIn(-12.0, 12.0),
+        q = (if (q.isFinite()) q else 1.4).coerceIn(0.7, 100.0))
+    val finite get() = freq.isFinite() && gain.isFinite() && q.isFinite()
 }
 
 /** Normalised biquad (a0 = 1). */
@@ -64,10 +67,24 @@ data class Coeffs(val b0: Double, val b1: Double, val b2: Double, val a1: Double
 /** What one chip band receives through the service (cmds 1, 15, 16): bell only, 1 dB gain steps. */
 data class ChipBell(val freq: Int, val gainRaw: Int, val qRaw: Int) {
     val gainDb get() = gainRaw - 12
+    /** The Q the service is given (raw + 6) / 10. */
     val q get() = (qRaw + 6) / 10.0
+    /** The Q of the bell the chip actually makes, in standard RBJ terms (see [Eq.SERVICE_ALPHA_SCALED]). */
+    val stdQ get() = if (Eq.SERVICE_ALPHA_SCALED) q / 10.0.pow(gainDb / 40.0) else q
 }
 
 object Eq {
+    /**
+     * com.syu.ms builds its EQ bells (C32107.J1) with α = sin ω / (2Q/A), not the standard sin ω / (2Q): recorded twice
+     * from the decompiled service (docs/HEADUNIT_AUDIO.md §6, docs/C32107_DSP.md §2.2). Its bell with Q and A is the
+     * standard bell with Q/A. The app models the service bells that way and sends Q·A so the chip makes the Q the user
+     * set. To confirm on the device: the System check's EQ model test, and ADB_NEXT S15 (pull com.syu.ms again).
+     */
+    const val SERVICE_ALPHA_SCALED = true
+
+    /** The Q to send through the service so the chip makes a standard bell with [q] at [gainDb] (whole dB). */
+    fun serviceQ(q: Double, gainDb: Int) = if (SERVICE_ALPHA_SCALED) q * 10.0.pow(gainDb / 40.0) else q
+
     /** Response of one user band (dB) at f. A low cut is the chip high-pass: two sections, Q 0.5. */
     fun bandDb(b: Band, f: Double): Double = when (b.type) {
         BandType.LOW_CUT -> 2 * Coeffs.rbj('h', b.freq, 0.0, 0.5).dbAt(f)
@@ -98,17 +115,20 @@ object Eq {
     /** Service mapping (layer A): bells with 1 dB steps; shelves become the best pair of bells; a notch is −12 dB. */
     fun toChipBells(bands: List<Band>): List<ChipBell> = bands.filter { it.on }.flatMap { b ->
         when (b.type) {
-            BandType.BELL -> listOf(ChipBell(b.freq.roundToInt(), gainRaw(b.gain), qRaw(b.q)))
-            BandType.NOTCH -> listOf(ChipBell(b.freq.roundToInt(), 0, qRaw(max(4.0, b.q))))
+            BandType.BELL -> gainRaw(b.gain).let { g -> listOf(ChipBell(b.freq.roundToInt(), g, qRaw(serviceQ(b.q, g - 12)))) }
+            BandType.NOTCH -> listOf(ChipBell(b.freq.roundToInt(), 0, qRaw(serviceQ(max(4.0, b.q), -12))))
             BandType.LOW_SHELF, BandType.HIGH_SHELF -> fitShelf(b)
             BandType.LOW_CUT -> emptyList()
         }
     }
 
-    /** Lowest low-cut frequency, for the chip high-pass (cmd 29), or null. */
+    /** The highest low-cut frequency (the strongest cut wins), for the chip high-pass (cmd 29), or null. */
     fun lowCut(bands: List<Band>) = bands.filter { it.on && it.type == BandType.LOW_CUT }.maxOfOrNull { it.freq }
 
-    private val shelfCache = HashMap<Band, List<ChipBell>>()
+    /** Last 64 shelf fits (a dragged shelf makes a new key for every step). */
+    private val shelfCache = object : LinkedHashMap<Band, List<ChipBell>>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Band, List<ChipBell>>?) = size > 64
+    }
 
     /** Best pair of chip bells (1 dB steps) for one shelf: small grid search, max error over 25 Hz–16 kHz. */
     fun fitShelf(b: Band): List<ChipBell> = synchronized(shelfCache) { shelfCache.getOrPut(b.copy(on = true)) { searchShelf(b) } }
@@ -130,7 +150,7 @@ object Eq {
                 var e = 0.0
                 for (i in fs.indices) { e = max(e, abs(sgn * (g1 * r1[i] + g2 * r2[i]) - target[i])); if (e >= bestErr) break }
                 if (e < bestErr) { bestErr = e
-                    best = listOf(ChipBell(f1.roundToInt(), gainRaw(sgn * g1.toDouble()), qRaw(q1)), ChipBell(f2.roundToInt(), gainRaw(sgn * g2.toDouble()), qRaw(q2))) }
+                    best = listOf(ChipBell(f1.roundToInt(), gainRaw(sgn * g1.toDouble()), qRaw(serviceQ(q1, sgn * g1))), ChipBell(f2.roundToInt(), gainRaw(sgn * g2.toDouble()), qRaw(serviceQ(q2, sgn * g2)))) }
             }
         }
         return best
@@ -138,7 +158,7 @@ object Eq {
 
     /** Response of what the chip makes through the service, for the error readout. */
     fun chipCurveDb(bells: List<ChipBell>, lowCut: Double?, f: Double): Double {
-        var s = bells.filter { it.gainRaw != 12 }.sumOf { Coeffs.rbj('p', it.freq.toDouble(), it.gainDb.toDouble(), it.q).dbAt(f) }
+        var s = bells.filter { it.gainRaw != 12 }.sumOf { Coeffs.rbj('p', it.freq.toDouble(), it.gainDb.toDouble(), it.stdQ).dbAt(f) }
         if (lowCut != null) s += 2 * Coeffs.rbj('h', lowCut, 0.0, 0.5).dbAt(f)
         return s
     }

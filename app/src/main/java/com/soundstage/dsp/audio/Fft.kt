@@ -44,10 +44,14 @@ class Fft(val n: Int) {
     }
 }
 
-/** Maps FFT bins to [points] log-spaced columns, 20 Hz–20 kHz, by power average (no octave smoothing). */
-class LogColumns(private val fftSize: Int, private val rate: Int, val points: Int) {
+/**
+ * Maps FFT bins to [points] log-spaced columns, 20 Hz–20 kHz. [sum] = false: power average (a density, for the display);
+ * true: power sum (the level in each column, so pink noise reads flat, for measurements).
+ */
+class LogColumns(private val fftSize: Int, private val rate: Int, val points: Int, private val sum: Boolean = false) {
     val freqs = DoubleArray(points) { 20 * 1000.0.pow(it / (points - 1.0)) }
     private val lo = IntArray(points); private val hi = IntArray(points)
+    private val widthBins = DoubleArray(points)   // the column's true width, in bins (can be less than 1 at low frequencies)
     init {
         val binHz = rate.toDouble() / fftSize
         for (i in 0 until points) {
@@ -55,13 +59,15 @@ class LogColumns(private val fftSize: Int, private val rate: Int, val points: In
             val fHi = if (i == points - 1) freqs[i] else kotlin.math.sqrt(freqs[i] * freqs[i + 1])
             lo[i] = (fLo / binHz).toInt().coerceIn(1, fftSize / 2)
             hi[i] = (fHi / binHz).toInt().coerceIn(lo[i], fftSize / 2)
+            widthBins[i] = (fHi - fLo) / binHz
         }
     }
     fun map(binsDb: DoubleArray, out: FloatArray = FloatArray(points)): FloatArray {
         for (i in 0 until points) {
             var p = 0.0
             for (k in lo[i]..hi[i]) p += 10.0.pow(binsDb[k] / 10)
-            out[i] = (10 * log10(max(1e-12, p / (hi[i] - lo[i] + 1)))).toFloat()
+            val mean = p / (hi[i] - lo[i] + 1)
+            out[i] = (10 * log10(max(1e-12, if (sum) mean * widthBins[i] else mean))).toFloat()
         }
         return out
     }

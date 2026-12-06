@@ -39,13 +39,13 @@ private abstract class PcmSource(override val kind: SpectrumKind, private val co
     override fun start(onFrame: (SpectrumFrame) -> Unit): Boolean {
         val rec = open() ?: return false
         if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return false }
+        try { rec.startRecording() } catch (e: Exception) { rec.release(); return false }
         running = true
         thread = Thread({
             val fft = Fft(n); val map = LogColumns(n, rate, columns); val ring = FloatArray(n); val buf = FloatArray(hop * 2)
             val bins = DoubleArray(n / 2 + 1); val frame = FloatArray(n)
             var filled = 0; var w = 0   // w: next write index in the circular ring
             try {
-                rec.startRecording()
                 while (running) {
                     val got = rec.read(buf, 0, buf.size, AudioRecord.READ_BLOCKING)
                     if (got <= 0) { if (got < 0) break else continue }
@@ -105,15 +105,11 @@ class MediaCaptureSource(private val projection: MediaProjection, columns: Int =
     override fun stop() = impl.stop()
 }
 
-/** Microphone spectrum (USB or built-in), corrected by the calibration file when there is one. */
+/** Microphone spectrum (the chosen microphone, see [Mic]), corrected by the calibration file when there is one. */
 class MicSource(private val calibration: Calibration?, columns: Int = 1000) : SpectrumSource {
     private val impl = object : PcmSource(SpectrumKind.MIC, columns) {
-        @SuppressLint("MissingPermission")
-        override fun open(): AudioRecord? = try {
-            val src = MediaRecorder.AudioSource.UNPROCESSED
-            AudioRecord.Builder().setAudioSource(src).setAudioFormat(format(false)).setBufferSizeInBytes(bufferBytes(false)).build()
-                .also { calibration?.let { c -> offsets = c.at(LogColumns(16_384, rate, columns).freqs) } }
-        } catch (e: Exception) { Log.w("Spectrum", "mic refused", e); null }
+        override fun open(): AudioRecord? = Mic.open(rate, bufferBytes(false))
+            ?.also { calibration?.let { c -> offsets = c.at(LogColumns(16_384, rate, columns).freqs) } }
     }
     override val kind get() = impl.kind
     override fun start(onFrame: (SpectrumFrame) -> Unit) = impl.start(onFrame)
