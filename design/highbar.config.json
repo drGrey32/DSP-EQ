@@ -1,3 +1,7 @@
 {
-  "exclude": ["**/node_modules/**", "**/twins/**"]
+  "exclude": [
+    "**/node_modules/**",
+    "**/twins/**",
+    "directions/**"
+  ]
 }

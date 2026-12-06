@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0f0f10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
+<title>Night drive, Tune concept</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/*@STYLE@*/
+</style>
+</helmet>
+<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}">
+
+  <nav class="rail" aria-label="Main">
+    <button class="tile" aria-current="page"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><circle cx="12" cy="14.5" r="3.5"></circle><circle cx="12" cy="7" r="1.3"></circle></svg></span>Speakers</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path></svg></span>Auto-tune</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>System</button>
+  </nav>
+
+  <div class="main">
+    <header class="head">
+      <h1>Tune</h1>
+      <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
+      <div class="grow"></div>
+      <div class="seg" role="group" aria-label="EQ mode">
+        <sc-for list="{{eqModes}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
+      </div>
+      <div class="seg" role="group" aria-label="Compare A, B or bypass">
+        <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
+      </div>
+      <button class="btn pri" onClick="{{save}}">Save</button>
+    </header>
+
+    <section class="card gcard" aria-label="Response at the driver’s seat">
+      <div class="ghead">
+        <sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for>
+        <div class="grow"></div>
+        <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><div class="seg sm" role="group" aria-label="EQ bank"><sc-for list="{{banks}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></sc-if>
+        <div class="seg sm" role="group" aria-label="Spectrum">
+          <sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
+        </div>
+        <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact filters</button>
+      </div>
+      <div class="well" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="specfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--spec-top)"></stop><stop offset="1" style="stop-color:var(--spec-bottom)"></stop></linearGradient></defs>
+          <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
+          <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
+          <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><path class="spec" d="{{specPath}}"></path></sc-if>
+          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><path class="f-band" d="{{n.bfill}}" style="{{n.fcol}}"></path><path class="l-band" d="{{n.bpath}}" style="{{n.scol}}" vector-effect="non-scaling-stroke"></path></sc-for>
+          <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
+          <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        <div class="readout">{{readoutLabel}} <b>{{readoutVal}}</b></div>
+        <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
+        <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
+        <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+          <button class="{{n.cls}}" onPointerDown="{{n.down}}" aria-label="{{n.aria}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span></button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="card bcard" aria-label="Bands">
+      <div class="blist">
+        <div class="hstack"><span class="t-lead strong">Bands</span><span class="t-label muted grow">{{chipUse}}</span><button class="round" onClick="{{addBand}}" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="chips" role="group" aria-label="Bands, from low to high frequency">
+          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+            <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="insp">
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
+          <div class="hstack">
+            <span class="t-lead strong">Band {{sel.num}}</span>
+            <div class="seg sm" role="group" aria-label="Filter type">
+              <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
+            </div>
+            <div class="grow"></div>
+            <button class="sw" role="switch" aria-checked="{{sel.onS}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
+            <button class="round" onClick="{{delBand}}" aria-label="Delete band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
+          </div>
+          <div class="tiles">
+            <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
+              <div class="vt">
+                <div class="lab"><span>{{p.label}}</span><span>{{p.tag}}</span></div>
+                <button class="round" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+                <div class="num">{{p.val}}<span class="u">{{p.unit}}</span></div>
+                <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><p class="t-lead">No bands. Add a band, then drag its point on the graph.</p></sc-if>
+      </div>
+    </section>
+  </div>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+    <div class="toast" role="status">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div>
+  </sc-if>
+</div>
+</x-dc>
+/*@SCRIPT@*/
+</body>
+</html>

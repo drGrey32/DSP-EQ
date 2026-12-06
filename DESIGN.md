@@ -194,6 +194,26 @@ one filled button per view, segmented controls for modes, tabs for pages, switch
 label/value grids, undo toasts, no middle-dot strings, one name per thing ("band", "preset", "DSP", "HK amp",
 "microphone position"). Dash style: no spaced em dash; "—" only as the mark for an empty value (TELL-47).
 
+## Night drive concept (2026-12-06, for owner review)
+
+The owner found Cockpit strip "outdated and cheap" and asked for "CarPlay style mixed with modern car OEM, with a hint
+of pro audio plugin on the EQ and spectrum". Concept: `design/NightDrive-Tune.dc.html` (source `design/nightdrive/`).
+Only the Tune screen is built; the rest follows after the owner approves it.
+
+| Field | Night drive | Reason |
+|---|---|---|
+| Palette | Near-black page L 0.145 C 0; tonal surfaces L 0.205 / 0.255 / 0.315 (hue 260, C ≤ 0.006); blue accent L 0.68 for rings, L 0.54 for fills (white text 4.8:1) | CarPlay dark: black, tonal cards, one blue |
+| Face | Inter 4.1 (full release), optical size auto, `cv05` `cv08` `ss03` `tnum`, weights 450 / 560 / 680 | Closest open face to SF Pro; the character variants separate 1, l and I at a glance |
+| Layout | Rail of app tiles on the driver side; large title; the graph in a deep well; bands and value tiles below | CarPlay rail; car-OEM tiles |
+| Radius | 10, 16, 24, round buttons | Modern car UIs |
+| Graph | One colour per band (point, chip, own band curve), white sum curve, spectrum with a soft vertical fill | Pro-audio plugins (FabFilter-like) |
+
+Deviations from HighBar that this concept needs (owner agreement asked):
+- TELL-01: a soft gradient fill under the spectrum (data area only, not chrome).
+- TELL-05: Inter, configured with four settings (allowed by the rule).
+- COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status still uses only shape + word.
+- TELL-13 / SURF-01: rounded tonal surfaces (CarPlay grouped style), one level only, no card in a card.
+
 ## 11. Design record
 
 ### 11.1 The design plan and the options table
@@ -270,6 +290,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | Design 1.0 "Judge's seat" (TELL-60): Atkinson Hyperlegible, warm grey + green-teal, Dusk and Noon, rail on the driver side | All | Owner asked to redesign the UI/UX with HighBar 1.1.0 |
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
+| 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
 | 2026-12-06 | Design frame 1333 × 640 dp (2000 × 1200 panel, FYT bars, density 240). Exact filters on the chip (direct access) remove the shelf and 1 dB rounding error | Sections 1, 4.4, 4.0 | Screenshots from the head unit; C32107 EQ slots take any biquad |
 | 2026-12-05 | Owner chose direction A, Cockpit strip. Radius set changed from 4/8/12 to 2/4/8 (twin match, no domain reason). Component gallery built first (TELL-82); full prototype rebuilt with the C32107 facts | TELL-62, TELL-63, TELL-82 | Owner's choice; twin test |
 | 2026-12-05 | Device facts changed: C32107 (16 parametric bands, front/rear banks, delays need surround, per-pair high-pass, chip spectrum, three volume stages) | Section 4.0 | Owner's live ADB capture and decompiled `com.syu.ms` |

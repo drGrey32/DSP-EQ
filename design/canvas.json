@@ -55,6 +55,15 @@
    "title": "Component gallery (Cockpit strip)",
    "is_interactive": true,
    "radius": 18
+  },
+  "NightDrive-Tune.dc.html": {
+   "x": 2826,
+   "y": 0,
+   "w": 1333,
+   "h": 640,
+   "title": "Night drive, Tune concept (CarPlay + car OEM + pro audio), for review",
+   "is_interactive": true,
+   "radius": 18
   }
  },
  "createdOnFiles": {
@@ -63,7 +72,8 @@
  },
  "designSystems": [],
  "launch": {
-  "view": "canvas"
+  "view": "focused",
+  "file": "NightDrive-Tune.dc.html"
  },
  "notes": {
   "dirs": {
@@ -81,7 +91,8 @@
   "Direction-A.dc.html",
   "Direction-B.dc.html",
   "Direction-C.dc.html",
-  "Artboard-6llw.dc.html"
+  "Artboard-6llw.dc.html",
+  "NightDrive-Tune.dc.html"
  ],
  "pages": [
   {
