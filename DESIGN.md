@@ -209,8 +209,8 @@ of pro audio plugin on the EQ and spectrum". The owner approved the Tune concept
 | Palette | Page L 0.15 C 0.004 h 265 (Day L 0.94); tonal surfaces L 0.215 / 0.27 / 0.33 (C ≤ 0.010); blue accent L 0.70 C 0.15 h 252 for rings and lines, fill L 0.54 h 256 (white text 4.8:1); text L 0.96 / 0.80 / 0.72 | CarPlay dark: black, tonal cards, one blue |
 | Face | Inter 4.1, optical size auto, `cv05` `cv08` `ss03` `tnum`; weights 450 / 560 / 700 (tokens `--fw-normal`, `--fw-medium`, `--fw-strong`) | Closest open face to SF Pro; the character variants separate 1, l and I at a glance |
 | Title weight (TELL-81) | Large titles and value numbers 700; labels 560; text 450 | CarPlay and iOS large titles are bold; values read at a glance |
-| Layout | Rail of app tiles on the driver side, 56 dp; large title and one header row; work area in at most two cards | CarPlay rail; car-OEM tiles |
-| Radius | 12 children, 18 tiles, 24 segments, 28 cards; round buttons | Modern car UIs; concentric (SURF-21) |
+| Layout | Rail on the driver side: plain icons, only the current screen in a filled tile; large title and one header row; the work area is open on the page, at most two regions split by one hairline and 24 dp of space; no card fills | CarPlay rail; modern car-OEM screens (minimal) |
+| Radius | 12 bands and value tiles, 18 wells and the rail tile, 24 segments, 28 buttons and the segment track; round buttons | Modern car UIs; concentric (SURF-21) |
 | Graph | One colour per band (point with its number, chip, own band curve), white sum curve, spectrum with a soft vertical fill | Pro-audio plugins (FabFilter-like) |
 | Speaker marks | Left circle, right diamond, sub square, each with its colour | Colour plus shape (COL-24), readable in grayscale |
 
@@ -229,17 +229,23 @@ is too plain and dark, give it depth and life; more engaging; use the psychology
 | Familiar structure | CarPlay rail and title; standard EQ graph with band inspector | PSY-36 prototypicality (η²p .66 at 50 ms; +0.69 of 7 in attitude) |
 | Fewer regions | Spectrum and Exact controls inside the graph; EQ mode and bank in one control (Linked, Front, Rear) | PSY-32 complexity first (inverted U, peak 4.2 of 10); PSY-31 no hidden modes |
 
-Deviations from HighBar (domain reasons; the owner approved the concept with them on 2026-12-06):
-- TELL-01, TELL-26: the cabin ambient light behind the page, the graph-well gradient, the car-diagram gradient and the
-  soft fill under the spectrum (owner: "give it depth and life"). Data areas and the page background only, never on
-  buttons or text.
+Revision 3 (owner, 2026-12-06: "more modern, clean and minimal; too much card shadows; fewer cards, keep the
+separation"):
+
+| Change | Value | Rule |
+|---|---|---|
+| Cards | Removed. The page holds the content; two regions are split by one hairline (`--sep`) and 24 dp; the bands area sits under the graph after one hairline | SURF-01, SURF-02, TELL-13, TELL-23 |
+| Shadows | Only on the dialog, the toast and the switch knob (layers that float or move); none on regions, buttons, segments or tiles; no top light edges | SURF-04 |
+| Wells | Graph well and car diagram are solid `--well`, radius 18, no gradient | TELL-01 |
+| Rail | Plain icons; only the current screen keeps the filled tile | TELL-34 |
+| Ambient light | About 40 % weaker | CALM |
+| Day | Segment track L 0.905, selected segment and round buttons L 0.985 (white); switch track and knob have own tokens | COL-27 |
+
+Deviations from HighBar (domain reasons; the owner approved them on 2026-12-06):
+- TELL-01, TELL-26: the cabin ambient light behind the page and the soft fill under the spectrum (owner: "give it depth
+  and life"). Never on buttons, text or wells.
 - TELL-05: Inter, configured with four settings (allowed by the rule).
 - COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status uses only shape + word.
-- TELL-13, TELL-33, SURF-01: rounded tonal cards (CarPlay grouped style), one level only, no card in a card, no icon
-  chip on rows, no floating action button. In Day this is a light grey page with white cards.
-- TELL-34: icons in rounded tiles in the rail only. They are the CarPlay and Android Auto launcher convention and the
-  56 dp touch target; no icon tile on rows or above headings.
-- SURF-04, TELL-23: two soft shadows on the cards, not only on floating layers (depth, owner request).
 
 The Cockpit strip files (`Cockpit-*.dc.html`, `cockpit/`) and the archived directions are excluded from the check:
 the owner rejected that look, and its type sizes would be counted with Night drive's otherwise.
@@ -248,13 +254,15 @@ the owner rejected that look, and its type sizes would be counted with Night dri
 
 - Static check, `node ../highbar/checks/highbar-check.mjs --root design`: 0 errors, 0 warnings.
 - Browser audit (`highbar-page` audit at 1333 × 640) on 25 views in Night and Day (Tune 4, Speakers 5, Auto-tune 4,
-  Processing 4, Presets 4 with the dialog, System 4) and on the gallery: only the recorded gradients. With the rename
+  Processing 4, Presets 4 with the dialog, System 4) and on the gallery: only the ambient light (recorded). Run again
+  after revision 3: the same result. With the rename
   dialog open, the Save button under the scrim is a normal button, so each layer has one primary.
 - Screenshots and grayscale looked at for each screen. Fixed in this review: the value-tile number took the step-circle
   style (class collision, now `.vnum`); the passive-filter rows in one column; speaker marks with shapes; page chroma
   0.006 to 0.004 (TELL-19); text-3 L 0.72 and the toast Undo underlined (contrast).
-- Stacking test, per screen: Tune, Speakers, Auto-tune, Processing, Presets, System, Gallery. Tells seen: TELL-01/26,
-  TELL-05, TELL-13/33, TELL-22, TELL-23, TELL-34, each with the reason above; 0 tells without a reason. A reviewer who
+- Stacking test, per screen: Tune, Speakers, Auto-tune, Processing, Presets, System, Gallery. Tells seen after
+  revision 3: TELL-01/26 (ambient light, spectrum fill), TELL-05, TELL-22, each with the reason above; 0 tells without
+  a reason. Revision 3 removed TELL-13, TELL-23, TELL-33 and TELL-34 and the SURF-04 deviation. A reviewer who
   did not make the screens must still accept these reasons (TELL-59); until then the owner's approval is the record.
 - Known limits: a toast stays for 5 s and can cover the lower part of a card; the static checker cannot see that a
   dialog is a separate layer.
@@ -336,6 +344,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
 | 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
+| 2026-12-06 | Revision 3: no cards, hairline regions, shadows only on floating layers, solid wells, plain rail icons | Night drive | Owner: more modern, clean and minimal; too many card shadows |
 | 2026-12-06 | Design frame 1333 × 640 dp (2000 × 1200 panel, FYT bars, density 240). Exact filters on the chip (direct access) remove the shelf and 1 dB rounding error | Sections 1, 4.4, 4.0 | Screenshots from the head unit; C32107 EQ slots take any biquad |
 | 2026-12-05 | Owner chose direction A, Cockpit strip. Radius set changed from 4/8/12 to 2/4/8 (twin match, no domain reason). Component gallery built first (TELL-82); full prototype rebuilt with the C32107 facts | TELL-62, TELL-63, TELL-82 | Owner's choice; twin test |
 | 2026-12-05 | Device facts changed: C32107 (16 parametric bands, front/rear banks, delays need surround, per-pair high-pass, chip spectrum, three volume stages) | Section 4.0 | Owner's live ADB capture and decompiled `com.syu.ms` |

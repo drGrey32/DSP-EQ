@@ -26,12 +26,13 @@ submodule; `DESIGN.md` records the version.
 - Type: Inter 4.1 with `cv05` `cv08` `ss03` `tnum`; weights 450 / 560 / 700 (`--fw-*`). Sizes 15 caption, 18 body,
   22 heading, 28 sub-value, 36 title, 40 value.
 - Space 4, 8, 12, 16, 24, 32. Radii 12, 18, 24, 28 and round. Targets 48 dp or more (rail tiles and steppers 56/52).
-  Two shadows (cards and floating layers).
+  Two shadows, only on floating layers (dialog, toast, switch knob). No card fills and no card shadows.
 - Frame: 1333 × 640 dp, the app area of the 2000 × 1200 panel at density 240 under the FYT status bar and dock.
-- Layout: rail of tiles on the driver side; header 56 with the large title, preset chooser, A/B/Bypass and Save; the
-  work area in at most two cards. Tune: graph card on top, bands card (220) below.
+- Layout: rail on the driver side (plain icons; only the current screen in a filled tile); header 64 with the large
+  title, preset chooser, A/B/Bypass and Save; the work area open on the page, at most two regions split by one hairline
+  and 24 dp. Tune: graph well on top, bands area (212) below after one hairline.
 - Depth: the cabin ambient light follows the music loudness (slow attack 0.08, release 0.02; still with reduced motion
-  and with no music). Gradients only on the page light and the data wells (recorded deviations in `DESIGN.md`).
+  and with no music). Gradients only on the page light and the spectrum fill; wells are solid (recorded in `DESIGN.md`).
 - Motion: 0 ms for every frequent action; 150 ms for dialogs; 400 ms only for the signature moment (the auto-tune
   result); spectrum redraws only at the data rate.
 - Values: each value says its source (read from the chip, calculated, measured, entered). One primary button per view
