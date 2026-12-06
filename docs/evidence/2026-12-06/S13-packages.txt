@@ -1,0 +1,3 @@
+com.syu.carlink
+com.google.android.projection.gearhead
+net.easyconn

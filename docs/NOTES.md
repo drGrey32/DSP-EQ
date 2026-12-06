@@ -131,3 +131,15 @@ restarts:
 adb mdns services                                   # current port
 adb connect "[fe80::f4ae:5fff:fe1a:24da%en0]:PORT"
 ```
+
+## 2026-12-06: front/rear is the HK amp's job (owner test)
+- The head-unit fader (sound cmd 3) only changes the fronts; its rear outputs are not connected to the rear speakers.
+  The HK amp fade (module 7 cmd 1 item 3) moves sound front/rear. So:
+  - Fade in the app must drive the HK amp item 3, not sound cmd 3 fade. Keep head-unit fade centred (8).
+  - Head-unit rear-channel EQ, rear HPF (250 Hz) and rear delays have no audible effect. Front-vs-rear time alignment
+    is not possible from the head unit.
+  - System check #2 should test the HK fade, or be removed.
+- System check #1 (left/right) reported "only right" while both sides work: needs a fix (mic too far from the left side,
+  or test each side against its own reference level).
+- Mic-based numbers from the head-unit mic are not repeatable (delay 1.136 vs 0.648 ms/step). Average several runs or
+  require an external mic before using them. Evidence: `evidence/2026-12-06/`.

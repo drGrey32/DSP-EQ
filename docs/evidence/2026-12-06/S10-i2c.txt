@@ -1,0 +1,39 @@
+Permissive
+crw-rw-rw- 1 system system u:object_r:lsi2c_device:s0  89,   0 1969-12-31 19:00 /dev/i2c-0
+crw-rw-rw- 1 system system u:object_r:lsi2c_device:s0  89,   1 1969-12-31 19:00 /dev/i2c-1
+crw-rw---- 1 system system u:object_r:lsi2c_device:s0  89,   2 1969-12-31 19:00 /dev/i2c-2
+crw-rw-rw- 1 system system u:object_r:lsi2c_device:s0  89,   3 1969-12-31 19:00 /dev/i2c-3
+crw-rw-rw- 1 system system u:object_r:lsi2c_device:s0  89,   4 1969-12-31 19:00 /dev/i2c-4
+crw-rw-rw- 1 system system u:object_r:lsi2c_device:s0  89,   6 1969-12-31 19:00 /dev/i2c-6
+crw-rw-rw- 1 system system u:object_r:device:s0        89,   7 1969-12-31 19:00 /dev/i2c-7
+0-002b
+0-0044
+1-0044
+3-0014
+3-001a
+3-002c
+3-002e
+3-0030
+3-0038
+3-0040
+3-0041
+3-0048
+3-0055
+3-005d
+3-0068
+3-0078
+4-0052
+4-0064
+6-0014
+6-0038
+6-0048
+6-005d
+6-0068
+i2c-0
+i2c-1
+i2c-2
+i2c-3
+i2c-4
+i2c-6
+i2c-7
+sprd-i2c

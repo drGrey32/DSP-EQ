@@ -1,0 +1,2 @@
+/system/bin/i2cget
+/system/bin/i2cdetect
