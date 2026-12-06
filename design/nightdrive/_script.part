@@ -4,11 +4,12 @@ class Component extends DCLogic {
     super(p);
     this.CHIP_FC = [30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000];
     this.PTS = []; for (let i = 0; i <= 140; i++) this.PTS.push(20 * Math.pow(1000, i / 140));
-    const rec = [{ t:'pk', f:140, g:-3, q:1.4, on:true }, { t:'pk', f:900, g:-2.5, q:0.9, on:true }, { t:'pk', f:3500, g:-1.5, q:1.4, on:true }, { t:'hs', f:12000, g:-1.5, q:0.7, on:true }];
+    // v3 (docs/TUNING.md §3): chest bass, clean low mids, clear vocals, less harshness and "s", soft highs
+    const rec = [{ t:'pk', f:55, g:4.5, q:0.9, on:true }, { t:'pk', f:140, g:-3.5, q:1.2, on:true }, { t:'pk', f:900, g:-2.5, q:0.9, on:true }, { t:'pk', f:3500, g:-2, q:1.4, on:true }, { t:'pk', f:7000, g:-3, q:2.5, on:true }, { t:'hs', f:10000, g:-2.5, q:0.7, on:true }];
     this.state = {
       screen:'tune', ab:'A', sel:0, activeId:'rec', preSel:'rec', dlg:null, nextId:5, undo:null,
       presets:[
-        { id:'rec', name:'Recommended v2, WRX HK', meta:'4 cuts, both seats', kind:'user', bands:rec },
+        { id:'rec', name:'Recommended v3, WRX HK', meta:'6 bands, both seats', kind:'user', bands:rec },
         { id:'stock', name:'Current head-unit EQ', meta:'Read from the chip: 16 bands, all cut 1 to 4 dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3 dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0 dB', kind:'user', bands:[] } ],

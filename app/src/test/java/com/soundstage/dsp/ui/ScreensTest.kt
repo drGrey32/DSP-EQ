@@ -54,7 +54,7 @@ open class ScreensTest {
     private fun base(night: Boolean) = UiState(
         start = Start.Ready, theme = if (night) ThemeMode.NIGHT else ThemeMode.DAY,
         presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults(),
-        activeId = "rec", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
+        activeId = "rec3", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
         hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
 
     private fun shot(name: String, s: UiState) {
@@ -79,7 +79,7 @@ open class ScreensTest {
     @Test fun presets() = shot("presets", base(true).copy(screen = Screen.PRESETS))
     @Test fun system() = shot("system", base(true).copy(screen = Screen.SYSTEM))
     @Test fun startNoService() = shot("start-noservice", base(true).copy(start = Start.NoService))
-    @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("2026-11-20", "2026-12-04", "Recommended v2, WRX HK", false)))
+    @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("2026-11-20", "2026-12-04", "Recommended v3, WRX HK", false)))
     @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
     @Test fun unsavedDialog() = shot("unsaved", base(true).copy(screen = Screen.PRESETS, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("flat")))
     @Test fun band16() = shot("band16", base(true).copy(bands = List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -1.0, 1.4) }, sel = 15, unconfirmed = setOf(15)))
@@ -96,8 +96,8 @@ open class ScreensTest {
     @Test fun system1() = shot("system-1", base(true).copy(screen = Screen.SYSTEM, sysTab = 1))
     @Test fun system2() = shot("system-2", base(true).copy(screen = Screen.SYSTEM, sysTab = 2))
     @Test fun system3() = shot("system-3", base(true).copy(screen = Screen.SYSTEM, sysTab = 3))
-    @Test fun unsavedReadOnly() = shot("unsaved-ro", base(true).copy(screen = Screen.PRESETS, activeId = "flat", bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("rec")))
-    @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec", "Recommended v2, WRX HK")))
+    @Test fun unsavedReadOnly() = shot("unsaved-ro", base(true).copy(screen = Screen.PRESETS, activeId = "flat", bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("rec3")))
+    @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec3", "Recommended v3, WRX HK")))
     @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr("Recommended v2", "{\"format\":\"soundstage-preset\",\"version\":1,\"chip\":\"C32107\"}")))
 }
 

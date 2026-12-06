@@ -91,7 +91,7 @@ data class UiState(
     val lightsOn: Boolean = true,
     val driverRight: Boolean = false,
     val presets: List<Preset> = emptyList(),
-    val activeId: String = "rec",
+    val activeId: String = "rec3",
     val savedBands: List<Band> = emptyList(),
     val bId: String? = null,
     val bHint: Boolean = false,

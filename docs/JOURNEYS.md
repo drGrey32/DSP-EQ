@@ -121,6 +121,6 @@ Persona: the owner after a head-unit update. Goal: the tune back, and know what 
 | Step | What happens | Friction | Rule | Sev. |
 |---|---|---|---|---|
 | 1 | Start view "The head-unit software changed": five check rows, two named outcomes | None | COMP-12 | |
-| 2 | "Apply “Recommended v2, WRX HK”": Tune shows the tune; Exact is off with a caution line at the cause | None | STATE-12 | |
+| 2 | "Apply “Recommended v3, WRX HK”": Tune shows the tune; Exact is off with a caution line at the cause | None | STATE-12 | |
 | 3 | System, Head unit: "Not writable since the update" (triangle) | None | | |
 | E1 | IPC commands changed (not the same) | Not designed: only the "same commands" case | | S3 |

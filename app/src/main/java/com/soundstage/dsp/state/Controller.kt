@@ -82,7 +82,7 @@ class Controller(private val ctx: Context) {
     private val settings = Settings(ctx)
 
     private val _state = MutableStateFlow(UiState(
-        presets = store.load(), activeId = settings.activeId ?: "rec", theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
+        presets = store.load(), activeId = settings.activeId ?: "rec3", theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
         driverRight = settings.driverRight, exact = settings.exact,
         spectrum = runCatching { SpectrumKind.valueOf(settings.spectrum.uppercase()) }.getOrDefault(SpectrumKind.MEDIA),
         speakers = SpeakerState(seatDriver = settings.seatDriver, distL = settings.distL, distR = settings.distR,

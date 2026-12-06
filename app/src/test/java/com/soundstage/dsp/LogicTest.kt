@@ -181,4 +181,14 @@ class LogicTest {
         assertTrue("fall damped: ${b[100]}", b[100] > -45f)
         assertEquals(20.0, freqs[0], 1e-9)          // the spectrum starts at 20 Hz
     }
+
+    /** v3 (docs/TUNING.md §3): one bass boost, at most +4.5 dB, below 100 Hz; everything else is a cut. */
+    @Test fun recommendedV3() {
+        val v3 = com.soundstage.dsp.data.PresetStore.defaults().first { it.id == "rec3" }.bands
+        assertEquals(6, v3.size)
+        assertTrue(v3.filter { it.gain > 0 }.all { it.freq < 100 && it.gain <= 4.5 })
+        assertTrue(com.soundstage.dsp.dsp.Eq.curveDb(v3, 55.0) in 4.0..5.0)
+        assertTrue(com.soundstage.dsp.dsp.Eq.curveDb(v3, 7000.0) < -3.5)       // "s" cut plus the shelf
+        assertTrue(com.soundstage.dsp.dsp.Eq.curveDb(v3, 25.0) < 2.5)         // no rumble boost
+    }
 }

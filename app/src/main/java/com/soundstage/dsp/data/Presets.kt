@@ -69,14 +69,25 @@ object PresetJson {
 /** Presets in one JSON file, written atomically. The stock preset is not stored: it is read from the chip. */
 class PresetStore(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "presets.json"))
+    private val prefs = context.getSharedPreferences("soundstage", Context.MODE_PRIVATE)
+    /** Ids of default presets already offered (0.1.2 offered "rec" and "flat"). */
+    private var added: Set<String>
+        get() = prefs.getStringSet("defaultsAdded", null) ?: setOf("rec", "flat")
+        set(v) { prefs.edit().putStringSet("defaultsAdded", v).apply() }
 
     /** Skips a damaged entry; an unreadable file is kept as presets.bad-<time>.json, never overwritten. */
     fun load(): List<Preset> {
         val base = file.baseFile
-        if (!base.exists()) return defaults()
+        if (!base.exists()) return defaults().also { added = defaults().map { it.id }.toSet() }
         return try {
             val a = JSONArray(String(file.readFully()))
-            (0 until a.length()).mapNotNull { runCatching { PresetJson.fromJson(a.getJSONObject(it)) }.getOrNull() }.filter { it.kind == PresetKind.USER }
+            val own = (0 until a.length()).mapNotNull { runCatching { PresetJson.fromJson(a.getJSONObject(it)) }.getOrNull() }.filter { it.kind == PresetKind.USER }
+            // a default preset that came with a later version is added once (the owner's presets stay as they are;
+            // a default the owner deleted does not come back)
+            val new = defaults().filter { d -> d.id !in added && own.none { it.id == d.id } }
+            if (new.isNotEmpty()) save(new + own)                    // stored first, so it is not lost before the next save
+            added = added + defaults().map { it.id }
+            new + own
         } catch (e: Exception) {
             runCatching { base.renameTo(File(base.parentFile, "presets.bad-${System.currentTimeMillis()}.json")) }
             defaults()
@@ -95,9 +106,11 @@ class PresetStore(context: Context) {
 
     companion object {
         fun defaults() = listOf(
-            Preset("rec", "Recommended v2, WRX HK", PresetKind.USER, listOf(
-                Band(BandType.BELL, 140.0, -3.0, 1.4), Band(BandType.BELL, 900.0, -2.5, 0.9),
-                Band(BandType.BELL, 3500.0, -1.5, 1.4), Band(BandType.HIGH_SHELF, 12_000.0, -1.5, 0.7))),
+            // docs/TUNING.md §3: chest bass (55 Hz), less mud (140 Hz) and box (900 Hz), less harshness (3.5 kHz) and
+            // "s" (7 kHz), soft highs (shelf 10 kHz). Relative to the stock HK sound with the head-unit EQ flat.
+            Preset("rec3", "Recommended v3, WRX HK", PresetKind.USER, listOf(
+                Band(BandType.BELL, 55.0, 4.5, 0.9), Band(BandType.BELL, 140.0, -3.5, 1.2), Band(BandType.BELL, 900.0, -2.5, 0.9),
+                Band(BandType.BELL, 3500.0, -2.0, 1.4), Band(BandType.BELL, 7000.0, -3.0, 2.5), Band(BandType.HIGH_SHELF, 10_000.0, -2.5, 0.7))),
             Preset("flat", "Flat", PresetKind.USER, emptyList()))
     }
 }

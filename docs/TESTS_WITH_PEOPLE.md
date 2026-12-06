@@ -28,7 +28,7 @@ Goal: people find the first action without help.
 |---|---|---|
 | Tune | "You want less bass at 140 Hz. What do you touch first?" | Band 1 on the graph, or the 140 Hz chip |
 | Processing, Volume chain | "The sound distorts at full volume. What do you touch first?" | "Run the volume check" |
-| Start view, "The head-unit software changed" | "You want your own sound back. What do you touch?" | "Apply “Recommended v2, WRX HK”" |
+| Start view, "The head-unit software changed" | "You want your own sound back. What do you touch?" | "Apply “Recommended v3, WRX HK”" |
 | Start view, "The head-unit service is missing" | "What happened, and is anything broken?" | The app cannot reach the chip; nothing was changed |
 
 1. Show the screen for 5 seconds. Hide it.
@@ -40,7 +40,7 @@ Pass: 4 of 5 people give the correct answer for each screen. Judge the group, no
 
 Goal: people finish the essential journeys, and we see where they stop.
 
-Before: open the design on Tune, Night, preset "Recommended v2, WRX HK". Start a timer for each task. Do not help;
+Before: open the design on Tune, Night, preset "Recommended v3, WRX HK". Start a timer for each task. Do not help;
 when a person asks, say "What would you try?" Write down each stop, each wrong touch and each question.
 
 | Task | Say | Success | Time limit |
