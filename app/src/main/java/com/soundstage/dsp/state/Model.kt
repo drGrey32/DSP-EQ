@@ -84,6 +84,7 @@ data class UiState(
     val activeId: String = "rec",
     val savedBands: List<Band> = emptyList(),
     val bId: String? = null,
+    val bHint: Boolean = false,
     val ab: Ab = Ab.A,
     val linked: Boolean = true,
     val rear: Boolean = false,

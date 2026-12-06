@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); updateLights(newConfig) }
     override fun onResume() { super.onResume(); updateLights(resources.configuration) }
-    override fun onStop() { super.onStop(); controller.stopSpectrum() }
+    override fun onStop() { super.onStop(); controller.stopSpectrum(); controller.returnToA() }
 
     /** "Automatic" theme: the head unit switches the system to night mode with the dash lights (verify: ADB_NEXT S9). */
     private fun updateLights(cfg: Configuration) {

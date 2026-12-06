@@ -414,7 +414,17 @@ class Controller(private val ctx: Context) {
         set { s -> s.copy(linked = linked, rear = rear && !linked, sel = 0, bandsRear = if (!linked && s.linked) s.bands else s.bandsRear) }
         schedulePush()
     }
-    fun setAb(ab: Ab) { if (ab == Ab.B && _state.value.presetB == null) return; set { it.copy(ab = ab) }; schedulePush() }
+    /** B with nothing on it opens Presets and says what to do. */
+    fun setAb(ab: Ab) {
+        if (ab == Ab.B && _state.value.presetB == null) { set { it.copy(screen = Screen.PRESETS, bHint = true) }; return }
+        set { it.copy(ab = ab) }; schedulePush()
+    }
+
+    /**
+     * The head unit keeps the last EQ it receives. When the app leaves the screen with B or Bypass on, put the tune (A)
+     * back on the chip, so the car never stays flat or on B after the app closes.
+     */
+    fun returnToA() { if (_state.value.ab != Ab.A) { set { it.copy(ab = Ab.A) }; schedulePush() } }
     fun setSpectrum(k: SpectrumKind) { settings.spectrum = k.name.lowercase(); set { it.copy(spectrum = k, spectrumNote = null) }; restartSpectrum() }
     fun setExact(on: Boolean) { if (!_state.value.chipWritable) return; settings.exact = on; set { it.copy(exact = on) }; schedulePush() }
 
@@ -442,7 +452,7 @@ class Controller(private val ctx: Context) {
     }
 
     fun saveThenLoad(id: String) { save(); load(id) }
-    fun loadToB(id: String) = set { it.copy(bId = id) }
+    fun loadToB(id: String) = set { it.copy(bId = id, bHint = false) }
 
     fun saveAs(name: String, bands: List<Band>? = null, toB: Boolean = false): Boolean {
         val n = name.trim(); if (n.isEmpty()) return false

@@ -72,6 +72,7 @@ class ScreensTest {
     @Test fun system() = shot("system", base(true).copy(screen = Screen.SYSTEM))
     @Test fun startNoService() = shot("start-noservice", base(true).copy(start = Start.NoService))
     @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("2026-11-20", "2026-12-04", "Recommended v2, WRX HK", false)))
+    @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
     @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec", "Recommended v2, WRX HK")))
     @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr("Recommended v2", "{\"format\":\"soundstage-preset\",\"version\":1,\"chip\":\"C32107\"}")))
 }

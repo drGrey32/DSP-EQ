@@ -53,6 +53,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 Pill("Import QR image") { host.pickQrImage() }
             }
             s.importError?.let { Status(Mark.CAUTION, "Not imported: $it") }
+            if (s.bHint && s.presetB == null) Status(Mark.CAUTION, "B is empty: choose a preset, then push Load to B")
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(s.presets, key = { it.id }) { pr ->
                     val on = pr.id == sel.id

@@ -303,7 +303,8 @@
     <sc-if value="{{isPre}}" hint-placeholder-val="{{false}}">
       <div class="screen">
         <section class="card pad col" style="flex:1">
-          <div class="hstack"><h2 class="t-head strong grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Scan QR code</button></div>
+          <div class="hstack"><h2 class="t-head strong grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Import QR image</button></div>
+          <sc-if value="{{bHint}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>B is empty: choose a preset, then push Load to B</span></sc-if>
           <div class="col scroll" style="gap:4px" role="listbox" aria-label="Presets">
             <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
               <button class="{{p.cls}}" role="option" aria-selected="{{p.on}}" onClick="{{p.pick}}">

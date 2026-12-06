@@ -622,7 +622,8 @@ body{margin:0}
     <sc-if value="{{isPre}}" hint-placeholder-val="{{false}}">
       <div class="screen">
         <section class="card pad col" style="flex:1">
-          <div class="hstack"><h2 class="t-head strong grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Scan QR code</button></div>
+          <div class="hstack"><h2 class="t-head strong grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Import QR image</button></div>
+          <sc-if value="{{bHint}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>B is empty: choose a preset, then push Load to B</span></sc-if>
           <div class="col scroll" style="gap:4px" role="listbox" aria-label="Presets">
             <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
               <button class="{{p.cls}}" role="option" aria-selected="{{p.on}}" onClick="{{p.pick}}">
@@ -932,7 +933,7 @@ class Component extends DCLogic {
       info:(pOn ? 'In use now' + (dirty ? ', with changes that are not saved.' : '.') : 'Not in use.') + ' ' + cnt(nb, 'band.', 'bands.') + ' Uses ' + this.chipCount(P0.bands) + ' of 16 chip bands. ' + P0.meta + '.',
       loadLabel: pOn ? (dirty ? 'Revert to saved' : 'In use') : 'Load', loadDis: pOn && !dirty,
       load:() => pOn ? (dirty && loadP(P0.id)) : askLoad(P0.id),
-      toB:() => this.setState({ bId:P0.id }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
+      toB:() => this.setState({ bId:P0.id, bHint:false }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:P0.name } }), stock: P0.kind === 'stock',
       share:() => {}, canDel: P0.kind !== 'stock' && !pOn,
       del:() => { const idx = s.presets.findIndex(x => x.id === P0.id); this.setState(st => ({ presets:st.presets.filter(x => x.id !== P0.id), preSel:st.activeId })); this.flash('Deleted "' + P0.name + '"', { kind:'preset', p:P0, idx }); } };
@@ -1080,7 +1081,10 @@ class Component extends DCLogic {
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
       title:SC[s.screen], presetName:act.name, presetState:(dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
-      ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis: o[0] === 'B' && !presB, go:() => this.setState({ ab:o[0] }) })),
+      ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis:false,
+        // B with nothing on it opens Presets and says what to do (no disabled button without a reason)
+        go:() => o[0] === 'B' && !presB ? this.setState({ screen:'pre', bHint:true }) : this.setState({ ab:o[0] }) })),
+      bHint:!!s.bHint && !presB,
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the EQ is off' : (presB ? 'B: ' + presB.name : ''), backToA:() => this.setState({ ab:'A' }),
       save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My tune' } }); return; } if (!dirty) return; writeActive(); },
       saveLabel: act.kind !== 'stock' && !dirty ? 'Saved' : 'Save', saveDis: act.kind !== 'stock' && !dirty,

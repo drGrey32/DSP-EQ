@@ -146,7 +146,7 @@ private fun Header(c: Controller, s: UiState) {
             }
         }
         if (s.screen == Screen.TUNE) Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
-        Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, disabled = if (s.presetB == null) setOf(1) else emptySet(), name = "Compare A, B or bypass")
+        Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass")
         val saved = active != null && !active.readOnly && !s.dirty
         val primaryHere = !saved && (s.screen == Screen.TUNE || s.screen == Screen.SPEAKERS)
         Pill(if (saved) "Saved" else "Save", primary = primaryHere, enabled = !saved, modifier = Modifier.widthIn(min = 96.dp)) { c.save() }

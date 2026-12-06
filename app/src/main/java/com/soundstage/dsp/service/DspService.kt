@@ -59,6 +59,7 @@ class DspService : Service() {
     }
 
     override fun onDestroy() {
+        (application as SoundstageApp).controller.returnToA()
         projection?.stop(); projection = null
         super.onDestroy()
     }
