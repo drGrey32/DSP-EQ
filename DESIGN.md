@@ -374,6 +374,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
 | 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
+| 2026-12-06 | Spectrum: the default source is Media (16384-point FFT, 2.9 Hz bins, one point per pixel column), the highest resolution. Chip (16 bands, all sources) is last, for radio and other sources that the app cannot capture | Night drive | Owner: keep the spectrum at its highest resolution |
 | 2026-12-06 | Revision 5: start view with its error paths (J1), first start after an update (J9), volume check and suggested values (J7); builder journey walk with scores and friction logs; scripts for the tests with people | Night drive, §3, §11.5 | Owner: "do all" of the next UI/UX items |
 | 2026-12-06 | Revision 4: toast in the header row, Undo only; other messages inline at their cause | Night drive | Owner: the toast covered buttons |
 | 2026-12-06 | Revision 3: no cards, hairline regions, shadows only on floating layers, solid wells, plain rail icons | Night drive | Owner: more modern, clean and minimal; too many card shadows |

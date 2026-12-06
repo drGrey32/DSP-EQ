@@ -12,7 +12,7 @@ class Component extends DCLogic {
         { id:'stock', name:'Current head-unit EQ', meta:'Read from the chip: 16 bands, all cut 1 to 4 dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3 dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0 dB', kind:'user', bands:[] } ],
-      drag:null, showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'chip', specT:0, solo:false, fine:false,
+      drag:null, showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'post', specT:0, solo:false, fine:false,
       eqMode:'linked', bank:'front', bands:rec.map(b => Object.assign({}, b)), bandsR:rec.map(b => Object.assign({}, b)),
       spkTab:'align', seat:'both', distL:95, distR:136, surround:false, pin:null,
       hpf:{ front:25, rear:250 }, sub:{ on:false, level:0, lpf:11, hpf:2 },
@@ -146,7 +146,7 @@ class Component extends DCLogic {
         specLine = 'M' + pts.join(' L'); specPath = specLine + ' L1000 400 L0 400 Z'; } }
     const SPN = { chip:'Chip spectrum', pre:'Media before EQ', post:'Media after EQ', mic:'Microphone' };
     const SPR = { chip:'Spectrum: 16 bands, measured', pre:'Spectrum: 2.9 Hz bins', post:'Spectrum: 2.9 Hz bins, calculated', mic:'Spectrum: 2.9 Hz bins' };
-    const specModes = [['off','Off'],['chip','Chip'],['post','Media'],['mic','Mic']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), go:() => this.setState({ spec:o[0] }) }));
+    const specModes = [['off','Off'],['post','Media'],['mic','Mic'],['chip','Chip']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), go:() => this.setState({ spec:o[0] }) }));
     const soloB = isTune && bsel && s.solo ? bsel : null, sbw = soloB ? Math.min(4, 2 * Math.asinh(1 / (2 * soloB.q)) / Math.LN2) : 0;
     const solo = soloB ? { x:(this.X(soloB.f * Math.pow(2, -sbw / 2)) * 1000).toFixed(1), w:((this.X(soloB.f * Math.pow(2, sbw / 2)) - this.X(soloB.f * Math.pow(2, -sbw / 2))) * 1000).toFixed(1) } : { x:'0', w:'0' };
     // strip content by screen
