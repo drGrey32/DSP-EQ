@@ -165,4 +165,20 @@ class LogicTest {
             assertEquals(1.4, bell.stdQ, 0.06 * 1.4 + 0.05)
         }
     }
+
+    /** The display smoothing: a one-column spike is spread over 1/24 octave, and a frame-to-frame jump is damped. */
+    @Test fun spectrumSmoothing() {
+        val freqs = DoubleArray(1000) { 20 * Math.pow(1000.0, it / 999.0) }
+        val sm = com.soundstage.dsp.audio.SpectrumSmoother(freqs)
+        val flat = FloatArray(1000) { -40f }
+        val spike = flat.copyOf().also { it[500] = 0f }
+        val a = sm.apply(spike)
+        assertTrue("spike spread over 5 columns: ${a[500]}", a[500] < -6f && a[500] > -8f)
+        assertTrue("neighbours raised", a[498] > -39.9f && a[502] > -39.9f)
+        assertEquals(-40.0, a[100].toDouble(), 0.01)
+        // a 20 dB drop for one frame falls only part of the way
+        val b = sm.apply(FloatArray(1000) { -60f })
+        assertTrue("fall damped: ${b[100]}", b[100] > -45f)
+        assertEquals(20.0, freqs[0], 1e-9)          // the spectrum starts at 20 Hz
+    }
 }

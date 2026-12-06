@@ -19,7 +19,6 @@ import com.soundstage.dsp.audio.SpectrumFrame
 import com.soundstage.dsp.audio.SpectrumKind
 import com.soundstage.dsp.audio.SpectrumSource
 import com.soundstage.dsp.audio.TestSignal
-import com.soundstage.dsp.audio.VisualizerSource
 import com.soundstage.dsp.audio.leftRightOffsetMs
 import com.soundstage.dsp.audio.thdPercent
 import com.soundstage.dsp.chip.ChipAccess
@@ -962,7 +961,8 @@ class Controller(private val ctx: Context) {
     /** From the service: the new capture, or null when it stopped or was refused. */
     fun onProjection(p: MediaProjection?) {
         projection = p
-        if (p == null) set { it.copy(spectrumNote = if (it.spectrum == SpectrumKind.MEDIA) "Capture not allowed: coarse analyser" else null) }
+        set { it.copy(captureAllowed = p != null) }
+        if (p == null) set { it.copy(spectrumNote = null) }
         if (_state.value.screen == Screen.TUNE) restartSpectrum()
     }
     val needsProjection get() = projection == null
@@ -971,8 +971,9 @@ class Controller(private val ctx: Context) {
         val k = _state.value.spectrum
         val src: SpectrumSource? = when (k) {
             SpectrumKind.OFF -> null
-            SpectrumKind.MEDIA -> projection?.let { MediaCaptureSource(it) } ?: VisualizerSource()
-            SpectrumKind.MEDIA_COARSE -> VisualizerSource()
+            // no consent: no spectrum; Tune shows the caution with "Allow capture" (the 8-bit Visualizer fallback was
+            // removed: 47 Hz steps, normalised to full height, before the chip; 2026-12-06)
+            SpectrumKind.MEDIA -> projection?.let { MediaCaptureSource(it, chip, onBlocked = { b -> set { s -> s.copy(spectrumNote = if (b) "This app blocks capture: chip spectrum shown" else null) } }) }
             SpectrumKind.MIC -> { Mic.configure(ctx, _state.value.auto.usbMic); MicSource(calibration) }
             SpectrumKind.CHIP -> ChipSpectrumSource(chip)
         }

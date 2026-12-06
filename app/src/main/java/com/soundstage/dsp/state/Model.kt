@@ -113,6 +113,8 @@ data class UiState(
     val unconfirmed: Set<Int> = emptySet(),
     val spectrum: SpectrumKind = SpectrumKind.MEDIA,
     val spectrumNote: String? = null,
+    /** The MediaProjection consent for the Media spectrum is in place. */
+    val captureAllowed: Boolean = false,
     val speakers: SpeakerState = SpeakerState(),
     val hk: HkAmp = HkAmp(),
     val carProtocol: Int = -1,

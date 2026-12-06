@@ -71,7 +71,7 @@ fun fmtF(f: Double) = if (f >= 1000) "%.${if (f >= 10_000) 0 else 1}f".format(f 
 fun sgn(v: Double, d: Int = 1) = (if (v > 0) "+" else if (v < 0) "−" else "") + "%.${d}f".format(kotlin.math.abs(v))
 
 @Composable
-fun ColumnScope.TuneScreen(c: Controller, s: UiState) {
+fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     val bands = s.shownBands
     val editing = s.ab == Ab.A || (s.ab == Ab.B && s.presetB == null)
@@ -116,6 +116,9 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState) {
                 if (!s.chipWritable && s.exact) Status(Mark.CAUTION, "Exact filters off: no direct chip access")
                 if (s.dynamicDropped) Status(Mark.CAUTION, "Loudness or road EQ left out: the 16 chip bands are full")
                 s.spectrumNote?.let { Status(Mark.CAUTION, it) }
+                // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it
+                if (s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Status(Mark.CAUTION, "Media spectrum needs the capture consent"); Pill("Allow capture") { host.askCapture() } }
             }
             Seg(listOf("Off", "Media", "Mic", "Chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
                 { c.setSpectrum(listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)[it]) },
@@ -234,7 +237,7 @@ private fun DrawScope.bandFill(b: Band, color: Color) {
 /** Spectrum at the data rate. Media "after EQ" adds the curve on the chip (the capture is before the chip). */
 private fun DrawScope.spectrum(fr: com.soundstage.dsp.audio.SpectrumFrame, eqAtBins: DoubleArray, p: Pal) {
     val yy = { db: Double -> ((40 + (-db.coerceIn(-90.0, 0.0) / 84) * 360) / 400 * size.height).toFloat() }
-    val addEq = fr.source == SpectrumKind.MEDIA || fr.source == SpectrumKind.MEDIA_COARSE
+    val addEq = fr.source == SpectrumKind.MEDIA
     if (fr.source == SpectrumKind.CHIP) {
         val fc = fr.freqs
         fc.indices.forEach { i ->

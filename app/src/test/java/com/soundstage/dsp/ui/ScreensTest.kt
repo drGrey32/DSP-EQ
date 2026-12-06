@@ -55,7 +55,7 @@ open class ScreensTest {
         start = Start.Ready, theme = if (night) ThemeMode.NIGHT else ThemeMode.DAY,
         presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults(),
         activeId = "rec", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
-        hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78))
+        hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
 
     private fun shot(name: String, s: UiState) {
         val c = Controller(ApplicationProvider.getApplicationContext())
@@ -70,6 +70,8 @@ open class ScreensTest {
 
     @Test fun tuneNight() = shot("tune-night", base(true))
     @Test fun tuneDay() = shot("tune-day", base(false))
+    @Test fun tuneNoCapture() = shot("tune-nocapture", base(true).copy(captureAllowed = false))
+    @Test fun tuneCaptureBlocked() = shot("tune-blocked", base(true).copy(spectrumNote = "This app blocks capture: chip spectrum shown"))
     @Test fun tuneBypass() = shot("tune-bypass", base(true).copy(ab = Ab.BYPASS))
     @Test fun speakers() = shot("speakers", base(true).copy(screen = Screen.SPEAKERS))
     @Test fun auto() = shot("auto", base(true).copy(screen = Screen.AUTO))

@@ -6,23 +6,49 @@ import android.media.AudioFormat
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.media.audiofx.Visualizer
 import android.media.projection.MediaProjection
 import android.util.Log
 import com.soundstage.dsp.chip.ChipAccess
 import kotlin.math.log10
 import kotlin.math.max
+import kotlin.math.pow
 
 /** One spectrum frame. [db] has one value per column of [freqs]; the chip source gives 16 bands instead. */
 class SpectrumFrame(val source: SpectrumKind, val freqs: DoubleArray, val db: FloatArray)
 
-enum class SpectrumKind { OFF, MEDIA, MEDIA_COARSE, MIC, CHIP }
+enum class SpectrumKind { OFF, MEDIA, MIC, CHIP }
 
 interface SpectrumSource {
     val kind: SpectrumKind
     /** Starts delivering frames on a worker thread. Returns false when the source cannot start. */
     fun start(onFrame: (SpectrumFrame) -> Unit): Boolean
     fun stop()
+}
+
+/**
+ * Display smoothing for a log-spaced spectrum (one column per pixel): 1/24-octave power average across columns, then a
+ * power-domain average over time (fast rise, slower fall). Without it the single-bin values jump by 10–20 dB from frame
+ * to frame and read as noise (owner, 2026-12-06: "glitchy").
+ */
+class SpectrumSmoother(freqs: DoubleArray, octave: Double = 1.0 / 24, private val rise: Double = 0.6, private val fall: Double = 0.2) {
+    private val n = freqs.size
+    private val lo = IntArray(n); private val hi = IntArray(n)
+    private var avg: DoubleArray? = null
+    init {
+        val k = 2.0.pow(octave / 2)
+        for (i in 0 until n) {
+            var a = i; while (a > 0 && freqs[a - 1] >= freqs[i] / k) a--
+            var b = i; while (b < n - 1 && freqs[b + 1] <= freqs[i] * k) b++
+            lo[i] = a; hi[i] = b
+        }
+    }
+    fun apply(db: FloatArray): FloatArray {
+        val p = DoubleArray(n) { 10.0.pow(db[it] / 10.0) }
+        val prefix = DoubleArray(n + 1); for (i in 0 until n) prefix[i + 1] = prefix[i] + p[i]
+        val now = DoubleArray(n) { (prefix[hi[it] + 1] - prefix[lo[it]]) / (hi[it] - lo[it] + 1) }
+        val a = avg?.also { a -> for (i in 0 until n) a[i] += (now[i] - a[i]) * (if (now[i] > a[i]) rise else fall) } ?: now.also { avg = it }
+        return FloatArray(n) { (10 * log10(max(1e-12, a[it]))).toFloat() }
+    }
 }
 
 /** Shared FFT loop for PCM sources: 16384 points at 48 kHz (2.9 Hz bins), Hann, 75 % overlap (a frame each 85 ms). */
@@ -33,6 +59,8 @@ private abstract class PcmSource(override val kind: SpectrumKind, private val co
     @Volatile private var running = false
     private var thread: Thread? = null
     protected var offsets: FloatArray? = null   // per-column correction (microphone calibration)
+    /** Digital silence for this many frames in a row (about 1 s): the playing app may block capture (CarPlay). */
+    @Volatile var silentFrames = 0
 
     protected abstract fun open(): AudioRecord?
 
@@ -42,7 +70,7 @@ private abstract class PcmSource(override val kind: SpectrumKind, private val co
         try { rec.startRecording() } catch (e: Exception) { rec.release(); return false }
         running = true
         thread = Thread({
-            val fft = Fft(n); val map = LogColumns(n, rate, columns); val ring = FloatArray(n); val buf = FloatArray(hop * 2)
+            val fft = Fft(n); val map = LogColumns(n, rate, columns); val smooth = SpectrumSmoother(map.freqs); val ring = FloatArray(n); val buf = FloatArray(hop * 2)
             val bins = DoubleArray(n / 2 + 1); val frame = FloatArray(n)
             var filled = 0; var w = 0   // w: next write index in the circular ring
             try {
@@ -59,10 +87,12 @@ private abstract class PcmSource(override val kind: SpectrumKind, private val co
                             filled = 0
                             System.arraycopy(ring, w, frame, 0, n - w)    // oldest part first
                             System.arraycopy(ring, 0, frame, n - w, w)
+                            var peak = 0f; for (v in frame) if (kotlin.math.abs(v) > peak) peak = kotlin.math.abs(v)
+                            silentFrames = if (peak < 1e-6f) silentFrames + 1 else 0
                             fft.magnitudeDb(frame, bins)
                             val cols = map.map(bins)
                             offsets?.let { o -> for (k in cols.indices) cols[k] -= o[k] }
-                            onFrame(SpectrumFrame(kind, map.freqs, cols))
+                            onFrame(SpectrumFrame(kind, map.freqs, smooth.apply(cols)))
                         }
                     }
                 }
@@ -86,10 +116,14 @@ private abstract class PcmSource(override val kind: SpectrumKind, private val co
 }
 
 /**
- * Media spectrum: playback capture of CarPlay, Android Auto and player apps (needs the MediaProjection consent and apps
- * that allow capture). The audio is before the chip; the app adds its EQ curve when it draws "after EQ".
+ * Media spectrum: playback capture of Android Auto and player apps (needs the MediaProjection consent), 20 Hz–20 kHz at
+ * 2.9 Hz resolution. The audio is before the chip; the app adds its EQ curve, so a change of the EQ shows at once and at
+ * the right frequencies. Apps that block capture (CarPlay: `com.syu.carlink`, targetSdk 23) give digital silence: while
+ * the capture is silent and [chip] hears music, the chip spectrum (after the DSP, 16 bands) is shown and [onBlocked]
+ * says so; when captured sound comes back, the capture is shown again.
  */
-class MediaCaptureSource(private val projection: MediaProjection, columns: Int = 1000) : SpectrumSource {
+class MediaCaptureSource(private val projection: MediaProjection, private val chip: ChipAccess?, private val onBlocked: (Boolean) -> Unit,
+                         columns: Int = 1000) : SpectrumSource {
     private val impl = object : PcmSource(SpectrumKind.MEDIA, columns) {
         @SuppressLint("MissingPermission")
         override fun open(): AudioRecord? = try {
@@ -100,9 +134,17 @@ class MediaCaptureSource(private val projection: MediaProjection, columns: Int =
                 .setAudioPlaybackCaptureConfig(cfg).build()
         } catch (e: Exception) { Log.w("Spectrum", "capture refused", e); null }
     }
+    private val chipSrc = chip?.takeIf { it.writable }?.let { ChipSpectrumSource(it) }
+    @Volatile private var blocked = false
     override val kind get() = impl.kind
-    override fun start(onFrame: (SpectrumFrame) -> Unit) = impl.start(onFrame)
-    override fun stop() = impl.stop()
+    override fun start(onFrame: (SpectrumFrame) -> Unit): Boolean {
+        if (!impl.start { f -> if (impl.silentFrames < 12) { if (blocked) { blocked = false; onBlocked(false) }; onFrame(f) } }) return false
+        chipSrc?.start { f ->
+            if (impl.silentFrames >= 12 && f.db.any { it > -60f }) { if (!blocked) { blocked = true; onBlocked(true) }; onFrame(f) }
+        }
+        return true
+    }
+    override fun stop() { impl.stop(); chipSrc?.stop() }
 }
 
 /** Microphone spectrum (the chosen microphone, see [Mic]), corrected by the calibration file when there is one. */
@@ -114,31 +156,6 @@ class MicSource(private val calibration: Calibration?, columns: Int = 1000) : Sp
     override val kind get() = impl.kind
     override fun start(onFrame: (SpectrumFrame) -> Unit) = impl.start(onFrame)
     override fun stop() = impl.stop()
-}
-
-/** Fallback when capture is not allowed: Android's Visualizer on the output mix (≤ 1024 points, 8-bit). */
-class VisualizerSource : SpectrumSource {
-    override val kind = SpectrumKind.MEDIA_COARSE
-    private var vis: Visualizer? = null
-    override fun start(onFrame: (SpectrumFrame) -> Unit): Boolean = try {
-        val v = Visualizer(0)
-        val size = Visualizer.getCaptureSizeRange()[1]
-        v.captureSize = size
-        val rate = v.samplingRate / 1000.0   // mHz → Hz
-        val bins = size / 2
-        val freqs = DoubleArray(bins - 1) { (it + 1) * rate / size }
-        v.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-            override fun onWaveFormDataCapture(vz: Visualizer?, w: ByteArray?, r: Int) {}
-            override fun onFftDataCapture(vz: Visualizer?, fft: ByteArray?, r: Int) {
-                fft ?: return
-                val db = FloatArray(bins - 1) { k -> val re = fft[2 * (k + 1)].toFloat(); val im = fft[2 * (k + 1) + 1].toFloat()
-                    (20 * log10(max(1e-3f, kotlin.math.sqrt(re * re + im * im)) / 128f)).toFloat() }
-                onFrame(SpectrumFrame(kind, freqs, db))
-            }
-        }, Visualizer.getMaxCaptureRate(), false, true)
-        v.enabled = true; vis = v; true
-    } catch (e: Exception) { Log.w("Spectrum", "visualizer refused", e); false }
-    override fun stop() { vis?.let { runCatching { it.enabled = false }; it.release() }; vis = null }
 }
 
 /** Chip spectrum: 16 levels after the DSP from register 0xA000 every 80 ms (needs direct chip access). */

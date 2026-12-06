@@ -48,6 +48,8 @@ to a folder with the Android 14 runtime jar); lint 0 errors.
 ## Still to verify on the head unit
 
 - The delay formula (0.08 ms per step): the system check 7 again, with the fixed click timing (audit D6).
+- Media spectrum: "Allow capture" opens the Android consent; with Spotify or Android Auto the spectrum starts at 20 Hz
+  and an EQ change shows at its frequency; with CarPlay the chip spectrum is shown with its caution (audit D11–D13).
 - System check 1 and 2 again (audit D4, D5): both sides play; the HK amp fade changes the level.
 - Whether the USB microphone avoids the head unit's noise reduction: no `AudioRecordNr_Init` in the logcat while the
   system check runs with the USB microphone (audit D7).

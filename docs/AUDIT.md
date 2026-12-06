@@ -187,3 +187,16 @@ checks). No crash and no ANR from the app in the logs.
 
 Not confirmed yet: the service filter model (C37). The upload had no S15 files (`pm path com.syu.ms` and the APK), so
 the decompiled code is still not available.
+
+### Spectrum (owner photos, 2026-12-06)
+
+| ID | Sev. | Finding | Cause | Fix | State |
+|---|---|---|---|---|---|
+| D11 | S2 | Media spectrum starts at about 47 Hz, does not follow the music, and looks glitchy | Without the capture consent the app fell back to Android's Visualizer: 1024 points (47 Hz steps), 8-bit, scaled to full height each frame, before the chip. The consent was never given on the head unit | Visualizer fallback removed. Without the consent, Tune says "Media spectrum needs the capture consent" with "Allow capture" | Fixed |
+| D12 | S2 | Capture spectra jump 10–20 dB per column and frame | One value per pixel column without smoothing | 1/24-octave power average and a time average (fast rise, slower fall) for Media and Mic | Fixed |
+| D13 | S2 | CarPlay blocks capture (`com.syu.carlink`, targetSdk 23): the capture gives silence | Android rule for apps that target API < 29 | While the capture is silent and the chip hears music, Media shows the chip spectrum and says "This app blocks capture: chip spectrum shown"; it goes back to the capture when captured sound returns | Fixed |
+
+The Media spectrum is the capture before the chip plus the EQ curve, so an EQ change shows at once at its frequency
+and by its gain, 20 Hz–20 kHz at 2.9 Hz resolution. The chip spectrum (after the DSP, all sources) has 16 bands: that is
+the chip's limit. With CarPlay, a high-resolution spectrum after the EQ needs the microphone (Mic; best with the USB
+microphone).

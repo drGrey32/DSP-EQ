@@ -310,7 +310,8 @@ body{margin:0}
         </svg>
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
           <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Chip error {{readoutVal}}</span></sc-if>
-          <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The HK amp may use only the front pair</span></sc-if>
+          <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent</span><button class="btn" onClick="{{allowCap}}">Allow capture</button></sc-if>
+          <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: chip spectrum shown</span></sc-if>
           <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters off since the head-unit update</span></sc-if>
         </div>
         <div class="over" style="right:12px;top:8px">
@@ -382,7 +383,7 @@ class Component extends DCLogic {
         { id:'stock', name:'Current head-unit EQ', meta:'Read from the chip: 16 bands, all cut 1 to 4 dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3 dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0 dB', kind:'user', bands:[] } ],
-      drag:null, showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'post', specT:0, fine:false,
+      drag:null, cap:'ok', showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'post', specT:0, fine:false,
       eqMode:'linked', bank:'front', bands:rec.map(b => Object.assign({}, b)), bandsR:rec.map(b => Object.assign({}, b)),
       spkTab:'align', seat:'both', distL:95, distR:136, surround:false, pin:null,
       hpf:{ front:25, rear:250 }, sub:{ on:false, level:0, lpf:11, hpf:2 },
@@ -501,11 +502,14 @@ class Component extends DCLogic {
       { label: bsel.t === 'lc' ? 'Slope' : 'Q', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(s.fine ? 2 : 1), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), decA:'Wider', incA:'Narrower' }
     ] : [];
     // live spectrum (simulated music): chip = measured after the DSP, 16 bands; media = 1/24 octave; mic = whole system
-    let specPath = '', specLine = '', specOn = isTune && s.spec !== 'off';
+    // Media needs the capture consent; CarPlay (targetSdk 23) blocks capture: the chip spectrum is shown instead (2026-12-06)
+    const capAsk = isTune && s.spec === 'post' && s.cap === 'ask', capBlocked = isTune && s.spec === 'post' && s.cap === 'blocked';
+    const specSrc = capBlocked ? 'chip' : s.spec;
+    let specPath = '', specLine = '', specOn = isTune && s.spec !== 'off' && !capAsk;
     if (specOn) { const T = s.specT * 0.36, beat = Math.pow(Math.max(0, Math.sin(T * 1.6)), 8), snare = Math.pow(Math.max(0, Math.sin(T * 1.6 + 1.6)), 10);
       const music = (f, i) => -26 - 2.6 * Math.abs(Math.log2(f / 1000)) - (f > 7000 ? 6 * Math.log2(f / 7000) : 0) + 12 * beat * Math.exp(-Math.pow(Math.log2(f / 55), 2) * 3) + 7 * snare * Math.exp(-Math.pow(Math.log2(f / 2500), 2) * 0.6) + 4 * Math.sin(T * 0.9 + i * 0.21) * Math.sin(T * 0.53 + i * 0.047) + 2.2 * Math.sin(T * 3.1 + i * 1.37);
       const yy = db => (40 + (-Math.max(-90, Math.min(0, db)) / 84) * 360).toFixed(1);
-      if (s.spec === 'chip') { const FC = this.CHIP_FC, e = FC.slice(0, 15).map((c, i) => Math.sqrt(c * FC[i + 1])), lo = [20].concat(e), hi = e.concat([20000]);
+      if (specSrc === 'chip') { const FC = this.CHIP_FC, e = FC.slice(0, 15).map((c, i) => Math.sqrt(c * FC[i + 1])), lo = [20].concat(e), hi = e.concat([20000]);
         specPath = FC.map((fc, i) => { const db = music(fc, i * 15) + this.chipAt(chip, fc); return 'M' + (this.X(lo[i]) * 1000 + 3).toFixed(1) + ' 400V' + yy(db) + 'H' + (this.X(hi[i]) * 1000 - 3).toFixed(1) + 'V400Z'; }).join(''); }
       else { const NPX = 1150, pts = []; let line = '';
         for (let i = 0; i <= NPX; i++) { const f = 20 * Math.pow(1000, i / NPX); let db = music(f, i / 4.8) + 1.6 * Math.sin(i * 0.71 + T * 2.3) * Math.sin(i * 0.13 - T);
@@ -690,6 +694,7 @@ class Component extends DCLogic {
           note:'The app checked each command that it uses with the new service. Without direct chip access, shelves use two chip bands and gain uses 1 dB steps.',
           buttons:[B2('Keep the head-unit settings', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }), B2('Apply “' + recP.name + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }), true)] } };
     const su = ST[s.conn] || ST.reading;
+    const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
     const startStates = [['reading','Reading'],['noms','No service'],['chip','Other chip'],['noupd','No reply'],['restore','After update']].map(o => ({ label:o[1], on:'false', go:() => o[0] === 'reading' ? startReading() : this.setState({ conn:o[0] }) }));
     // car diagram follows the settings: fade, balance and tone change each speaker's level (mark size), the sound
     // image (rings) moves with fade and balance, ring size follows the HK amp volume, delays show as rings on the
@@ -734,7 +739,7 @@ class Component extends DCLogic {
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       themeLabel: s.theme === 'auto' ? 'Auto' : s.theme === 'night' ? 'Night' : 'Day', themeAria: 'Theme: ' + (s.theme === 'auto' ? 'automatic' : s.theme) + '. Change theme',
       toggleTheme:() => this.setState({ theme: s.theme === 'auto' ? 'night' : s.theme === 'night' ? 'day' : 'auto' }),
-      showBanksHere:isTune && !hkAmp, micNote, eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
+      showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params,
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'On' : 'Off' }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),

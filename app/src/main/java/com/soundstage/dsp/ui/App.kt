@@ -81,7 +81,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
                                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Header(c, s)
                                 when (s.screen) {
-                                    Screen.TUNE -> TuneScreen(c, s)
+                                    Screen.TUNE -> TuneScreen(c, s, host)
                                     Screen.SPEAKERS -> SpeakersScreen(c, s)
                                     Screen.AUTO -> AutoScreen(c, s, host)
                                     Screen.FX -> FxScreen(c, s, host)
