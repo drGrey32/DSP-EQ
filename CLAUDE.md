@@ -23,8 +23,9 @@ submodule; `DESIGN.md` records the version.
   caution 0.80 0.13 75, danger 0.70 0.16 25, each only with a triangle or octagon and a word.
 - Type: B612 400/700 (B612 Mono for codes only). Sizes 13 axis, 14 label, 16 body, 20 title, 32 value.
 - Space 4, 8, 12, 16, 24, 32. Radii 2, 4, 8. Targets 48 px. Two shadows, floating layers only.
-- Layout: top bar 64 px; the response strip under it on every screen (300 px on Tune and on the auto-tune result,
-  96 px elsewhere); work area; tab bar 72 px at the bottom, Tune at the driver's end.
+- Frame: 1333 × 640 dp, the app area of the 2000 × 1200 panel at density 240 under the FYT status bar and dock.
+- Layout: top bar 56; the response strip under it on every screen (232 on Tune and on the auto-tune result, 80
+  elsewhere); work area; tab bar 56 at the bottom, Tune at the driver's end.
 - Motion: 0 ms for every frequent action; 150 ms for dialogs; 400 ms only for the signature moment (the auto-tune
   result); spectrum redraws only at the data rate.
 - Values: each value says its source (read from the chip, calculated, measured, entered). A selected segment is a

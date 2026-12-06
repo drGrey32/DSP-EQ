@@ -32,7 +32,7 @@
   </header>
 
   <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
-    <div class="hstack" style="margin:12px 24px 0">
+    <div class="hstack" style="margin:8px 24px 0">
       <div class="seg" role="group" aria-label="Spectrum">
         <sc-for list="{{specModes}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
       </div>
@@ -42,6 +42,7 @@
         </div>
       </sc-if>
       <div class="grow"></div>
+      <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact filters</button>
       <button class="sw" role="switch" aria-checked="{{showChipS}}" onClick="{{toggleChip}}"><span class="trk"><span class="knb"></span></span>Chip result</button>
     </div>
   </sc-if>
@@ -130,7 +131,7 @@
 
 <!-- ============ SPEAKERS ============ -->
     <sc-if value="{{isSpk}}" hint-placeholder-val="{{false}}">
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:24px;height:100%">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:24px;height:100%">
         <section class="vstack">
           <div class="diag" style="flex:1">
             <div class="stage">
@@ -148,19 +149,19 @@
                 <button class="{{p.cls}}" onClick="{{p.pick}}" aria-label="{{p.aria}}" aria-pressed="{{p.on}}" style="left:{{p.x}};top:{{p.y}}"><i style="width:{{p.size}};height:{{p.size}}"></i></button>
               </sc-for>
             </div>
-            <div class="t-label" style="position:absolute;left:12px;top:8px">{{pinInfo}}</div>
+            <div class="t-label" style="position:absolute;right:12px;top:8px;max-width:60%;text-align:right">{{pinInfo}}</div>
             <div class="key" style="position:absolute;left:12px;bottom:8px"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Driver’s head</span></div>
           </div>
-          <p class="t-label sec">Head-unit DSP (EQ, delays, high-pass, balance) sends one stereo pair to the HK amp. The HK amp splits it to the dash, doors, rear and sub with its factory tune.</p>
+          <p class="t-label sec">The head-unit DSP sends one stereo pair to the HK amp. The HK amp feeds the dash, doors, rear and sub.</p>
         </section>
-        <aside class="vstack" style="gap:8px">
+        <aside class="vstack" style="gap:8px;overflow:auto">
           <div class="ptabs" role="tablist" aria-label="Speaker settings">
             <sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for>
           </div>
           <sc-if value="{{tabAlign}}" hint-placeholder-val="{{true}}">
             <div class="vstack" style="gap:8px">
               <div class="row" style="border-top:0">
-                <div class="rowlbl"><div>Surround stage</div><div class="t-label muted">The chip applies delays only while it is on. Its effect stays at −10 dB.</div></div>
+                <div class="rowlbl"><div>Surround stage</div><div class="t-label muted">Delays work only while it is on</div></div>
                 <button class="sw" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button>
               </div>
               <div class="seg full" role="group" aria-label="Listening seat">
@@ -199,7 +200,7 @@
           <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
             <div class="vstack" style="gap:0">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
-                <div class="row" style="min-height:52px;border-top:0">
+                <div class="row" style="border-top:0">
                   <div class="rowlbl">{{r.label}}</div>
                   <button class="stp" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
                   <div class="val s">{{r.val}}</div>
@@ -510,7 +511,7 @@
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":640}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -524,7 +525,7 @@ class Component extends DCLogic {
         { id:'stock', name:'Current head-unit EQ', meta:'Read from the chip: 16 bands, all cut 1 to 4 dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3 dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0 dB', kind:'user', bands:[] } ],
-      drag:null, showChip:true, toast:'', toastUndo:false, spec:'chip', specT:0, solo:false, fine:false,
+      drag:null, showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'chip', specT:0, solo:false, fine:false,
       eqMode:'linked', bank:'front', bands:rec.map(b => Object.assign({}, b)), bandsR:rec.map(b => Object.assign({}, b)),
       spkTab:'align', seat:'both', distL:95, distR:136, surround:false, pin:null,
       hpf:{ front:25, rear:250 }, sub:{ on:false, level:0, lpf:11, hpf:2 },
@@ -565,6 +566,7 @@ class Component extends DCLogic {
   eqAt(bands, f) { let s = 0; for (const b of bands) if (b.on) s += this.bandAt(b, f); return s; }
   // What the C32107 makes: bell bands only, gain in 1 dB steps; a shelf uses two bells; a low cut uses the chip high-pass.
   chipOf(bands) {
+    if (this.state.exactChip) return { exact:true, src:bands.filter(b => b.on), bands:[], hpf:null };
     const r = v => Math.max(-12, Math.min(12, Math.round(v))), out = []; let hpf = null;
     for (const b of bands) { if (!b.on) continue;
       if (b.t === 'pk') out.push({ f:b.f, g:r(b.g), q:b.q });
@@ -587,8 +589,8 @@ class Component extends DCLogic {
         if (!best || e < best.e) best = { e, r:[{ f:f1, g:sgn * g1, q:q1 }, { f:f2, g:sgn * g2, q:q2 }] }; } }
     return (this._shelf[key] = best.r);
   }
-  chipAt(c, f) { let s = 0; for (const b of c.bands) if (b.g) s += this.biq('pk', b.f, b.g, b.q, f); if (c.hpf) s += 2 * this.biq('hp', c.hpf, 0, 0.5, f); return s; }
-  chipCount(bands) { let n = 0; for (const b of bands) if (b.on && b.t !== 'lc') n += (b.t === 'hs' || b.t === 'ls') ? 2 : 1; return n; }
+  chipAt(c, f) { if (c.exact) return this.eqAt(c.src, f); let s = 0; for (const b of c.bands) if (b.g) s += this.biq('pk', b.f, b.g, b.q, f); if (c.hpf) s += 2 * this.biq('hp', c.hpf, 0, 0.5, f); return s; }
+  chipCount(bands) { if (this.state.exactChip) return bands.filter(b => b.on).length; let n = 0; for (const b of bands) if (b.on && b.t !== 'lc') n += (b.t === 'hs' || b.t === 'ls') ? 2 : 1; return n; }
   X(f) { return Math.log10(f / 20) / 3; }
   Y(db) { return 0.5 - db / 30; }
   path(fn, h) { return this.PTS.map((f, i) => (i ? 'L' : 'M') + (this.X(f) * 1000).toFixed(1) + ' ' + (Math.max(-0.05, Math.min(1.05, this.Y(fn(f)))) * h).toFixed(1)).join(' '); }
@@ -626,14 +628,15 @@ class Component extends DCLogic {
         pick:() => this.setState({ sel:i }),
         down:e => { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); this.setState({ sel:i, drag:i }); } }; }) : [];
     const types = ['pk','ls','hs','nt','lc'].map(t => ({ label:TN[t], on:pr(bsel && bsel.t === t), go:() => this.upd(sel, { t, q: t === 'pk' ? 1.4 : (t === 'nt' ? 4 : 0.7) }) }));
-    const exact = s.fx.exact;
-    const gStep = s.fine && exact ? 0.1 : (s.fine ? 1 : 1);
-    const cbOf = b => b.t === 'pk' || b.t === 'nt' ? 'Chip band' : (b.t === 'lc' ? 'Chip high-pass' : 'Two chip bands');
+    const exact = s.exactChip || s.fx.exact;
+    const gStep = s.fine && exact ? 0.1 : (exact ? 0.5 : 1);
+    const cbOf = b => s.exactChip ? 'Exact, kept by the app' : (b.t === 'pk' || b.t === 'nt' ? 'Chip band' : (b.t === 'lc' ? 'Chip high-pass' : 'Two chip bands'));
     const params = bsel ? [
       { label:'Frequency', tag:cbOf(bsel), val:fmtF(bsel.f), unit:'Hz', dis:false, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
-      { label:'Gain', tag: bsel.t === 'lc' || bsel.t === 'nt' ? 'Not used' : (Math.round(bsel.g) === bsel.g ? '1 dB steps on the chip' : 'Chip: ' + sg(Math.round(bsel.g), 0) + ' dB'), val:sg(bsel.g, 1), unit:'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
+      { label:'Gain', tag: bsel.t === 'lc' || bsel.t === 'nt' ? 'Not used' : (s.exactChip ? '0.1 dB steps' : (Math.round(bsel.g) === bsel.g ? '1 dB steps on the chip' : 'Chip: ' + sg(Math.round(bsel.g), 0) + ' dB')), val:sg(bsel.g, 1), unit:'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
       { label: bsel.t === 'lc' ? 'Slope' : 'Q', tag: bsel.t === 'lc' ? 'Fixed' : 'Q 0.7 to 100', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(s.fine ? 2 : 1), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), decA:'Wider', incA:'Narrower' }
     ] : [];
+    const THX = 'The app writes this filter to the chip exactly and writes it again after volume, source and call changes.';
     const TH = { pk:'Bell: one chip band. The chip sets gain in 1 dB steps.', ls:'Low shelf: the chip has bell bands only, so it uses two. Exact gain writes the exact shelf.', hs:'High shelf: the chip has bell bands only, so it uses two. Exact gain writes the exact shelf.', nt:'Notch: one chip band at −12 dB, the deepest that the chip allows.', lc:'Low cut: uses the chip high-pass for this pair, about 24 dB per octave.' };
     // live spectrum (simulated music): chip = measured after the DSP, 16 bands; media = 1/24 octave; mic = whole system
     let specPath = '', specOn = isTune && s.spec !== 'off';
@@ -662,7 +665,7 @@ class Component extends DCLogic {
       if (!s.sigDone) { clearTimeout(this._sig); this._sig = setTimeout(() => this.setState({ sigDone:true }), this._rm ? 0 : 60); } }
     else if (isTune) {
       legend = [{ cls:'', label: split ? (s.bank === 'rear' ? 'Your EQ, rear' : 'Your EQ, front') : 'Your EQ' }].concat(s.showChip ? [{ cls:'chip', label:'Chip result' }] : []).concat(specOn ? [{ cls:'spec', label:SPN[s.spec] + ' (simulated music)' }] : []);
-      readoutLabel = 'Chip rounding error'; readoutVal = '±' + maxErr.toFixed(1) + ' dB'; readoutBad = maxErr > 1; }
+      readoutLabel = s.exactChip ? 'Chip error, exact filters' : 'Chip rounding error'; readoutVal = '±' + maxErr.toFixed(1) + ' dB'; readoutBad = maxErr > 1; }
     else { legend = [{ cls:'', label:'Your EQ' }, { cls:'chip', label:'Chip result' }]; readoutLabel = 'Response at the seat'; readoutVal = ''; }
     // speakers
     const PINS = [['L','Front left door','44%','79%',16,'JL Audio C1-650x'],['R','Front right door','44%','21%',16,'JL Audio C1-650x'],['L','Front left dash','35.5%','70%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.5%','30%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','58%','79%',16,'JL Audio C1-650x'],['R','Rear right door','58%','21%',16,'JL Audio C1-650x'],['S','Subwoofer','80%','50%',24,'Harman Kardon 8", driven by the HK amp']];
@@ -748,7 +751,7 @@ class Component extends DCLogic {
       { n:'2', label:'Head-unit volume', sub:'Steering wheel and quick settings, 0 to 36', val:s.vol + ' of 36', tag:'Read from the chip' },
       { n:'3', label:'Volume offset', sub:'Settings, Sound volume', val:'78 %', tag:'Read: offset 46 of 60' },
       { n:'4', label:'HK amp volume', sub:'Vehicle app, over CAN, 0 to 63', val:s.hk.vol + ' of 63', tag:'Read from the HK amp' } ];
-    const FXD = [['exact','Exact gain','Adds the part of your curve that the 1 dB chip steps miss'],['comp','Night compressor','Lifts quiet parts, for low volume'],['lim','Limiter at −1 dBFS','Stops clipping into the HK amp'],['eff','Stock effects (surround, DTS)','Keep off for a clean signal']];
+    const FXD = [['exact','Exact gain for media','Only when exact filters on the chip are off: adds what the 1 dB chip steps miss'],['comp','Night compressor','Lifts quiet parts, for low volume'],['lim','Limiter at −1 dBFS','Stops clipping into the HK amp'],['eff','Stock effects (surround, DTS)','Keep off for a clean signal']];
     const fxList = FXD.map(f => ({ name:f[1], desc:f[2], onS:pr(s.fx[f[0]]), label: s.fx[f[0]] ? 'On' : 'Off', go:() => this.setState(st => ({ fx:Object.assign({}, st.fx, { [f[0]]:!st.fx[f[0]] }) })) }));
     // system
     const sysTabs = [['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']].map(t => ({ label:t[1], on:pr(s.sysTab === t[0]), go:() => this.setState({ sysTab:t[0] }) }));
@@ -766,7 +769,7 @@ class Component extends DCLogic {
       { k:'Effects on CarPlay and Android Auto', v: s.chk >= 6 ? 'Yes, on both' : 'Not checked yet', src:'audiofx.DynamicsProcessing' } ];
     const paths = [
       { k:'Head-unit service', sub:'com.syu.ms, modules 4 (sound) and 7 (CAN)', v:'Connected' },
-      { k:'Direct chip access', sub:'/dev/i2c-4, address 0x40: exact gain, chip spectrum', v:'Available' },
+      { k:'Direct chip access', sub:'/dev/i2c-4, address 0x40: exact filters, chip spectrum', v: s.exactChip ? 'In use' : 'Available' },
       { k:'Android effects', sub:'Media playback only, 48 kHz stereo', v:'Available' } ];
     const CH = [['Left and right routing','Left only, then right only','Both sides play. The left side arrives 1.2 ms first.'],['Head-unit fader','Front, then rear','Mutes all speakers, so the head unit feeds a factory amp.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['HK amp step size','Fade and balance, 1 step each','About 1.5 dB per step.'],['Volume chain','Noise at 4 volume settings','The head unit clips first above volume 30 with the HK amp at 38.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08 ms per step confirmed.'],['EQ model check','Flat, then ±6 dB at 100 Hz, 1 kHz and 5 kHz','The model agrees with the measurement to ±0.4 dB.']];
     const checks = CH.map((c, i) => { const done = s.chk > i, now = s.chk === i && this._chkRun; return { n:String(i + 1), name:c[0], res: done ? c[2] : (now ? 'Measuring' : c[1]), done, todo:!done }; });
@@ -814,10 +817,11 @@ class Component extends DCLogic {
       stripCls: isTune || (isAuto && s.step === 3) ? 'strip tall' : 'strip', plotCls: 'plot' + (s.sigDone ? ' sig-done' : ''),
       vgrid, hgrid, ylabels, legend, readoutLabel, readoutVal, readoutBad,
       eqPath, chipPath, fill:eqPath + ' L1000 200 L0 200 Z', showEq:!showMeas, showChip:!showMeas && s.showChip, showChipS:pr(s.showChip), toggleChip:() => this.setState({ showChip:!s.showChip }),
+      exactS:pr(s.exactChip), toggleExact:() => { this.setState({ exactChip:!s.exactChip }); if (s.exactChip) this.flash('Exact filters off. The chip now rounds gain to 1 dB steps and makes shelves from two bands.'); },
       showMeas, measPath, targetPath, afterPath,
       nodes, specOn, specPath, specModes, soloOn:!!soloB, solo,
       chipUse: cnt(B.length, 'band uses', 'bands use') + ' ' + used + ' of 16 chip bands' + (split ? ' (' + s.bank + ')' : ''),
-      hasBand:!!bsel, noBand:!bsel, types, params, typeHint: bsel ? TH[bsel.t] : '',
+      hasBand:!!bsel, noBand:!bsel, types, params, typeHint: bsel ? (s.exactChip ? THX : TH[bsel.t]) : '',
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'On' : 'Off' }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
       soloS:pr(s.solo), toggleSolo:() => this.setState({ solo:!s.solo }), fineS:pr(s.fine), toggleFine:() => this.setState({ fine:!s.fine }),
       gMove:e => { if (s.drag === null) return; const r = e.currentTarget.getBoundingClientRect(); const fx = cl((e.clientX - r.left) / r.width, 0, 1), fy = cl((e.clientY - r.top) / r.height, 0, 1);

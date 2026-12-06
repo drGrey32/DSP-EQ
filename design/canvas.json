@@ -39,19 +39,19 @@
    "y": 1180
   },
   "Main.dc.html": {
-   "h": 720,
+   "h": 640,
    "is_interactive": true,
    "radius": 18,
-   "title": "Soundstage DSP, Cockpit strip, 9\" head unit, 1280\u00d7720",
-   "w": 1280,
+   "title": "Soundstage DSP, Cockpit strip, app area 1333 \u00d7 640 dp (2000 \u00d7 1200 panel, density 240)",
+   "w": 1333,
    "x": 0,
    "y": 0
   },
   "Gallery.dc.html": {
-   "x": 1360,
+   "x": 1413,
    "y": 0,
-   "w": 1280,
-   "h": 720,
+   "w": 1333,
+   "h": 640,
    "title": "Component gallery (Cockpit strip)",
    "is_interactive": true,
    "radius": 18

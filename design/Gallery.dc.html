@@ -11,7 +11,8 @@
 <x-dc>
 <helmet>
 <style>
-/* Cockpit strip: the one stylesheet of Soundstage DSP (DESIGN.md section 4). Tokens first, then components.
+/* Frame: 1333 x 640 dp = the app area of the 2000 x 1200 panel at density 240, under the FYT status bar and dock.
+   Cockpit strip: the one stylesheet of Soundstage DSP (DESIGN.md section 4). Tokens first, then components.
    Only custom properties hold literal values; every rule below uses var(--...). */
 @font-face{font-family:"B612";src:url(/_blob/bd6691c195dc3321c76fa0dce6e96a12) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"B612";src:url(/_blob/c9bfcb8323f05bf44af10131b26096d4) format("woff2");font-weight:700;font-display:swap}
@@ -45,7 +46,7 @@ body{margin:0}
   --grid:oklch(.91 .004 70);--grid-zero:oklch(.62 .006 70);--scrim:oklch(.20 .006 70 / .45);--pen:#8a8378}
 
 /* ---- base */
-.app{width:1280px;height:720px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;position:relative;
+.app{width:1333px;height:640px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;position:relative;
   background:var(--page);color:var(--text-1);font-family:"B612",sans-serif;font-size:var(--fs-body);line-height:1.35}
 .app[data-side=right] .tabs{flex-direction:row-reverse}
 .app *{box-sizing:border-box}
@@ -62,14 +63,14 @@ body{margin:0}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 
 /* ---- frame: top bar, strip, work area, tabs */
-.top{height:64px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line)}
+.top{height:56px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line)}
 .top h1{font-size:var(--fs-title);font-weight:var(--w-strong)}
-.strip{position:relative;flex-shrink:0;margin:12px 24px 24px 72px;height:96px}
-.strip.tall{height:300px;margin-top:16px}
+.strip{position:relative;flex-shrink:0;margin:8px 24px 24px 72px;height:80px}
+.strip.tall{height:232px;margin-top:8px}
 .strip .plot{position:absolute;left:0;top:0;right:0;bottom:0}
 .work{flex:1;min-height:0;padding:0 24px 16px}
-.tabs{height:72px;flex-shrink:0;display:flex;border-top:1px solid var(--line);background:var(--well)}
-.tabs .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-3);font-size:var(--fs-label);font-weight:var(--w-strong)}
+.tabs{height:56px;flex-shrink:0;display:flex;border-top:1px solid var(--line);background:var(--well)}
+.tabs .tab{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:0;border:0;background:transparent;color:var(--text-3);font-size:var(--fs-label);font-weight:var(--w-strong)}
 .tabs .tab[aria-current=page]{color:var(--text-1);box-shadow:inset 0 3px 0 var(--accent)}
 .status{display:flex;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--text-3)}
 
@@ -132,7 +133,7 @@ body{margin:0}
 .inp{height:48px;padding:0 12px;border-radius:var(--r-2);border:1px solid var(--line-ctl);background:var(--page);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
 
 /* ---- lists and facts */
-.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 0;border-top:1px solid var(--line)}
 .rowlbl{flex:1;min-width:0}
 .kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-label)}
 .kv>span:first-child{color:var(--text-3)}
@@ -187,7 +188,7 @@ body{margin:0}
 /* ---- layers */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center}
 .dlg{width:480px;padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r-3);box-shadow:var(--shadow-2)}
-.toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;min-height:48px;padding:0 16px;border-radius:var(--r-2);background:var(--text-1);color:var(--page);box-shadow:var(--shadow-1);font-weight:var(--w-strong)}
+.toast{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;min-height:48px;padding:0 16px;border-radius:var(--r-2);background:var(--text-1);color:var(--page);box-shadow:var(--shadow-1);font-weight:var(--w-strong)}
 .toast button{height:44px;padding:0 8px;border:0;background:transparent;color:var(--page);font-weight:var(--w-strong);text-decoration:underline}
 
 /* ---- the signature moment: the measured curve gives way to the corrected one (auto-tune result) */
@@ -223,7 +224,7 @@ body{margin:0}
     <div class="cell">
       <div class="cap">Page tabs and the main tab bar item</div>
       <div class="ptabs" role="tablist" aria-label="Example tabs"><button role="tab" aria-selected="true">Alignment</button><button role="tab" aria-selected="false">High-pass</button></div>
-      <nav class="tabs" style="height:72px" aria-label="Main (gallery example)">
+      <nav class="tabs" style="height:56px" aria-label="Main (gallery example)">
     <button class="tab" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg>Tune</button>
     <button class="tab" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><circle cx="12" cy="14.5" r="3.5"></circle><circle cx="12" cy="7" r="1.3"></circle></svg>Speakers</button>
   </nav>
@@ -269,7 +270,7 @@ body{margin:0}
     </div>
     <div class="cell">
       <div class="cap">Plot marks: band points (selected, rest, off) and the legend</div>
-      <div class="plot" style="height:72px">
+      <div class="plot" style="height:56px">
         <button class="node sel" aria-label="Band 1, selected" style="left:20%;top:50%"><span class="dot">1</span></button>
         <button class="node" aria-label="Band 2" style="left:50%;top:50%"><span class="dot">2</span></button>
         <button class="node off" aria-label="Band 3, off" style="left:80%;top:50%"><span class="dot">3</span></button>
@@ -284,7 +285,7 @@ body{margin:0}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":640}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { theme:'night' }; }
   renderVals() {

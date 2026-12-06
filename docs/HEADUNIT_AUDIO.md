@@ -268,6 +268,16 @@ Other: zen mode off, `mUseFixedVolume=false`, primary HAL `ums9230` (whale HAL),
 … permissive=1`. So even the stock service depends on SELinux being permissive to drive the DSP: a firmware
 that turned enforcing on would break the stock audio too. That makes a silent switch to enforcing unlikely.
 
+## 8.6 Display (from the screenshots, 2026-12-06)
+
+| Item | Value | How found |
+|---|---|---|
+| Panel | **2000 × 1200 px**, 5:3, 9" diagonal, 259 ppi, 0.098 mm per pixel | The 8 files in `evidence/screens/` are 1000 × 600; their `gAMA`/`cHRM`/`eXIf` chunks show a macOS re-save, so they are half-size copies. The 5:3 ratio rules out 1280 × 720 |
+| FYT status bar | 100 px (top) | 50 px in the half-size screenshots |
+| FYT dock | 140 px (bottom) | 70 px in the half-size screenshots |
+| App area | 2000 × 960 px | |
+| Density | **240 [V]** (1333 × 640 dp app area) | Not in the captures. 240 is the FYT default for this panel class (XDA, FYT 7870 `ro.sf.lcd_density`). Confirm: `adb shell wm size` and `adb shell wm density` |
+
 ## 9. Open items
 
 1. ~~Confirm module id `6`~~ **Done** (§8.1).
@@ -275,3 +285,4 @@ that turned enforcing on would break the stock audio too. That makes a silent sw
    (band count, Q, crossover support) — the AK7738 tables in `PROTOCOL.md` may not apply.
 3. Confirm from a real installed app that binding and `/dev/i2c-4` work (test APK).
 4. Learn the C32107 volume table (`mainVolTob`) and register value → dB mapping.
+5. Confirm the display density (`adb shell wm density`, expect 240) and that a side-loaded app can write an EQ slot with a shelf biquad over `/dev/i2c-4`.

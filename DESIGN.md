@@ -48,10 +48,14 @@ number is more exact than it is.
 | Tune, Speakers, Auto-tune, Processing, System | Sovereign, parked | Persistent navigation, quiet chrome, rows of 48 px (touch), dense values |
 | Presets and A/B while driving | Transient | One task, targets ≥ 64 px, no text input, no dialogs |
 
-**Viewing geometry (TYPE-36).** Design distance 60 cm (parked, hand on the screen). Screen: 9", 1280 × 720 or
-2000 × 1200 at about 0.15 mm per CSS px (confirm with `adb shell wm size` and `wm density`). A cap height of
-16 arcmin = 2.79 mm = 18.6 px; 20 arcmin = 23.3 px. So a value that the user must read without error (band
-frequency, gain and Q, delay, level, match error) is at least 25–28 px font size, by face (section 4.3).
+**Viewing geometry (TYPE-36).** Design distance 60 cm (parked, hand on the screen). Panel: 9", **2000 × 1200 px**
+(5:3; measured from the 8 head-unit screenshots in `docs/evidence/screens/`, which are 1000 × 600 half-size copies;
+1280 × 720 is ruled out by the ratio), 259 ppi, 0.098 mm per pixel. The FYT status bar takes 100 px at the top and the
+FYT dock 140 px at the bottom, so the app area is **2000 × 960 px**. At density 240 (the FYT default for this panel
+class; confirm with `adb shell wm density`) that is **1333 × 640 dp** and 1 dp = 0.147 mm: the design frame. If the unit
+reports density 320 (1000 × 480 dp), the app sets its own density to 240 with a configuration override, so the frame
+and the physical sizes stay the same. A cap height of 16 arcmin = 2.79 mm = 19 dp; 20 arcmin = 24 dp. So a value that
+the user must read without error is at least 25–28 dp font size, by face (section 4.3).
 
 ## 2. Principles
 
@@ -92,7 +96,7 @@ AK7738 facts of design 1.0.
 |---|---|---|
 | EQ | 16 bands; each band any centre (cmd 15 honoured), Q 0.7–100, gain −12…+12 dB in 1 dB steps | Each user band maps to one chip band. The "DSP result" differs from the user curve only by the 1 dB gain rounding. Band limit 16 (was 8). No least-squares fit. |
 | EQ mode | 0 = one curve for all ("All"); 1 = 32 bands, two banks of 16 (front and rear [I]) | "Linked" and "Separate front and rear" in Tune. Separate shows two curves. Note in place: the HK amp may use only the front pair [V]. |
-| Gain finer than 1 dB | Only through layer D (Android playback) or layer C (exact biquads over I2C) | "Exact gain" switch with its reach stated: media only, or all sources while the app runs. |
+| Gain finer than 1 dB, shelves | Layer C (direct I2C) writes any biquad into an EQ slot: exact gain, real shelves, one chip band each. Layer D (Android playback) only for media | "Exact filters" switch on Tune (default on when the probe works). Each exact value says "kept by the app": `com.syu.ms` rewrites the slots on volume, source, call and wake events, and the app writes them again. With it off, the chip rounds gain to 1 dB and makes a shelf from two bells (up to 2 dB off for a large shelf; the readout shows the error). |
 | Spectrum | The chip reports 16 bands after the DSP at 0xA000, every 80 ms (layer C) | New source "Chip": measured, after the DSP, 16 bars, all sources. Media (before EQ, 1/24 octave) and Mic stay. |
 | Time alignment | Delays FL, FR, RL, RR 0–8 ms in 0.08 ms steps; **applied only while surround is on** | Alignment shows "Delays need the surround stage" with a switch; the surround effect strength stays at −10 dB. Owner now: RL/RR 1.75 ms set but not applied (surround off). |
 | High-pass | Per channel pair, cmd 29, any Hz ≥ 20, fixed Q 0.5, ≈ 24 dB/octave | High-pass rows for front and rear; no slope control. Owner now: front 25 Hz, **rear 250 Hz** (caution: removes rear bass; check that this is intended). |
@@ -155,6 +159,7 @@ B612 ships only 400 and 700, so titles use 700 (TELL-81 reason: the face has no 
 
 ### 4.4 Space, size, shape
 
+Frame 1333 × 640 dp: top bar 56, response strip 80 (232 on Tune and on the auto-tune result), tab bar 56.
 Space 4, 8, 12, 16, 24, 32. Touch targets 48 px (44 px inside segmented controls). Radii 2, 4, 8 px: soft keys and
 display frames of cockpit screens (this replaces the drawn 4/8/12, which matched the twins with no domain reason).
 Shadows: `--shadow-1` (toast), `--shadow-2` (dialog), each two ink layers.
@@ -242,7 +247,13 @@ choose (TELL-63). Concept screen: Tune, low fidelity, grayscale first, then colo
 | | | | C: a row of 16 band cells under the graph (same structure as twin 2) | **Changed**: a 16-segment slot meter and a band readout line |
 | | | | Not shared: palette, faces of A and C, bottom tabs (A, C), controls column (B), inversion (C), source tags, chip rounding readout | |
 
-Blind pick test (5 reviewers, TELL-62): not done.
+| 2026-12-06 | 2 more twins, Claude, brief and content only, 1333 × 640 | `twins/twin3.html`, `twin4.html` | **Invalid as twins.** They copy the Cockpit strip brief (warm grey, green-teal accent, bottom tabs, underline segments, source tags): agents that run in this repository read `CLAUDE.md`, which holds the brief since 2026-12-05 | Not counted |
+
+Blind pick test (TELL-62), 2026-12-06: 5 agent reviewers, each saw the app's Tune screen and twins 1–4 in a random
+order (seed `29a3af1e`). 3 of 5 picked the app, 2 picked twin 4. **Invalid**: the reviewers also read `CLAUDE.md`, and
+one described the brief in its reason; twins 3 and 4 copy the brief. A valid test needs twins and reviewers outside
+this repository: at least 4 twins from 2 makers (for example two other AI tools), made from the one-line brief only,
+and 5 reviewers who have not seen the brief. Pass: 4 of 5 pick the app.
 
 ### 11.5 Tests with people
 
@@ -259,5 +270,6 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | Design 1.0 "Judge's seat" (TELL-60): Atkinson Hyperlegible, warm grey + green-teal, Dusk and Noon, rail on the driver side | All | Owner asked to redesign the UI/UX with HighBar 1.1.0 |
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
+| 2026-12-06 | Design frame 1333 × 640 dp (2000 × 1200 panel, FYT bars, density 240). Exact filters on the chip (direct access) remove the shelf and 1 dB rounding error | Sections 1, 4.4, 4.0 | Screenshots from the head unit; C32107 EQ slots take any biquad |
 | 2026-12-05 | Owner chose direction A, Cockpit strip. Radius set changed from 4/8/12 to 2/4/8 (twin match, no domain reason). Component gallery built first (TELL-82); full prototype rebuilt with the C32107 facts | TELL-62, TELL-63, TELL-82 | Owner's choice; twin test |
 | 2026-12-05 | Device facts changed: C32107 (16 parametric bands, front/rear banks, delays need surround, per-pair high-pass, chip spectrum, three volume stages) | Section 4.0 | Owner's live ADB capture and decompiled `com.syu.ms` |
