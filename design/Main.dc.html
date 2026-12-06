@@ -1078,7 +1078,9 @@ class Component extends DCLogic {
         look:'width:' + p[4] + 'px;height:' + p[4] + 'px;transform:' + rot + 'scale(' + (k * (p[0] === 'R' ? 0.86 : 1)).toFixed(3) + ');opacity:' + (db < -12 ? 0.45 : 1),
         dly: ms > 0, dcls: s.surround ? 'dly' : 'dly off', dsize:'width:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px;height:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px' }; });
     const seatY = s.seat === 'driver' ? 192 : 150, volK = 0.6 + s.hk.vol / 63 * 0.8;
-    const imgX = 350 + fadeR * 7, imgY = seatY - balR * 6 + (s.seat === 'driver' && !s.surround && (dLr || dRr) ? 14 : 0);
+    // the rings show the fade and balance point: at Centre / Centre they sit at the centre of the speakers (front and rear
+    // doors x 240 and 360, left and right sides y 243 and 57); each step moves them 1/9 of the way to that end or side
+    const imgX = 300 + fadeR * 60 / 9, imgY = 150 - balR * 93 / 9;
     const fieldRings = [[14, '.9'], [30, '.5'], [48, '.25']].map(r => ({ r:(r[0] * volK).toFixed(1), o:r[1] }));
     const n = s.presets.length, SC = { tune:'Tune', spk:'Speakers', auto:'Auto-tune', fx:'Processing', pre:'Presets', sys:'System' };
     return {
