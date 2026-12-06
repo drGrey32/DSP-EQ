@@ -136,7 +136,11 @@ class Controller(private val ctx: Context) {
         scope.launch { delay(600); syu.disconnect(); chip.close() }
     }
 
-    private fun set(block: (UiState) -> UiState) = _state.update(block)
+    /**
+     * With the HK amp the head-unit rear outputs do not reach the speakers (owner test 2026-12-06): the EQ is always
+     * linked, so the rear channels carry the same curve and nothing is edited that cannot be heard.
+     */
+    private fun set(block: (UiState) -> UiState) = _state.update { block(it).let { s -> if (s.amp == "hk" && !s.linked) s.copy(linked = true, rear = false) else s } }
 
     /** Tests only: puts the controller in a known state without a head unit. */
     @androidx.annotation.VisibleForTesting internal fun setStateForTest(s: UiState) { _state.value = s }
@@ -981,7 +985,7 @@ class Controller(private val ctx: Context) {
     fun stopSpectrum() { spectrumSource?.stop(); spectrumSource = null; _frame.value = null }
 
     // ================= this car
-    fun setAmp(a: String) { settings.amp = a; set { it.copy(amp = a) } }
+    fun setAmp(a: String) { settings.amp = a; set { it.copy(amp = a, spkTab = if (a == "hk" && it.spkTab == 3) 0 else it.spkTab) }; schedulePush() }
     fun setPfSel(k: String) = set { it.copy(pfSel = k) }
     fun setPf(m: PassiveModel) { set { it.copy(pf = it.pf + (it.pfSel to m)) }; savePf() }
     private fun savePf() = runCatching {
@@ -996,24 +1000,27 @@ class Controller(private val ctx: Context) {
     // ================= acoustic system check (the design's 8 tests; microphone at the driver's head)
     /** Everything the check can change, taken before it starts and restored in `finally`. */
     private data class Snapshot(val vol: Int, val balFade: Pair<Int, Int>, val subOn: Boolean?, val subLevel: Int, val surround: Boolean?,
-                                val delays: Map<Int, Int>, val hkBal: Int)
+                                val delays: Map<Int, Int>, val hkBal: Int, val hkFade: Int)
 
     fun startAcousticCheck() {
         if (running) { set { it.copy(dialog = null, acousticResult = "Another measurement is running") }; return }
         if (_state.value.source == 2) { set { it.copy(dialog = null, acousticResult = "Not during a call") }; return }
-        val names = listOf("Left and right routing", "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
+        val hkAmp = _state.value.amp == "hk"
+        val names = listOf("Left and right routing", if (hkAmp) "HK amp fade" else "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
             "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check")
         Mic.configure(ctx, _state.value.auto.usbMic)
+        // the head-unit microphone runs through the head unit's noise reduction (2026-12-06 log): level results are not repeatable
+        val usb = Mic.device != null
         set { it.copy(dialog = null, acousticRunning = true, acousticResult = null, acoustic = names.map { n -> CheckRow(n, "Not checked", Mark.NONE) }) }
         val s0 = _state.value
         val snap = Snapshot(s0.volume.huVol, s0.balFade, s0.speakers.subOn, s0.speakers.subLevel, s0.speakers.surround, s0.speakers.delays,
-            if (s0.hk.itemKnown(Syu.HK_ITEM_BAL)) s0.hk.bal else -1)
+            if (s0.hk.itemKnown(Syu.HK_ITEM_BAL)) s0.hk.bal else -1, if (s0.hk.itemKnown(Syu.HK_ITEM_FADE)) s0.hk.fade else -1)
         startRun {
             fun row(i: Int, v: String, m: Mark) = set { s -> s.copy(acoustic = s.acoustic.mapIndexed { j, r -> if (j == i) r.copy(value = v, mark = m) else r }) }
             suspend fun cmd(vararg a: Int) { syu.cmd(Syu.SOUND, a[0], *a.copyOfRange(1, a.size)); delay(40) }
             suspend fun level(seconds: Double = 2.0, ch: Char = 'B', lowOnly: Boolean = false): Double {
                 if (!signal.start(-12.0, channel = ch)) throw IllegalStateException("player")
-                delay(600)
+                delay(1200)                     // the head unit un-mutes the app about 0.9 s after the sound starts (2026-12-06 log)
                 val m = Rta.measure(seconds, calibration) { false } ?: throw IllegalStateException("mic")
                 signal.stop()
                 val (f, d) = m
@@ -1021,24 +1028,40 @@ class Controller(private val ctx: Context) {
             }
             try {
                 // 1 routing
+                // The first sound after the source change starts muted, and the microphone is not at the driver's head: a warm-up,
+                // then left, right, left (the louder of the two left values), and a side is silent only when it is near the
+                // quiet level AND far below the other side. (2026-12-06: "only the right side plays" twice, both sides worked.)
                 row(0, "Measuring", Mark.WAIT)
                 val quiet = Rta.measure(1.0, calibration) { false }?.let { Rta.level(it.second, it.first) } ?: throw IllegalStateException("mic")
-                val l = level(ch = 'L'); val r = level(ch = 'R')
-                row(0, when { l < quiet + 10 -> "Only the right side plays"; r < quiet + 10 -> "Only the left side plays"; else -> "Both sides play, %.1f dB apart".format(l - r) },
-                    if (l < quiet + 10 || r < quiet + 10) Mark.CAUTION else Mark.OK)
-                // 2 fader: front only, then rear only (cmd 3 [bal, fade], 0 = front)
+                level(1.0)
+                val l1 = level(ch = 'L'); val r = level(ch = 'R'); val l = maxOf(l1, level(ch = 'L'))
+                fun silent(a: Double, b: Double) = a < quiet + 6 && b - a > 15
+                row(0, when { silent(l, r) -> "Only the right side plays"; silent(r, l) -> "Only the left side plays"
+                    else -> "Both sides play, %.1f dB apart".format(abs(l - r)) }, if (silent(l, r) || silent(r, l)) Mark.CAUTION else Mark.OK)
+                // 2 fader. HK amp: only its fade moves sound front/rear (module 7 item 3; 1 = front, 19 = rear); the head-unit
+                // fader only turns the fronts down. Other amps: the head-unit fader (cmd 3 [bal, fade], 0 = front).
                 row(1, "Measuring", Mark.WAIT)
-                cmd(Syu.CMD_BAL_FADE, 8, 0); delay(400); val front = level()
-                cmd(Syu.CMD_BAL_FADE, 8, 16); delay(400); val rear = level()
-                cmd(Syu.CMD_BAL_FADE, snap.balFade.first, snap.balFade.second)
-                row(1, if (abs(front - rear) < 2) "No change: the head unit feeds a factory amp" else "Fades %.1f dB between front and rear".format(abs(front - rear)), Mark.OK)
+                if (hkAmp) {
+                    if (snap.hkFade >= 1) {
+                        syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_FADE, 1); delay(800); val front = level()
+                        syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_FADE, 19); delay(800); val rear = level()
+                        syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_FADE, snap.hkFade); delay(40)
+                        row(1, if (abs(front - rear) < 2) "No change" else "Fades %.1f dB between front and rear".format(abs(front - rear)), if (abs(front - rear) < 2) Mark.CAUTION else Mark.OK)
+                    } else row(1, "HK fade not read", Mark.NONE)
+                } else {
+                    cmd(Syu.CMD_BAL_FADE, 8, 0); delay(400); val front = level()
+                    cmd(Syu.CMD_BAL_FADE, 8, 16); delay(400); val rear = level()
+                    cmd(Syu.CMD_BAL_FADE, snap.balFade.first, snap.balFade.second)
+                    row(1, if (abs(front - rear) < 2) "No change: the head unit feeds a factory amp" else "Fades %.1f dB between front and rear".format(abs(front - rear)), Mark.OK)
+                }
                 // 3 head-unit sub output, low band level with the sub output at 10 and at 0
                 row(2, "Measuring", Mark.WAIT)
                 cmd(Syu.CMD_SUB_ON, 1); cmd(Syu.CMD_SUB_LEVEL, 10); delay(400); val subOn = level(lowOnly = true)
                 cmd(Syu.CMD_SUB_LEVEL, 0); delay(400); val subOff = level(lowOnly = true)
                 row(2, if (subOn - subOff < 1.5) "No change: the HK amp makes the sub signal" else "Adds %.1f dB below 90 Hz".format(subOn - subOff), Mark.OK)
                 // 4 HK amp step: balance 3 steps away from the driver, level change at the driver's head / 3
-                if (snap.hkBal >= 1 && _state.value.amp == "hk") {
+                if (!usb) row(3, "Needs the USB microphone", Mark.NONE)
+                else if (snap.hkBal >= 1 && hkAmp) {
                     row(3, "Measuring", Mark.WAIT)
                     val b0 = level(); syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_BAL, (snap.hkBal + 3).coerceIn(1, 19)); delay(800)
                     val b1 = level(); syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_BAL, snap.hkBal)
@@ -1051,19 +1074,23 @@ class Controller(private val ctx: Context) {
                 // 6 effects on the output mix
                 applyEffects()
                 row(5, if (_state.value.fx.effectsAvailable == true) "Yes: Android effects reach the output" else "No: Android refused effects on the output", if (_state.value.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION)
-                // 7 delay: left clicks and right clicks in one recording; left delay 0, then 25 steps (surround on)
+                // 7 delay: left clicks and right clicks (a third of a period later) in one recording; left delay 0, then 25 steps
+                // (surround on). The left/right order comes from the click spacing, so it does not matter when the recording
+                // starts (0.1.2 assumed it started with the clicks: 1.136 and 0.648 ms per step on 2026-12-06). Median of 3.
                 row(6, "Measuring", Mark.WAIT)
                 cmd(Syu.CMD_SURROUND, 1); cmd(Syu.CMD_DELAY, Syu.CH_FL, 0); cmd(Syu.CMD_DELAY, Syu.CH_RL, 0); delay(400)
                 if (!signal.start(-12.0, channel = 'X', clickMs = 250)) throw IllegalStateException("player")
-                delay(800)
-                val d0 = Mic.record(96_000)?.let { leftRightOffsetMs(it, 12_000) }
+                delay(1200)
+                fun median(v: List<Double>) = v.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
+                val d0 = median(List(3) { Mic.record(96_000)?.let { leftRightOffsetMs(it, 12_000) } }.filterNotNull())
                 cmd(Syu.CMD_DELAY, Syu.CH_FL, 25); cmd(Syu.CMD_DELAY, Syu.CH_RL, 25); delay(600)
-                val d1 = Mic.record(96_000)?.let { leftRightOffsetMs(it, 12_000) }
+                val d1 = median(List(3) { Mic.record(96_000)?.let { leftRightOffsetMs(it, 12_000) } }.filterNotNull())
                 signal.stop()
                 if (d0 != null && d1 != null) { val perStep = (d1 - d0) / 25
                     row(6, "%.3f ms per step".format(perStep), if (abs(perStep - 0.08) < 0.02) Mark.OK else Mark.CAUTION) }
                 else row(6, "No clicks heard", Mark.CAUTION)
                 // 8 EQ model: flat, then +6 dB at 1 kHz on chip band 8; the change against the service's bell model
+                if (!usb) { row(7, "Needs the USB microphone", Mark.NONE); throw Done() }
                 row(7, "Measuring", Mark.WAIT)
                 override = emptyList(); push(); delay(800)
                 if (!signal.start(-12.0)) throw IllegalStateException("player")
@@ -1076,7 +1103,9 @@ class Controller(private val ctx: Context) {
                 val f = m0.first; val idx = f.indices.filter { f[it] in 700.0..1400.0 }
                 val err = idx.maxOf { abs((m1.second[it] - m0.second[it]) - Coeffs.rbj('p', 1000.0, 6.0, bell.stdQ).dbAt(f[it])) }
                 row(7, "The model agrees to ±%.1f dB".format(err), if (err <= 1.0) Mark.OK else Mark.CAUTION)
-                set { it.copy(acousticResult = "Measured with the microphone at the driver's head.") }
+                set { it.copy(acousticResult = micNote(usb)) }
+            } catch (e: Done) {
+                set { it.copy(acousticResult = micNote(usb)) }
             } catch (e: Exception) {
                 set { it.copy(acousticResult = when (e.message) { "mic" -> "No microphone signal"; "player" -> "Android refused the test sound"; else -> "The check stopped" }) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -1087,7 +1116,8 @@ class Controller(private val ctx: Context) {
                     syu.cmd(Syu.SOUND, Syu.CMD_BAL_FADE, snap.balFade.first, snap.balFade.second); delay(40)
                     snap.subOn?.let { syu.cmd(Syu.SOUND, Syu.CMD_SUB_ON, if (it) 1 else 0); delay(40) }
                     if (snap.subLevel >= 0) { syu.cmd(Syu.SOUND, Syu.CMD_SUB_LEVEL, snap.subLevel); delay(40) }
-                    if (snap.hkBal >= 1) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_BAL, snap.hkBal) }
+                    if (snap.hkBal >= 1) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_BAL, snap.hkBal); delay(40) }
+                    if (snap.hkFade >= 1) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_FADE, snap.hkFade); delay(40) }
                     snap.surround?.let { syu.cmd(Syu.SOUND, Syu.CMD_SURROUND, if (it) 1 else 0); delay(40) }
                     for (ch in listOf(Syu.CH_FL, Syu.CH_FR, Syu.CH_RL, Syu.CH_RR)) snap.delays[ch]?.let { syu.cmd(Syu.SOUND, Syu.CMD_DELAY, ch, it); delay(40) }
                     override = null; push()
@@ -1097,6 +1127,9 @@ class Controller(private val ctx: Context) {
             }
         }
     }
+
+    private class Done : Exception()
+    private fun micNote(usb: Boolean) = if (usb) "Measured with the USB microphone at the driver’s head." else "Measured with the head-unit microphone."
 
     // ================= navigation and small things
     /** Changing screen stops any test sound or measurement (they belong to their screen). */

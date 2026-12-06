@@ -50,7 +50,7 @@
       <h1 class="vh">{{title}}</h1>
       <button class="chooser" onClick="{{goPre}}" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
       <div class="tslot" role="status"><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
-      <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
+      <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
         <div class="seg" role="group" aria-label="EQ mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
       </sc-if>
       <div class="seg" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
@@ -123,6 +123,7 @@
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">Hz</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
               <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{true}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The rear high-pass removes the bass below {{rearHpf}} Hz from the rear pair</span></sc-if>
+              <sc-if value="{{subHpfWarn}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Also removes the bass below {{frontHpf}} Hz from the sub</span></sc-if>
             </sc-if>
             <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
@@ -400,7 +401,7 @@
             </section>
             <section class="card pad col" style="width:420px;flex-shrink:0">
               <button class="{{checkCls}}" onClick="{{runCheck}}">{{checkLabel}}</button>
-              <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><p class="note">{{topology}}</p></sc-if>
+              <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><p class="note">{{micNote}}</p><p class="note">{{topology}}</p></sc-if>
             </section>
           </div>
         </sc-if>

@@ -70,7 +70,7 @@ class ControlsTest {
         val presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults() +
             Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
         c.setStateForTest(UiState(start = Start.Ready, presets = presets, activeId = "rec", bands = presets[1].bands, savedBands = presets[1].bands,
-            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78)))
+            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78), amp = "ext"))   // all controls; the HK amp mode is checked at the end
         rule.setContent { val st by c.state.collectAsState(); Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
         rule.waitForIdle()
     }
@@ -123,9 +123,7 @@ class ControlsTest {
         tap("Driver seat"); check("Driver seat", s.speakers.seatDriver)
         val dl = s.speakers.distL; tapDesc("Left speakers up"); check("Left distance +", s.speakers.distL == dl + 5)
         tap("High-pass"); val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
-        tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade +", s.hk.fade == fade + 1)
-        val vol = s.hk.vol; tapDesc("Volume down"); check("HK volume −", s.hk.vol == vol - 1)
-        tap("Sub output"); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
+        tap("Sub", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size - 1); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
         // ---------- Auto-tune
         tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
@@ -146,13 +144,20 @@ class ControlsTest {
         tap("Media effects"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
         // ---------- System
         tap("System"); check("Rail System", s.screen == Screen.SYSTEM)
-        tap("External amp"); check("Amplifier choice", s.amp == "ext")
+        tap("Other"); check("Amplifier choice", s.amp == "ext")
         tap("Door C1-650x"); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         tap("Head unit", 0); check("Head unit tab shows Exact filters", shows("Exact filters"))
         tap("System check"); tap("Run the system check"); check("System check asks first", s.dialog != null); tap("Cancel")
         tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
         tap("Night")
+        // ---------- HK amp mode (owner test 2026-12-06): front/rear only on the HK amp; no rear EQ, rear high-pass or Sub tab
+        tap("This car"); tap("HK amp", 0); check("Amplifier HK", s.amp == "hk" && s.linked)
+        tap("Tune"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
+        tap("Speakers"); check("No Sub tab with the HK amp", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size == 1)   // the key only
+        tap("High-pass"); val hu = s.speakers.hpfFront; tapDesc("Head-unit output up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
+        tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade +", s.hk.fade == fade + 1)
+        val vol = s.hk.vol; tapDesc("Volume down"); check("HK volume −", s.hk.vol == vol - 1)
         assertTrue("Controls that failed:\n" + fails.joinToString("\n"), fails.isEmpty())
     }
 }

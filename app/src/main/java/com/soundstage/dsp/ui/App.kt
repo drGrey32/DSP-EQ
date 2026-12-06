@@ -101,7 +101,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
 @Composable
 private fun Rail(c: Controller, s: UiState) {
     val p = LocalPal.current
-    Column(Modifier.width(96.dp).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(96.dp * fsk()).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         listOf(Screen.TUNE to Ic.tune, Screen.SPEAKERS to Ic.speaker, Screen.AUTO to Ic.mic, Screen.FX to Ic.fx, Screen.PRESETS to Ic.presets, Screen.SYSTEM to Ic.system).forEach { (sc, ic) ->
             Tile(sc.title, ic, s.screen == sc) { c.go(sc) }
         }
@@ -115,7 +115,7 @@ private fun Rail(c: Controller, s: UiState) {
 @Composable
 private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, description: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    Column(Modifier.width(88.dp).height(76.dp).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
+    Column(Modifier.width(88.dp * fsk()).height(76.dp).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
             Icon(icon, if (current) p.onAccent else p.text2)
@@ -131,7 +131,7 @@ private fun Header(c: Controller, s: UiState) {
     val active = s.active
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(s.screen.title, T.cap, Color.Transparent, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
-        Row(Modifier.widthIn(max = 420.dp).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
+        Row(Modifier.widthIn(max = 420.dp * fsk()).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
             .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name}. Change preset" }.tap { c.go(Screen.PRESETS) }
             .padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(active?.name ?: "", T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
@@ -152,7 +152,7 @@ private fun Header(c: Controller, s: UiState) {
                 s.linkLost -> Status(Mark.CAUTION, "Reconnecting")
             }
         }
-        if (s.screen == Screen.TUNE) Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
+        if (s.screen == Screen.TUNE && s.amp != "hk") Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
         Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass")
         val saved = active != null && !active.readOnly && !s.dirty
         // Save stores the EQ, so it is the primary button only on Tune (the other screens apply their settings at once)
@@ -216,7 +216,8 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             listOf(Triple("Cancel", false, close), Triple("Save", true) { c.saveAs(text, d.bands, d.toB, d.thenLoad) }))
         Dialog.VolumeCheckWarning -> D("Start the volume check?", "The app plays a low tone at head-unit volumes 12, 20, 28 and 36, then sets your volume back. Stop the engine and close the doors. The radio or Bluetooth source does not come back by itself.", false,
             listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startVolumeCheck() }))
-        Dialog.SystemCheckWarning -> D("Start the system check?", "Hold the microphone at the driver's head. The app plays noise and clicks for about 3 minutes and changes the fader, sub output, HK balance, delay and one EQ band, then sets them back. The radio or Bluetooth source does not come back by itself.", false,
+        Dialog.SystemCheckWarning -> D("Start the system check?", (if (s.auto.usbMic && s.auto.usbPresent) "Hold the USB microphone at the driver’s head. " else "The app uses the head-unit microphone. Checks 4 and 8 need the USB microphone. ") +
+            "The app plays noise and clicks for about 3 minutes and changes the ${if (s.amp == "hk") "HK fade" else "fader"}, sub output, HK balance, delay and one EQ band, then sets them back. The radio or Bluetooth source does not come back by itself.", false,
             listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startAcousticCheck() }))
         is Dialog.Qr -> D(d.name, "Scan this code on the other head unit, or share the file.", false,
             listOf(Triple("Close", false, close), Triple("Share as file", true) { host.sharePreset(d.name, d.json); c.dialog(null) }))

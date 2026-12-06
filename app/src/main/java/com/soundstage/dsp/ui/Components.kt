@@ -167,12 +167,12 @@ fun ListRow(first: Boolean = false, minHeight: Dp = 56.dp, content: @Composable 
 
 /** Label, − value +. */
 @Composable
-fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, onDec: () -> Unit, onInc: () -> Unit) {
+fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, onDec: () -> Unit, onInc: () -> Unit) {
     val p = LocalPal.current
     ListRow(first) {
         Column(Modifier.weight(1f)) { Txt(label); if (sub != null) Txt(sub, T.cap, p.text3) }
         RoundBtn(Ic.minus, "$label down", enabled, onDec)
-        Txt(value, T.sub, modifier = Modifier.widthIn(min = 104.dp), maxLines = 1)
+        Txt(value, if (small) T.head else T.sub, modifier = Modifier.widthIn(min = if (small) 64.dp else 104.dp), maxLines = 1)
         RoundBtn(Ic.plus, "$label up", enabled, onInc)
     }
 }
@@ -181,7 +181,7 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
 @Composable
 fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caution: String?, onDec: () -> Unit, onInc: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPal.current
-    Row(modifier.height(64.dp).clip(RoundedCornerShape(Rad.r1)).background(p.s2).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(64.dp * fsk()).clip(RoundedCornerShape(Rad.r1)).background(p.s2).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundBtn(Ic.minus, "Less $label", enabled, onDec)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (caution != null) Row(verticalAlignment = Alignment.CenterVertically) { Icon(Ic.caution, p.caution, 15.dp); Spacer(Modifier.width(4.dp)); Txt(caution, T.cap, p.text1, maxLines = 1) }

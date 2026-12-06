@@ -116,7 +116,7 @@ class Component extends DCLogic {
     const nodes = isTune && abA ? B.map((b, i) => { const on = i === sel, flat = b.t === 'lc' || b.t === 'nt', yv = flat ? 0 : b.g;
       return { num:String(i + 1), x:(this.X(b.f) * 100).toFixed(2) + '%', y:(this.Y(yv) * 100).toFixed(2) + '%',
         aria:'Band ' + (i + 1) + ', ' + TN[b.t] + ', ' + fmtHz(b.f) + (flat ? '' : ', ' + sg(b.g, 1) + ' dB') + (b.on ? '' : ', off'),
-        freq:fmtHz(b.f), gain: b.on ? (flat ? TN[b.t].toLowerCase() : sg(b.g, 1)) : 'off',
+        freq:fmtHz(b.f).replace(' kHz', 'k').replace(' Hz', ''), gain: b.on ? (flat ? TN[b.t].toLowerCase() : sg(b.g, 1)) : 'off',
         cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
         col:'background:var(--b' + (i % 8 + 1) + ')', scol:'stroke:var(--b' + (i % 8 + 1) + ')', fcol:'fill:var(--b' + (i % 8 + 1) + ')',
         bpath: b.on ? this.path(f => this.bandAt(b, f), 400) : '', bfill: b.on ? this.path(f => this.bandAt(b, f), 400) + ' L1000 200 L0 200 Z' : '',
@@ -154,13 +154,16 @@ class Component extends DCLogic {
     // speakers
     const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
-    const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub output']].map(t => ({ label:t[1], on:pr(s.spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
+    // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
+    const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
+    const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub']].filter(t => !(hkAmp && t[0] === 'sub')).map(t => ({ label:t[1], on:pr(spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
     const seats = [['driver','Driver seat'],['both','Both seats']].map(o => ({ label:o[1], on:pr(s.seat === o[0]), go:() => this.setState({ seat:o[0] }) }));
     const distRows = [['Left speakers','distL'],['Right speakers','distR']].map(d => ({ label:d[0], val:String(s[d[1]]),
       dec:() => this.setState({ [d[1]]:cl(s[d[1]] - 5, 30, 300) }), inc:() => this.setState({ [d[1]]:cl(s[d[1]] + 5, 30, 300) }), decA:d[0] + ' closer', incA:d[0] + ' farther' }));
     const diff = (s.distR - s.distL) / 34300 * 1000, raw = Math.round(Math.abs(diff) / 0.08), near = diff >= 0 ? 'left' : 'right', gap = Math.abs(s.distR - s.distL);
     const dLr = s.seat === 'both' ? 0 : (diff > 0 ? raw : 0), dRr = s.seat === 'both' ? 0 : (diff < 0 ? raw : 0);
-    const hpfRows = [['front','Front pair'],['rear','Rear pair']].map(h => ({ label:h[1], val:String(s.hpf[h[0]]),
+    // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
+    const hpfRows = (hkAmp ? [['front','Head-unit output']] : [['front','Front pair'],['rear','Rear pair']]).map(h => ({ label:h[1], val:String(s.hpf[h[0]]),
       dec:() => this.setState(st => ({ hpf:Object.assign({}, st.hpf, { [h[0]]:cl(Math.round(st.hpf[h[0]] / Math.pow(2, 1/6)), 20, 500) }) })), inc:() => this.setState(st => ({ hpf:Object.assign({}, st.hpf, { [h[0]]:cl(Math.round(st.hpf[h[0]] * Math.pow(2, 1/6)), 20, 500) }) })), decA:'Lower ' + h[1].toLowerCase() + ' high-pass', incA:'Higher ' + h[1].toLowerCase() + ' high-pass' }));
     const sgn = (v, a, b) => v === 10 ? 'Centre' : (v < 10 ? a + ' ' + (10 - v) : b + ' ' + (v - 10));
     const tone = v => v === 10 ? '0' : sg(v - 10, 0);
@@ -243,7 +246,7 @@ class Component extends DCLogic {
     // system
     const sysTabs = [['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']].map(t => ({ label:t[1], on:pr(s.sysTab === t[0]), go:() => this.setState({ sysTab:t[0] }) }));
     const spkList = [{ ch:'Front doors', model:'JL Audio C1-650x' },{ ch:'Dash', model:'Kicker KSC270' },{ ch:'Rear doors', model:'JL Audio C1-650x' },{ ch:'Sub', model:'Harman Kardon, factory' }];
-    const amps = [['hu','Head unit'],['hk','HK amp'],['ext','External amp']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState({ amp:a[0] }) }));
+    const amps = [['hu','Head unit'],['hk','HK amp'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
     const detect = [
       { k:'DSP chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
       { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4: 9, 18, 20, 37' },
@@ -257,11 +260,13 @@ class Component extends DCLogic {
       { k:'Head-unit service', v:'Connected', ok:true, cau:false },
       { k:'Direct chip access', v: !s.i2cOk ? 'Not writable since the update' : (s.exactChip ? 'In use' : 'Available'), ok:s.i2cOk, cau:!s.i2cOk },
       { k:'Android effects', v:'Available', ok:true, cau:false } ];
-    const CH = [['Left and right routing','Left only, then right only','Both sides play. The left side arrives 1.2 ms first.'],['Head-unit fader','Front, then rear','Mutes all speakers, so the head unit feeds a factory amp.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['HK amp step size','Fade and balance, 1 step each','About 1.5 dB per step.'],['Volume chain','Noise at 4 volume settings','The head unit clips first above volume 30 with the HK amp at 38.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08 ms per step confirmed.'],['EQ model check','Flat, then ±6 dB at 100 Hz, 1 kHz and 5 kHz','The model agrees with the measurement to ±0.4 dB.']];
+    const usbMic = s.mic === 'usb', noUsb = 'Needs the USB microphone.';
+    const CH = [['Left and right routing','Left only, then right only','Both sides play, 1.5 dB apart.'], hkAmp ? ['HK amp fade','Front, then rear','Fades 9.0 dB between front and rear.'] : ['Head-unit fader','Front, then rear','Fades 12.0 dB between front and rear.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['HK amp step size','Balance, 3 steps', usbMic ? 'About 1.5 dB per step.' : noUsb],['Volume chain','Noise at 4 volume settings','The head unit clips first above volume 30 with the HK amp at 38.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08 ms per step confirmed.'],['EQ model check','Flat, then +6 dB at 1 kHz', usbMic ? 'The model agrees with the measurement to ±0.4 dB.' : noUsb]];
     const checks = CH.map((c, i) => { const done = s.chk > i, now = s.chk === i && this._chkRun; return { n:String(i + 1), name:c[0], res: done ? c[2] : (now ? 'Measuring' : c[1]), done, todo:!done }; });
     const runCheck = () => { if (this._chkRun) { this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this.setState({ chk:0 }); return; } this._chkRun = true; const g = this._cGen = (this._cGen || 0) + 1; this.setState({ chk:0 });
       const tick = () => this._cGen === g && this.setState(st => { const n = st.chk + 1; if (n >= CH.length) { this._chkRun = false; return { chk:n, chkModel:'0.4' }; } setTimeout(tick, 700); return { chk:n }; }); setTimeout(tick, 700); };
-    const topology = s.chk >= CH.length ? 'Stereo feed to the factory HK amp. The head-unit EQ, high-pass and left/right delays work. The head-unit fader and sub output have no use. Fade and balance go over CAN. Example result.' : 'Not checked yet. All controls are shown, but some can have no effect in this car.';
+    const micNote = usbMic ? 'Measured with the USB microphone at the driver’s head.' : 'Measured with the head-unit microphone.';
+    const topology = s.chk >= CH.length ? 'Stereo feed to the factory HK amp. The head-unit EQ, high-pass and left/right delays work. The head-unit fader, rear outputs and sub output have no use. Fade and balance go over CAN. Example result.' : 'Not checked yet. All controls are shown, but some can have no effect in this car.';
     const themes = [['auto','Automatic'],['night','Night'],['day','Day']].map(o => ({ label:o[1], on:pr(s.theme === o[0]), go:() => this.setState({ theme:o[0] }) }));
     const sides = [['left','Left'],['right','Right']].map(o => ({ label:o[1], on:pr(s.side === o[0]), go:() => this.setState({ side:o[0] }) }));
     // passive filter model
@@ -359,7 +364,7 @@ class Component extends DCLogic {
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       themeLabel: s.theme === 'auto' ? 'Auto' : s.theme === 'night' ? 'Night' : 'Day', themeAria: 'Theme: ' + (s.theme === 'auto' ? 'automatic' : s.theme) + '. Change theme',
       toggleTheme:() => this.setState({ theme: s.theme === 'auto' ? 'night' : s.theme === 'night' ? 'day' : 'auto' }),
-      eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
+      showBanksHere:isTune && !hkAmp, micNote, eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params,
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'On' : 'Off' }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
@@ -372,10 +377,10 @@ class Component extends DCLogic {
       undo:() => { const u = s.undo; if (!u) return; clearTimeout(this._t);
         if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, undo:null, toast:'', toastUndo:false }; }); },
-      spkPins, pinInfo, fieldX:String(imgX), fieldY:String(imgY), seatX:'350', seatY:String(seatY), fieldRings, spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
+      spkPins, pinInfo, fieldX:String(imgX), fieldY:String(imgY), seatX:'350', seatY:String(seatY), fieldRings, spkTabs, seats, distRows, tabAlign:spkTab === 'align', tabHpf:spkTab === 'hpf', tabHk:spkTab === 'hk', tabSub:spkTab === 'sub',
       surrS:pr(s.surround), surrLabel: s.surround ? 'On' : 'Off', toggleSurr:() => this.setState({ surround:!s.surround }),
       dL:(dLr * 0.08).toFixed(2), dR:(dRr * 0.08).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0),
-      hpfRows, rearHpfWarn: s.hpf.rear > 60, rearHpf:String(s.hpf.rear), hkRows,
+      hpfRows, rearHpfWarn: !hkAmp && s.hpf.rear > 60, subHpfWarn: hkAmp && s.hpf.front > 30, frontHpf:String(s.hpf.front), rearHpf:String(s.hpf.rear), hkRows,
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
       steps, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
       loadCal:() => {}, next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),

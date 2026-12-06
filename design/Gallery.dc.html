@@ -17,7 +17,8 @@
 body{margin:0}
 
 /* ---- tokens: type (ratio about 1.25), weight, shape, motion */
-.app{--fs-cap:15px;--fs-body:18px;--fs-head:22px;--fs-sub:28px;--fs-title:36px;--fs-value:40px;
+/* --fsk is the Android font size (Settings, Display); the owner's head unit uses 1.25. Text and the few boxes that hold one line of text grow with it. */
+.app{--fsk:1;--fs-cap:calc(15px*var(--fsk));--fs-body:calc(18px*var(--fsk));--fs-head:calc(22px*var(--fsk));--fs-sub:calc(28px*var(--fsk));--fs-title:calc(36px*var(--fsk));--fs-value:calc(40px*var(--fsk));
   --fw-normal:450;--fw-medium:560;--fw-strong:700;
   --r-1:12px;--r-2:18px;--r-3:24px;--r-4:28px;
   --shadow-1:0 8px 24px oklch(0 0 0 / .40),0 1px 3px oklch(0 0 0 / .35);
@@ -65,8 +66,8 @@ body{margin:0}
 .hstack{display:flex;align-items:center;gap:12px}
 
 /* ---- rail: CarPlay app tiles on the driver's side */
-.rail{width:96px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0}
-.tile{width:88px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.rail{width:calc(96px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0}
+.tile{width:calc(88px*var(--fsk));height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 .tile .ib{width:44px;height:44px;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
 .tile .ib .ic{width:24px;height:24px}
 .tile[aria-current=page]{color:var(--text-1)}
@@ -133,17 +134,17 @@ body{margin:0}
 .readout b{font-size:var(--fs-body);color:var(--text-1);font-weight:var(--fw-strong)}
 
 /* ---- bands and inspector */
-.bcard{height:133px;flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
+.bcard{height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:48px;gap:8px;overflow:auto;align-content:start}
-.bchip{height:48px;padding:0 12px;gap:8px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc(48px*var(--fsk));gap:8px;overflow:auto;align-content:start}
+.bchip{height:calc(48px*var(--fsk));padding:0 12px;gap:8px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
 .bchip.sel{background:var(--s3);box-shadow:inset 0 0 0 2px var(--accent)}
 .bchip.off{color:var(--text-3)}
 .insp{display:flex;flex-direction:column;gap:8px;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.vt{height:64px;border-radius:var(--r-1);background:var(--s2);padding:8px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:4px}
+.vt{height:calc(64px*var(--fsk));border-radius:var(--r-1);background:var(--s2);padding:8px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:4px}
 .vt .vc{display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
 .vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
 .vt .round{width:48px;height:48px}

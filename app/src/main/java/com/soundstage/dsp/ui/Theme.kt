@@ -68,3 +68,11 @@ object Rad { val r1 = 12.dp; val r2 = 18.dp; val r3 = 24.dp; val r4 = 28.dp }
 @Composable
 fun NightDrive(night: Boolean, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalPal provides if (night) NightPal else DayPal, content = content)
+
+/**
+ * The Android font size (Settings, Display), at least 1. The owner's head unit uses 1.25 (2026-12-06). The few boxes that
+ * hold one line of text (rail tiles, band chips, value tiles, the bands area) grow with it; everything else wraps or scrolls.
+ */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun fsk(): Float = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)

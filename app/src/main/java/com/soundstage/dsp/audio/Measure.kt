@@ -56,8 +56,8 @@ class TestSignal {
 
     /**
      * Pink noise (Paul Kellet filter), a sine at [sineHz], or clicks every [clickMs] ms, at [levelDbfs], on the left
-     * ('L'), right ('R') or both ('B') channels. Channel 'X' plays left clicks at phase 0 and right clicks half a period
-     * later, for the delay calibration. Returns false when Android refuses the player.
+     * ('L'), right ('R') or both ('B') channels. Channel 'X' plays left clicks at phase 0 and right clicks a third of a
+     * period later, for the delay calibration (the uneven spacing tells left from right). Returns false when Android refuses the player.
      */
     fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0): Boolean = synchronized(lock) {
         stopLocked()
@@ -82,7 +82,7 @@ class TestSignal {
                     var i = 0
                     while (i < buf.size) {
                         var l: Double; var r: Double
-                        if (period > 0 && channel == 'X') { l = click(n % period); r = click((n + period / 2) % period) }
+                        if (period > 0 && channel == 'X') { l = click(n % period); r = click((n + period - period / 3) % period) }
                         else {
                             val v = if (period > 0) click(n % period) else if (sineHz != null) { phase += 2 * PI * sineHz / rate; sin(phase) } else {
                                 val w = rnd.nextDouble(-1.0, 1.0)
@@ -247,13 +247,21 @@ fun clickPhase(x: FloatArray, period: Int, from: Int = 0, len: Int = period): Do
 }
 
 /**
- * Left-minus-right arrival offset (ms) from one recording of the 'X' click train: left clicks at phase 0, right clicks
- * half a period later. Because both sides are in the same recording, the start time of the recording cancels out.
+ * Left-minus-right arrival offset (ms) from one recording of the 'X' click train: left clicks at phase 0, right clicks a
+ * third of a period later. The recording can start at any point of the train: the two click phases are found in the
+ * folded recording, and the short gap (left to right) tells which is which. 0 when both sides arrive as played; a left
+ * delay of d ms gives +d. Null when the two clicks are not both clear.
  */
 fun leftRightOffsetMs(x: FloatArray, period: Int, rate: Int = 48_000): Double? {
-    val q = period / 4
-    val l = clickPhase(x, period, (period - q) % period, 2 * q) ?: return null   // window around phase 0
-    val r = clickPhase(x, period, period / 2 - q, 2 * q) ?: return null           // window around phase period/2
-    val d = (if (l > period / 2) l - period else l) - (r - period / 2.0)
-    return d / rate * 1000
+    val periods = x.size / period
+    if (periods < 2) return null
+    val e = DoubleArray(period)
+    for (k in 0 until periods * period) e[k % period] += abs(x[k]).toDouble()
+    val p1 = e.indices.maxByOrNull { e[it] } ?: return null
+    fun dist(a: Int, b: Int) = minOf((a - b + period) % period, (b - a + period) % period)
+    val p2 = e.indices.filter { dist(it, p1) > period / 8 }.maxByOrNull { e[it] } ?: return null
+    if (e[p2] < 0.2 * e[p1] || e[p1] < 0.01 * periods) return null
+    val gap = (p2 - p1 + period) % period
+    val rl = if (gap < period / 2) gap else period - gap                // right minus left arrival, in samples
+    return (period / 3 - rl).toDouble() / rate * 1000
 }

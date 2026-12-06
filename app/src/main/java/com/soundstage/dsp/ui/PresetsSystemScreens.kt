@@ -110,7 +110,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                     listOf("Front doors" to "JL Audio C1-650x", "Dash" to "Kicker KSC270", "Rear doors" to "JL Audio C1-650x", "Sub" to "Harman Kardon, factory").forEachIndexed { i, (ch, m) ->
                         ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp)); Txt(m, weight = W.medium, modifier = Modifier.weight(1f)) }
                     }
-                    ListRow { Seg(listOf("Head unit", "HK amp", "External amp"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.weight(1f), fill = true, name = "Amplifier") }
+                    ListRow { Seg(listOf("Head unit", "HK amp", "Other"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.weight(1f), fill = true, name = "Amplifier") }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 PassiveFilterPanel(c, s, Modifier.weight(1.5f))
@@ -173,7 +173,7 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
         // all six values visible at once: two columns of three (no hidden rows under a scroll)
         fun r2(v: Double) = (v * 100).roundToLong() / 100.0              // rounds, so 0.1 + 0.2 does not become 0.29
         @Composable fun row(label: String, unit: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
-            StepperRow(label, "%.${d}f".format(v) + if (unit.isEmpty()) "" else " $unit", first, onDec = { c.setPf(set(r2((v - step).coerceIn(lo, hi)))) }, onInc = { c.setPf(set(r2((v + step).coerceIn(lo, hi)))) })
+            StepperRow(label, "%.${d}f".format(v) + if (unit.isEmpty()) "" else " $unit", first, small = true, onDec = { c.setPf(set(r2((v - step).coerceIn(lo, hi)))) }, onInc = { c.setPf(set(r2((v + step).coerceIn(lo, hi)))) })
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f)) {
                 row("Capacitor", "µF", m.cUf, 0, 1.0, 0.0, 300.0, true) { m.copy(cUf = it) }

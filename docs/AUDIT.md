@@ -166,3 +166,24 @@ C65 help lines left ("Rings: …", "Type a new name."), rings drawn with no HK a
 auto-tune moment from the design are missing; C67 Save highlight differs from the design; C68 dead code
 (`stop()`, `disconnect()`, `refresh()`, unused `flat`, unbounded shelf cache); C69 voice/nav updates 57/111 not
 registered; C70 `MEDIA_COARSE` mapped wrong.
+
+## Head-unit test of 0.1.2 (2026-12-06)
+
+Source: the owner's run on the car (`docs/evidence/2026-12-06/`, the screenshots, the photos, the logcat of two system
+checks). No crash and no ANR from the app in the logs.
+
+| ID | Sev. | Screen | Finding | Cause | Fix | State |
+|---|---|---|---|---|---|---|
+| D1 | S2 | All | Text cut off: rail "Auto-t…", "Proces…"; tab "Sub outp…"; band chips "140 …"; "Capacito r"; "External a…"; the Frequency, Gain and Q values cut at the bottom | The head unit uses Android font size 1.25 (`font_scale=1.25`); the app was made and tested at 1.0 | The rail, band chips, value tiles, bands area and preset chooser grow with the font size (`fsk()`; design `--fsk`); band chips show "140", "3.5k" (the unit is on the axis and in the Frequency tile); passive-filter values at heading size; amp choice "Other". The screen tests and the design audit now also run at 1.25 | Fixed |
+| D2 | S2 | Tune, Speakers | With the HK amp, the head-unit rear outputs do not reach the rear speakers (owner listening test); rear EQ, rear high-pass and rear delays have no effect | The HK amp takes only the front pair and makes every speaker and the sub from it | HK amp: the EQ is always linked (no Linked/Front/Rear); High-pass has one row, "Head-unit output", with a caution above 30 Hz ("Also removes the bass below N Hz from the sub") | Fixed |
+| D3 | S3 | Speakers | The Sub output tab with the HK amp: the head-unit sub output has no effect (system check 3) | | No Sub tab with the HK amp; the tab is "Sub" for the other amps | Fixed |
+| D4 | S2 | System check | 1 "Left and right routing" said "Only the right side plays" twice; both sides play | The left side was measured first, while the head unit still un-mutes the app (~0.9 s after the sound starts, logcat `soundMute`); the test needed only 10 dB over the quiet level | 1.2 s wait in each level measurement, a warm-up, then left, right, left; a side is silent only when near the quiet level and 15 dB below the other side | Fixed |
+| D5 | S2 | System check | 2 "Head-unit fader" (4.1 and 10.8 dB) tested a control that only turns the fronts down | Front/rear is the HK amp's job | With the HK amp, check 2 is "HK amp fade": fade 1, then 19, then back | Fixed |
+| D6 | S2 | System check | 7 "Delay calibration" gave 1.136 and 0.648 ms per step | The code assumed the recording starts with a left click; it starts at a random point, so left and right were mixed up | Right clicks a third of a period after the left clicks; the two click phases are found in the folded recording and the short gap tells which is left; median of 3 recordings per setting. Test with 4 start points | Fixed |
+| D7 | S2 | System check | 4 "HK amp step size" (0.1, 0.3 dB) and 8 "EQ model check" (±4.8, ±3.0 dB) are not repeatable | The head-unit microphone runs through the head unit's noise reduction (logcat `AudioRecordNr_Init`, `AudioRecordCvs_Proc`; `UNPROCESSED` is not supported) | With the head-unit microphone, 4 and 8 say "Needs the USB microphone" | Fixed |
+| D8 | S3 | System check | "Measured with the microphone at the driver's head" under results from the head-unit microphone | Fixed text | The note names the microphone; the start dialog says which microphone and that 4 and 8 need the USB one | Fixed |
+| D9 | S4 | Speakers | Sub filter codes read as 0 and 0 (the tests assumed 11 and 2) | The service reports 0 with this car | No change: shown as read. The tab is hidden with the HK amp (D3) | Kept |
+| D10 | S3 | Tune | "Capture not allowed: coarse analyser" with CarPlay | `com.syu.carlink` (targetSdk 23) does not allow playback capture (S13) | No change: the caution is correct. Use Chip or Mic for CarPlay | Kept |
+
+Not confirmed yet: the service filter model (C37). The upload had no S15 files (`pm path com.syu.ms` and the APK), so
+the decompiled code is still not available.

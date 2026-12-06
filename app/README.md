@@ -43,12 +43,15 @@ to a folder with the Android 14 runtime jar); lint 0 errors.
 | Road noise follows the car speed | Follows the head unit's GPS speed (location permission) | No speed signal from the car is known yet (ADB S7/S8) |
 | Media effects: stock effects (surround, DTS) | Not shown | Those commands do nothing on the C32107 (`APP_INTEGRATION` §2) |
 | Presets: Scan QR code | "Import QR image" (a photo or screenshot of the code) and a QR code in Share | The head unit has no front camera |
-| System check: example results | Real measurements with the microphone at the driver's head; each test sets the changed setting back | |
+| System check: example results | Real measurements; each test sets the changed setting back. Checks 4 and 8 need the USB microphone | The head-unit microphone runs through noise reduction (audit D7) |
 
 ## Still to verify on the head unit
 
-- The delay formula (0.08 ms per step) with the microphone.
-- Whether CarPlay and Android Auto allow playback capture (ADB S13), and live levels at 0xA000 (S14).
+- The delay formula (0.08 ms per step): the system check 7 again, with the fixed click timing (audit D6).
+- System check 1 and 2 again (audit D4, D5): both sides play; the HK amp fade changes the level.
+- Whether the USB microphone avoids the head unit's noise reduction: no `AudioRecordNr_Init` in the logcat while the
+  system check runs with the USB microphone (audit D7).
+- Live levels at 0xA000 (S14). Playback capture (S13): Android Auto allows it, CarPlay does not (2026-12-06).
 - Whether night mode follows the dash lights (S9); the Automatic theme uses it.
 - dB per HK amp step (the diagram assumes 1.5 dB).
 - The service filter formula: the app assumes α = sin ω / (2Q/A) and sends Q·A (`Eq.SERVICE_ALPHA_SCALED`, audit

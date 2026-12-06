@@ -131,10 +131,20 @@ class LogicTest {
 
     /** The delay test reads both sides from one recording: a right click 1.2 ms late gives −1.2 ms. */
     @Test fun leftRightOffsetFromClickTrain() {
-        val rate = 48_000; val period = 4800; val lateR = (0.0012 * rate).toInt()
-        val x = FloatArray(period * 6)
-        for (k in 0 until 6) { x[k * period + 100] = 1f; x[k * period + period / 2 + 100 + lateR] = 1f }
-        assertEquals(-1.2, com.soundstage.dsp.audio.leftRightOffsetMs(x, period, rate)!!, 0.05)
+        // the recording starts anywhere in the train (2026-12-06: 0.1.2 assumed it started with a left click)
+        val rate = 48_000; val period = 12_000; val lateR = (0.0012 * rate).toInt()
+        for (start in listOf(100, 3_000, 7_777, 11_900)) {
+            val x = FloatArray(period * 8)
+            for (k in -1 until 9) { listOf(start + k * period, start + k * period + period / 3 + lateR).forEach { i -> if (i in x.indices) x[i] = 1f } }
+            assertEquals("start $start", -1.2, com.soundstage.dsp.audio.leftRightOffsetMs(x, period, rate)!!, 0.05)
+        }
+        // left delayed by 2 ms: +2 against the same train
+        val x = FloatArray(period * 8); val d = (0.002 * rate).toInt()
+        for (k in 0 until 8) { x[k * period + 500 + d] = 1f; x[k * period + 500 + period / 3] = 1f }
+        assertEquals(2.0, com.soundstage.dsp.audio.leftRightOffsetMs(x, period, rate)!!, 0.05)
+        // one side silent: no answer
+        val y = FloatArray(period * 8); for (k in 0 until 8) y[k * period + 500] = 1f
+        assertEquals(null, com.soundstage.dsp.audio.leftRightOffsetMs(y, period, rate))
     }
 
     @Test fun importRefusesNonFiniteValues() {

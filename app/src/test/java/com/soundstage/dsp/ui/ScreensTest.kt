@@ -38,7 +38,12 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w1333dp-h640dp-land-hdpi", sdk = [34])
-class ScreensTest {
+open class ScreensTest {
+    /** Android font size (Settings, Display). The owner's head unit uses 1.25. */
+    open val fontScale = 1f
+    open val suffix = ""
+    @org.junit.Before fun font() { org.robolectric.RuntimeEnvironment.setFontScale(fontScale) }
+
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val host = object : Host {
@@ -60,7 +65,7 @@ class ScreensTest {
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(android.graphics.Canvas(bmp))
         val dir = File(System.getProperty("user.dir"), "build/screens").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$name$suffix.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun tuneNight() = shot("tune-night", base(true))
@@ -93,3 +98,6 @@ class ScreensTest {
     @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec", "Recommended v2, WRX HK")))
     @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr("Recommended v2", "{\"format\":\"soundstage-preset\",\"version\":1,\"chip\":\"C32107\"}")))
 }
+
+/** The same screens at font size 1.25, as on the owner's head unit (2026-12-06). */
+class ScreensLargeTextTest : ScreensTest() { override val fontScale = 1.25f; override val suffix = "-fs125" }

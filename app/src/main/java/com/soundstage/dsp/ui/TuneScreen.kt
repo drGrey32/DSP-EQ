@@ -113,7 +113,6 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState) {
             // cautions only (no legend)
             Column(Modifier.padding(start = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (s.chipError > 1) Status(Mark.CAUTION, "Chip error ±%.1f dB".format(s.chipError))
-                if (!s.linked) Status(Mark.CAUTION, "The HK amp may use only the front pair")
                 if (!s.chipWritable && s.exact) Status(Mark.CAUTION, "Exact filters off: no direct chip access")
                 if (s.dynamicDropped) Status(Mark.CAUTION, "Loudness or road EQ left out: the 16 chip bands are full")
                 s.spectrumNote?.let { Status(Mark.CAUTION, it) }
@@ -145,8 +144,8 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState) {
         }
     }
     Hairline()
-    // ---- bands area (133 dp)
-    Row(Modifier.fillMaxWidth().height(121.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    // ---- bands area (133 dp; taller with a larger Android font size, so the values are not cut)
+    Row(Modifier.fillMaxWidth().height(121.dp + 120.dp * (fsk() - 1)), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         if (!editing) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Txt(if (s.ab == Ab.BYPASS) "Bypass: the EQ is off" else "B: ${s.presetB?.name}", T.head, modifier = Modifier.weight(1f))
@@ -159,10 +158,10 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState) {
         LaunchedEffect(s.sel, edit.size) { if (s.sel in edit.indices) grid.scrollToItem(s.sel) }       // the selected band stays in view
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.width(344.dp).fillMaxHeight(), grid, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(edit) { i, b ->
-                Bordered(i == s.sel, Modifier.height(48.dp).tap { c.select(i) }.semantics { contentDescription = "Band ${i + 1}, ${fmtHz(b.freq)}"; selected = i == s.sel }) {
+                Bordered(i == s.sel, Modifier.height(48.dp * fsk()).tap { c.select(i) }.semantics { contentDescription = "Band ${i + 1}, ${fmtHz(b.freq)}"; selected = i == s.sel }) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(14.dp).clip(CircleShape).background(p.bands[i % 8]))
-                        Txt(fmtHz(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1, modifier = Modifier.weight(1f))
+                        Txt(fmtF(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1, modifier = Modifier.weight(1f))
                         Txt(if (!b.on) "off" else if (b.type == BandType.LOW_CUT || b.type == BandType.NOTCH) b.type.label.lowercase() else sgn(b.gain), T.body, p.text2, maxLines = 1)
                     }
                 }

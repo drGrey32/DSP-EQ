@@ -65,7 +65,7 @@ private val SCOOP = PathParser().parsePathString("M150 118 L184 114 L184 186 L15
 @Composable
 fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
-    val tab = s.spkTab
+    val tab = if (s.amp == "hk" && s.spkTab == 3) 0 else s.spkTab
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Rad.r2)).background(p.well), contentAlignment = Alignment.Center) {
@@ -81,7 +81,8 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
         }
         Box(Modifier.padding(horizontal = 24.dp)) { Hairline(vertical = true) }
         Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val tabs = listOf("Alignment", "High-pass", "HK amp", "Sub output")
+            // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
+            val tabs = listOf("Alignment", "High-pass", "HK amp") + if (s.amp == "hk") emptyList() else listOf("Sub")
             Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings")
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when (tab) {
@@ -109,8 +110,15 @@ private fun HighPassTab(c: Controller, s: UiState) {
     val sp = s.speakers
     fun down(v: Int) = (v / 2.0.pow(1 / 6.0)).toInt()
     fun up(v: Int) = (v * 2.0.pow(1 / 6.0)).toInt() + 1
-    StepperRow("Front pair", if (sp.hpfFront < 0) "Not read" else "${sp.hpfFront} Hz", first = true, enabled = sp.hpfFront >= 0,
+    val hk = s.amp == "hk"
+    StepperRow(if (hk) "Head-unit output" else "Front pair", if (sp.hpfFront < 0) "Not read" else "${sp.hpfFront} Hz", first = true, enabled = sp.hpfFront >= 0,
         onDec = { c.setHpf(true, down(sp.hpfFront)) }, onInc = { c.setHpf(true, up(sp.hpfFront)) })
+    // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
+    if (hk) {
+        sp.lowCutHz?.let { lc -> if (lc > sp.hpfFront) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc Hz") } }
+        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "Also removes the bass below ${sp.hpfFront} Hz from the sub") }
+        return
+    }
     StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else "${sp.hpfRear} Hz", enabled = sp.hpfRear >= 0,
         onDec = { c.setHpf(false, down(sp.hpfRear)) }, onInc = { c.setHpf(false, up(sp.hpfRear)) })
     sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc Hz") } }
