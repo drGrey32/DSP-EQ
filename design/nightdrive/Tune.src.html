@@ -57,10 +57,11 @@
           <div class="hstack" style="gap:16px;flex-wrap:wrap"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for></div>
           <div class="readout"><span>{{readoutLabel}}</span><b>{{readoutVal}}</b><span>{{chipUse}}</span><span>{{specRes}}</span></div>
           <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Front and rear EQ: the HK amp may use only the front pair</span></sc-if>
+          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact is off: direct chip access is not writable since the head-unit update</span></sc-if>
         </div>
         <div class="over" style="right:12px;top:8px">
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
-          <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact</button>
+          <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>Exact</button>
         </div>
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>

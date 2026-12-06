@@ -77,15 +77,18 @@ the user must read without error is at least 25–28 dp font size, by face (sect
 
 | ID | Journey | Persona and goal | Error paths | Last score | Date |
 |---|---|---|---|---|---|
-| J1 | First open: connect, read the current settings from the chip, see them as a curve | Owner, wants to see what the car does now | `com.syu.ms` missing; chip id not 6; no update 1 | | |
-| J2 | Change one EQ band and hear it | Owner, parked, music playing | Debounce drops a value; echo update does not arrive | | |
-| J3 | Compare A and B while listening | Owner, parked or driving | B empty; source changes during compare | | |
-| J4 | Auto-tune with a USB mic at 5 positions, save as a named preset | Owner with a UMIK-1 | No mic; call or nav prompt during a sweep; level too low | | |
-| J5 | Time-align left and right for the driver seat | Owner with a tape measure | Surround off (delays not applied) | | |
-| J6 | Set the HK amp fade, balance and tone | Owner | Amp page absent (update 112 = 0); CAN read-back late | | |
-| J7 | Find the volume stage that clips | Owner hears distortion at high volume | Three stages out of step (head unit, offset, HK amp) | | |
-| J8 | Share a preset with another car, open it there | Another FYT owner | Different chip; different speakers | | |
-| J9 | Restore after a firmware update | Owner | IPC changes; I2C node not writable | | |
+| J1 | First open: connect, read the current settings from the chip, see them as a curve | Owner, wants to see what the car does now | `com.syu.ms` missing; chip id not 6; no update 1 | 4 | 2026-12-06 |
+| J2 | Change one EQ band and hear it | Owner, parked, music playing | Debounce drops a value; echo update does not arrive | 3 | 2026-12-06 |
+| J3 | Compare A and B while listening | Owner, parked or driving | B empty; source changes during compare | 3 | 2026-12-06 |
+| J4 | Auto-tune with a USB mic at 5 positions, save as a named preset | Owner with a UMIK-1 | No mic; call or nav prompt during a sweep; level too low | 3 | 2026-12-06 |
+| J5 | Time-align left and right for the driver seat | Owner with a tape measure | Surround off (delays not applied) | 4 | 2026-12-06 |
+| J6 | Set the HK amp fade, balance and tone | Owner | Amp page absent (update 112 = 0); CAN read-back late | 3 | 2026-12-06 |
+| J7 | Find the volume stage that clips | Owner hears distortion at high volume | Three stages out of step (head unit, offset, HK amp) | 4 | 2026-12-06 |
+| J8 | Share a preset with another car, open it there | Another FYT owner | Different chip; different speakers | 2 | 2026-12-06 |
+| J9 | Restore after a firmware update | Owner | IPC changes; I2C node not writable | 4 | 2026-12-06 |
+
+Scores: builder walk of the interactive design, 2026-12-06 (not an independent review). Friction logs:
+`docs/JOURNEYS.md`. Five journeys are below the target of 4; the next work is J8, J2, J3, J6, J4.
 
 ## 4. Foundations
 
@@ -251,6 +254,17 @@ critical info"):
 | Inline in place of toasts | Save shows "Saved" (no fill) when the head unit holds the tune; "Load to B" shows "On B"; a split front/rear EQ shows a caution line (triangle + words) in the graph legend; the add-band button is off at 16 of 16 chip bands; exact-filter state shows in the value-tile tags | STATE-12 (message at its cause) |
 | Removed | "Loaded", "Saved as", "Renamed", "No changes", the share sheet, file picker and camera messages (the system UI opens) | TELL-54 |
 
+Revision 5 (owner, 2026-12-06: "do all" of the next UI/UX items):
+
+| Change | Value | Rule |
+|---|---|---|
+| Start view (J1) | Before the rail and header: title, a lead sentence that says what happened and the next step, check rows (service, chip, settings, direct chip access) each with a code source and a status mark, one primary action. No rail, because nothing can be controlled yet | STATE-02, STATE-04, PROC-23, COMP-01 |
+| Start error paths | Service missing (octagon "Not found"), other chip (triangle "Sound id 3, not 6"), no reply in 5 seconds (triangle). Each says "Nothing was changed" | STATE-12, PROC-23 |
+| First start after an update (J9) | Start view "The head-unit software changed": software dates, service version, chip, direct access "Not writable", "Your tune: Not in the head unit". Two outcomes named on the buttons: "Keep the head-unit settings" and "Apply “Recommended v2, WRX HK”". Then the Tune legend shows "Exact is off" (triangle) and the Exact switch is off and disabled; System, Head unit shows "Not writable since the update" | COMP-12, STATE-12 |
+| Volume guide (J7) | Processing, Volume chain: the four stages on the left; on the right "Find the stage that clips": 4 volumes measured with the microphone, a triangle at the one that clips, suggested offset and HK amp values, "Apply these values", then "Applied" and "Restore 78 % and 38". The stage values say "Set by the app" after Apply. The header Save is not filled on this tab, so the view has one primary | STATE-12, COMP-01, DATA |
+| New status marks | Waiting (open ring) and not checked (dash, text-3), in the gallery | STATE-02, TELL-82 |
+| Design-review control | System, Display, "Start state" (design review only, not in the app): opens each start view | Prototype only |
+
 Deviations from HighBar (domain reasons; the owner approved them on 2026-12-06):
 - TELL-01, TELL-26: the cabin ambient light behind the page and the soft fill under the spectrum (owner: "give it depth
   and life"). Never on buttons, text or wells.
@@ -274,6 +288,11 @@ the owner rejected that look, and its type sizes would be counted with Night dri
   revision 3: TELL-01/26 (ambient light, spectrum fill), TELL-05, TELL-22, each with the reason above; 0 tells without
   a reason. Revision 3 removed TELL-13, TELL-23, TELL-33 and TELL-34 and the SURF-04 deviation. A reviewer who
   did not make the screens must still accept these reasons (TELL-59); until then the owner's approval is the record.
+- Revision 5 (2026-12-06): static check 0 errors, 0 warnings. Browser audit (`scratchpad/hb/run-main3.cjs`) on 27 views
+  in Night and Day, with the start views (reading, read, service missing, other chip, no reply, after update), the
+  volume check (run, applied, restored) and Tune after the update; and on the gallery: only the ambient light
+  (recorded). Fixed in the review: a code label in words in the mono face (TYPE-05), the "Apply" label too long for
+  its button, a source tag on two lines, no visible reason for the disabled Exact switch.
 - Known limit: the static checker cannot see that a dialog is a separate layer. (Revision 4 moved the toast into the
   header row, so it no longer covers a control.)
 
@@ -340,7 +359,8 @@ and 5 reviewers who have not seen the brief. Pass: 4 of 5 pick the app.
 
 ### 11.5 Tests with people
 
-None yet. Open: one-second test, five-second test, task test (J2, J4, J7).
+None yet. Open: one-second test, five-second test, task test (J2, J4, J7). The scripts and the result table are in
+`docs/TESTS_WITH_PEOPLE.md`.
 
 ## 12. Design brief for the agent instructions
 
@@ -354,6 +374,7 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-05 | HighBar cloned next to the app, not a submodule | ADOPT §1 | The session did not allow `git submodule add` |
 | 2026-12-05 | Move to HighBar 4.0.1; plan, options table and three directions drawn at random; owner to choose | TELL-61 to TELL-64, TELL-74, TELL-82 | Owner asked to redesign with HighBar again; HighBar 4 needs three directions chosen by the owner |
 | 2026-12-06 | Owner: the Cockpit strip look is outdated and cheap; asked for CarPlay + car OEM + pro-audio graph. Night drive Tune concept built for review | Night drive section | Owner request |
+| 2026-12-06 | Revision 5: start view with its error paths (J1), first start after an update (J9), volume check and suggested values (J7); builder journey walk with scores and friction logs; scripts for the tests with people | Night drive, §3, §11.5 | Owner: "do all" of the next UI/UX items |
 | 2026-12-06 | Revision 4: toast in the header row, Undo only; other messages inline at their cause | Night drive | Owner: the toast covered buttons |
 | 2026-12-06 | Revision 3: no cards, hairline regions, shadows only on floating layers, solid wells, plain rail icons | Night drive | Owner: more modern, clean and minimal; too many card shadows |
 | 2026-12-06 | Design frame 1333 × 640 dp (2000 × 1200 panel, FYT bars, density 240). Exact filters on the chip (direct access) remove the shelf and 1 dB rounding error | Sections 1, 4.4, 4.0 | Screenshots from the head unit; C32107 EQ slots take any biquad |

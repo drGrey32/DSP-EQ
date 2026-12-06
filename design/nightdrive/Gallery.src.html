@@ -77,6 +77,19 @@
         <span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Saved in the head unit</span>
       </section>
       <section class="card gc">
+        <div class="cap">Status: waiting, not checked; switch that cannot change</div>
+        <span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Reading: 9 of 16 bands</span>
+        <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Not checked yet</span>
+        <button class="sw" role="switch" aria-checked="false" disabled><span class="trk"><span class="knb"></span></span>Exact</button>
+      </section>
+      <section class="card gc" style="grid-column:span 2">
+        <div class="cap">Start view: title, lead, check rows, one action (no rail)</div>
+        <div class="start-in" style="width:auto"><h1 class="t-head strong" style="font-size:var(--fs-head)">The sound chip did not reply</h1>
+          <p class="lead">Nothing was changed. Try again in a moment.</p>
+          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Current settings</div><div class="code">sound update 1</div></div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>No reply in 5 seconds</span></div>
+          <div class="hstack" style="justify-content:flex-end"><button class="btn">Try again</button></div></div>
+      </section>
+      <section class="card gc">
         <div class="cap">Level bar with range marks; steps</div>
         <div class="bar" role="meter" aria-label="Example level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64"><div class="fill" style="width:64%"></div><div class="zone" style="left:55%;width:22%"></div></div>
         <ol class="steps" aria-label="Example steps"><li><button class="done"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Level</button></li><li><button aria-current="step"><span class="num">3</span>Measure</button></li></ol>
