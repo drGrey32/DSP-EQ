@@ -37,7 +37,7 @@
         <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
       </div>
       <div class="seg" role="group" aria-label="Compare A, B or bypass">
-        <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
+        <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for>
       </div>
       <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button>
     </header>
@@ -70,6 +70,10 @@
     </section>
 
     <section class="card bcard" aria-label="Bands">
+      <sc-if value="{{abOther}}" hint-placeholder-val="{{false}}">
+        <div class="hstack" style="grid-column:1 / 3;align-self:start"><span class="head2 grow">{{abText}}</span><button class="btn" onClick="{{backToA}}">Back to A</button></div>
+      </sc-if>
+      <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
       <div class="chips" role="group" aria-label="Bands, from low to high frequency">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
           <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
@@ -86,7 +90,8 @@
           <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="head2">No bands</span></sc-if>
           <div class="grow"></div>
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-            <button class="sw" role="switch" aria-checked="{{sel.onS}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
+            <button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}"><span class="trk"><span class="knb"></span></span>Fine</button>
+            <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="Band on" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
             <button class="round" onClick="{{delBand}}" aria-label="Delete band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
           </sc-if>
           <button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
@@ -103,6 +108,7 @@
           </div>
         </sc-if>
       </div>
+      </sc-if>
     </section>
   </div>
 

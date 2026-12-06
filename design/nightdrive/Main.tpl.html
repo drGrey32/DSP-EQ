@@ -53,7 +53,7 @@
       <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
         <div class="seg" role="group" aria-label="EQ mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
       </sc-if>
-      <div class="seg" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+      <div class="seg" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
       <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button>
     </header>
 
@@ -108,7 +108,7 @@
           <div class="seg full" role="tablist" aria-label="Speaker settings"><sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
           <div class="col scroll" style="gap:0">
             <sc-if value="{{tabAlign}}" hint-placeholder-val="{{true}}">
-              <div class="row"><div class="rlbl">Surround stage</div><button class="sw" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
+              <div class="row"><div class="rlbl">Surround stage</div><button class="sw" role="switch" aria-checked="{{surrS}}" aria-label="Surround stage" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
               <div class="row"><div class="seg full grow" role="group" aria-label="Listening seat"><sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{distRows}}" as="r" hint-placeholder-count="2">
                 <div class="row"><div class="rlbl">{{r.label}}</div>
@@ -131,7 +131,7 @@
               </sc-for>
             </sc-if>
             <sc-if value="{{tabSub}}" hint-placeholder-val="{{false}}">
-              <div class="row"><div class="rlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" onClick="{{toggleSub}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
+              <div class="row"><div class="rlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" aria-label="Head-unit sub output" onClick="{{toggleSub}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
               <sc-for list="{{subRows}}" as="r" hint-placeholder-count="3">
                 <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
@@ -235,7 +235,7 @@
             </section>
             <section class="card pad col" style="gap:0">
               <div class="row"><div class="rlbl">Bass enhance</div>
-                <button class="sw" role="switch" aria-checked="{{p2bS}}" onClick="{{toggleP2b}}"><span class="trk"><span class="knb"></span></span>{{p2bLabel}}</button></div>
+                <button class="sw" role="switch" aria-checked="{{p2bS}}" aria-label="Bass enhance" onClick="{{toggleP2b}}"><span class="trk"><span class="knb"></span></span>{{p2bLabel}}</button></div>
               <sc-for list="{{p2bRows}}" as="r" hint-placeholder-count="3">
                 <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
@@ -247,7 +247,7 @@
           <div class="cols2" style="flex:1;min-height:0">
             <section class="card pad col" style="gap:0">
               <div class="row"><div class="rlbl">Road-noise compensation</div>
-                <button class="sw" role="switch" aria-checked="{{spdS}}" onClick="{{toggleSpd}}"><span class="trk"><span class="knb"></span></span>{{spdLabel}}</button></div>
+                <button class="sw" role="switch" aria-checked="{{spdS}}" aria-label="Road-noise compensation" onClick="{{toggleSpd}}"><span class="trk"><span class="knb"></span></span>{{spdLabel}}</button></div>
               <sc-for list="{{spdRows}}" as="r" hint-placeholder-count="2">
                 <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
@@ -336,7 +336,7 @@
           <div class="screen">
             <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4">
-                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl med">{{s.model}}</div><button class="btn" aria-label="{{s.chgA}}">Change</button></div>
+                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl med">{{s.model}}</div></div>
               </sc-for>
               <div class="row" style="border-top:1px solid var(--sep)"><div class="seg full grow" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}">{{a.label}}</button></sc-for></div></div>
             </section>
@@ -377,7 +377,7 @@
               <sc-for list="{{paths}}" as="p" hint-placeholder-count="3">
                 <div class="row"><div class="rlbl med">{{p.k}}</div><sc-if value="{{p.ok}}" hint-placeholder-val="{{true}}"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>{{p.v}}</span></sc-if><sc-if value="{{p.cau}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{p.v}}</span></sc-if></div>
               </sc-for>
-              <div class="row"><div class="rlbl med">Exact filters</div><button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>{{exactLabel}}</button></div>
+              <div class="row"><div class="rlbl med">Exact filters</div><button class="sw" role="switch" aria-checked="{{exactS}}" aria-label="Exact filters" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>{{exactLabel}}</button></div>
             </section>
           </div>
         </sc-if>

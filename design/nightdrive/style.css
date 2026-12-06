@@ -82,6 +82,7 @@ body{margin:0}
 .seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-3);background:var(--s2)}
 .seg button{height:44px;min-width:48px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--text-1)}
+.seg button[disabled]{color:var(--text-3);opacity:.6}
 .sw{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
 .sw .trk{position:relative;width:48px;height:28px;flex-shrink:0;border-radius:var(--r-2);background:var(--trk)}
 .sw .knb{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:var(--shadow-1)}
