@@ -15,6 +15,7 @@
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}">
+  <div class="amb" style="opacity:{{ambOp}}" aria-hidden="true"></div>
 
   <nav class="rail" aria-label="Main">
     <button class="tile" aria-current="page"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
@@ -23,6 +24,8 @@
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>System</button>
+    <div class="grow"></div>
+    <button class="tile" onClick="{{toggleTheme}}" aria-label="{{themeAria}}"><span class="ib"><sc-if value="{{isNight}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg></sc-if></span>{{themeLabel}}</button>
   </nav>
 
   <div class="main">
@@ -31,7 +34,7 @@
       <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
       <div class="grow"></div>
       <div class="seg" role="group" aria-label="EQ mode">
-        <sc-for list="{{eqModes}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
+        <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
       </div>
       <div class="seg" role="group" aria-label="Compare A, B or bypass">
         <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
@@ -40,26 +43,24 @@
     </header>
 
     <section class="card gcard" aria-label="Response at the driver’s seat">
-      <div class="ghead">
-        <sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for>
-        <div class="grow"></div>
-        <sc-if value="{{split}}" hint-placeholder-val="{{false}}"><div class="seg sm" role="group" aria-label="EQ bank"><sc-for list="{{banks}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></sc-if>
-        <div class="seg sm" role="group" aria-label="Spectrum">
-          <sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
-        </div>
-        <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact filters</button>
-      </div>
       <div class="well" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
         <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="specfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--spec-top)"></stop><stop offset="1" style="stop-color:var(--spec-bottom)"></stop></linearGradient></defs>
           <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
           <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
-          <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><path class="spec" d="{{specPath}}"></path></sc-if>
+          <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><path class="spec" d="{{specPath}}"></path><path class="spec-line" d="{{specLine}}" vector-effect="non-scaling-stroke"></path></sc-if>
           <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><path class="f-band" d="{{n.bfill}}" style="{{n.fcol}}"></path><path class="l-band" d="{{n.bpath}}" style="{{n.scol}}" vector-effect="non-scaling-stroke"></path></sc-for>
           <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
           <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
         </svg>
-        <div class="readout">{{readoutLabel}} <b>{{readoutVal}}</b></div>
+        <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
+          <div class="hstack" style="gap:16px;flex-wrap:wrap"><sc-for list="{{legend}}" as="l" hint-placeholder-count="3"><span class="lg"><i class="{{l.cls}}"></i>{{l.label}}</span></sc-for></div>
+          <div class="readout"><span>{{readoutLabel}}</span><b>{{readoutVal}}</b><span>{{chipUse}}</span><span>{{specRes}}</span></div>
+        </div>
+        <div class="over" style="right:12px;top:8px">
+          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+          <button class="sw" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}"><span class="trk"><span class="knb"></span></span>Exact</button>
+        </div>
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
@@ -70,7 +71,7 @@
 
     <section class="card bcard" aria-label="Bands">
       <div class="blist">
-        <div class="hstack"><span class="t-lead strong">Bands</span><span class="t-label muted grow">{{chipUse}}</span><button class="round" onClick="{{addBand}}" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="hstack"><span class="t-head strong grow">Bands</span><button class="round" onClick="{{addBand}}" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="chips" role="group" aria-label="Bands, from low to high frequency">
           <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
             <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
@@ -80,8 +81,8 @@
       <div class="insp">
         <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="hstack">
-            <span class="t-lead strong">Band {{sel.num}}</span>
-            <div class="seg sm" role="group" aria-label="Filter type">
+            <span class="head2">Band {{sel.num}}</span>
+            <div class="seg compact" role="group" aria-label="Filter type">
               <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
             </div>
             <div class="grow"></div>
@@ -99,7 +100,7 @@
             </sc-for>
           </div>
         </sc-if>
-        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><p class="t-lead">No bands. Add a band, then drag its point on the graph.</p></sc-if>
+        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><p class="t-head">No bands. Add a band, then drag its point on the graph.</p></sc-if>
       </div>
     </section>
   </div>

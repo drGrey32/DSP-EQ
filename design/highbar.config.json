@@ -2,6 +2,9 @@
   "exclude": [
     "**/node_modules/**",
     "**/twins/**",
-    "directions/**"
+    "directions/**",
+    "cockpit/**",
+    "Main.dc.html",
+    "Gallery.dc.html"
   ]
 }

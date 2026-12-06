@@ -208,11 +208,31 @@ Only the Tune screen is built; the rest follows after the owner approves it.
 | Radius | 10, 16, 24, round buttons | Modern car UIs |
 | Graph | One colour per band (point, chip, own band curve), white sum curve, spectrum with a soft vertical fill | Pro-audio plugins (FabFilter-like) |
 
+Revision 2 (owner, 2026-12-06: "spectrum at the highest resolution the DSP takes; sizes do not fit the theme; the page
+is too plain and dark, give it depth and life; more engaging; use the psychology in HighBar"):
+
+| Change | Value | Psychology rule (effect size or status) |
+|---|---|---|
+| Spectrum resolution | Chip: all 16 bands the chip reports (the stock app uses 7). Media and Mic: 48 kHz (the chip's rate), 16384-point FFT, 2.9 Hz bins, drawn at one point per pixel column, no octave smoothing | PSY-33 credibility: the resolution is stated next to the spectrum |
+| Type scale | 15, 18, 22, 28 + display 36 (title), 40 (values); ratio about 1.25 | TYPE-33; TYPE-36 values ≥ 20 arcmin |
+| Control sizes | 56 dp pills and round buttons; value buttons 52 dp next to their value | PSY-02 Fitts's law (replicated law): frequent targets large and near the value |
+| Corners | 28 cards, 24 segments inside 4 dp padding, 12 children inside 16 dp padding, 18 tiles | SURF-21 concentric corners |
+| Depth | Cards float on two soft shadows with a 1 px top light edge; graph well with a vertical gradient | PSY-08 beauty and perceived usability (d = 0.86; performance g = 0.29) |
+| Life: cabin ambient light | Blue light from the driver's corner, violet from the far corner; its strength follows the music loudness with a slow attack (0.08 per frame) and slower release (0.02), never the beat; still with reduced motion; still when there is no music | PSY-19 agency (lab evidence): the light follows the user's own music; TELL-66 a theme value that follows a live measurement; CALM-22 no flashing |
+| One stand-out per view | Save (blue fill) and the selected band (ring); everything else tonal | PSY-09 isolation effect (20–30 ms per item saved in search) |
+| Familiar structure | CarPlay rail and title; standard EQ graph with band inspector | PSY-36 prototypicality (η²p .66 at 50 ms; +0.69 of 7 in attitude) |
+| Fewer regions | Spectrum and Exact controls inside the graph; EQ mode and bank in one control (Linked, Front, Rear) | PSY-32 complexity first (inverted U, peak 4.2 of 10); PSY-31 no hidden modes |
+
 Deviations from HighBar that this concept needs (owner agreement asked):
 - TELL-01: a soft gradient fill under the spectrum (data area only, not chrome).
 - TELL-05: Inter, configured with four settings (allowed by the rule).
 - COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status still uses only shape + word.
 - TELL-13 / SURF-01: rounded tonal surfaces (CarPlay grouped style), one level only, no card in a card.
+- TELL-01, TELL-26: the cabin ambient light behind the page and the graph-well gradient (owner: "give it depth and life").
+- SURF-04: soft shadows on the two cards, not only on floating layers.
+
+The Cockpit strip files (`Main.dc.html`, `Gallery.dc.html`, `cockpit/`) are excluded from the check while Night drive
+replaces them: the owner rejected that look, and its type sizes are counted with Night drive's otherwise.
 
 ## 11. Design record
 
