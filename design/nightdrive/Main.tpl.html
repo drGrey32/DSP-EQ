@@ -188,7 +188,7 @@
               <div class="big">{{measText}}</div>
               <div class="bar" role="progressbar" aria-label="Positions measured" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{meas}}"><div class="fill" style="width:{{measPct}}"></div></div>
               <div class="grow"></div>
-              <button class="btn pri" onClick="{{measure}}" style="align-self:flex-end">{{measLabel}}</button>
+              <button class="{{measCls}}" onClick="{{measure}}" style="align-self:flex-end">{{measLabel}}</button>
             </section>
           </div>
         </sc-if>
@@ -280,10 +280,10 @@
                 <sc-for list="{{vSug}}" as="g" hint-placeholder-count="2"><div class="kv"><span>{{g.k}}</span><span class="med">{{g.v}}</span></div></sc-for>
               </sc-if>
               <div class="grow"></div>
-              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><button class="btn pri" onClick="{{runV}}">{{vRunLabel}}</button></sc-if>
+              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><button class="{{vRunCls}}" onClick="{{runV}}">{{vRunLabel}}</button></sc-if>
               <sc-if value="{{vDone}}" hint-placeholder-val="{{false}}">
-                <sc-if value="{{vNotApplied}}" hint-placeholder-val="{{true}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" onClick="{{runV}}">Check again</button><button class="btn pri" onClick="{{applyV}}">Apply these values</button></div></sc-if>
-                <sc-if value="{{vApplied}}" hint-placeholder-val="{{false}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" disabled="true">Applied</button><button class="btn" onClick="{{restoreV}}">Restore 78 % and 38</button></div></sc-if>
+                <sc-if value="{{vNotApplied}}" hint-placeholder-val="{{true}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" onClick="{{runV}}">Check again</button><button class="btn pri" onClick="{{applyV}}">Apply this offset</button></div></sc-if>
+                <sc-if value="{{vApplied}}" hint-placeholder-val="{{false}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" disabled="true">Applied</button><button class="btn" onClick="{{restoreV}}">Restore offset 78 %</button></div></sc-if>
               </sc-if>
             </section>
           </div>
@@ -341,10 +341,10 @@
               </sc-for>
               <div class="row" style="border-top:1px solid var(--sep)"><div class="seg full grow" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}">{{a.label}}</button></sc-for></div></div>
             </section>
-            <section class="card pad col" style="flex:1.1;gap:8px">
+            <section class="card pad col" style="flex:1.5;gap:8px">
               <div class="hstack"><h2 class="t-head strong grow">Passive filter</h2>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-              <div class="well" style="height:104px;margin:0 0 28px 56px;width:auto">
+              <div class="well" style="height:88px;margin:0 0 28px 56px;width:auto">
                 <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
                   <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="200" vector-effect="non-scaling-stroke"></line></sc-for>
                   <line class="gz" x1="0" x2="1000" y1="50" y2="50" vector-effect="non-scaling-stroke"></line>
@@ -357,11 +357,19 @@
               </div>
               <div class="hstack" style="gap:24px"><span class="lg"><i class="drv"></i>Driver alone</span><span class="lg"><i></i>With filter</span><span class="lg"><i class="tgt"></i>Label value</span></div>
               <div class="hstack" style="gap:24px"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med">{{t.v}}</div></div></sc-for></div>
-              <div class="col scroll" style="gap:0">
-                <sc-for list="{{pfRows}}" as="r" hint-placeholder-count="6">
+              <div class="hstack" style="gap:16px;align-items:flex-start">
+                <div class="col grow" style="gap:0">
+<sc-for list="{{pfRowsA}}" as="r" hint-placeholder-count="3">
                   <div class="row" style="min-height:52px"><div class="rlbl">{{r.label}}</div>
                     <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="min-width:64px;font-size:var(--fs-head)">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
                 </sc-for>
+                </div>
+                <div class="col grow" style="gap:0">
+<sc-for list="{{pfRowsB}}" as="r" hint-placeholder-count="3">
+                  <div class="row" style="min-height:52px"><div class="rlbl">{{r.label}}</div>
+                    <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="min-width:64px;font-size:var(--fs-head)">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                </sc-for>
+                </div>
               </div>
             </section>
           </div>
@@ -391,7 +399,7 @@
               </sc-for>
             </section>
             <section class="card pad col" style="width:420px;flex-shrink:0">
-              <button class="btn pri" onClick="{{runCheck}}">{{checkLabel}}</button>
+              <button class="{{checkCls}}" onClick="{{runCheck}}">{{checkLabel}}</button>
               <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><p class="note">{{topology}}</p></sc-if>
             </section>
           </div>
@@ -412,7 +420,7 @@
     <div class="scrim">
       <div class="dlg" role="dialog" aria-modal="true" aria-label="{{dlg.title}}">
         <h2 class="t-head strong">{{dlg.title}}</h2>
-        <p class="note">{{dlg.text}}</p>
+        <sc-if value="{{dlg.hasText}}" hint-placeholder-val="{{true}}"><p class="note">{{dlg.text}}</p></sc-if>
         <sc-if value="{{dlg.hasInput}}" hint-placeholder-val="{{true}}"><label class="col rsub" style="gap:4px">Name<input class="inp" value="{{dlg.value}}" onChange="{{dlg.onInput}}" maxlength="40"></label></sc-if>
         <div class="hstack" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><sc-for list="{{dlg.buttons}}" as="b" hint-placeholder-count="2"><button onClick="{{b.go}}" class="{{b.cls}}">{{b.label}}</button></sc-for></div>
       </div>

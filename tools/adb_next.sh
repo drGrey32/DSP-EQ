@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Collect the open Soundstage DSP specs (docs/ADB_NEXT.md, items S1-S14).
+# Collect the open Soundstage DSP specs (docs/ADB_NEXT.md, items S1-S15).
 # Read-only: it changes no setting on the head unit. Run it on a computer with ADB connected to the head unit.
 # Usage: tools/adb_next.sh [output-folder]     (default: docs/evidence/<date-time>)
 set -u
@@ -86,6 +86,12 @@ echo "S9 Headlights"
 save S9-settings-before.txt A 'settings list system; settings list secure; settings list global'
 step S9-logcat-lights.txt "S9: Switch the headlights on, wait 5 seconds, switch them off."
 save S9-settings-after.txt A 'settings list system; settings list secure; settings list global'
+
+echo "S15 Head-unit service package (to confirm the EQ filter formula)"
+save S15-pm-path.txt A 'pm path com.syu.ms; dumpsys package com.syu.ms | grep -E "versionName|versionCode|lastUpdateTime"'
+for apk in $(adb shell pm path com.syu.ms 2>/dev/null | tr -d '\r' | sed 's/^package://'); do
+  adb pull "$apk" "$OUT/S15-$(basename "$apk")" >/dev/null 2>&1 && echo "  S15-$(basename "$apk")"
+done
 
 cat > "$OUT/notes.txt" <<'EOF'
 S4: steering volume you set back to:

@@ -1,7 +1,7 @@
 # Next ADB session: what to collect
 
 Every technical fact that is still open for Soundstage DSP. The read-only script `tools/adb_next.sh` collects
-items S1–S14. Run it on a computer with ADB connected to the head unit. It changes no setting. It asks you to do the
+items S1–S15. Run it on a computer with ADB connected to the head unit. It changes no setting. It asks you to do the
 car actions in turn. Commit the output folder (`docs/evidence/<date>/`).
 
 Raw logs can hold personal data (Bluetooth MAC addresses, phone names, location). Remove it before you commit, as
@@ -29,6 +29,7 @@ page, and the volume-control logs.
 | S12 | Audio server while music plays | `dumpsys media.audio_flinger` and `dumpsys media.audio_policy` with CarPlay music playing | The capture shows the output in standby; latency and tracks need it active | — |
 | S13 | Playback capture for the Media spectrum | Find the CarPlay and Android Auto apps (`pm list packages`); `dumpsys package` of each (`targetSdk`, `privateFlags` with or without `ALLOW_AUDIO_PLAYBACK_CAPTURE`); `dumpsys audio` (players and their attribute flags) while CarPlay plays, then while Android Auto plays | The Media spectrum needs capture of these apps' audio. If an app does not allow it, Media falls back to the 1024-point `Visualizer` | NOTES "Live spectrum" |
 | S14 | Chip spectrum register 0xA000 | Log while the stock EQ page with spectrum bars is open and music plays; `which i2cget i2ctransfer`. The script does not read the chip: a read sends a READBACK command on the bus that the service also uses | The Chip spectrum reads 0xA000 every 80 ms; confirm that the stock app reads it and that the levels move with the music | C32107 §1 |
+| S15 | Head-unit service package | `pm path com.syu.ms`, then `adb pull` of each APK file it lists (the script does both) | The decompiled EQ code (J1): does the service compute α = sin ω / (2Q/A) or the standard sin ω / (2Q)? The app now assumes the first form (`Eq.SERVICE_ALPHA_SCALED = true`, audit C37). If the code shows the standard form, set the flag to false | C32107 §2.2, HEADUNIT_AUDIO §6 |
 
 ## Needs your approval (not in the scripts)
 

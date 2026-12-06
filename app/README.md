@@ -51,3 +51,6 @@ to a folder with the Android 14 runtime jar); lint 0 errors.
 - Whether CarPlay and Android Auto allow playback capture (ADB S13), and live levels at 0xA000 (S14).
 - Whether night mode follows the dash lights (S9); the Automatic theme uses it.
 - dB per HK amp step (the diagram assumes 1.5 dB).
+- The service filter formula: the app assumes α = sin ω / (2Q/A) and sends Q·A (`Eq.SERVICE_ALPHA_SCALED`, audit
+  C37). Confirm with ADB S15 and the system check "EQ model check".
+- The sub filter codes in Hz (audit C49): the Sub output tab shows the code only.

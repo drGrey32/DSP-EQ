@@ -82,7 +82,6 @@
       <div class="insp">
         <div class="hstack">
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-            <span class="head2">Band {{sel.num}}</span>
             <div class="seg compact" role="group" aria-label="Filter type">
               <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
             </div>

@@ -71,6 +71,19 @@ real controller: all about 70 checks pass. (2) Screen tests render each screen; 
 screenshot. (3) Two independent code reviews (screens; logic against the protocol docs). Duplicates merged. Open = not
 fixed yet. Severity: S1 safety, sound left wrong, or crash; S2 wrong behaviour; S3 friction or robustness; S4 polish.
 
+**Status, version 0.1.2:** C1–C70 are fixed, with two exceptions:
+
+- C37 (service filter formula): the app now models the service bells with α = sin ω / (2Q/A) and sends Q·A, so the
+  chip makes the bell that the app draws (`Eq.SERVICE_ALPHA_SCALED`). This comes from the two notes of the decompile
+  session (C32107_DSP §2.2, HEADUNIT_AUDIO §6). The decompiled code itself is not in this repository, so it was not
+  read again. Confirm it with ADB step S15 (pull `com.syu.ms`) and with the "EQ model check" of the system check in
+  the car. If the code shows the standard form, set the flag to false.
+- C49 (sub filter codes in Hz): won't fix now. The code-to-Hz table is not known; the Sub output tab shows the code
+  and says so. S5 (stock EQ log) can give the table.
+
+New tests: RTA flat for pink noise (summed columns), left-right click offset, refusal of non-finite imported values,
+service Q round trip. `ControlsTest` and 29 screen tests pass; lint 0 errors.
+
 ### S1: safety, sound left wrong, crash
 
 | ID | Where | Finding |
