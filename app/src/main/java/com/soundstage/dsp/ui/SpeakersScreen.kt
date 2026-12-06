@@ -1,0 +1,178 @@
+package com.soundstage.dsp.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.soundstage.dsp.ipc.Syu
+import com.soundstage.dsp.state.Controller
+import com.soundstage.dsp.state.Mark
+import com.soundstage.dsp.state.UiState
+import kotlin.math.pow
+
+/** Speaker places in the 600 × 300 top view (front to the left, driver low). Same data as the design. */
+private data class Spk(val name: String, val side: Char, val x: Float, val y: Float, val size: Float, val pos: String, val tone: String)
+private val SPK = listOf(
+    Spk("Front left door", 'L', 262f, 243f, 16f, "front", "mid"), Spk("Front right door", 'R', 262f, 57f, 16f, "front", "mid"),
+    Spk("Front left dash", 'L', 238f, 230f, 12f, "front", "treb"), Spk("Front right dash", 'R', 238f, 70f, 12f, "front", "treb"),
+    Spk("Rear left door", 'L', 354f, 243f, 16f, "rear", "mid"), Spk("Rear right door", 'R', 354f, 57f, 16f, "rear", "mid"),
+    Spk("Subwoofer", 'S', 461f, 150f, 24f, "sub", "bass"))
+
+/** The VA WRX body and cabin (DESIGN.md: 1 unit = 8.84 mm). */
+private val BODY = PathParser().parsePathString("M74 64C52 74 42 106 42 150C42 194 52 226 74 236C112 249 170 252 240 252L478 252C528 252 552 246 558 228C563 204 563 96 558 72C552 54 528 48 478 48L240 48C170 48 112 51 74 64Z").toPath()
+private val CABIN = PathParser().parsePathString("M206 68 L436 66 C442 66 444 70 444 76 L444 224 C444 230 442 234 436 234 L206 232Z").toPath()
+private val WIND = PathParser().parsePathString("M262 58 L198 68 C186 106 186 194 198 232 L262 242Z").toPath()
+private val REARGLASS = PathParser().parsePathString("M410 60 L470 74 C478 110 478 190 470 226 L410 240Z").toPath()
+private val SCOOP = PathParser().parsePathString("M150 118 L184 114 L184 186 L150 182Z").toPath()
+
+@Composable
+fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
+    val p = LocalPal.current
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Row(Modifier.weight(1f).fillMaxWidth()) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Rad.r2)).background(p.well), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxWidth().aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
+            }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                listOf("Left" to p.bands[4], "Right" to p.bands[1], "Sub" to p.bands[6]).forEach { (l, col) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.width(12.dp).aspectRatio(1f).background(col, RoundedCornerShape(if (l == "Left") 6.dp else 0.dp))); Txt(l, T.cap, p.text2) }
+                }
+                Txt("Rings: sound image and delays", T.cap, p.text2)
+            }
+        }
+        Box(Modifier.padding(horizontal = 24.dp)) { Hairline(vertical = true) }
+        Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val tabs = listOf("Alignment", "High-pass", "HK amp", "Sub output")
+            Seg(tabs, tab, { tab = it }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings")
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                when (tab) {
+                    0 -> AlignmentTab(c, s)
+                    1 -> {
+                        StepperRow("Front pair", "${s.speakers.hpfFront} Hz", first = true, onDec = { c.setHpf(true, (s.speakers.hpfFront / 2.0.pow(1 / 6.0)).toInt()) }, onInc = { c.setHpf(true, (s.speakers.hpfFront * 2.0.pow(1 / 6.0)).toInt() + 1) })
+                        StepperRow("Rear pair", "${s.speakers.hpfRear} Hz", onDec = { c.setHpf(false, (s.speakers.hpfRear / 2.0.pow(1 / 6.0)).toInt()) }, onInc = { c.setHpf(false, (s.speakers.hpfRear * 2.0.pow(1 / 6.0)).toInt() + 1) })
+                        if (s.speakers.hpfRear > 60) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${s.speakers.hpfRear} Hz from the rear pair") }
+                    }
+                    2 -> if (!s.hk.present) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The HK amp has not answered yet" else "No factory HK amp found on the CAN bus") }
+                    else {
+                        val hk = s.hk
+                        fun side(v: Int, a: String, b: String) = if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
+                        fun tone(v: Int) = if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
+                        StepperRow("Volume", "${hk.vol} of 63", first = true, onDec = { c.setHk(Syu.HK_ITEM_VOL, hk.vol - 1) }, onInc = { c.setHk(Syu.HK_ITEM_VOL, hk.vol + 1) })
+                        StepperRow("Fade", side(hk.fade, "Front", "Rear"), onDec = { c.setHk(Syu.HK_ITEM_FADE, hk.fade - 1) }, onInc = { c.setHk(Syu.HK_ITEM_FADE, hk.fade + 1) })
+                        StepperRow("Balance", side(hk.bal, "Left", "Right"), onDec = { c.setHk(Syu.HK_ITEM_BAL, hk.bal - 1) }, onInc = { c.setHk(Syu.HK_ITEM_BAL, hk.bal + 1) })
+                        StepperRow("Bass", tone(hk.bass), onDec = { c.setHk(Syu.HK_ITEM_BASS, hk.bass - 1) }, onInc = { c.setHk(Syu.HK_ITEM_BASS, hk.bass + 1) })
+                        StepperRow("Mid", tone(hk.mid), onDec = { c.setHk(Syu.HK_ITEM_MID, hk.mid - 1) }, onInc = { c.setHk(Syu.HK_ITEM_MID, hk.mid + 1) })
+                        StepperRow("Treble", tone(hk.treble), onDec = { c.setHk(Syu.HK_ITEM_TREBLE, hk.treble - 1) }, onInc = { c.setHk(Syu.HK_ITEM_TREBLE, hk.treble + 1) })
+                    }
+                    else -> {
+                        ListRow(true) { Txt("Head-unit sub output", modifier = Modifier.weight(1f)); Toggle(s.speakers.subOn, "Head-unit sub output") { c.setSub(on = it) } }
+                        StepperRow("Level", "${s.speakers.subLevel}", enabled = s.speakers.subOn, onDec = { c.setSub(level = s.speakers.subLevel - 1) }, onInc = { c.setSub(level = s.speakers.subLevel + 1) })
+                        StepperRow("Low-pass code", "Code ${s.speakers.subLpf}", enabled = s.speakers.subOn, onDec = { c.setSub(lpf = s.speakers.subLpf - 1) }, onInc = { c.setSub(lpf = s.speakers.subLpf + 1) })
+                        StepperRow("High-pass code", "Code ${s.speakers.subHpf}", enabled = s.speakers.subOn, onDec = { c.setSub(hpf = s.speakers.subHpf - 1) }, onInc = { c.setSub(hpf = s.speakers.subHpf + 1) })
+                        Note("Not connected with the HK amp.")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlignmentTab(c: Controller, s: UiState) {
+    val sp = s.speakers
+    ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f)); Toggle(sp.surround, "Surround stage") { c.setSurround(it) } }
+    ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
+    StepperRow("Left speakers", "${sp.distL} cm", onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
+    StepperRow("Right speakers", "${sp.distR} cm", onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    val (l, r) = sp.delaySteps()
+    ListRow {
+        Column(Modifier.weight(1f)) { Txt("Delay, left side", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(l * 0.08), T.value) }
+        Column(Modifier.weight(1f)) { Txt("Delay, right side", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(r * 0.08), T.value) }
+    }
+    if (!sp.surround && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off")
+}
+
+/** The car diagram follows the settings (DESIGN.md decision log, 2026-12-06). */
+private fun DrawScope.car(s: UiState, p: Pal) {
+    val k = size.width / 600f
+    scale(k, Offset.Zero) {
+        drawPath(BODY, p.s2); drawPath(BODY, p.text3, style = Stroke(1.5f))
+        drawRect(p.s3, Offset(212f, 36f), Size(16f, 13f)); drawRect(p.s3, Offset(212f, 251f), Size(16f, 13f))
+        drawPath(SCOOP, p.s1); drawPath(CABIN, p.s1); drawPath(CABIN, p.sep, style = Stroke(1f))
+        drawRect(p.s3, Offset(206f, 68f), Size(20f, 165f))
+        drawPath(WIND, p.trk.copy(alpha = 0.6f)); drawPath(REARGLASS, p.trk.copy(alpha = 0.6f))
+        listOf(212f, 336f, 440f).forEach { x -> drawLine(p.sep, Offset(x, 48f), Offset(x, 64f), 1.5f); drawLine(p.sep, Offset(x, 236f), Offset(x, 252f), 1.5f) }
+        drawRoundRect(p.s3, Offset(226f, 138f), Size(124f, 24f), CornerRadius(8f))
+        drawLine(p.text2, Offset(226f, 192f), Offset(246f, 192f), 3f)
+        drawOval(p.text2, Offset(246f, 171f), Size(12f, 42f), style = Stroke(3f))
+        for (y in listOf(79f, 163f)) {
+            drawRoundRect(p.s3, Offset(291f, y), Size(57f, 59f), CornerRadius(10f)); drawRoundRect(p.text3, Offset(291f, y), Size(57f, 59f), CornerRadius(10f), style = Stroke(1f))
+            drawRoundRect(p.s3, Offset(348f, y + 2), Size(14f, 55f), CornerRadius(6f)); drawRoundRect(p.s3, Offset(356f, y + 15), Size(11f, 28f), CornerRadius(4f))
+        }
+        drawRoundRect(p.s3, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f)); drawRoundRect(p.text3, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f), style = Stroke(1f))
+        drawRoundRect(p.s3, Offset(432f, 72f), Size(12f, 156f), CornerRadius(5f))
+        // sound image: fade and balance point, size by HK volume
+        val hk = s.hk
+        val fadeR = if (hk.fade > 0) hk.fade - 10 else 0; val balR = if (hk.bal > 0) hk.bal - 10 else 0
+        val ix = 300f + fadeR * 60f / 9f; val iy = 150f - balR * 93f / 9f
+        val volK = 0.6f + (if (hk.vol >= 0) hk.vol else 38) / 63f * 0.8f
+        listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.accent.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(2f)) }
+        drawCircle(p.accent, 4f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))
+        // speakers: size by level (fade, balance, tone), delay rings
+        val (dl, dr) = s.speakers.delaySteps()
+        SPK.forEach { sp ->
+            var db = when (sp.tone) { "mid" -> hk.mid; "treb" -> hk.treble; else -> hk.bass }.let { if (it > 0) it - 10.0 else 0.0 }
+            if (sp.pos == "front" && fadeR > 0) db -= fadeR * 1.5; if (sp.pos == "rear" && fadeR < 0) db += fadeR * 1.5
+            if (sp.side == 'L' && balR > 0) db -= balR * 1.5; if (sp.side == 'R' && balR < 0) db += balR * 1.5
+            val sc = 10.0.pow(db / 40).toFloat().coerceIn(0.45f, 1.6f); val a = if (db < -12) 0.45f else 1f
+            val half = sp.size * sc / 2
+            val col = when (sp.side) { 'L' -> p.bands[4]; 'R' -> p.bands[1]; else -> p.bands[6] }.copy(alpha = a)
+            when (sp.side) {
+                'L' -> drawCircle(col, half, Offset(sp.x, sp.y))
+                'R' -> rotate(45f, Offset(sp.x, sp.y)) { drawRect(col, Offset(sp.x - half * 0.86f, sp.y - half * 0.86f), Size(half * 1.72f, half * 1.72f)) }
+                else -> drawRect(col, Offset(sp.x - half, sp.y - half), Size(half * 2, half * 2))
+            }
+            val ms = when (sp.side) { 'L' -> dl * 0.08f; 'R' -> dr * 0.08f; else -> 0f }
+            if (ms > 0) drawCircle(p.accent.copy(alpha = if (s.speakers.surround) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
+                style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
+        }
+    }
+}
+

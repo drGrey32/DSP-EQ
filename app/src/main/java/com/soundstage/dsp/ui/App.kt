@@ -1,0 +1,222 @@
+package com.soundstage.dsp.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import com.soundstage.dsp.state.Ab
+import com.soundstage.dsp.state.Controller
+import com.soundstage.dsp.state.Dialog
+import com.soundstage.dsp.state.Mark
+import com.soundstage.dsp.state.Screen
+import com.soundstage.dsp.state.Start
+import com.soundstage.dsp.state.ThemeMode
+import com.soundstage.dsp.state.UiState
+
+/** Calls into the activity for things that need it: file pickers, share, the capture consent. */
+interface Host {
+    fun pickPresetFile()
+    fun pickCalibrationFile()
+    fun sharePreset(name: String, json: String)
+    fun askCapture()
+    fun askMicPermission(then: () -> Unit)
+}
+
+@Composable
+fun AppRoot(c: Controller, s: UiState, host: Host) {
+    NightDrive(s.night) {
+        val p = LocalPal.current
+        Box(Modifier.fillMaxSize().background(p.bg).drawBehind {
+            // cabin ambient light (owner decision; DESIGN.md deviations TELL-01/26)
+            drawRect(Brush.radialGradient(listOf(p.amb1, Color.Transparent), Offset(0f, 0f), size.maxDimension * 0.6f))
+            drawRect(Brush.radialGradient(listOf(p.amb2, Color.Transparent), Offset(size.width, size.height), size.maxDimension * 0.55f))
+        }) {
+            if (s.start !is Start.Ready) StartView(c, s.start)
+            else {
+                // the rail sits on the driver's side
+                CompositionLocalProvider(LocalLayoutDirection provides if (s.driverRight) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    Row(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Rail(c, s) }
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 16.dp, start = if (s.driverRight) 16.dp else 0.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Header(c, s)
+                                when (s.screen) {
+                                    Screen.TUNE -> TuneScreen(c, s)
+                                    Screen.SPEAKERS -> SpeakersScreen(c, s)
+                                    Screen.AUTO -> AutoScreen(c, s, host)
+                                    Screen.FX -> FxScreen(c, s)
+                                    Screen.PRESETS -> PresetsScreen(c, s, host)
+                                    Screen.SYSTEM -> SystemScreen(c, s)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            s.dialog?.let { DialogLayer(c, s, it) }
+        }
+    }
+}
+
+@Composable
+private fun Rail(c: Controller, s: UiState) {
+    val p = LocalPal.current
+    Column(Modifier.width(96.dp).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        listOf(Screen.TUNE to Ic.tune, Screen.SPEAKERS to Ic.speaker, Screen.AUTO to Ic.mic, Screen.FX to Ic.fx, Screen.PRESETS to Ic.presets, Screen.SYSTEM to Ic.system).forEach { (sc, ic) ->
+            Tile(sc.title, ic, s.screen == sc) { c.go(sc) }
+        }
+        Spacer(Modifier.weight(1f))
+        Tile(if (s.night) "Night" else "Day", if (s.night) Ic.moon else Ic.sun, false) { c.setTheme(if (s.night) ThemeMode.DAY else ThemeMode.NIGHT) }
+    }
+}
+
+@Composable
+private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, onClick: () -> Unit) {
+    val p = LocalPal.current
+    Column(Modifier.width(88.dp).height(76.dp).semantics { selected = current }.tap(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
+            Icon(icon, if (current) p.onAccent else p.text2)
+        }
+        Spacer(Modifier.height(4.dp))
+        Txt(label, T.cap, if (current) p.text1 else p.text2, W.medium, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Header(c: Controller, s: UiState) {
+    val p = LocalPal.current
+    val active = s.active
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Txt(s.screen.title, T.cap, Color.Transparent, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
+        Row(Modifier.widthIn(max = 420.dp).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2).tap { c.go(Screen.PRESETS) }
+            .padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(active?.name ?: "", T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
+            val state = (if (s.dirty) ", changed" else "") + when (s.ab) { Ab.BYPASS -> ", bypassed"; Ab.B -> ", on B"; else -> "" }
+            if (state.isNotEmpty()) Txt(state, T.body, p.text3, maxLines = 1)
+            Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.text3)
+        }
+        // header slot: Undo toast, or the lost-link caution (inline at its cause)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            when {
+                s.linkLost -> Status(Mark.CAUTION, "Head-unit service lost: reconnecting")
+                s.toast != null -> Row(Modifier.height(44.dp).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3)
+                    .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Txt(s.toast.text, T.cap, weight = W.medium, maxLines = 1)
+                    s.toast.undo?.let { u -> Txt("Undo", T.cap, p.text1, W.strong, Modifier.height(44.dp).tap(onClick = u).padding(horizontal = 12.dp, vertical = 12.dp)) }
+                }
+            }
+        }
+        if (s.screen == Screen.TUNE) Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
+        Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, disabled = if (s.presetB == null) setOf(1) else emptySet(), name = "Compare A, B or bypass")
+        val saved = active != null && !active.readOnly && !s.dirty
+        val primaryHere = !saved && (s.screen == Screen.TUNE || s.screen == Screen.SPEAKERS)
+        Pill(if (saved) "Saved" else "Save", primary = primaryHere, enabled = !saved, modifier = Modifier.widthIn(min = 96.dp)) { c.save() }
+    }
+}
+
+@Composable
+private fun StartView(c: Controller, st: Start) {
+    data class V(val title: String, val lead: String, val rows: List<Pair<String, Pair<Mark, String>>>, val buttons: List<Triple<String, Boolean, () -> Unit>>)
+    val ok = Mark.OK; val none = Mark.NONE
+    val svc = "Head-unit service" to (ok to "Connected"); val chip6 = "DSP chip" to (ok to "C32107")
+    val v = when (st) {
+        is Start.Reading -> V("Reading the sound chip", "The app reads the current settings before it changes anything. This takes about 2 seconds.",
+            listOf(svc, chip6, "Current settings" to (Mark.WAIT to "Reading: ${st.bands} of 16 bands")), listOf(Triple("Reading", true) {}))
+        Start.Read -> V("The current settings are read", "The app changed nothing. Tune shows the head-unit EQ as it is now.",
+            listOf(svc, chip6, "Current settings" to (ok to "16 bands")), listOf(Triple("Show the current EQ", true) { c.showCurrentEq() }))
+        Start.NoService -> V("The head-unit service is missing", "The app cannot read or change the sound chip, because this head unit has no FYT service. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.",
+            listOf("Head-unit service" to (Mark.DANGER to "Not found"), "DSP chip" to (none to "Not checked"), "Current settings" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
+        is Start.OtherChip -> V("This head unit has a different sound chip", "The app is made for the C32107 chip only. This head unit reports sound id ${st.id}, so the app does not write to it. Your sound settings stay as they are.",
+            listOf(svc, "DSP chip" to (Mark.CAUTION to "Sound id ${st.id}, not 6"), "Current settings" to (none to "Not read")), listOf(Triple("Try again", true) { c.retry() }))
+        Start.NoReply -> V("The sound chip did not reply", "The head-unit service is connected, but it did not send the sound settings in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.",
+            listOf(svc, "Current settings" to (Mark.CAUTION to "No reply in 5 seconds")), listOf(Triple("Try again", true) { c.retry() }))
+        is Start.Updated -> V("The head-unit software changed", "After the update, the head unit uses its own sound settings, not your tune. Apply your tune again, or keep the head-unit settings.",
+            listOf("Head-unit software" to (ok to "Changed: ${st.from} to ${st.to}"), svc, chip6,
+                "Direct chip access" to (if (st.chipWritable) ok to "Writable" else Mark.CAUTION to "Not writable: exact filters off, 1 dB steps"),
+                "Your tune" to (Mark.CAUTION to "Not in the head unit")),
+            listOf(Triple("Keep the head-unit settings", false) { c.keepHeadUnitSettings() }, Triple("Apply “${st.tuneName}”", true) { c.applyTuneAfterUpdate() }))
+        Start.Ready -> return
+    }
+    Box(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Txt(v.title, T.title, modifier = Modifier.semantics { heading() })
+            Txt(v.lead, T.body, LocalPal.current.text2)
+            Column { v.rows.forEachIndexed { i, (k, m) -> ListRow(i == 0) { Txt(k, T.body, weight = W.medium, modifier = Modifier.weight(1f)); Status(m.first, m.second) } } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                v.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, enabled = st !is Start.Reading, onClick = go) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogLayer(c: Controller, s: UiState, d: Dialog) {
+    val p = LocalPal.current
+    var text by remember(d) { mutableStateOf(when (d) { is Dialog.Rename -> d.value; is Dialog.SaveAs -> d.value; else -> "" }) }
+    data class D(val title: String, val body: String, val input: Boolean, val buttons: List<Triple<String, Boolean, () -> Unit>>)
+    val close = { c.dialog(null) }
+    val dd = when (d) {
+        is Dialog.Unsaved -> {
+            val a = s.active; val t = s.presets.firstOrNull { it.id == d.targetId }
+            D("Unsaved changes", "“${a?.name}” has changes that are not saved. Loading “${t?.name}” loses them.", false, listOf(
+                Triple("Keep editing", false, close), Triple("Discard changes and load", false) { c.load(d.targetId) },
+                if (a?.readOnly == true) Triple("Save as new", true) { c.dialog(Dialog.SaveAs("My tune")) } else Triple("Save, then load", true) { c.saveThenLoad(d.targetId) }))
+        }
+        is Dialog.Rename -> D("Rename preset", "Type a new name.", true, listOf(Triple("Cancel", false, close), Triple("Rename", true) { c.rename(d.id, text) }))
+        is Dialog.SaveAs -> D(if (d.bands != null) "Save the auto-tune result" else "Save as new preset", if (d.toB) "The app saves the result as a new preset and puts it on B." else "The app saves it as a new preset and uses it.", true,
+            listOf(Triple("Cancel", false, close), Triple("Save", true) { c.saveAs(text, d.bands, d.toB) }))
+        Dialog.VolumeCheckWarning -> D("Start the volume check?", "The app plays a low tone at head-unit volumes 12, 20, 28 and 36, then sets your volume back. Stop the engine and close the doors. The radio or Bluetooth source does not come back by itself.", false,
+            listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startVolumeCheck() }))
+    }
+    Box(Modifier.fillMaxSize().background(p.scrim).tap(onClick = {}), contentAlignment = Alignment.Center) {
+        Column(Modifier.width(520.dp).shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Txt(dd.title, T.head, modifier = Modifier.semantics { heading() })
+            Note(dd.body)
+            if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Txt("Name", T.cap, p.text3)
+                BasicTextField(text, { if (it.length <= 40) text = it }, singleLine = true, textStyle = T.body.copy(color = p.text1), cursorBrush = SolidColor(p.accent),
+                    modifier = Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(Rad.r1)).background(p.bg).padding(horizontal = 16.dp, vertical = 16.dp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                dd.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, onClick = go) }
+            }
+        }
+    }
+}

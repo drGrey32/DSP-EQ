@@ -16,6 +16,8 @@ submodule; `DESIGN.md` records the version.
 - Before you say "done", run `node ../highbar/checks/highbar-check.mjs --root design` (0 errors) and the browser audit
   on each changed screen in Night and Day, and look at the screenshots, also in grayscale.
 - Do not build the APK until the owner says so.
+- The app is in `app/` (Kotlin, Compose; see `app/README.md`). Check it without an APK:
+  `./gradlew :app:compileDebugKotlin :app:externalNativeBuildDebug :app:testDebugUnitTest :app:lintDebug`.
 
 ## Design brief: Night drive (TELL-64)
 

@@ -1,0 +1,99 @@
+package com.soundstage.dsp
+
+import com.soundstage.dsp.audio.AutoEq
+import com.soundstage.dsp.audio.Calibration
+import com.soundstage.dsp.audio.Fft
+import com.soundstage.dsp.audio.thdPercent
+import com.soundstage.dsp.data.ImportResult
+import com.soundstage.dsp.data.Preset
+import com.soundstage.dsp.data.PresetJson
+import com.soundstage.dsp.data.PresetKind
+import com.soundstage.dsp.dsp.Band
+import com.soundstage.dsp.dsp.BandType
+import com.soundstage.dsp.dsp.Coeffs
+import com.soundstage.dsp.dsp.Eq
+import com.soundstage.dsp.state.SpeakerState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sin
+
+class LogicTest {
+    @Test fun peakingGainAtCentre() {
+        assertEquals(-3.0, Coeffs.rbj('p', 1000.0, -3.0, 1.4).dbAt(1000.0), 0.01)
+        assertEquals(0.0, Coeffs.rbj('p', 1000.0, -3.0, 1.4).dbAt(20.0), 0.05)
+    }
+
+    @Test fun q527IsBigEndianWithFlippedFeedback() {
+        val b = Coeffs(1.0, 0.0, 0.0, 0.5, 0.0).toQ527Bytes()
+        assertEquals(listOf(0x08, 0, 0, 0), b.take(4).map { it.toInt() and 0xFF })            // b0 = 1.0 → 2^27
+        assertEquals(listOf(0xFC, 0, 0, 0), b.slice(12..15).map { it.toInt() and 0xFF })      // −a1 = −0.5 → −2^26
+    }
+
+    @Test fun bellsWithWholeDecibelsHaveNoChipError() {
+        val bands = listOf(Band(BandType.BELL, 140.0, -3.0, 1.4), Band(BandType.BELL, 900.0, -2.0, 0.9))
+        assertTrue(Eq.chipError(bands) < 0.05)
+        assertEquals(2, Eq.chipCount(bands, exact = false))
+    }
+
+    @Test fun shelfFitsWithTwoBellsWithinTwoDecibels() {
+        val shelf = listOf(Band(BandType.HIGH_SHELF, 12_000.0, -1.5, 0.7))
+        assertEquals(2, Eq.toChipBells(shelf).size)
+        assertTrue("error ${Eq.chipError(shelf)}", Eq.chipError(shelf) < 2.0)
+        assertEquals(1, Eq.chipCount(shelf, exact = true))
+    }
+
+    @Test fun notchIsMinus12AndLowCutIsNotABell() {
+        val b = Eq.toChipBells(listOf(Band(BandType.NOTCH, 60.0, 0.0, 6.0), Band(BandType.LOW_CUT, 40.0)))
+        assertEquals(1, b.size); assertEquals(0, b[0].gainRaw)
+        assertEquals(40.0, Eq.lowCut(listOf(Band(BandType.LOW_CUT, 40.0)))!!, 0.0)
+    }
+
+    @Test fun qAndGainRawFollowTheServiceFormulas() {
+        assertEquals(14, Eq.qRaw(2.0)); assertEquals(1, Eq.qRaw(0.7)); assertEquals(1000, Eq.qRaw(100.6))
+        assertEquals(12, Eq.gainRaw(0.0)); assertEquals(0, Eq.gainRaw(-20.0)); assertEquals(24, Eq.gainRaw(20.0))
+    }
+
+    @Test fun presetRoundTripAndImportChecks() {
+        val p = Preset("x", "Test", PresetKind.USER, listOf(Band(BandType.BELL, 250.0, 2.5, 3.0)))
+        val json = PresetJson.toJson(p).toString()
+        val r = PresetJson.import(json, "new") as ImportResult.Ok
+        assertEquals("new", r.preset.id); assertEquals(p.bands, r.preset.bands)
+        assertTrue(PresetJson.import(json.replace("C32107", "AK7738"), "n") is ImportResult.Refused)
+        assertTrue(PresetJson.import("not json", "n") is ImportResult.Refused)
+        assertTrue(PresetJson.import("{\"format\":\"other\"}", "n") is ImportResult.Refused)
+    }
+
+    @Test fun fftFindsAFullScaleSine() {
+        val n = 16_384; val rate = 48_000; val k = 1365; val f = k * rate.toDouble() / n
+        val x = FloatArray(n) { sin(2 * PI * f * it / rate).toFloat() }
+        val db = Fft(n).magnitudeDb(x)
+        assertEquals(0.0, db[k], 0.5)
+        assertTrue(thdPercent(db, rate, n, f) < 1.0)
+    }
+
+    @Test fun driverSeatDelaysTheNearSide() {
+        val (l, r) = SpeakerState(seatDriver = true, distL = 95, distR = 136).delaySteps()
+        assertEquals(15, l); assertEquals(0, r)                  // 41 cm = 1.195 ms = 15 × 0.08 ms
+        assertEquals(0 to 0, SpeakerState(seatDriver = false).delaySteps())
+    }
+
+    @Test fun calibrationParsesUmikStyleText() {
+        val text = "\"Sens Factor =-1.5dB\"\n" + (0 until 20).joinToString("\n") { "${20 * 2.0.pow(it / 2.0)} ${it * 0.1}" }
+        val c = Calibration.parse(text)!!
+        assertEquals(0.0f, c.at(doubleArrayOf(10.0))[0], 0.001f)
+        assertTrue(Calibration.parse("hello") == null)
+    }
+
+    @Test fun autoEqReducesTheError() {
+        val f = DoubleArray(240) { 20 * 1000.0.pow(it / 239.0) }
+        val measured = DoubleArray(240) { i -> AutoEq.target(f[i], "flat") + 5 * Math.exp(-(log10(f[i] / 1200) / 0.12).pow(2)) }
+        val (bands, before, after) = AutoEq.solve(f, measured, "flat")
+        assertTrue(bands.isNotEmpty()); assertTrue("before $before after $after", after < before / 2)
+        assertTrue(bands.all { abs(it.gain) <= 12 && it.q in 0.7..6.0 })
+    }
+}

@@ -1,0 +1,113 @@
+package com.soundstage.dsp.state
+
+import com.soundstage.dsp.audio.SpectrumKind
+import com.soundstage.dsp.data.Preset
+import com.soundstage.dsp.dsp.Band
+
+enum class Screen(val title: String) { TUNE("Tune"), SPEAKERS("Speakers"), AUTO("Auto-tune"), FX("Processing"), PRESETS("Presets"), SYSTEM("System") }
+enum class Ab { A, B, BYPASS }
+enum class ThemeMode { AUTO, NIGHT, DAY }
+
+/** What the start view shows (journeys J1 and J9). READY means the main screens. */
+sealed class Start {
+    data class Reading(val bands: Int) : Start()
+    object Read : Start()
+    object NoService : Start()
+    data class OtherChip(val id: Int) : Start()
+    object NoReply : Start()
+    data class Updated(val from: String, val to: String, val tuneName: String, val chipWritable: Boolean) : Start()
+    object Ready : Start()
+}
+
+data class HkAmp(val present: Boolean = false, val vol: Int = -1, val fade: Int = -1, val bal: Int = -1,
+                 val bass: Int = -1, val mid: Int = -1, val treble: Int = -1) {
+    val known get() = present && vol >= 0
+}
+
+data class SpeakerState(val surround: Boolean = false, val seatDriver: Boolean = false, val distL: Int = 95, val distR: Int = 136,
+                        val hpfFront: Int = 20, val hpfRear: Int = 20, val subOn: Boolean = false, val subLevel: Int = 0,
+                        val subLpf: Int = 11, val subHpf: Int = 2) {
+    /** Delay in 0.08 ms steps for the left and right speakers (only the nearer side waits, driver seat only). */
+    fun delaySteps(): Pair<Int, Int> {
+        if (!seatDriver) return 0 to 0
+        val ms = (distR - distL) / 34300.0 * 1000
+        val raw = (kotlin.math.abs(ms) / 0.08).let { Math.round(it).toInt() }.coerceAtMost(100)
+        return if (ms > 0) raw to 0 else 0 to raw
+    }
+}
+
+data class FxState(val chipLoudness: Boolean = false, val loudMode: String = "chip", val loudAmt: Int = 60, val refVol: Int = 30,
+                   val p2bOn: Boolean = false, val p2bGainF: Int = 0, val p2bGainR: Int = 0, val p2bFreq: Int = 4,
+                   val speedVol: Int = 0, val limiter: Boolean = true, val compressor: Boolean = false,
+                   val effectsAvailable: Boolean? = null)
+
+data class VolumeState(val huVol: Int = -1, val offsetUi: Int = -1)
+
+/** One row of a check list: label and a status mark with its word. */
+data class CheckRow(val label: String, val value: String, val mark: Mark)
+enum class Mark { OK, CAUTION, DANGER, WAIT, NONE }
+
+data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false,
+                       val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
+                       val applied: Boolean = false, val before: Pair<Int, Int>? = null, val error: String? = null)
+
+data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresent: Boolean = false, val calibrationName: String? = null,
+                    val target: String = "ref", val noise: Boolean = false, val levelPct: Int = 0, val positionsDone: Int = 0,
+                    val measuring: Boolean = false, val paused: String? = null,
+                    val freqs: DoubleArray? = null, val measured: DoubleArray? = null, val result: List<Band>? = null,
+                    val errBefore: Double = 0.0, val errAfter: Double = 0.0, val error: String? = null)
+
+data class Toast(val text: String, val undo: (() -> Unit)?)
+
+sealed class Dialog {
+    data class Unsaved(val targetId: String) : Dialog()
+    data class Rename(val id: String, val value: String) : Dialog()
+    data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false) : Dialog()
+    object VolumeCheckWarning : Dialog()
+}
+
+data class UiState(
+    val start: Start = Start.Reading(0),
+    val linkLost: Boolean = false,
+    val screen: Screen = Screen.TUNE,
+    val theme: ThemeMode = ThemeMode.AUTO,
+    val lightsOn: Boolean = true,
+    val driverRight: Boolean = false,
+    val presets: List<Preset> = emptyList(),
+    val activeId: String = "rec",
+    val savedBands: List<Band> = emptyList(),
+    val bId: String? = null,
+    val ab: Ab = Ab.A,
+    val linked: Boolean = true,
+    val rear: Boolean = false,
+    val bands: List<Band> = emptyList(),
+    val bandsRear: List<Band> = emptyList(),
+    val sel: Int = 0,
+    val fine: Boolean = false,
+    val exact: Boolean = true,
+    val chipWritable: Boolean = false,
+    val chipError: Double = 0.0,
+    val unconfirmed: Set<Int> = emptySet(),
+    val spectrum: SpectrumKind = SpectrumKind.MEDIA,
+    val spectrumNote: String? = null,
+    val speakers: SpeakerState = SpeakerState(),
+    val hk: HkAmp = HkAmp(),
+    val carProtocol: Int = -1,
+    val volume: VolumeState = VolumeState(),
+    val fx: FxState = FxState(),
+    val vcheck: VolumeCheck = VolumeCheck(),
+    val auto: AutoTune = AutoTune(),
+    val checks: List<CheckRow> = emptyList(),
+    val toast: Toast? = null,
+    val dialog: Dialog? = null,
+    val importError: String? = null,
+    val source: Int = -1,
+) {
+    val active get() = presets.firstOrNull { it.id == activeId } ?: presets.firstOrNull()
+    val presetB get() = presets.firstOrNull { it.id == bId }
+    val editBands get() = if (!linked && rear) bandsRear else bands
+    val dirty get() = active?.let { bands != it.bands || (!linked && it.rear != null && bandsRear != it.rear) } ?: false
+    val night get() = when (theme) { ThemeMode.NIGHT -> true; ThemeMode.DAY -> false; ThemeMode.AUTO -> lightsOn }
+    /** The curve that is on the chip now: A (edited), B (a preset), or none (bypass). */
+    val shownBands get() = when { ab == Ab.BYPASS -> emptyList(); ab == Ab.B && presetB != null -> presetB!!.bands; else -> editBands }
+}

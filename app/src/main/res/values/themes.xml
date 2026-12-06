@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws the app; this theme only sets the window before the first frame (Night page colour). -->
+    <style name="Theme.Soundstage" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page_night</item>
+        <item name="android:statusBarColor">@color/page_night</item>
+        <item name="android:navigationBarColor">@color/page_night</item>
+    </style>
+</resources>
