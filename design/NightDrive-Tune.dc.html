@@ -213,6 +213,16 @@ body{margin:0}
 .stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
 .stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
 .cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
+.car-wheel{fill:var(--trk)}
+.car-glass{fill:var(--trk);opacity:.6}
+.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
+.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
+.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
+.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
+.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
+.field{fill:none;stroke:var(--accent);stroke-width:2}
+.field-dot{fill:var(--accent)}
 .seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
 .svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
 .pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
@@ -224,7 +234,7 @@ body{margin:0}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--b5)}
 .key i.R{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--b7)}
-.key i.H{background:transparent;border:2px dashed var(--text-2)}
+.key i.H{background:transparent;border:2px solid var(--accent)}
 
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
@@ -510,7 +520,7 @@ class Component extends DCLogic {
       readoutLabel = 'Chip error'; readoutVal = '±' + maxErr.toFixed(1) + ' dB'; readoutBad = maxErr > 1; }
     else { legend = [{ cls:'', label:'Your EQ' }, { cls:'chip', label:'Chip result' }]; readoutLabel = 'Response at the seat'; readoutVal = ''; }
     // speakers
-    const PINS = [['L','Front left door','44%','79%',16,'JL Audio C1-650x'],['R','Front right door','44%','21%',16,'JL Audio C1-650x'],['L','Front left dash','35.5%','70%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.5%','30%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','58%','79%',16,'JL Audio C1-650x'],['R','Rear right door','58%','21%',16,'JL Audio C1-650x'],['S','Subwoofer','80%','50%',24,'Harman Kardon 8", driven by the HK amp']];
+    const PINS = [['L','Front left door','47%','81%',16,'JL Audio C1-650x'],['R','Front right door','47%','19%',16,'JL Audio C1-650x'],['L','Front left dash','39%','73%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','39%','27%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','66%','81%',16,'JL Audio C1-650x'],['R','Rear right door','66%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','85.5%','50%',24,'Harman Kardon 8", driven by the HK amp']];
     const spkPins = PINS.map((p, i) => ({ aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }) }));
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub output']].map(t => ({ label:t[1], on:pr(s.spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
@@ -720,7 +730,7 @@ class Component extends DCLogic {
       undo:() => { const u = s.undo; if (!u) return; clearTimeout(this._t);
         if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, undo:null, toast:'', toastUndo:false }; }); },
-      spkPins, pinInfo, spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
+      spkPins, pinInfo, fieldX:'352', fieldY: s.seat === 'driver' ? '192' : '150', fieldRings:[{ r:'14', o:'.9' }, { r:'30', o:'.5' }, { r:'48', o:'.25' }], spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
       surrS:pr(s.surround), surrLabel: s.surround ? 'On' : 'Off', toggleSurr:() => this.setState({ surround:!s.surround }),
       dL:(dLr * 0.08).toFixed(2), dR:(dRr * 0.08).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0), alignNote,
       hpfRows, rearHpfWarn: s.hpf.rear > 60, rearHpf:String(s.hpf.rear), hkRows,

@@ -200,6 +200,16 @@ body{margin:0}
 .stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
 .stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
 .cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
+.car-wheel{fill:var(--trk)}
+.car-glass{fill:var(--trk);opacity:.6}
+.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
+.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
+.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
+.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
+.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
+.field{fill:none;stroke:var(--accent);stroke-width:2}
+.field-dot{fill:var(--accent)}
 .seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
 .svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
 .pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
@@ -211,7 +221,7 @@ body{margin:0}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--b5)}
 .key i.R{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--b7)}
-.key i.H{background:transparent;border:2px dashed var(--text-2)}
+.key i.H{background:transparent;border:2px solid var(--accent)}
 
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
