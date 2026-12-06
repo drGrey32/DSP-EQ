@@ -230,11 +230,14 @@ body{margin:0}
 .pin.R i{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}
 .pin.S i{border-radius:0;background:var(--b7)}
 .pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--accent);pointer-events:none}
+.pin .dly.off{opacity:.35}
 .key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--b5)}
 .key i.R{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--b7)}
 .key i.H{background:transparent;border:2px solid var(--accent)}
+.key i.D{background:transparent;border:2px dashed var(--accent)}
 
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
@@ -329,6 +332,7 @@ body{margin:0}
         <span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Reading: 9 of 16 bands</span>
         <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Not checked yet</span>
         <button class="sw" role="switch" aria-checked="false" disabled><span class="trk"><span class="knb"></span></span>Exact</button>
+        <div class="hstack" style="position:relative;height:56px"><button class="pin L" aria-label="Speaker with a delay" style="position:relative;transform:none"><i style="width:16px;height:16px"></i><span class="dly" style="width:44px;height:44px"></span></button><span class="t-cap sec">Speaker level (size) and delay (ring)</span></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Start view: title, lead, check rows, one action (no rail)</div>

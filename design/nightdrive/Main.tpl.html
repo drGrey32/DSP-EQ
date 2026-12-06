@@ -94,15 +94,15 @@
                 <rect class="car-seat" x="432" y="72" width="12" height="156" rx="5"></rect>
                 <path class="car-seam" d="M378 125h54M378 175h54"></path>
                 <sc-for list="{{fieldRings}}" as="r" hint-placeholder-count="3"><circle class="field" cx="{{fieldX}}" cy="{{fieldY}}" r="{{r.r}}" style="opacity:{{r.o}}"></circle></sc-for>
-                <circle class="field-dot" cx="{{fieldX}}" cy="{{fieldY}}" r="4"></circle>
+                <circle class="field-dot" cx="{{seatX}}" cy="{{seatY}}" r="4"></circle>
               </svg>
               <sc-for list="{{spkPins}}" as="p" hint-placeholder-count="7">
-                <button class="{{p.cls}}" onClick="{{p.pick}}" aria-label="{{p.aria}}" aria-pressed="{{p.on}}" style="left:{{p.x}};top:{{p.y}}"><i style="width:{{p.size}};height:{{p.size}}"></i></button>
+                <button class="{{p.cls}}" onClick="{{p.pick}}" aria-label="{{p.aria}}" aria-pressed="{{p.on}}" style="left:{{p.x}};top:{{p.y}}"><i style="{{p.look}}"></i><sc-if value="{{p.dly}}" hint-placeholder-val="{{false}}"><span class="{{p.dcls}}" style="{{p.dsize}}"></span></sc-if></button>
               </sc-for>
             </div>
             <div class="t-cap sec" style="position:absolute;right:16px;top:12px;max-width:60%;text-align:right">{{pinInfo}}</div>
           </div>
-          <div class="key"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Listening point</span></div>
+          <div class="key"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Sound image</span><span><i class="D"></i>Delay</span></div>
         </section>
         <section class="card pad col" style="width:540px;flex-shrink:0" aria-label="Speaker settings">
           <div class="seg full" role="tablist" aria-label="Speaker settings"><sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>

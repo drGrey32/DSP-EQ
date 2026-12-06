@@ -230,11 +230,14 @@ body{margin:0}
 .pin.R i{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}
 .pin.S i{border-radius:0;background:var(--b7)}
 .pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--accent);pointer-events:none}
+.pin .dly.off{opacity:.35}
 .key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--b5)}
 .key i.R{background:var(--b2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--b7)}
 .key i.H{background:transparent;border:2px solid var(--accent)}
+.key i.D{background:transparent;border:2px dashed var(--accent)}
 
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
@@ -521,7 +524,6 @@ class Component extends DCLogic {
     else { legend = [{ cls:'', label:'Your EQ' }, { cls:'chip', label:'Chip result' }]; readoutLabel = 'Response at the seat'; readoutVal = ''; }
     // speakers
     const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600 Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600 Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
-    const spkPins = PINS.map((p, i) => ({ aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }) }));
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub output']].map(t => ({ label:t[1], on:pr(s.spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
     const seats = [['driver','Driver seat'],['both','Both seats']].map(o => ({ label:o[1], on:pr(s.seat === o[0]), go:() => this.setState({ seat:o[0] }) }));
@@ -690,6 +692,22 @@ class Component extends DCLogic {
           buttons:[B2('Keep the head-unit settings', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }), B2('Apply “' + recP.name + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }), true)] } };
     const su = ST[s.conn] || ST.reading;
     const startStates = [['reading','Reading'],['noms','No service'],['chip','Other chip'],['noupd','No reply'],['restore','After update']].map(o => ({ label:o[1], on:'false', go:() => o[0] === 'reading' ? startReading() : this.setState({ conn:o[0] }) }));
+    // car diagram follows the settings: fade, balance and tone change each speaker's level (mark size), the sound
+    // image (rings) moves with fade and balance, ring size follows the HK amp volume, delays show as rings on the
+    // speakers that wait (dashed and faint while the surround stage is off, because then they are not applied)
+    const HKSTEP = 1.5, hk = s.hk, fadeR = hk.fade - 10, balR = hk.bal - 10;
+    const POS = ['front','front','front','front','rear','rear','sub'], SIDE = ['L','R','L','R','L','R','C'], TONE = ['mid','mid','treb','treb','mid','mid','bass'];
+    const dMs = { L:dLr * 0.08, R:dRr * 0.08, C:0 };
+    const spkPins = PINS.map((p, i) => { let db = hk[TONE[i]] - 10;
+      if (POS[i] === 'front' && fadeR > 0) db -= fadeR * HKSTEP; if (POS[i] === 'rear' && fadeR < 0) db += fadeR * HKSTEP;
+      if (SIDE[i] === 'L' && balR > 0) db -= balR * HKSTEP; if (SIDE[i] === 'R' && balR < 0) db += balR * HKSTEP;
+      const k = cl(Math.pow(10, db / 40), 0.45, 1.6), rot = p[0] === 'R' ? 'rotate(45deg) ' : '', ms = dMs[SIDE[i]];
+      return { aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }),
+        look:'width:' + p[4] + 'px;height:' + p[4] + 'px;transform:' + rot + 'scale(' + (k * (p[0] === 'R' ? 0.86 : 1)).toFixed(3) + ');opacity:' + (db < -12 ? 0.45 : 1),
+        dly: ms > 0, dcls: s.surround ? 'dly' : 'dly off', dsize:'width:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px;height:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px' }; });
+    const seatY = s.seat === 'driver' ? 192 : 150, volK = 0.6 + s.hk.vol / 63 * 0.8;
+    const imgX = 350 + fadeR * 7, imgY = seatY - balR * 6 + (s.seat === 'driver' && !s.surround && (dLr || dRr) ? 14 : 0);
+    const fieldRings = [[14, '.9'], [30, '.5'], [48, '.25']].map(r => ({ r:(r[0] * volK).toFixed(1), o:r[1] }));
     const n = s.presets.length, SC = { tune:'Tune', spk:'Speakers', auto:'Auto-tune', fx:'Processing', pre:'Presets', sys:'System' };
     return {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
@@ -730,7 +748,7 @@ class Component extends DCLogic {
       undo:() => { const u = s.undo; if (!u) return; clearTimeout(this._t);
         if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, undo:null, toast:'', toastUndo:false }; }); },
-      spkPins, pinInfo, fieldX:'350', fieldY: s.seat === 'driver' ? '192' : '150', fieldRings:[{ r:'14', o:'.9' }, { r:'30', o:'.5' }, { r:'48', o:'.25' }], spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
+      spkPins, pinInfo, fieldX:String(imgX), fieldY:String(imgY), seatX:'350', seatY:String(seatY), fieldRings, spkTabs, seats, distRows, tabAlign:s.spkTab === 'align', tabHpf:s.spkTab === 'hpf', tabHk:s.spkTab === 'hk', tabSub:s.spkTab === 'sub',
       surrS:pr(s.surround), surrLabel: s.surround ? 'On' : 'Off', toggleSurr:() => this.setState({ surround:!s.surround }),
       dL:(dLr * 0.08).toFixed(2), dR:(dRr * 0.08).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0), alignNote,
       hpfRows, rearHpfWarn: s.hpf.rear > 60, rearHpf:String(s.hpf.rear), hkRows,
