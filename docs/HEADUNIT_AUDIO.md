@@ -278,6 +278,25 @@ that turned enforcing on would break the stock audio too. That makes a silent sw
 | App area | 2000 × 960 px | |
 | Density | **240 [V]** (1333 × 640 dp app area) | Not in the captures. 240 is the FYT default for this panel class (XDA, FYT 7870 `ro.sf.lcd_density`). Confirm: `adb shell wm size` and `adb shell wm density` |
 
+## 8.7 Android audio layer (from the owner's first reference file, 2026-12-03)
+
+The owner's first reference file (`headunit_dsp_info.txt`, removed on 2026-12-06) assumed an AK7738 DSP; that part
+is replaced by §1. The facts below about the Android side are still valid.
+
+| Item | Value |
+|---|---|
+| Codec / PMIC | UNISOC SC2730; one ALSA card `0 [sprdphonesc2730]` |
+| PCM front-ends | 00-00 FE_ST_NORMAL_AP01, 00-01 FE_ST_NORMAL_AP23 (playback + capture); 00-02 FE_ST_CAPTURE_DSP; 00-03 FE_ST_FAST (playback); 00-05 FE_ST_VOICE; 00-06 FE_ST_VOIP; 00-07 FE_ST_FM; 00-08 FE_ST_FM_C; 00-12 FE_ST_A2DP_PCM; 00-15 FE_ST_FM_DSP; 00-16 FE_ST_DUMP; 00-25 FE_ST_MM_P; others: VOICE_C, LOOP, HFP, TEST_CODEC, VAD_CAPTURE_DSP, BTCAP_AP |
+| `tinymix` | Present in `/system/bin`, but the mixer is root-only for the shell user. It reaches only the SC2730, not the DSP chip |
+| Audio HAL libraries (`/vendor/lib[64]/hw/`) | `audio.primary.ums9230.so`, `audio.bluetooth.ums9230.so`, `audio.r_submix.default.so`, `audio.usb.default.so`, `android.hardware.audio@7.1-impl.so`, `android.hardware.audio.effect@7.0-impl.so` |
+| Config files | `/vendor/etc/audio_effects.xml`, `audio_effects.conf`, `audio_policy_configuration.xml` (+ engine and volume files), `primary_audio_policy_configuration.xml`; `/system/etc/audio_route.xml`, `audio_route_s.xml`, `audio_pcm.xml`, `audio_config.xml`, `/system/etc/audio_params/`, `/system/etc/audio/`. `FD_tunning_param.xml` and `raw_orb_turning_param.txt` are camera files, not audio |
+| Stock EQ app on the unit | `/odm/app/190000000_7865_com.syu.eq/` |
+| Other SYU packages | `com.syu.us` (update), `ss`, `cs`, `sha`, `carui`, `carlink` (phone link: CarPlay / Android Auto), `carmark`, `media`, `av`, `video`, `frontvideo`, `bt`, `steer`, `fytgesture`, `launcher`, `launcher_v2`, `calibration`, `touchscreentest`, `screensaver`, `filemanager`, `gallery`, `market`, `vehiclehistory`, `protocolupdate`, `systemupdate`, `fourcamera2`, `rightcamera` |
+
+ADB over Wi-Fi: the unit advertises `_adb-tls-connect._tcp` as `Android.local`. The port changes after each sleep
+or reconnect, and the connection goes offline when the screen sleeps. Reconnect with `adb mdns services`, then
+`adb connect Android.local:PORT`.
+
 ## 9. Open items
 
 1. ~~Confirm module id `6`~~ **Done** (§8.1).
