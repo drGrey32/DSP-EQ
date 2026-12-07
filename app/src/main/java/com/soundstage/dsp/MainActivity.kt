@@ -29,9 +29,11 @@ class MainActivity : ComponentActivity(), Host {
     /** True while a system picker or prompt covers the app: onStop then is not a real leave. */
     private var hostBusy = false
 
-    private val openPreset = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false; uri?.let { readText(it)?.let(controller::importJson) } }
+    private val openPreset = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
+        // a file that cannot be read is said at the Import button, never dropped (audit N1)
+        uri?.let { readText(it)?.let(controller::importJson) ?: controller.importRefused("the file cannot be read or is larger than 1 MB. Share it again from the other head unit") } }
     private val openCalibration = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
-        uri?.let { u -> readText(u)?.let { controller.loadCalibration(displayName(u), it) } } }
+        uri?.let { u -> readText(u)?.let { controller.loadCalibration(displayName(u), it) } ?: controller.calibrationRefused() } }
     private val capture = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> hostBusy = false
         startForegroundService(Intent(this, DspService::class.java).setAction(DspService.ACTION_PROJECTION)
             .putExtra(DspService.EXTRA_CODE, r.resultCode).putExtra(DspService.EXTRA_DATA, r.data))

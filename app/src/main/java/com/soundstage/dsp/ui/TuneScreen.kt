@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.soundstage.dsp.audio.SpectrumKind
@@ -66,8 +67,14 @@ private fun xOf(f: Double) = (log10(f / 20) / 3).toFloat()          // 0..1 over
 private fun yOf(db: Double) = (0.5 - db / 30).toFloat()             // ±15 dB
 private val PTS = DoubleArray(281) { 20 * 1000.0.pow(it / 280.0) }
 
-fun fmtHz(f: Double) = if (f >= 1000) "%.${if (f >= 10_000) 0 else 1}f".format(f / 1000).removeSuffix(".0") + " kHz" else "${f.roundToInt()} Hz"
-fun fmtF(f: Double) = if (f >= 1000) "%.${if (f >= 10_000) 0 else 1}f".format(f / 1000).removeSuffix(".0") + "k" else "${f.roundToInt()}"
+/** kHz with 3 significant figures (1059 Hz → "1.06"), so each stepper press shows a new number (audit T5). */
+private fun kilo(f: Double): String {
+    val k = f / 1000
+    val t = "%.${if (k < 10) 2 else if (k < 100) 1 else 0}f".format(java.util.Locale.ROOT, k)
+    return if ('.' in t) t.trimEnd('0').trimEnd('.') else t
+}
+fun fmtHz(f: Double) = if (f >= 1000) kilo(f) + " kHz" else "${f.roundToInt()} Hz"
+fun fmtF(f: Double) = if (f >= 1000) kilo(f) + "k" else "${f.roundToInt()}"
 fun sgn(v: Double, d: Int = 1) = (if (v > 0) "+" else if (v < 0) "−" else "") + "%.${d}f".format(kotlin.math.abs(v))
 
 @Composable
@@ -99,37 +106,52 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                         val step = if (s.exact && s.chipWritable) 10.0 else 1.0
                         val flat = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
                         cur = c.updateBand(cur, b.copy(freq = (20 * 1000.0.pow(fx.toDouble())).roundToInt().toDouble(),
-                            gain = if (flat) b.gain else ((0.5 - fy) * 30 * step).roundToInt() / step))
+                            gain = if (flat) b.gain else ((0.5 - fy) * 30 * step).roundToInt() / step), resort = false)
                     }
+                    c.sortBands()
                 }
             }) {
             Canvas(Modifier.fillMaxSize()) { grid(p) }
-            SpectrumLayer(c, bands)
+            SpectrumLayer(c, bands, chipBells)
             Canvas(Modifier.fillMaxSize().semantics { contentDescription = "EQ curve" }) {
                 if (editing) bands.forEachIndexed { i, b -> if (b.on) bandFill(b, p.bands[i % 8]) }
+                if (editing) bands.forEachIndexed { i, b -> if (b.on) bandLine(b, p.bands[i % 8]) }
                 chipBells?.let { (bells, lc) -> chipCurve(bells, lc, p.text3) }
                 curve(bands, p.text1)
             }
             // cautions only (no legend)
             Column(Modifier.padding(start = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (s.chipError > 1) Status(Mark.CAUTION, "Chip error ±%.1f dB".format(s.chipError))
-                if (!s.chipWritable && s.exact) Status(Mark.CAUTION, "Exact filters off: no direct chip access")
-                if (s.dynamicDropped) Status(Mark.CAUTION, "Loudness or road EQ left out: the 16 chip bands are full")
+                if (s.chipError > 1) Status(Mark.CAUTION, "The head unit rounds this EQ by up to %.1f dB".format(s.chipError))
+                if (!s.chipWritable && s.exact) Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access. 1 dB steps")
+                if (s.dynamicDropped) Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band")
                 s.spectrumNote?.let { Status(Mark.CAUTION, it) }
+                // writes the head unit did not echo: one line with the way to send them again (audit T4)
+                val unconfHere = s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed }
+                if (editing && unconfHere > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Status(Mark.CAUTION, if (unconfHere == 1) "1 band not confirmed by the head unit" else "$unconfHere bands not confirmed by the head unit"); Pill("Send again") { c.resendUnconfirmed() } }
+                // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6)
+                val lc = Eq.lowCut(s.editBands); val hp = s.speakers.hpfFront
+                if (editing && lc != null && hp > lc) Status(Mark.CAUTION, "The Speakers high-pass ($hp Hz) is higher than the Low cut")
+                // no frame for 1 s: the trace is cleared, never left frozen (audit T1)
+                if (s.spectrumIdle && s.spectrumNote == null && s.spectrum != SpectrumKind.OFF)
+                    Status(Mark.NONE, if (s.spectrum == SpectrumKind.MEDIA) "No sound, or the app that plays blocks capture" else "No sound")
                 // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it
                 if (s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Status(Mark.CAUTION, "Media spectrum needs the capture consent"); Pill("Allow capture") { host.askCapture() } }
             }
+            if (chipBells != null) Txt("Dashed line: what the chip runs", T.cap, p.text3, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
             Seg(listOf("Off", "Media", "Mic", "Chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
                 { c.setSpectrum(listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)[it]) },
-                Modifier.align(Alignment.TopEnd).padding(8.dp), name = "Spectrum")
+                Modifier.align(Alignment.TopEnd).padding(8.dp), disabled = if (s.chipWritable) emptySet() else setOf(3), name = "Spectrum")
             // band points: drawn above the curve; touches go to the handler above (no pointer input here)
             if (editing) bands.forEachIndexed { i, b ->
                 val d = LocalDensity.current
                 val x = xOf(b.freq) * wPx; val y = shownY(b)
-                val big = i == s.sel; val sz = if (big) 34.dp else 26.dp
+                val big = i == s.sel; val sz = if (big) 40.dp else 30.dp
                 val half = with(d) { (sz / 2).roundToPx() }
+                // a well-coloured ring keeps overlapping handles apart; the selected one has a text-coloured ring (design .node)
                 Box(Modifier.offset { IntOffset(x.roundToInt() - half, y.roundToInt() - half) }.size(sz).clip(CircleShape)
+                    .background(if (big) p.text1 else p.well).padding(if (big) 4.dp else 2.dp).clip(CircleShape)
                     .background(p.bands[i % 8].copy(alpha = if (b.on) 1f else 0.4f))
                     .semantics { contentDescription = "Band ${i + 1}, ${b.type.label}, ${fmtHz(b.freq)}"; selected = big; onClick { c.select(i); true } },
                     contentAlignment = Alignment.Center) {
@@ -140,15 +162,24 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         // axis labels
         val d = LocalDensity.current
         listOf(12, 6, 0, -6, -12).forEach { db ->
-            Txt(if (db == 0) "0 dB" else sgn(db.toDouble(), 0), T.cap, p.text3, modifier = Modifier.offset { IntOffset(with(d) { -44.dp.roundToPx() }, (yOf(db.toDouble()) * hPx).roundToInt() - with(d) { 10.dp.roundToPx() }) })
+            Txt(if (db == 0) "0 dB" else sgn(db.toDouble(), 0), T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
+                modifier = Modifier.width(44.dp).offset { IntOffset(with(d) { -48.dp.roundToPx() }, (yOf(db.toDouble()) * hPx).roundToInt() - with(d) { 10.dp.roundToPx() }) })
         }
-        listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { f ->
-            Txt(fmtF(f), T.cap, p.text3, modifier = Modifier.offset { IntOffset((xOf(f) * wPx).roundToInt() - with(d) { 12.dp.roundToPx() }, hPx.roundToInt() + with(d) { 4.dp.roundToPx() }) })
+        // centred on the grid line; the first starts at the well edge and the last ends at it, so no label is cut (audit T7)
+        val axis = listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0)
+        axis.forEachIndexed { i, f ->
+            val lw = with(d) { (56.dp * fsk()).roundToPx() }
+            val x = (xOf(f) * wPx).roundToInt()
+            val left = when (i) { 0 -> x; axis.lastIndex -> x - lw; else -> x - lw / 2 }
+            Txt(fmtF(f), T.cap.copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End
+                else -> androidx.compose.ui.text.style.TextAlign.Center }), p.text3, maxLines = 1,
+                modifier = Modifier.width(56.dp * fsk()).offset { IntOffset(left, hPx.roundToInt() + with(d) { 4.dp.roundToPx() }) })
         }
     }
     Hairline()
     // ---- bands area (133 dp; taller with a larger Android font size, so the values are not cut)
-    Row(Modifier.fillMaxWidth().height(121.dp + 120.dp * (fsk() - 1)), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    // two rows of band chips and a count under them, so a cut row never looks like a fault (audit T19)
+    Row(Modifier.fillMaxWidth().height((48.dp * 2 + 8.dp + 24.dp) * fsk()), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         if (!editing) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Txt(if (s.ab == Ab.BYPASS) "Bypass: the EQ is off" else "B: ${s.presetB?.name}", T.head, modifier = Modifier.weight(1f))
@@ -159,16 +190,25 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         val edit = s.editBands
         val grid = rememberLazyGridState()
         LaunchedEffect(s.sel, edit.size) { if (s.sel in edit.indices) grid.scrollToItem(s.sel) }       // the selected band stays in view
-        LazyVerticalGrid(GridCells.Fixed(2), Modifier.width(344.dp).fillMaxHeight(), grid, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.width(344.dp).fillMaxHeight()) {
+        LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().height((48.dp * 2 + 8.dp) * fsk()), grid, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(edit) { i, b ->
                 Bordered(i == s.sel, Modifier.height(48.dp * fsk()).tap { c.select(i) }.semantics { contentDescription = "Band ${i + 1}, ${fmtHz(b.freq)}"; selected = i == s.sel }) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(14.dp).clip(CircleShape).background(p.bands[i % 8]))
+                        // the number links the chip to its handle in the graph, not the colour alone (audit T10)
+                        if (s.unconfKey(i) in s.unconfirmed) Icon(Ic.caution, p.caution, 20.dp)
+                        else Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(p.bands[i % 8].copy(alpha = if (b.on) 1f else 0.4f)), contentAlignment = Alignment.Center) {
+                            Txt("${i + 1}", T.cap.copy(fontSize = T.cap.fontSize * 0.87f), p.onBand, W.strong, maxLines = 1) }
                         Txt(fmtF(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1, modifier = Modifier.weight(1f))
                         Txt(if (!b.on) "off" else if (b.type == BandType.LOW_CUT || b.type == BandType.NOTCH) b.type.label.lowercase() else sgn(b.gain), T.body, p.text2, maxLines = 1)
                     }
                 }
             }
+        }
+        Spacer(Modifier.weight(1f))
+        // the count, and why Add is off when the chip is full (audit T11, T19)
+        val canAdd = c.canAddBand(s)
+        Txt(when { !canAdd -> "${edit.size} bands: the chip is full"; edit.size > 4 -> "${edit.size} bands: scroll for more"; edit.size == 1 -> "1 band"; else -> "${edit.size} bands" }, T.cap, p.text3, maxLines = 1)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val b = edit.getOrNull(s.sel)
@@ -177,19 +217,27 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                 else Txt("No bands", T.head)
                 Spacer(Modifier.weight(1f))
                 if (b != null) {
-                    Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) }
-                    Toggle(b.on, "Band on") { c.toggleBand(s.sel) }
-                    RoundBtn(Ic.trash, "Delete band") { c.deleteBand(s.sel) }
+                    // the band switch says what it is, not only its state (audit T9); Fine sits with the steppers it changes
+                    Toggle(b.on, "Band ${s.sel + 1} on", if (b.on) "Band on" else "Band off") { c.toggleBand(s.sel) }
+                    RoundBtn(Ic.trash, "Delete band ${s.sel + 1}") { c.deleteBand(s.sel) }
                 }
+                // Add stays 16 dp away from Delete: a slip in a moving car (audit T14)
+                Spacer(Modifier.width(16.dp))
                 RoundBtn(Ic.plus, "Add band", c.canAddBand(s)) { c.addBand() }
             }
-            if (b != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (b != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Notch and Low cut have no gain: "—", not the old value (audit T6)
                 val flat = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
-                val unconf = if (s.sel in s.unconfirmed) "Not confirmed" else null
-                ValueTile("Frequency", fmtF(b.freq), "Hz", true, null, { c.step(s.sel, 'f', -1) }, { c.step(s.sel, 'f', 1) }, Modifier.weight(1f))
-                ValueTile("Gain", sgn(b.gain), "dB", !flat, unconf, { c.step(s.sel, 'g', -1) }, { c.step(s.sel, 'g', 1) }, Modifier.weight(1f))
-                ValueTile(if (b.type == BandType.LOW_CUT) "Slope" else "Q", if (b.type == BandType.LOW_CUT) "24" else "%.${if (s.fine) 2 else 1}f".format(b.q),
-                    if (b.type == BandType.LOW_CUT) "dB/oct" else "", b.type != BandType.LOW_CUT, null, { c.step(s.sel, 'q', -1) }, { c.step(s.sel, 'q', 1) }, Modifier.weight(1f))
+                val khz = b.freq >= 1000
+                ValueTile("Frequency", if (khz) fmtF(b.freq).removeSuffix("k") else fmtF(b.freq), if (khz) "kHz" else "Hz", true, null, { c.step(s.sel, 'f', -1) }, { c.step(s.sel, 'f', 1) }, Modifier.weight(1f),
+                    "Lower frequency", "Higher frequency", b.freq > 20.0, b.freq < 20_000.0)
+                ValueTile("Gain", if (flat) "—" else sgn(b.gain), if (flat) "" else "dB", !flat, null, { c.step(s.sel, 'g', -1) }, { c.step(s.sel, 'g', 1) }, Modifier.weight(1f),
+                    "Less gain", "More gain", b.gain > -12.0, b.gain < 12.0)
+                // the slope is inferred from the service (C32107_DSP.md), so it is marked as approximate
+                ValueTile(if (b.type == BandType.LOW_CUT) "Slope" else "Q", if (b.type == BandType.LOW_CUT) "≈24" else "%.2f".format(b.q).let { if (it.endsWith("0")) it.dropLast(1) else it },
+                    if (b.type == BandType.LOW_CUT) "dB/oct" else "", b.type != BandType.LOW_CUT, null, { c.step(s.sel, 'q', -1) }, { c.step(s.sel, 'q', 1) }, Modifier.weight(1f),
+                    "Wider", "Narrower", b.q > 0.7, b.q < 100.0)
+                Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) }
             }
         }
     }
@@ -197,11 +245,12 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
 
 /** The spectrum in its own layer: only this layer redraws at the data rate; the EQ curve for "after EQ" is cached. */
 @Composable
-private fun SpectrumLayer(c: Controller, bands: List<Band>) {
+private fun SpectrumLayer(c: Controller, bands: List<Band>, chipBells: Pair<List<com.soundstage.dsp.dsp.ChipBell>, Double?>?) {
     val p = LocalPal.current
     val frame by c.frame.collectAsState()
     val fr = frame ?: return
-    val eqAtBins = remember(bands, fr.freqs.size) { DoubleArray(fr.freqs.size) { Eq.curveDb(bands, fr.freqs[it]) } }
+    // "after EQ" adds what the chip runs: the 1 dB bells when exact filters are off (audit T13)
+    val eqAtBins = remember(bands, chipBells, fr.freqs.size) { DoubleArray(fr.freqs.size) { k -> chipBells?.let { (b, lc) -> Eq.chipCurveDb(b, lc, fr.freqs[k]) } ?: Eq.curveDb(bands, fr.freqs[k]) } }
     Canvas(Modifier.fillMaxSize()) { spectrum(fr, eqAtBins, p) }
 }
 
@@ -224,6 +273,13 @@ private fun DrawScope.curve(bands: List<Band>, color: Color) {
     PTS.forEachIndexed { i, f -> val x = xOf(f) * size.width; val y = yOf(Eq.curveDb(bands, f)).coerceIn(-0.05f, 1.05f) * size.height
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
     drawPath(path, color, style = Stroke(3.dp.toPx()))
+}
+
+private fun DrawScope.bandLine(b: Band, color: Color) {
+    val path = Path()
+    PTS.forEachIndexed { i, f -> val x = xOf(f) * size.width; val y = yOf(Eq.bandDb(b, f)).coerceIn(-0.05f, 1.05f) * size.height
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+    drawPath(path, color.copy(alpha = 0.7f), style = Stroke(1.dp.toPx()))
 }
 
 private fun DrawScope.bandFill(b: Band, color: Color) {

@@ -55,7 +55,7 @@ open class ScreensTest {
         start = Start.Ready, theme = if (night) ThemeMode.NIGHT else ThemeMode.DAY,
         presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults(),
         activeId = "rec3", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
-        hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
+        hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, checks = KNOWN_CHECKS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
 
     private fun shot(name: String, s: UiState) {
         val c = Controller(ApplicationProvider.getApplicationContext())
@@ -79,7 +79,7 @@ open class ScreensTest {
     @Test fun presets() = shot("presets", base(true).copy(screen = Screen.PRESETS))
     @Test fun system() = shot("system", base(true).copy(screen = Screen.SYSTEM))
     @Test fun startNoService() = shot("start-noservice", base(true).copy(start = Start.NoService))
-    @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("2026-11-20", "2026-12-04", "Recommended v3, WRX HK", false)))
+    @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("system UIS7865_20261120", "system UIS7865_20261204", "Recommended v3, WRX HK", false)))
     @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
     @Test fun unsavedDialog() = shot("unsaved", base(true).copy(screen = Screen.PRESETS, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("flat")))
     @Test fun band16() = shot("band16", base(true).copy(bands = List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -1.0, 1.4) }, sel = 15, unconfirmed = setOf(15)))
@@ -96,9 +96,26 @@ open class ScreensTest {
     @Test fun system1() = shot("system-1", base(true).copy(screen = Screen.SYSTEM, sysTab = 1))
     @Test fun system2() = shot("system-2", base(true).copy(screen = Screen.SYSTEM, sysTab = 2))
     @Test fun system3() = shot("system-3", base(true).copy(screen = Screen.SYSTEM, sysTab = 3))
-    @Test fun unsavedReadOnly() = shot("unsaved-ro", base(true).copy(screen = Screen.PRESETS, activeId = "flat", bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("rec3")))
+    @Test fun unsavedReadOnly() = shot("unsaved-ro", base(true).copy(screen = Screen.PRESETS, activeId = "stock", bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("rec3")))
     @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec3", "Recommended v3, WRX HK")))
-    @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr("Recommended v2", "{\"format\":\"soundstage-preset\",\"version\":1,\"chip\":\"C32107\"}")))
+    @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr(PresetStore.defaults()[0].name,
+        com.soundstage.dsp.data.PresetJson.toJson(PresetStore.defaults()[0]).toString())))
+    // states added by the 2026-12-07 audit
+    @Test fun tuneIdle() = shot("tune-idle", base(true).copy(spectrumIdle = true))
+    @Test fun tuneUnconfirmed() = shot("tune-unconfirmed", base(true).copy(unconfirmed = setOf(1, 3)))
+    @Test fun tuneLowCut() = shot("tune-lowcut", base(true).copy(bands = PresetStore.defaults()[0].bands + Band(BandType.LOW_CUT, 25.0, 0.0, 0.7), sel = 0,
+        speakers = KNOWN_SPEAKERS.copy(hpfFront = 40)))
+    @Test fun tuneSaveError() = shot("tune-saveerror", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.42)), saveError = "Not saved: the storage refused the file"))
+    @Test fun fxNotRead() = shot("fx-notread", base(true).copy(screen = Screen.FX, fx = com.soundstage.dsp.state.FxState()))
+    @Test fun autoBuiltIn() = shot("auto-builtin", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(usbMic = false, calibrationName = "UMIK-1 7023456.txt")))
+    @Test fun autoReview() { val f = DoubleArray(200) { 20 * Math.pow(1000.0, it / 199.0) }
+        shot("auto-review", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
+            measured = DoubleArray(200) { 6 * Math.sin(it / 20.0) - 50 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))) }
+    @Test fun systemCheckError() = shot("system-2-error", base(true).copy(screen = Screen.SYSTEM, sysTab = 2, acousticResult = "No microphone signal"))
+    @Test fun systemReading() = shot("system-1-reading", base(true).copy(screen = Screen.SYSTEM, sysTab = 1, checks = emptyList()))
+    @Test fun presetsImported() = shot("presets-imported", base(true).copy(screen = Screen.PRESETS, imported = "Recommended v3, WRX HK, a second copy"))
+    @Test fun startReading() = shot("start-reading", base(true).copy(start = Start.Reading(9)))
+    @Test fun startOtherChip() = shot("start-otherchip", base(true).copy(start = Start.OtherChip(3)))
 }
 
 /** The same screens at font size 1.25, as on the owner's head unit (2026-12-06). */

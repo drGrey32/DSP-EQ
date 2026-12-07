@@ -251,3 +251,14 @@ body{margin:0}
 .lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
+
+/* 2026-12-07 audit */
+.railsep{width:56px;height:1px;background:var(--sep);margin:0 auto}
+.chooser .muted{margin-left:12px}
+.prow .muted{margin-left:12px;font-size:var(--fs-cap)}
+.bchip .cd{width:calc(24px*var(--fsk));height:calc(24px*var(--fsk));display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band)}
+.bchip.off .cd{opacity:.4}
+.bchip .cw{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
+.chipcol{display:flex;flex-direction:column;gap:4px;min-height:0}
+.chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk));flex-shrink:0}
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}

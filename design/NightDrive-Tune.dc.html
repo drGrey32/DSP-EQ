@@ -265,6 +265,17 @@ body{margin:0}
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
 
+/* 2026-12-07 audit */
+.railsep{width:56px;height:1px;background:var(--sep);margin:0 auto}
+.chooser .muted{margin-left:12px}
+.prow .muted{margin-left:12px;font-size:var(--fs-cap)}
+.bchip .cd{width:calc(24px*var(--fsk));height:calc(24px*var(--fsk));display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band)}
+.bchip.off .cd{opacity:.4}
+.bchip .cw{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
+.chipcol{display:flex;flex-direction:column;gap:4px;min-height:0}
+.chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk));flex-shrink:0}
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
+
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}">
@@ -278,14 +289,15 @@ body{margin:0}
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>System</button>
     <div class="grow"></div>
+    <div class="railsep" aria-hidden="true"></div>
     <button class="tile" onClick="{{toggleTheme}}" aria-label="{{themeAria}}"><span class="ib"><sc-if value="{{isNight}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg></sc-if></span>{{themeLabel}}</button>
   </nav>
 
   <div class="main">
     <header class="head">
       <h1 class="vh">Tune</h1>
-      <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
-      <div class="tslot" role="status"><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
+      <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></button>
+      <div class="tslot" role="status"><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved: the storage refused the file</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: load a preset to B in Presets</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
       <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
       <div class="seg" role="group" aria-label="EQ mode">
         <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
@@ -309,16 +321,20 @@ body{margin:0}
           <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
         </svg>
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
-          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Chip error {{readoutVal}}</span></sc-if>
+          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The head unit rounds this EQ by up to {{readoutVal}}</span></sc-if>
           <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent</span><button class="btn" onClick="{{allowCap}}">Allow capture</button></sc-if>
           <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: chip spectrum shown</span></sc-if>
-          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters off since the head-unit update</span></sc-if>
+          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters are off: the head unit refused direct access. 1 dB steps</span></sc-if>
+          <sc-if value="{{unconfOn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{unconfText}}</span><button class="btn" onClick="{{resend}}">Send again</button></sc-if>
+          <sc-if value="{{lcOver}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{lcOverText}}</span></sc-if>
+          <sc-if value="{{capIdle}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>{{idleText}}</span></sc-if>
         </div>
+        <sc-if value="{{chipDashed}}" hint-placeholder-val="{{true}}"><div class="over t-cap sec" style="right:12px;bottom:8px;top:auto">Dashed line: what the chip runs</div></sc-if>
         <div class="over" style="right:12px;top:8px">
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
         </div>
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
-        <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}}">{{g.t}}</div></sc-for>
+        <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
           <button class="{{n.cls}}" onPointerDown="{{n.down}}" aria-label="{{n.aria}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span></button>
         </sc-for>
@@ -330,11 +346,11 @@ body{margin:0}
         <div class="hstack" style="grid-column:1 / 3;align-self:start"><span class="head2 grow">{{abText}}</span><button class="btn" onClick="{{backToA}}">Back to A</button></div>
       </sc-if>
       <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
-      <div class="chips" role="group" aria-label="Bands, from low to high frequency">
+      <div class="chipcol"><div class="chips" role="group" aria-label="Bands, from low to high frequency">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}"></span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><sc-if value="{{n.ok}}" hint-placeholder-val="{{true}}"><span class="cd" style="{{n.col}}">{{n.num}}</span></sc-if><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
         </sc-for>
-      </div>
+      </div><span class="t-cap sec">{{bandCount}}</span></div>
       <div class="insp">
         <div class="hstack">
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
@@ -345,21 +361,21 @@ body{margin:0}
           <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="head2">No bands</span></sc-if>
           <div class="grow"></div>
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-            <button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}"><span class="trk"><span class="knb"></span></span>Fine</button>
-            <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="Band on" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
-            <button class="round" onClick="{{delBand}}" aria-label="Delete band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
+            <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
+            <button class="round" onClick="{{delBand}}" aria-label="{{sel.delAria}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
           </sc-if>
-          <button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+          <button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
         </div>
         <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="tiles">
             <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
               <div class="vt">
-                <button class="round" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+                <button class="round" onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.decOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
                 <div class="vc"><span class="lab">{{p.label}}</span><span class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></span></div>
-                <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+                <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.incOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
               </div>
             </sc-for>
+            <button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}"><span class="trk"><span class="knb"></span></span>Fine</button>
           </div>
         </sc-if>
       </div>
@@ -457,7 +473,7 @@ class Component extends DCLogic {
   X(f) { return Math.log10(f / 20) / 3; }
   Y(db) { return 0.5 - db / 30; }
   path(fn, h) { return this.PTS.map((f, i) => (i ? 'L' : 'M') + (this.X(f) * 1000).toFixed(1) + ' ' + (Math.max(-0.05, Math.min(1.05, this.Y(fn(f)))) * h).toFixed(1)).join(' '); }
-  flash(t, undo) { const ms = Math.max(5000, 50 * t.length); this.setState({ toast:t, toastUndo:!!undo, undo: undo || null }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast:'', toastUndo:false, undo:null }), undo ? Math.max(ms, 6000) : ms); }
+  flash(t, undo) { const ms = Math.max(5000, 50 * t.length); this.setState({ toast:t, toastUndo:!!undo, undo: undo || null }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast:'', toastUndo:false, undo:null }), undo ? Math.max(ms, 10000) : ms); }
   bk(s) { return s.eqMode === 'split' && s.bank === 'rear' ? 'bandsR' : 'bands'; }
   sortB(bs, keep) { const o = bs.slice().sort((a, b) => a.f - b.f); return { bands:o, idx:keep.map(x => x == null ? null : o.indexOf(x)) }; }
   upd(i, patch) { this.setState(s => { const k = this.bk(s), bs = s[k].map((b, j) => j === i ? Object.assign({}, b, patch) : b);
@@ -471,10 +487,13 @@ class Component extends DCLogic {
     const sg = (v, d) => (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
     const cl = (v, a, b) => Math.max(a, Math.min(b, v));
     const go = k => () => this.setState({ screen:k });
-    const fmtF = f => f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 0 : 1).replace('.0', '') + 'k' : String(Math.round(f));
-    const fmtHz = f => f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 0 : 1).replace('.0', '') + ' kHz' : Math.round(f) + ' Hz';
+    // kHz with 3 significant figures, so each stepper press shows a new number (audit T5)
+    const kilo = f => { const k = f / 1000, t = k.toFixed(k < 10 ? 2 : k < 100 ? 1 : 0); return t.indexOf('.') >= 0 ? t.replace(/0+$/, '').replace(/\.$/, '') : t; };
+    const fmtF = f => f >= 1000 ? kilo(f) + 'k' : String(Math.round(f));
+    const fmtHz = f => f >= 1000 ? kilo(f) + ' kHz' : Math.round(f) + ' Hz';
     const isTune = s.screen === 'tune', isAuto = s.screen === 'auto';
-    const vgrid = [20,50,100,200,500,1000,2000,5000,10000,20000].map(f => ({ x:(this.X(f) * 1000).toFixed(1), pct:(this.X(f) * 100).toFixed(2) + '%', t:fmtF(f) }));
+    // the first label starts at the well edge and the last ends at it, so none is cut (audit T7)
+    const vgrid = [20,50,100,200,500,1000,2000,5000,10000,20000].map((f, i, a) => ({ x:(this.X(f) * 1000).toFixed(1), pct:(this.X(f) * 100).toFixed(2) + '%', t:fmtF(f), al: i === 0 ? 'transform:none' : (i === a.length - 1 ? 'transform:translateX(-100%)' : '') }));
     const hgrid = [12,6,0,-6,-12].map(d => ({ y:(this.Y(d) * 400).toFixed(1), pct:(this.Y(d) * 100).toFixed(2) + '%', t: d === 0 ? '0 dB' : sg(d, 0), cls: d === 0 ? 'gz' : 'g' }));
     const ylabels = isTune || (isAuto && s.step === 3) ? hgrid : hgrid.filter(g => g.t === '0 dB');
     const split = s.eqMode === 'split', bkey = this.bk(s), B = s[bkey];
@@ -490,6 +509,8 @@ class Component extends DCLogic {
         aria:'Band ' + (i + 1) + ', ' + TN[b.t] + ', ' + fmtHz(b.f) + (flat ? '' : ', ' + sg(b.g, 1) + ' dB') + (b.on ? '' : ', off'),
         freq:fmtHz(b.f).replace(' kHz', 'k').replace(' Hz', ''), gain: b.on ? (flat ? TN[b.t].toLowerCase() : sg(b.g, 1)) : 'off',
         cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
+        // design review: "Not confirmed" marks bands 2 and 4 (the head unit did not echo the write; audit T4)
+        warn: s.fault === 'unconf' && (i === 1 || i === 3), ok: !(s.fault === 'unconf' && (i === 1 || i === 3)),
         col:'background:var(--b' + (i % 8 + 1) + ')', scol:'stroke:var(--b' + (i % 8 + 1) + ')', fcol:'fill:var(--b' + (i % 8 + 1) + ')',
         bpath: b.on ? this.path(f => this.bandAt(b, f), 400) : '', bfill: b.on ? this.path(f => this.bandAt(b, f), 400) + ' L1000 200 L0 200 Z' : '',
         pick:() => this.setState({ sel:i }),
@@ -498,10 +519,12 @@ class Component extends DCLogic {
     const exact = s.exactChip || s.fx.exact;
     const gStep = s.fine && exact ? 0.1 : (exact ? 0.5 : 1);
     const params = bsel ? [
-      { label:'Frequency', val:fmtF(bsel.f), unit:'Hz', dis:false, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
-      { label:'Gain', val:sg(bsel.g, 1), unit:'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
-      { label: bsel.t === 'lc' ? 'Slope' : 'Q', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(s.fine ? 2 : 1), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), decA:'Wider', incA:'Narrower' }
+      { label:'Frequency', val:fmtF(bsel.f).replace('k', ''), unit: bsel.f >= 1000 ? 'kHz' : 'Hz', dis:false, decDis: bsel.f <= 20, incDis: bsel.f >= 20000, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
+      { label:'Gain', val: bsel.t === 'lc' || bsel.t === 'nt' ? '—' : sg(bsel.g, 1), unit: bsel.t === 'lc' || bsel.t === 'nt' ? '' : 'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', decDis: bsel.g <= -12, incDis: bsel.g >= 12, dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
+      { label: bsel.t === 'lc' ? 'Slope' : 'Q', val: bsel.t === 'lc' ? '≈24' : bsel.q.toFixed(2).replace(/0$/, ''), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', decDis: bsel.q <= 0.7, incDis: bsel.q >= 100, dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, 0.7, 100) }), decA:'Wider', incA:'Narrower' }
     ] : [];
+    // a stepper at its limit is off (audit T15)
+    params.forEach(p => { p.decOff = p.dis || !!p.decDis; p.incOff = p.dis || !!p.incDis; });
     // live spectrum (simulated music): chip = measured after the DSP, 16 bands; media = 1/24 octave; mic = whole system
     // Media needs the capture consent; CarPlay (targetSdk 23) blocks capture: the chip spectrum is shown instead (2026-12-06)
     const capAsk = isTune && s.spec === 'post' && s.cap === 'ask', capBlocked = isTune && s.spec === 'post' && s.cap === 'blocked';
@@ -533,7 +556,8 @@ class Component extends DCLogic {
     const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
     const spkTabs = [['align','Alignment'],['hpf','High-pass'],['hk','HK amp'],['sub','Sub']].filter(t => !(hkAmp && t[0] === 'sub')).map(t => ({ label:t[1], on:pr(spkTab === t[0]), go:() => this.setState({ spkTab:t[0] }) }));
     const seats = [['driver','Driver seat'],['both','Both seats']].map(o => ({ label:o[1], on:pr(s.seat === o[0]), go:() => this.setState({ seat:o[0] }) }));
-    const distRows = [['Left speakers','distL'],['Right speakers','distR']].map(d => ({ label:d[0], val:String(s[d[1]]),
+    // the distances set the delays only for the driver seat (audit P7)
+    const distRows = [['Distance, left speakers','distL'],['Distance, right speakers','distR']].map((d, k) => ({ label:d[0], val:String(s[d[1]]), dis:s.seat === 'both', hasSub:k === 0 && s.seat === 'both', sub:'Used with Driver seat',
       dec:() => this.setState({ [d[1]]:cl(s[d[1]] - 5, 30, 300) }), inc:() => this.setState({ [d[1]]:cl(s[d[1]] + 5, 30, 300) }), decA:d[0] + ' closer', incA:d[0] + ' farther' }));
     const diff = (s.distR - s.distL) / 34300 * 1000, raw = Math.round(Math.abs(diff) / 0.08), near = diff >= 0 ? 'left' : 'right', gap = Math.abs(s.distR - s.distL);
     const dLr = s.seat === 'both' ? 0 : (diff > 0 ? raw : 0), dRr = s.seat === 'both' ? 0 : (diff < 0 ? raw : 0);
@@ -546,10 +570,10 @@ class Component extends DCLogic {
     const HKR = [['vol','Volume',v => v + ' of 63',0,63],['fade','Fade',v => sgn(v, 'Front', 'Rear'),1,19],['bal','Balance',v => sgn(v, 'Left', 'Right'),1,19],['bass','Bass',tone,1,19],['mid','Mid',tone,1,19],['treb','Treble',tone,1,19]];
     const hkRows = HKR.map(r => ({ label:r[1], val:r[2](s.hk[r[0]]), dec:() => setHk(r[0], -1, r[3], r[4]), inc:() => setHk(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const setSub = (k, d, lo, hi) => this.setState(st => ({ sub:Object.assign({}, st.sub, { [k]:cl(st.sub[k] + d, lo, hi) }) }));
-    const subRows = [['level','Level','0 to 10',v => String(v),0,10],['lpf','Low-pass code','Hz not mapped yet',v => 'Code ' + v,0,15],['hpf','High-pass code','Hz not mapped yet',v => 'Code ' + v,0,15]].map(r => ({ label:r[1], sub:r[2], val:r[3](s.sub[r[0]]), dec:() => setSub(r[0], -1, r[4], r[5]), inc:() => setSub(r[0], 1, r[4], r[5]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const subRows = [['level','Level','0 to 10',v => String(v),0,10],['lpf','Low-pass step','Not yet measured in Hz',v => v + ' of 15',0,15],['hpf','High-pass step','Not yet measured in Hz',v => v + ' of 15',0,15]].map(r => ({ label:r[1], sub:r[2], val:r[3](s.sub[r[0]]), dec:() => setSub(r[0], -1, r[4], r[5]), inc:() => setSub(r[0], 1, r[4], r[5]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     // auto-tune
     const steps = ['Microphone','Level','Measure','Review'].map((l, i) => ({ label:l, num:String(i + 1), cur: s.step === i ? 'step' : 'false', done: s.step > i, todo: s.step <= i, cls: s.step > i ? 'done' : '', go:() => this.setState({ step:i, sigDone:false }) }));
-    const mics = [['usb','USB measurement microphone'],['int','Built-in microphone']].map(m => ({ name:m[1], on:pr(s.mic === m[0]), go:() => this.setState({ mic:m[0] }) }));
+    const mics = [['usb','USB measurement microphone'],['int','Head-unit microphone']].map(m => ({ name:m[1], on:pr(s.mic === m[0]), go:() => this.setState({ mic:m[0] }) }));
     const targets = [['ref','Reference car curve'],['flat','Flat'],['warm','Warm']].map(t => ({ name:t[1], on:pr(s.target === t[0]), go:() => this.setState({ target:t[0] }) }));
     const mOk = s.meter >= 55 && s.meter <= 77;
     const pos = [[50,22],[22,50],[78,50],[32,80],[68,80]].map((p, i) => { const done = s.meas > i, now = s.meas === i && this._running; return { n:String(i + 1), x:p[0] + '%', y:p[1] + '%', cls:'pos' + (done ? ' done' : now ? ' now' : '') }; });
@@ -563,7 +587,7 @@ class Component extends DCLogic {
       bands: load ? cp(bands) : st.bands, activeId: load ? id : st.activeId, sel: load ? 0 : st.sel })); };
     const askLoad = id => { if (id === s.activeId && !dirty) return; if (dirty) this.setState({ dlg:{ kind:'unsaved', target:id } }); else loadP(id); };
     const presets = s.screen === 'pre' ? s.presets.map(p => { const on = p.id === s.activeId, ps = p.id === s.preSel;
-      return { name:p.name, meta:p.meta, state: on ? (dirty ? ', in use, changed' : ', in use') : (p.kind === 'stock' ? ', read-only' : ''), on:pr(ps), cls:'prow' + (ps ? ' sel' : ''),
+      return { name:p.name, meta:p.meta, state: on ? (dirty ? 'In use, changed' : 'In use') : (p.kind === 'stock' ? 'Read-only' : ''), on:pr(ps), cls:'prow' + (ps ? ' sel' : ''),
         path:this.path(f => this.eqAt(cp(p.bands), f) * 1.6, 120), pick:() => this.setState({ preSel:p.id }) }; }) : [];
     const P0 = s.presets.find(x => x.id === s.preSel) || act, pOn = P0.id === s.activeId, nb = P0.bands.length;
     const pd = { name:P0.name,
@@ -572,20 +596,23 @@ class Component extends DCLogic {
       load:() => pOn ? (dirty && loadP(P0.id)) : askLoad(P0.id),
       toB:() => this.setState({ bId:P0.id, bHint:false }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:P0.name } }), stock: P0.kind === 'stock',
-      share:() => {}, canDel: P0.kind !== 'stock' && !pOn,
-      del:() => { const idx = s.presets.findIndex(x => x.id === P0.id); this.setState(st => ({ presets:st.presets.filter(x => x.id !== P0.id), preSel:st.activeId })); this.flash('Deleted "' + P0.name + '"', { kind:'preset', p:P0, idx }); } };
+      share:() => this.setState({ dlg:{ kind:'qr', name:P0.name } }), canDel: P0.kind !== 'stock' && !pOn,
+      del:() => { const idx = s.presets.findIndex(x => x.id === P0.id); this.setState(st => ({ presets:st.presets.filter(x => x.id !== P0.id), preSel:st.activeId })); this.flash('Deleted “' + P0.name + '”', { kind:'preset', p:P0, idx }); } };
     const D = s.dlg; let dlg = { title:'', text:'', hasInput:false, value:'', buttons:[] };
     const setV = e => this.setState({ dlg:Object.assign({}, D, { value:e.target.value }) }), close = () => this.setState({ dlg:null });
     const B_ = (label, go, pri) => ({ label, go, cls: pri ? 'btn pri' : 'btn' });
     const AUTO = [{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:3000,g:2.5,q:3,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}];
     if (D && D.kind === 'unsaved') { const t = s.presets.find(x => x.id === D.target);
       dlg = { title:'Unsaved changes', text:'“' + act.name + '” has changes that are not saved. Loading “' + t.name + '” loses them.', hasInput:false, value:'',
-        buttons:[B_('Keep editing', close), B_('Discard changes and load', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My tune' } }), true) : B_('Save, then load', () => { writeActive(); loadP(D.target); }, true)] }; }
+        buttons:[B_('Keep editing', close), B_('Discard changes and load', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My preset' } }), true) : B_('Save, then load', () => { writeActive(); loadP(D.target); }, true)] }; }
+    // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
+    else if (D && D.kind === 'qr') dlg = { title:D.name, text:'Take a photo of this code with a phone. On the other head unit, open Presets and import the picture with Import QR image.', hasInput:false, value:'', qr:true,
+        buttons:[B_('Close', close), B_('Share as file', close, true)] };
     else if (D && D.kind === 'rename') { const t = s.presets.find(x => x.id === D.id);
       dlg = { title:'Rename preset', text:'', hasInput:true, value:D.value, onInput:setV,
         buttons:[B_('Cancel', close), B_('Rename', () => { const v = (D.value || '').trim(); if (!v) return; this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })); }, true)] }; }
     else if (D && D.kind === 'saveas') {
-      dlg = { title:'Save as new preset', text:'The app saves the current tune as a new preset and uses it.', hasInput:true, value:D.value, onInput:setV,
+      dlg = { title:'Save as new preset', text:'The app saves the preset in use as a new preset and uses it.', hasInput:true, value:D.value, onInput:setV,
         buttons:[B_('Cancel', close), B_('Save', () => { const v = (D.value || '').trim(); if (!v) return; newPreset(v, s.bands, 'Saved from Tune', true); }, true)] }; }
     else if (D && D.kind === 'autoname') {
       dlg = { title:'Save the auto-tune result', text: D.dest === 'B' ? 'The app saves the result as a new preset and puts it on B. Your current tune stays on A.' : 'The app saves the result as a new preset and uses it on A.', hasInput:true, value:D.value, onInput:setV,
@@ -596,10 +623,11 @@ class Component extends DCLogic {
     const loudModes = [['off','Off'],['chip','Chip'],['app','App']].map(o => ({ label:o[1], on:pr(s.loudMode === o[0]), go:() => this.setState({ loudMode:o[0] }) }));
     const loudRows = [
       { label:'Amount', val:s.loudAmt + ' %', dec:() => this.setState({ loudAmt:cl(s.loudAmt - 10, 0, 100) }), inc:() => this.setState({ loudAmt:cl(s.loudAmt + 10, 0, 100) }), decA:'Less loudness', incA:'More loudness' },
-      { label:'Reference volume', val:String(s.refVol), dec:() => this.setState({ refVol:cl(s.refVol - 1, 10, 36) }), inc:() => this.setState({ refVol:cl(s.refVol + 1, 10, 36) }), decA:'Lower reference', incA:'Higher reference' } ];
+      { label:'Flat at head-unit volume', sub:'Louder than this: no loudness', val:String(s.refVol), dec:() => this.setState({ refVol:cl(s.refVol - 1, 10, 36) }), inc:() => this.setState({ refVol:cl(s.refVol + 1, 10, 36) }), decA:'Lower reference', incA:'Higher reference' } ];
     const P2F = [0,54,68,86,108,134,172,214];
     const setP2 = (k, d, lo, hi) => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { [k]:cl(st.p2b[k] + d, lo, hi) }) }));
-    const p2bRows = [['gf','Gain, front',v => '+' + v + ' dB',0,12],['gr','Gain, rear',v => '+' + v + ' dB',0,12],['freq','Frequency',v => v ? P2F[v] + ' Hz' : 'Through',0,7]].map(r => ({ label:r[1], val:r[2](s.p2b[r[0]]), dec:() => setP2(r[0], -1, r[3], r[4]), inc:() => setP2(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    // with the HK amp only the front pair is heard: one gain, no rear row (audit P6)
+    const p2bRows = [['gf', s.amp === 'hk' ? 'Gain' : 'Gain, front',v => '+' + v + ' dB',0,12],['gr','Gain, rear',v => '+' + v + ' dB',0,12],['freq','Frequency',v => v ? P2F[v] + ' Hz' : 'Full range',0,7]].filter(r => !(s.amp === 'hk' && r[0] === 'gr')).map(r => ({ label:r[1], val:r[2](s.p2b[r[0]]), dec:() => setP2(r[0], -1, r[3], r[4]), inc:() => setP2(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const spdRows = [
       { label:'Amount', val:s.spdAmt + ' %', dec:() => this.setState({ spdAmt:cl(s.spdAmt - 10, 0, 100) }), inc:() => this.setState({ spdAmt:cl(s.spdAmt + 10, 0, 100) }), decA:'Less', incA:'More' },
       { label:'Maximum', val:'+' + s.spdMax + ' dB', dec:() => this.setState({ spdMax:cl(s.spdMax - 1, 0, 10) }), inc:() => this.setState({ spdMax:cl(s.spdMax + 1, 0, 10) }), decA:'Lower limit', incA:'Higher limit' } ];
@@ -616,12 +644,12 @@ class Component extends DCLogic {
         : SR('Volume ' + v, '', now ? 'Measuring' : 'Not measured', now ? 'wait' : 'none'); });
     const runV = () => { if (this._vRun) { this._vRun = false; this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 }); return; } this._vRun = true; const g = this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 });
       const tick = () => this._vGen === g && this.setState(st => { const n = st.vchk + 1; if (n >= VL.length) this._vRun = false; else setTimeout(tick, 700); return { vchk:n }; }); setTimeout(tick, 700); };
-    const FXD = [['exact','Exact gain for media'],['comp','Night compressor'],['lim','Limiter at −1 dBFS'],['eff','Stock effects (surround, DTS)']];
+    const FXD = [['exact','Exact gain for media'],['comp','Night compressor'],['lim','Limiter at −1 dBFS']];
     const fxList = FXD.map(f => ({ name:f[1], onS:pr(s.fx[f[0]]), label: s.fx[f[0]] ? 'On' : 'Off', go:() => this.setState(st => ({ fx:Object.assign({}, st.fx, { [f[0]]:!st.fx[f[0]] }) })) }));
     // system
     const sysTabs = [['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']].map(t => ({ label:t[1], on:pr(s.sysTab === t[0]), go:() => this.setState({ sysTab:t[0] }) }));
     const spkList = [{ ch:'Front doors', model:'JL Audio C1-650x' },{ ch:'Dash', model:'Kicker KSC270' },{ ch:'Rear doors', model:'JL Audio C1-650x' },{ ch:'Sub', model:'Harman Kardon, factory' }];
-    const amps = [['hu','Head unit'],['hk','HK amp'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
+    const amps = [['hu','Built-in'],['hk','Factory HK'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
     const detect = [
       { k:'DSP chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
       { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4: 9, 18, 20, 37' },
@@ -663,39 +691,41 @@ class Component extends DCLogic {
       let f3 = null; for (const f of this.PTS) { if (f3 === null && mag(f, true) > -3 && f > 60) f3 = f; }
       const ph = (() => { const a = resp(700, true).h, b = resp(700, false).h, q = dv(a, b); return Math.atan2(q.im, q.re) * 180 / Math.PI; })();
       pfStats = [{ k:'Real −3 dB point', v: f3 ? Math.round(f3) + ' Hz' : 'None' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + ' Hz at 4 Ω' : 'No filter' }, { k:'Phase at 700 Hz', v:sg(ph, 0) + '°' }]; }
-    const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Le','Le','mH',0.01,0,2,2],['Re','Re','Ω',0.1,1,10,1],['Fs','Fs','Hz',5,20,2000,0],['Qts','Qts','',0.1,0.2,4,1]];
-    const pfRows = PFR.map(r => ({ label:r[1], val:P[r[0]].toFixed(r[6]) + (r[2] ? ' ' + r[2] : ''), dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Le','Le','mH',0.01,0,2,2,'Coil inductance'],['Re','Re','Ω',0.1,1,10,1,'Coil resistance'],['Fs','Fs','Hz',5,20,2000,0,'Resonance'],['Qts','Qts','',0.1,0.2,4,1,'Total Q']];
+    // the Thiele–Small short names come with their meaning (audit N17); the unit is set apart from the value (P16)
+    const pfRows = PFR.map(r => ({ label:r[1], sub:r[7] || '', hasSub:!!r[7], val:P[r[0]].toFixed(r[6]), unit:r[2], dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:(r[7] || r[1]) + ' down', incA:(r[7] || r[1]) + ' up' }));
     const pfSpk = [['dash','Dash KSC270'],['door','Door C1-650x']].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
     // start states: first open (J1), its error paths, and the first start after a firmware update (J9)
     const stockB = s.presets.find(x => x.id === 'stock').bands, recP = s.presets.find(x => x.id === 'rec');
     const startReading = () => { clearInterval(this._bt); this.setState({ conn:'reading', boot:0 });
       this._bt = setInterval(() => this.setState(st => { const b = Math.min(16, st.boot + 2); if (b >= 16) clearInterval(this._bt); return { boot:b }; }), 120); };
     const openStock = () => this.setState({ conn:'ok', screen:'tune', activeId:'stock', preSel:'stock', bands:cp(stockB), bandsR:cp(stockB), sel:0, eqMode:'linked', bank:'front' });
-    const svc = SR('Head-unit service', 'com.syu.ms, module 4', 'Connected', 'ok'), chip6 = SR('DSP chip', 'persist.sys.syu.audio', 'C32107, sound id 6', 'ok');
+    const svc = SR('Head-unit service', 'com.syu.ms, module 4', 'Connected', 'ok'), chip6 = SR('Sound chip', 'persist.sys.syu.audio', 'C32107, sound id 6', 'ok');
     const B2 = (label, go, pri, dis) => ({ label, go, cls: pri ? 'btn pri' : 'btn', dis:!!dis });
     const ST = {
       reading: s.boot < 16 ? { title:'Reading the sound chip', lead:'The app reads the current settings before it changes anything. This takes about 2 seconds.',
-          rows:[svc, chip6, SR('Current settings', 'module 4, update 1', 'Reading: ' + s.boot + ' of 16 bands', 'wait'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none')],
-          note:'', buttons:[B2('Reading', () => {}, true, true)] }
+          rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', 'Reading: ' + s.boot + ' of 16 bands', 'wait'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none')],
+          note:'', buttons:[] }
         : { title:'The current settings are read', lead:'The app changed nothing. Tune shows the head-unit EQ as it is now: 16 bands, each cut 1 to 4 dB.',
-          rows:[svc, chip6, SR('Current settings', 'module 4, update 1', '16 bands, loudness, high-pass, delays', 'ok'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Writable', 'ok')],
+          rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', '16 bands, loudness, high-pass, delays', 'ok'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Writable', 'ok')],
           note:'The app keeps these settings as the read-only preset “Current head-unit EQ”, so you can always go back to them.', buttons:[B2('Show the current EQ', openStock, true)] },
       noms:{ title:'The head-unit service is missing', lead:'The app cannot read or change the sound chip, because this head unit has no FYT service. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.',
-          rows:[SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found', 'dan'), SR('DSP chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Current settings', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
+          rows:[SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found', 'dan'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit EQ', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
           note:'The app looked for the service at 14:02. It does not use another way to the chip, because only the service saves settings in the head unit.', buttons:[B2('Try again', startReading, true)] },
       chip:{ title:'This head unit has a different sound chip', lead:'The app is made for the C32107 chip only. This head unit reports sound id 3, so the app does not write to it. Your sound settings stay as they are.',
-          rows:[svc, SR('DSP chip', 'persist.sys.syu.audio', 'Sound id 3, not 6', 'cau'), SR('Current settings', 'module 4, update 1', 'Not read', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not used', 'none')],
+          rows:[svc, SR('Sound chip', 'persist.sys.syu.audio', 'Not the C32107 (reports 3)', 'cau'), SR('Head-unit EQ', 'module 4, update 1', 'Not read', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not used', 'none')],
           note:'Each chip has its own registers. A setting for the C32107 can change a different setting on another chip.', buttons:[B2('Try again', startReading, true)] },
       noupd:{ title:'The sound chip did not reply', lead:'The head-unit service is connected, but it did not send the sound settings in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.',
-          rows:[svc, chip6, SR('Current settings', 'module 4, update 1', 'No reply in 5 seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
+          rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', 'No reply in 5 seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
           note:'', buttons:[B2('Try again', startReading, true)] },
       restore:{ title:'The head-unit software changed', lead:'After the update, the head unit uses its own sound settings, not your tune. Apply your tune again, or keep the head-unit settings.',
           rows:[SR('Head-unit software', 'ro.build.date', 'Changed: 20 Nov to 4 Dec 2026', 'ok'), SR('Head-unit service', 'com.syu.ms 3.1 to 3.2', 'Connected, same commands', 'ok'), chip6,
-            SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not writable: exact filters off, 1 dB steps', 'cau'), SR('Your tune', recP.name, 'Not in the head unit', 'cau')],
+            SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not writable: exact filters off, 1 dB steps', 'cau'), SR('Your preset', recP.name, 'Not in the head unit', 'cau')],
           note:'The app checked each command that it uses with the new service. Without direct chip access, shelves use two chip bands and gain uses 1 dB steps.',
-          buttons:[B2('Keep the head-unit settings', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }), B2('Apply “' + recP.name + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }), true)] } };
+          buttons:[B2('Keep the head-unit EQ', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }), B2('Apply “' + recP.name + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }), true)] } };
     const su = ST[s.conn] || ST.reading;
-    const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
+    const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','Check fails']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]), go:() => this.setState({ fault:o[0] }) }));
     const startStates = [['reading','Reading'],['noms','No service'],['chip','Other chip'],['noupd','No reply'],['restore','After update']].map(o => ({ label:o[1], on:'false', go:() => o[0] === 'reading' ? startReading() : this.setState({ conn:o[0] }) }));
     // car diagram follows the settings: fade, balance and tone change each speaker's level (mark size), the sound
     // image (rings) moves with fade and balance, ring size follows the HK amp volume, delays show as rings on the
@@ -720,13 +750,14 @@ class Component extends DCLogic {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
-      title:SC[s.screen], presetName:act.name, presetState:(dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
+      title:SC[s.screen], presetName:act.name, presetState:[dirty ? 'changed' : '', s.ab === 'off' ? 'bypassed' : (s.ab === 'B' ? 'on B' : '')].filter(x => x).join(', '),
       ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis:false,
         // B with nothing on it opens Presets and says what to do (no disabled button without a reason)
-        go:() => o[0] === 'B' && !presB ? this.setState({ screen:'pre', bHint:true }) : this.setState({ ab:o[0] }) })),
+        // B with nothing on it: said in the header, at the control (audit T23)
+        go:() => { if (o[0] === 'B' && !presB) { this.setState({ bHint:true }); clearTimeout(this._bh); this._bh = setTimeout(() => this.setState(st => ({ bHint: st.bHint && st.screen === 'pre' })), 4000); } else this.setState({ ab:o[0] }); } })),
       bHint:!!s.bHint && !presB,
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the EQ is off' : (presB ? 'B: ' + presB.name : ''), backToA:() => this.setState({ ab:'A' }),
-      save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My tune' } }); return; } if (!dirty) return; writeActive(); },
+      save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; writeActive(); },
       saveLabel: act.kind !== 'stock' && !dirty ? 'Saved' : 'Save', saveDis: act.kind !== 'stock' && !dirty,
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
@@ -738,12 +769,18 @@ class Component extends DCLogic {
       measPath, targetPath, afterPath,
       nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
-      themeLabel: s.theme === 'auto' ? 'Auto' : s.theme === 'night' ? 'Night' : 'Day', themeAria: 'Theme: ' + (s.theme === 'auto' ? 'automatic' : s.theme) + '. Change theme',
+      themeLabel: s.theme === 'auto' ? 'Automatic' : s.theme === 'night' ? 'Night' : 'Day', themeAria: 'Theme: ' + (s.theme === 'auto' ? 'automatic' : s.theme) + '. Change theme',
       toggleTheme:() => this.setState({ theme: s.theme === 'auto' ? 'night' : s.theme === 'night' ? 'day' : 'auto' }),
-      showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
+      showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, faults,
+      // no frame for 1 s: the trace is cleared and the well says so (audit T1)
+      capIdle: isTune && s.spec !== 'off' && s.cap === 'idle', idleText: s.spec === 'post' ? 'No sound, or the app that plays blocks capture' : 'No sound',
+      unconfOn: isTune && abA && s.fault === 'unconf' && B.length > 3, unconfText:'2 bands not confirmed by the head unit', resend:() => this.setState({ fault:'none' }),
+      saveErr: s.fault === 'save', lcOver: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), lcOverText:'The Speakers high-pass (' + s.hpf.front + ' Hz) is higher than the Low cut',
+      bHintHdr: !!s.bHint && !presB && s.screen !== 'pre', chipDashed: abA && !s.exactChip && maxErr > 0.05,
+      bandCount: used >= 16 ? B.length + ' bands: the chip is full' : (B.length > 4 ? B.length + ' bands: scroll for more' : cnt(B.length, 'band', 'bands')), allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params,
-      sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'On' : 'Off' }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
+      sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'Band on' : 'Band off', onAria:'Band ' + (sel + 1) + ' on', delAria:'Delete band ' + (sel + 1) }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
       fineS:pr(s.fine), fineLabel:'Fine', toggleFine:() => this.setState({ fine:!s.fine }),
       gMove:e => { if (s.drag === null) return; const r = e.currentTarget.getBoundingClientRect(); const fx = cl((e.clientX - r.left) / r.width, 0, 1), fy = cl((e.clientY - r.top) / r.height, 0, 1);
         this.upd(s.drag, { f:cl(Math.round(20 * Math.pow(1000, fx)), 20, 20000), g:cl(Math.round((0.5 - fy) * 30 * (exact ? 10 : 1)) / (exact ? 10 : 1), -12, 12) }); },
@@ -759,7 +796,8 @@ class Component extends DCLogic {
       hpfRows, rearHpfWarn: !hkAmp && s.hpf.rear > 60, subHpfWarn: hkAmp && s.hpf.front > 30, frontHpf:String(s.hpf.front), rearHpf:String(s.hpf.rear), hkRows,
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
       steps, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
-      loadCal:() => {}, next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
+      loadCal:() => this.setState({ cal:'UMIK-1 7023456.txt' }), calName: s.cal || '', hasCal: !!s.cal, noCal: !s.cal, removeCal:() => this.setState({ cal:'' }),
+      micWarn: s.mic === 'int', calUsbOnly: !!s.cal && s.mic === 'int', next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
       meter:String(s.meter), meterPct:s.meter + '%', meterText: s.noise ? s.meter + ' dB SPL' : 'Noise off',
       meterWarn: s.noise && !mOk && s.meter > 30, meterWarnText: s.meter > 77 ? 'Too loud. Turn the volume down.' : 'Too quiet. Turn the volume up.',
       noiseLabel: s.noise ? 'Stop the noise' : 'Play pink noise',
@@ -775,11 +813,12 @@ class Component extends DCLogic {
       spdS:pr(s.spd), spdLabel: s.spd ? 'On' : 'Off', toggleSpd:() => this.setState({ spd:!s.spd }), spdRows,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: s.spd && s.speedVol > 0,
       volRows, fxList, vRows, vDone, vIdle:!vDone, runV, vRunLabel: this._vRun ? 'Stop' : 'Run the volume check', vRunCls: this._vRun ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
-      vResult: s.vApplied ? 'Applied. Volume 36 stays clean (calculated).' : 'The head unit clips above volume 30. Example result.',
+      vResult: s.vApplied ? 'Applied. Volume 36 stays below 3 % distortion (calculated).' : 'Distortion goes above 3 % after volume 30. Example result.',
       vSug:[{ k:'Volume offset', v:'78 % to 70 %' }],
       applyV:() => this.setState(st => ({ vApplied:true, offUi:70, hk:Object.assign({}, st.hk, { vol:42 }) })),
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:78, hk:Object.assign({}, st.hk, { vol:38 }) })),
-      presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => {}, scanQr:() => {},
+      presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => this.setState({ imported:'Recommended v3, WRX HK, a second copy' }), scanQr:() => {},
+      imported: !!s.imported && s.screen === 'pre', importedName: s.imported || '', huReading: false, readAgain:() => {}, chkFail: s.fault === 'chkfail',
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
       spkList, amps, detect, paths, checks, runCheck, topology, chkDone: s.chk >= CH.length, checkLabel: this._chkRun ? 'Stop' : (s.chk >= CH.length ? 'Check again' : 'Run the system check'), checkCls: this._chkRun ? 'btn' : 'btn pri',
       pfOut, pfDrv, pfIdeal, pfStats, pfRowsA:pfRows.slice(0, 3), pfRowsB:pfRows.slice(3), pfSpk,

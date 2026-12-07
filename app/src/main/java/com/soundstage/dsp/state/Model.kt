@@ -46,9 +46,14 @@ data class SpeakerState(val surround: Boolean? = null, val seatDriver: Boolean =
     }
 }
 
-data class FxState(val chipLoudness: Boolean = false, val loudMode: String = "chip", val loudAmt: Int = 60, val refVol: Int = 30,
-                   val p2bOn: Boolean = false, val p2bGainF: Int = 0, val p2bGainR: Int = 0, val p2bFreq: Int = 4,
-                   val speedVol: Int = 0, val limiter: Boolean = true, val compressor: Boolean = false, val exactMedia: Boolean = true,
+/**
+ * Processing. [chipLoudness], bass enhance and the stock speed volume are what the chip reports: null or −1 until then,
+ * shown as "Not read" with the controls off (audit P1, P5). [loudMode] is the owner's choice; "app" means the app's own
+ * loudness bands with the chip loudness off.
+ */
+data class FxState(val chipLoudness: Boolean? = null, val loudMode: String = "chip", val loudAmt: Int = 60, val refVol: Int = 30,
+                   val p2bOn: Boolean? = null, val p2bGainF: Int = -1, val p2bGainR: Int = -1, val p2bFreq: Int = -1,
+                   val speedVol: Int = -1, val limiter: Boolean = true, val compressor: Boolean = false, val exactMedia: Boolean = true,
                    val effectsAvailable: Boolean? = null,
                    val roadOn: Boolean = false, val roadAmt: Int = 50, val roadMax: Int = 6, val speedKmh: Double? = null, val speedNote: String? = null) {
     /** Bass boost below about 120 Hz for the road noise at this speed (+6 dB per doubling of speed above 30 km/h, scaled). */
@@ -62,9 +67,10 @@ data class VolumeState(val huVol: Int = -1, val offsetUi: Int = -1)
 data class CheckRow(val label: String, val value: String, val mark: Mark)
 enum class Mark { OK, CAUTION, DANGER, WAIT, NONE }
 
+/** [applied] is true only when the head unit echoes the new offset; [sending] until then (audit P13). */
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
-                       val applied: Boolean = false, val before: Pair<Int, Int>? = null, val error: String? = null)
+                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val before: Pair<Int, Int>? = null, val error: String? = null)
 
 data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresent: Boolean = false, val calibrationName: String? = null,
                     val target: String = "ref", val noise: Boolean = false, val levelPct: Int = 0, val positionsDone: Int = 0,
@@ -110,9 +116,12 @@ data class UiState(
     val exact: Boolean = true,
     val chipWritable: Boolean = false,
     val chipError: Double = 0.0,
+    /** Bands whose write the head unit did not echo: front bank index, or 1000 + rear bank index (audit T4). */
     val unconfirmed: Set<Int> = emptySet(),
     val spectrum: SpectrumKind = SpectrumKind.MEDIA,
     val spectrumNote: String? = null,
+    /** No spectrum frame for 1 s: the trace is cleared and the well says so (audit T1). */
+    val spectrumIdle: Boolean = false,
     /** The MediaProjection consent for the Media spectrum is in place. */
     val captureAllowed: Boolean = false,
     val speakers: SpeakerState = SpeakerState(),
@@ -135,11 +144,17 @@ data class UiState(
     val toast: Toast? = null,
     val dialog: Dialog? = null,
     val importError: String? = null,
+    /** The name of the last imported preset, for the inline "Imported" line (audit N11). */
+    val imported: String? = null,
+    /** The preset file could not be written: the header keeps Save and says so (audit T3). */
+    val saveError: String? = null,
     val source: Int = -1,
 ) {
     val active get() = presets.firstOrNull { it.id == activeId } ?: presets.firstOrNull()
     val presetB get() = presets.firstOrNull { it.id == bId }
     val editBands get() = if (!linked && rear) bandsRear else bands
+    /** The key of band [i] of the bank being edited in [unconfirmed]. */
+    fun unconfKey(i: Int) = if (!linked && rear) 1000 + i else i
     val dirty get() = active?.let { bands != it.bands || (!linked && it.rear != null && bandsRear != it.rear) } ?: false
     val night get() = when (theme) { ThemeMode.NIGHT -> true; ThemeMode.DAY -> false; ThemeMode.AUTO -> lightsOn }
     /** The curve that is on the chip now: A (edited), B (a preset), or none (bypass). */

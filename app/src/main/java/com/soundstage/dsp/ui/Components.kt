@@ -24,6 +24,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -71,7 +75,7 @@ object Ic {
     val plus = icon("plus", "M12 5v14M5 12h14")
     val minus = icon("minus", "M5 12h14")
     val trash = icon("trash", "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13")
-    val chevron = icon("chevron", "M7 10l5 5 5-5")
+    val chevron = icon("chevron", "M10 7l5 5-5 5")
     val check = icon("check", "M5 12.5l4.5 4.5L19 7")
     val caution = icon("caution", "M12 3.5 22 20.5H2z", "M12 10v4.5M12 17.5v.2")
     val danger = icon("danger", "M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z", "M12 7.5v6M12 16.5v.2")
@@ -87,8 +91,14 @@ fun Txt(text: String, style: TextStyle = T.body, color: Color = LocalPal.current
     Text(text, modifier, color = color, style = if (weight != null) style.copy(fontWeight = weight) else style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** Click without the Material ripple (0 ms feedback is a colour change on press, handled by the caller's colours). */
-fun Modifier.tap(enabled: Boolean = true, role: Role = Role.Button, onClick: () -> Unit): Modifier = this.then(
-    Modifier.clickable(enabled = enabled, role = role, interactionSource = null, indication = null, onClick = onClick))
+fun Modifier.tap(enabled: Boolean = true, role: Role = Role.Button, onClick: () -> Unit): Modifier = this.composed {
+    // a press shows in the first frame: a flat overlay in the text colour, 0 ms (MOT-23, audit T15)
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val tint = LocalPal.current.text1
+    Modifier.drawWithContent { drawContent(); if (pressed) drawRect(tint.copy(alpha = 0.12f)) }
+        .clickable(enabled = enabled, role = role, interactionSource = src, indication = null, onClick = onClick)
+}
 
 // ---------- buttons
 @Composable
@@ -112,7 +122,7 @@ fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, onClick:
 
 /** Segmented control and tabs: 44 dp segments in a 48 dp track. */
 @Composable
-fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, disabled: Set<Int> = emptySet(), fill: Boolean = false, name: String = "") {
+fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, disabled: Set<Int> = emptySet(), fill: Boolean = false, name: String = "", tabs: Boolean = false) {
     val p = LocalPal.current
     Row(modifier.clip(RoundedCornerShape(Rad.r3)).background(p.s2).padding(2.dp).semantics { contentDescription = name },
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -120,7 +130,7 @@ fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier:
             val on = i == selected; val dis = i in disabled
             Box((if (fill) Modifier.weight(1f) else Modifier).height(44.dp).defaultMinSize(minWidth = 48.dp).clip(RoundedCornerShape(Rad.r3))
                 .background(if (on) p.s3 else Color.Transparent).semantics { this.selected = on; if (dis) disabled() }
-                .tap(!dis) { onSelect(i) }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                .tap(!dis, if (tabs) Role.Tab else Role.Button) { onSelect(i) }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Txt(o, T.body, color = if (dis) p.text3.copy(alpha = 0.6f) else if (on) p.text1 else p.text2, weight = W.medium, maxLines = 1)
             }
         }
@@ -156,41 +166,55 @@ fun Status(mark: Mark, text: String) {
 
 /** A list row with a hairline above (not on the first row). */
 @Composable
-fun ListRow(first: Boolean = false, minHeight: Dp = 56.dp, content: @Composable RowScope.() -> Unit) {
+fun ListRow(first: Boolean = false, minHeight: Dp = 56.dp, gap: Dp = 16.dp, content: @Composable RowScope.() -> Unit) {
     val p = LocalPal.current
     Column {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         Row(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp), content = content)
+            horizontalArrangement = Arrangement.spacedBy(gap), content = content)
     }
 }
 
-/** Label, − value +. */
+private val UNITS = listOf("cm", "Hz", "dB", "ms", "%", "µF", "mH", "Ω")
+
+/** Label, − value +. [name] is the spoken name of the steppers when the label is short (Le, Re). */
 @Composable
-fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, onDec: () -> Unit, onInc: () -> Unit) {
+fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, onDec: () -> Unit, onInc: () -> Unit) {
     val p = LocalPal.current
-    ListRow(first) {
+    ListRow(first, gap = if (small) 8.dp else 16.dp) {
         Column(Modifier.weight(1f)) { Txt(label); if (sub != null) Txt(sub, T.cap, p.text3) }
-        RoundBtn(Ic.minus, "$label down", enabled, onDec)
-        Txt(value, if (small) T.head else T.sub, modifier = Modifier.widthIn(min = if (small) 64.dp else 104.dp), maxLines = 1)
-        RoundBtn(Ic.plus, "$label up", enabled, onInc)
+        RoundBtn(Ic.minus, "${name ?: label} down", enabled, onDec)
+        // one fixed, right-aligned value column per list, so the − buttons line up (audit P17, N16); the unit is smaller
+        // than the value (P16); "Not read" is a quiet caption (P9); an off row shows its value dimmed (P15)
+        val unit = UNITS.firstOrNull { value.endsWith(" $it") }
+        Row(Modifier.width((if (small) 84.dp else 148.dp) * fsk()), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
+            when {
+                value == "Not read" -> Txt(value, T.cap, p.text3, maxLines = 1)
+                unit != null -> { Txt(value.removeSuffix(" $unit"), if (small) T.head else T.sub, if (enabled) p.text1 else p.text3, maxLines = 1)
+                    Spacer(Modifier.width(4.dp)); Txt(unit, T.body, p.text3, maxLines = 1) }
+                else -> Txt(value, if (small) T.head else T.sub, if (enabled) p.text1 else p.text3, maxLines = 1)
+            }
+        }
+        RoundBtn(Ic.plus, "${name ?: label} up", enabled, onInc)
     }
 }
 
 /** Value tile: −, label over value, +. */
 @Composable
-fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caution: String?, onDec: () -> Unit, onInc: () -> Unit, modifier: Modifier = Modifier) {
+fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caution: String?, onDec: () -> Unit, onInc: () -> Unit, modifier: Modifier = Modifier,
+              decName: String = "Less ${label.lowercase()}", incName: String = "More ${label.lowercase()}", canDec: Boolean = true, canInc: Boolean = true) {
     val p = LocalPal.current
     Row(modifier.height(64.dp * fsk()).clip(RoundedCornerShape(Rad.r1)).background(p.s2).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundBtn(Ic.minus, "Less $label", enabled, onDec)
+        // a stepper at its limit is off (audit T15)
+        RoundBtn(Ic.minus, decName, enabled && canDec, onDec)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (caution != null) Row(verticalAlignment = Alignment.CenterVertically) { Icon(Ic.caution, p.caution, 15.dp); Spacer(Modifier.width(4.dp)); Txt(caution, T.cap, p.text1, maxLines = 1) }
             else Txt(label, T.cap, p.text3)
             Row(verticalAlignment = Alignment.Bottom) {
-                Txt(value, T.sub, maxLines = 1); Spacer(Modifier.width(4.dp)); Txt(unit, T.body, p.text3)
+                Txt(value, T.sub, if (enabled) p.text1 else p.text3, maxLines = 1); Spacer(Modifier.width(4.dp)); Txt(unit, T.body, p.text3)
             }
         }
-        RoundBtn(Ic.plus, "More $label", enabled, onInc)
+        RoundBtn(Ic.plus, incName, enabled && canInc, onInc)
     }
 }
 

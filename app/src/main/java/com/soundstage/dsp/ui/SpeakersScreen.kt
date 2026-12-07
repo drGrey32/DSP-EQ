@@ -71,19 +71,19 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Rad.r2)).background(p.well), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
+            // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                listOf("Left" to p.bands[4], "Right" to p.bands[1], "Sub" to p.bands[6]).forEach { (l, col) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.width(12.dp).aspectRatio(1f).background(col, RoundedCornerShape(if (l == "Left") 6.dp else 0.dp))); Txt(l, T.cap, p.text2) }
+                listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || (s.amp == "hk" && s.hk.known) }.forEach { (k, l) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Canvas(Modifier.width(16.dp).aspectRatio(1f)) { keyMark(k, p) }; Txt(l, T.cap, p.text2) }
                 }
-                if (s.amp == "hk" && s.hk.known) Txt("Sound image", T.cap, p.text2)
-                Txt("Delay", T.cap, p.text2)
             }
         }
         Box(Modifier.padding(horizontal = 24.dp)) { Hairline(vertical = true) }
         Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
             val tabs = listOf("Alignment", "High-pass", "HK amp") + if (s.amp == "hk") emptyList() else listOf("Sub")
-            Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings")
+            Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings", tabs = true)
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when (tab) {
                     0 -> AlignmentTab(c, s)
@@ -95,9 +95,10 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
                             if (sp.subOn == null) Status(Mark.NONE, "Not read") else Toggle(sp.subOn, "Head-unit sub output") { c.setSub(on = it) } }
                         val on = sp.subOn == true
                         StepperRow("Level", if (sp.subLevel < 0) "Not read" else "${sp.subLevel}", enabled = on && sp.subLevel >= 0, onDec = { c.setSub(level = sp.subLevel - 1) }, onInc = { c.setSub(level = sp.subLevel + 1) })
-                        StepperRow("Low-pass code", if (sp.subLpf < 0) "Not read" else "Code ${sp.subLpf}", enabled = on && sp.subLpf >= 0, onDec = { c.setSub(lpf = sp.subLpf - 1) }, onInc = { c.setSub(lpf = sp.subLpf + 1) })
-                        StepperRow("High-pass code", if (sp.subHpf < 0) "Not read" else "Code ${sp.subHpf}", enabled = on && sp.subHpf >= 0, onDec = { c.setSub(hpf = sp.subHpf - 1) }, onInc = { c.setSub(hpf = sp.subHpf + 1) })
-                        Note("Not connected with the HK amp. The codes are not yet mapped to Hz.")
+                        // the head unit gives steps, not Hz: shown as steps (audit P20)
+                        StepperRow("Low-pass step", if (sp.subLpf < 0) "Not read" else "${sp.subLpf} of 15", enabled = on && sp.subLpf >= 0, onDec = { c.setSub(lpf = sp.subLpf - 1) }, onInc = { c.setSub(lpf = sp.subLpf + 1) })
+                        StepperRow("High-pass step", if (sp.subHpf < 0) "Not read" else "${sp.subHpf} of 15", enabled = on && sp.subHpf >= 0, onDec = { c.setSub(hpf = sp.subHpf - 1) }, onInc = { c.setSub(hpf = sp.subHpf + 1) })
+                        Note("The steps are not yet measured in Hz.")
                     }
                 }
             }
@@ -152,14 +153,35 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f))
         if (sp.surround == null) Status(Mark.NONE, "Not read") else Toggle(sp.surround, "Surround stage") { c.setSurround(it) } }
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
-    StepperRow("Left speakers", "${sp.distL} cm", onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Right speakers", "${sp.distR} cm", onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    // the distances set the delays only for the driver seat (audit P7)
+    val seat = sp.seatDriver
+    StepperRow("Distance, left speakers", "${sp.distL} cm", sub = if (seat) null else "Used with Driver seat", enabled = seat, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
+    StepperRow("Distance, right speakers", "${sp.distR} cm", enabled = seat, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
+    val p = LocalPal.current
+    @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
+        Txt(label, T.cap, p.text3)
+        val now = sp.delays[ch]
+        if (now == null) Txt("Not read", T.body, p.text3) else Txt("%.2f ms".format(now * 0.08), T.value)
+        if (now != null && now != target) Txt("Target %.2f ms".format(target * 0.08), T.cap, p.text2)
+    }
     ListRow {
-        Column(Modifier.weight(1f)) { Txt("Delay, left front", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(l * 0.08), T.value) }
-        Column(Modifier.weight(1f)) { Txt("Delay, right front", T.cap, LocalPal.current.text3); Txt("%.2f ms".format(r * 0.08), T.value) }
+        // with the HK amp each head-unit output feeds the whole side (audit P10)
+        delay("Delay, left side", Syu.CH_FL, l, Modifier.weight(1f)); delay("Delay, right side", Syu.CH_FR, r, Modifier.weight(1f))
     }
     if (sp.surround != true && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off")
+}
+
+private fun DrawScope.keyMark(k: Char, p: Pal) {
+    val c = Offset(size.width / 2, size.height / 2); val h = size.width / 2
+    when (k) {
+        'L' -> drawCircle(p.bands[4], h * 0.8f, c)
+        'R' -> rotate(45f, c) { drawRect(p.bands[1], Offset(c.x - h * 0.6f, c.y - h * 0.6f), Size(h * 1.2f, h * 1.2f)) }
+        'S' -> drawRect(p.bands[6], Offset(c.x - h * 0.75f, c.y - h * 0.75f), Size(h * 1.5f, h * 1.5f))
+        'I' -> drawCircle(p.accent, h * 0.8f, c, style = Stroke(2.dp.toPx()))
+        else -> drawCircle(p.accent, h * 0.8f, c, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
+    }
 }
 
 /** The car diagram follows the settings (DESIGN.md decision log, 2026-12-06). */

@@ -48,21 +48,21 @@ object PresetJson {
     fun import(text: String, newId: String): ImportResult = try {
         val o = JSONObject(text)
         when {
-            o.optString("format") == "no-qr" -> ImportResult.Refused("No QR code found in the picture")
-            o.optString("format") != FORMAT -> ImportResult.Refused("Not a Soundstage preset file")
-            o.optInt("version", 0) > VERSION -> ImportResult.Refused("Made by a newer version of the app")
-            o.optString("chip") != "C32107" -> ImportResult.Refused("Made for a different sound chip (${o.optString("chip", "unknown")})")
+            o.optString("format") == "no-qr" -> ImportResult.Refused("no QR code found in the picture. Use a sharp photo of the whole code")
+            o.optString("format") != FORMAT -> ImportResult.Refused("this is not a Soundstage preset file. Choose a file that Share as file made")
+            o.optInt("version", 0) > VERSION -> ImportResult.Refused("a newer version of the app made it. Update Soundstage DSP, then import again")
+            o.optString("chip") != "C32107" -> ImportResult.Refused("it is for a different sound chip (${o.optString("chip", "unknown")}). This app works with the C32107 only")
             else -> {
                 val p = fromJson(o)
                 when {
-                    p.bands.size > 16 || (p.rear?.size ?: 0) > 16 -> ImportResult.Refused("More than 16 bands")
-                    p.name.isBlank() -> ImportResult.Refused("The preset has no name")
+                    p.bands.size > 16 || (p.rear?.size ?: 0) > 16 -> ImportResult.Refused("it has more than 16 bands, the most the sound chip takes")
+                    p.name.isBlank() -> ImportResult.Refused("the preset has no name. Give it a name on the other head unit and share it again")
                     else -> ImportResult.Ok(p.copy(id = newId, kind = PresetKind.USER, name = p.name.trim().take(40)))
                 }
             }
         }
     } catch (e: Exception) {
-        ImportResult.Refused("The file cannot be read")
+        ImportResult.Refused("the file cannot be read. Share it again from the other head unit")
     }
 }
 
@@ -142,4 +142,7 @@ class Settings(context: Context) {
     var hpfRear: Int get() = p.getInt("hpfRear", -1); set(v) = p.edit().putInt("hpfRear", v).apply()
     var pf: String? get() = p.getString("pf", null); set(v) = p.edit().putString("pf", v).apply()
     var calibration: String? get() = p.getString("calibration", null); set(v) = p.edit().putString("calibration", v).apply()
+    var calibrationName: String? get() = p.getString("calibrationName", null); set(v) = p.edit().putString("calibrationName", v).apply()
+    /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
+    var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
 }

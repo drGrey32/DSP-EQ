@@ -61,7 +61,7 @@ class ControlsTest {
     private fun check(what: String, ok: Boolean) { if (!ok) fails += what }
     private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push \"$text\": ${e.message?.lineSequence()?.first()}"; false }
-    private fun tapDesc(d: String) = try { rule.onNodeWithContentDescription(d, useUnmergedTree = true).performClick(); rule.waitForIdle(); true }
+    private fun tapDesc(d: String) = try { rule.onNodeWithContentDescription(d, substring = true, useUnmergedTree = true).performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push [$d]: ${e.message?.lineSequence()?.first()}"; false }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -70,7 +70,7 @@ class ControlsTest {
         val presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults() +
             Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
         c.setStateForTest(UiState(start = Start.Ready, presets = presets, activeId = "rec3", bands = presets[1].bands, savedBands = presets[1].bands,
-            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, carProtocol = 439, volume = VolumeState(14, 78), amp = "ext"))   // all controls; the HK amp mode is checked at the end
+            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, carProtocol = 439, volume = VolumeState(14, 78), amp = "ext"))   // all controls; the HK amp mode is checked at the end
         rule.setContent { val st by c.state.collectAsState(); Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
         rule.waitForIdle()
     }
@@ -85,15 +85,15 @@ class ControlsTest {
         tap("Undo"); check("Undo restores the band", s.bands.size == n0 + 1)
         c.select(0); rule.waitForIdle()
         val g0 = s.bands[0].gain
-        tapDesc("More Gain"); check("Gain + raises gain", s.bands[0].gain > g0)
-        tapDesc("Less Gain"); check("Gain − lowers gain", s.bands[0].gain == g0)
+        tapDesc("More gain"); check("Gain + raises gain", s.bands[0].gain > g0)
+        tapDesc("Less gain"); check("Gain − lowers gain", s.bands[0].gain == g0)
         val f0 = s.bands[0].freq
-        tapDesc("More Frequency"); check("Frequency + raises", s.bands[0].freq > f0)
+        tapDesc("Higher frequency"); check("Frequency + raises", s.bands[0].freq > f0)
         val q0 = s.bands[0].q
-        tapDesc("More Q"); check("Q + raises", s.bands[0].q > q0)
+        tapDesc("Narrower"); check("Q + raises", s.bands[0].q > q0)
         tapDesc("Fine steps"); check("Fine switch", s.fine)
-        tapDesc("Band on"); check("Band on switch turns the band off", !s.editBands[s.sel].on)
-        tapDesc("Band on")
+        tapDesc("Band ${s.sel + 1} on"); check("Band on switch turns the band off", !s.editBands[s.sel].on)
+        tapDesc("Band ${s.sel + 1} on")
         tap("Low shelf"); check("Type Low shelf", s.editBands[s.sel].type == BandType.LOW_SHELF)
         tap("Bell"); check("Type Bell", s.editBands[s.sel].type == BandType.BELL)
         tap("Front"); check("EQ Front bank", !s.linked && !s.rear)
@@ -103,8 +103,9 @@ class ControlsTest {
         tap("Media")
         tap("Bypass"); check("Bypass", s.ab == Ab.BYPASS); check("Bypass shows Back to A", shows("Back to A"))
         tap("Back to A"); check("Back to A", s.ab == Ab.A)
-        tap("B"); check("Empty B opens Presets", s.screen == Screen.PRESETS && s.bHint)
+        tap("B"); check("Empty B says so in the header", s.screen == Screen.TUNE && s.bHint && shows("B is empty"))
         check("Header Save shows Save when changed", shows("Save"))
+        tap("Presets")
         // ---------- Presets
         tap("Second tune"); tap("Load to B"); check("Load to B", s.bId == "p9"); check("Load to B becomes On B", shows("On B"))
         tap("B"); check("B with a preset", s.ab == Ab.B)
@@ -115,20 +116,21 @@ class ControlsTest {
         tap("Delete preset"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
         tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
         tap("Discard changes and load"); check("Discard and load", s.activeId == "flat")
-        tap("Save as new"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
+        tap("Save the preset in use as new"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         // ---------- Speakers
         tap("Speakers"); check("Rail Speakers", s.screen == Screen.SPEAKERS)
         tapDesc("Surround stage"); check("Surround switch", s.speakers.surround == true)
         tap("Driver seat"); check("Driver seat", s.speakers.seatDriver)
-        val dl = s.speakers.distL; tapDesc("Left speakers up"); check("Left distance +", s.speakers.distL == dl + 5)
+        val dl = s.speakers.distL; tapDesc("Distance, left speakers up"); check("Left distance +", s.speakers.distL == dl + 5)
         tap("High-pass"); val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
         tap("Sub", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size - 1); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
         // ---------- Auto-tune
         tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
         tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
-        tap("Built-in microphone"); check("Built-in microphone", !s.auto.usbMic)
+        tap("Head-unit microphone"); check("Head-unit microphone", !s.auto.usbMic)
+        check("Head-unit microphone shows its caution", shows("Noise reduction changes this microphone"))
         tap("Next: set the level"); check("Next: level", s.auto.step == 1)
         tap("Next: measure"); check("Next: measure", s.auto.step == 2)
         tap("Microphone"); check("Step tab back to 1", s.auto.step == 0)
@@ -136,9 +138,9 @@ class ControlsTest {
         tap("Processing"); check("Rail Processing", s.screen == Screen.FX)
         tap("App"); check("Loudness App", s.fx.loudMode == "app")
         val la = s.fx.loudAmt; tapDesc("Amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
-        tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn)
-        tapDesc("Stock speed volume up"); check("Stock speed volume +", s.fx.speedVol == 1)
-        tap("Road noise"); tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
+        tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn == true)
+        tap("Road noise"); tapDesc("Stock speed volume up"); check("Stock speed volume + (on Road noise)", s.fx.speedVol == 1)
+        tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
         tap("Volume chain"); check("Volume chain shows the check button", shows("Run the volume check"))
         tap("Run the volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
         tap("Media effects"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
@@ -152,12 +154,59 @@ class ControlsTest {
         tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
         tap("Night")
         // ---------- HK amp mode (owner test 2026-12-06): front/rear only on the HK amp; no rear EQ, rear high-pass or Sub tab
-        tap("This car"); tap("HK amp", 0); check("Amplifier HK", s.amp == "hk" && s.linked)
+        tap("This car"); tap("Factory HK"); check("Amplifier HK", s.amp == "hk" && s.linked)
         tap("Tune"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
         tap("Speakers"); check("No Sub tab with the HK amp", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size == 1)   // the key only
         tap("High-pass"); val hu = s.speakers.hpfFront; tapDesc("Head-unit output up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
         tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade +", s.hk.fade == fade + 1)
         val vol = s.hk.vol; tapDesc("Volume down"); check("HK volume −", s.hk.vol == vol - 1)
         assertTrue("Controls that failed:\n" + fails.joinToString("\n"), fails.isEmpty())
+    }
+
+    /** Audit T2: unsaved edits survive a restart and come back as "changed". */
+    @Test fun draftSurvivesRestart() {
+        start()
+        c.step(0, 'g', 1); Thread.sleep(800); rule.waitForIdle()
+        val edited = s.bands
+        val c2 = Controller(ApplicationProvider.getApplicationContext())
+        c2.setStateForTest(s.copy(bands = emptyList(), savedBands = emptyList()))
+        c2.enterReadyForTest("rec3")
+        assertTrue("draft restored", c2.state.value.bands == edited && c2.state.value.dirty)
+        c2.save(); Thread.sleep(300)
+        val c3 = Controller(ApplicationProvider.getApplicationContext()); c3.setStateForTest(c2.state.value); c3.enterReadyForTest("rec3")
+        assertTrue("no draft after Save", !c3.state.value.dirty)
+    }
+
+    /** Audit T3: a failed write never shows "Saved". */
+    @Test fun saveFailureKeepsSave() {
+        start()
+        c.saveHook = { throw java.io.IOException("full") }
+        c.step(0, 'g', 1); rule.waitForIdle()
+        c.save(); Thread.sleep(500); rule.waitForIdle()
+        assertTrue("still dirty after a failed save", s.dirty)
+        assertTrue("says why", s.saveError != null && shows("Not saved"))
+    }
+
+    /** Audit N1, N11: an unreadable file says so; a good file is named and selected. */
+    @Test fun importFeedback() {
+        start(); tap("Presets")
+        c.importRefused("the file cannot be read or is larger than 1 MB"); rule.waitForIdle()
+        assertTrue("refusal shown", shows("Not imported"))
+        c.importJson(c.exportJson("p9")!!); rule.waitForIdle()
+        assertTrue("import shown", shows("Imported") && s.importError == null)
+    }
+
+    /** Audit P5: no step from a value the chip has not reported. */
+    @Test fun notReadGuard() {
+        start(); c.setStateForTest(s.copy(fx = com.soundstage.dsp.state.FxState()))
+        c.setSpeedVol(3); c.setP2b(gainF = 4, freq = 2)
+        assertTrue("unchanged", s.fx.speedVol == -1 && s.fx.p2bGainF == -1 && s.fx.p2bFreq == -1)
+    }
+
+    /** Audit N5: Back goes to Tune first. */
+    @Test fun backGoesToTune() {
+        start(); tap("Speakers")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
+        assertTrue("on Tune", s.screen == Screen.TUNE)
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -65,16 +69,22 @@ interface Host {
 fun AppRoot(c: Controller, s: UiState, host: Host) {
     NightDrive(s.night) {
         val p = LocalPal.current
+        // read in the draw phase only: the cabin light redraws at the spectrum rate without recomposing the screens
+        val amb = c.ambient.collectAsState()
         Box(Modifier.fillMaxSize().background(p.bg).drawBehind {
-            // cabin ambient light (owner decision; DESIGN.md deviations TELL-01/26)
-            drawRect(Brush.radialGradient(listOf(p.amb1, Color.Transparent), Offset(0f, 0f), size.maxDimension * 0.6f))
-            drawRect(Brush.radialGradient(listOf(p.amb2, Color.Transparent), Offset(size.width, size.height), size.maxDimension * 0.55f))
+            // cabin ambient light that follows the music level (owner decision; DESIGN.md deviations TELL-01/26, audit T8)
+            val k = 0.45f + 0.55f * amb.value
+            drawRect(Brush.radialGradient(listOf(p.amb1.copy(alpha = p.amb1.alpha * k), Color.Transparent), Offset(0f, 0f), size.maxDimension * 0.6f))
+            drawRect(Brush.radialGradient(listOf(p.amb2.copy(alpha = p.amb2.alpha * k), Color.Transparent), Offset(size.width, size.height), size.maxDimension * 0.55f))
         }) {
             if (s.start !is Start.Ready) StartView(c, s.start)
             else {
+                // Back goes to Tune first, then leaves the app (audit N5); a dialog has its own Back
+                BackHandler(enabled = s.screen != Screen.TUNE && s.dialog == null) { c.go(Screen.TUNE) }
                 // the rail sits on the driver's side
                 CompositionLocalProvider(LocalLayoutDirection provides if (s.driverRight) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                    Row(Modifier.fillMaxSize()) {
+                    // while a dialog is open the screens behind it are out of the TalkBack order (audit T16)
+                    Row(Modifier.fillMaxSize().then(if (s.dialog != null) Modifier.clearAndSetSemantics {} else Modifier)) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Rail(c, s) }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 16.dp, start = if (s.driverRight) 16.dp else 0.dp),
@@ -106,8 +116,9 @@ private fun Rail(c: Controller, s: UiState) {
             Tile(sc.title, ic, s.screen == sc) { c.go(sc) }
         }
         Spacer(Modifier.weight(1f))
-        // Automatic → Night → Day → Automatic; the tile says which
-        Tile(when (s.theme) { ThemeMode.AUTO -> "Auto"; ThemeMode.NIGHT -> "Night"; ThemeMode.DAY -> "Day" }, if (s.night) Ic.moon else Ic.sun, false, "Theme: ${s.theme.name.lowercase()}. Change theme") {
+        // Automatic → Night → Day → Automatic; the tile says which. A hairline sets it apart from the screens (audit N14)
+        Box(Modifier.width(56.dp).height(1.dp).background(p.sep))
+        Tile(when (s.theme) { ThemeMode.AUTO -> "Automatic"; ThemeMode.NIGHT -> "Night"; ThemeMode.DAY -> "Day" }, if (s.night) Ic.moon else Ic.sun, false, "Theme: ${s.theme.name.lowercase()}. Change theme") {
             c.setTheme(when (s.theme) { ThemeMode.AUTO -> ThemeMode.NIGHT; ThemeMode.NIGHT -> ThemeMode.DAY; ThemeMode.DAY -> ThemeMode.AUTO }) }
     }
 }
@@ -132,11 +143,13 @@ private fun Header(c: Controller, s: UiState) {
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(s.screen.title, T.cap, Color.Transparent, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
         Row(Modifier.widthIn(max = 420.dp * fsk()).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
-            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name}. Change preset" }.tap { c.go(Screen.PRESETS) }
+            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name}${if (s.dirty) ", changed" else ""}. Open Presets" }.tap { c.go(Screen.PRESETS) }
             .padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(active?.name ?: "", T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
-            val state = (if (s.dirty) ", changed" else "") + when (s.ab) { Ab.BYPASS -> ", bypassed"; Ab.B -> ", on B"; else -> "" }
-            if (state.isNotEmpty()) Txt(state, T.body, p.text3, maxLines = 1)
+            // the state words stand apart from the name, which can hold commas (audit N19)
+            val state = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString(", ")
+            if (state.isNotEmpty()) { Spacer(Modifier.width(12.dp)); Txt(state, T.body, p.text3, maxLines = 1) }
+            // the chooser opens the Presets screen: an arrow to a place, not a drop-down mark (audit N15)
             Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.text3)
         }
         // header slot: Undo toast, or the lost-link caution (inline at its cause)
@@ -149,6 +162,8 @@ private fun Header(c: Controller, s: UiState) {
                     s.toast.undo?.let { u -> Box(Modifier.height(48.dp).semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                         Txt("Undo", T.cap.copy(textDecoration = TextDecoration.Underline), p.text1, W.strong) } }
                 }
+                s.saveError != null -> Status(Mark.CAUTION, s.saveError)
+                s.bHint && s.presetB == null && s.screen != Screen.PRESETS -> Status(Mark.NONE, "B is empty: load a preset to B in Presets")
                 s.linkLost -> Status(Mark.CAUTION, "Reconnecting")
             }
         }
@@ -165,23 +180,26 @@ private fun Header(c: Controller, s: UiState) {
 private fun StartView(c: Controller, st: Start) {
     data class V(val title: String, val lead: String, val rows: List<Pair<String, Pair<Mark, String>>>, val buttons: List<Triple<String, Boolean, () -> Unit>>)
     val ok = Mark.OK; val none = Mark.NONE
-    val svc = "Head-unit service" to (ok to "Connected"); val chip6 = "DSP chip" to (ok to "C32107")
+    val svc = "Head-unit service" to (ok to "Connected"); val chip6 = "Sound chip" to (ok to "C32107")
     val v = when (st) {
-        is Start.Reading -> V("Reading the sound chip", "The app reads the current settings before it changes anything. This takes about 2 seconds.",
-            listOf(svc, chip6, "Current settings" to (Mark.WAIT to "Reading: ${st.bands} of 16 bands")), listOf(Triple("Reading", true) {}))
-        Start.Read -> V("The current settings are read", "The app changed nothing. Tune shows the head-unit EQ as it is now.",
-            listOf(svc, chip6, "Current settings" to (ok to "16 bands")), listOf(Triple("Show the current EQ", true) { c.showCurrentEq() }))
+        // no button while reading (audit N21); one name for the chip's EQ: "head-unit EQ" (audit N12)
+        is Start.Reading -> V("Reading the sound chip", "The app reads the head-unit EQ before it changes anything. This takes about 2 seconds.",
+            listOf(svc, chip6, "Head-unit EQ" to (Mark.WAIT to "Reading: ${st.bands} of 16 bands")), emptyList())
+        Start.Read -> V("The app read the head-unit EQ", "The app changed nothing. Tune shows the head-unit EQ as it is now.",
+            listOf(svc, chip6, "Head-unit EQ" to (ok to "16 bands")), listOf(Triple("Show the head-unit EQ", true) { c.showCurrentEq() }))
         Start.NoService -> V("The head-unit service is missing", "The app cannot read or change the sound chip, because this head unit has no FYT service. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.",
-            listOf("Head-unit service" to (Mark.DANGER to "Not found"), "DSP chip" to (none to "Not checked"), "Current settings" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
-        is Start.OtherChip -> V("This head unit has a different sound chip", "The app is made for the C32107 chip only. This head unit reports sound id ${st.id}, so the app does not write to it. Your sound settings stay as they are.",
-            listOf(svc, "DSP chip" to (Mark.CAUTION to "Sound id ${st.id}, not 6"), "Current settings" to (none to "Not read")), listOf(Triple("Try again", true) { c.retry() }))
-        Start.NoReply -> V("The sound chip did not reply", "The head-unit service is connected, but it did not send the sound settings in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.",
-            listOf(svc, "Current settings" to (Mark.CAUTION to "No reply in 5 seconds")), listOf(Triple("Try again", true) { c.retry() }))
-        is Start.Updated -> V("The head-unit software changed", "After the update, the head unit uses its own sound settings, not your tune. Apply your tune again, or keep the head-unit settings.",
-            listOf("Head-unit software" to (ok to "Changed: ${st.from} to ${st.to}"), svc, chip6,
+            listOf("Head-unit service" to (Mark.DANGER to "Not found"), "Sound chip" to (none to "Not checked"), "Head-unit EQ" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
+        // words first, and no action that cannot help (audit N13)
+        is Start.OtherChip -> V("This head unit has a different sound chip", "The app works with the C32107 sound chip only, so it does not write to this one. Your sound settings stay as they are. You can close the app.",
+            listOf(svc, "Sound chip" to (Mark.CAUTION to "Not the C32107 (reports ${st.id})"), "Head-unit EQ" to (none to "Not read")), emptyList())
+        Start.NoReply -> V("The sound chip did not reply", "The head-unit service is connected, but it did not send the head-unit EQ in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.",
+            listOf(svc, "Head-unit EQ" to (Mark.CAUTION to "No reply in 5 seconds")), listOf(Triple("Try again", true) { c.retry() }))
+        is Start.Updated -> V("The head-unit software changed", "After the update, the head unit uses its own EQ, not your preset. Apply your preset again, or keep the head-unit EQ.",
+            // the update is an event, not a good result: no OK mark (audit N20)
+            listOf("Head-unit software" to (none to "Changed: ${st.from} to ${st.to}"), svc, chip6,
                 "Direct chip access" to (if (st.chipWritable) ok to "Writable" else Mark.CAUTION to "Not writable: exact filters off, 1 dB steps"),
-                "Your tune" to (Mark.CAUTION to "Not in the head unit")),
-            listOf(Triple("Keep the head-unit settings", false) { c.keepHeadUnitSettings() }, Triple("Apply “${st.tuneName}”", true) { c.applyTuneAfterUpdate() }))
+                "Your preset" to (Mark.CAUTION to "Not in the head unit")),
+            listOf(Triple("Keep the head-unit EQ", false) { c.keepHeadUnitSettings() }, Triple("Apply “${st.tuneName}”", true) { c.applyTuneAfterUpdate() }))
         Start.Ready -> return
     }
     Box(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
@@ -219,11 +237,14 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
         Dialog.SystemCheckWarning -> D("Start the system check?", (if (s.auto.usbMic && s.auto.usbPresent) "Hold the USB microphone at the driver’s head. " else "The app uses the head-unit microphone. Checks 4 and 8 need the USB microphone. ") +
             "The app plays noise and clicks for about 3 minutes and changes the ${if (s.amp == "hk") "HK fade" else "fader"}, sub output, HK balance, delay and one EQ band, then sets them back. The radio or Bluetooth source does not come back by itself.", false,
             listOf(Triple("Cancel", false, close), Triple("Start the check", true) { c.startAcousticCheck() }))
-        is Dialog.Qr -> D(d.name, "Scan this code on the other head unit, or share the file.", false,
+        // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
+        is Dialog.Qr -> D(d.name, "Take a photo of this code with a phone. On the other head unit, open Presets and import the picture with Import QR image.", false,
             listOf(Triple("Close", false, close), Triple("Share as file", true) { host.sharePreset(d.name, d.json); c.dialog(null) }))
     }
-    Box(Modifier.fillMaxSize().background(p.scrim).semantics { contentDescription = "Dialog background" }.tap(onClick = {}), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(520.dp).shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2).padding(24.dp),
+    // the scrim is its own layer, out of the TalkBack order; the dialog sits above it (audit T16, N23)
+    Box(Modifier.fillMaxSize().background(p.scrim).clearAndSetSemantics {}.clickable(interactionSource = null, indication = null) {})
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(Modifier.width(520.dp).semantics { paneTitle = dd.title }.shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Txt(dd.title, T.head, modifier = Modifier.semantics { heading() })
             if (dd.body.isNotEmpty()) Note(dd.body)

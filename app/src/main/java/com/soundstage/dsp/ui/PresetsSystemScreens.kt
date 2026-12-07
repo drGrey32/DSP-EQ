@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +49,9 @@ import kotlin.math.roundToLong
 fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     var selId by rememberSaveable { mutableStateOf(s.activeId) }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // an imported preset is selected and scrolled into view (audit N11)
+    androidx.compose.runtime.LaunchedEffect(s.imported, s.presets.size) { if (s.imported != null) { selId = s.presets.last().id; list.scrollToItem(s.presets.lastIndex) } }
     val sel = s.presets.firstOrNull { it.id == selId } ?: s.active ?: return
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -55,14 +61,17 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 Pill("Import QR image") { host.pickQrImage() }
             }
             s.importError?.let { Status(Mark.CAUTION, "Not imported: $it") }
-            if (s.bHint && s.presetB == null) Status(Mark.CAUTION, "B is empty: choose a preset, then push Load to B")
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            s.imported?.let { Status(Mark.OK, "Imported “$it”") }
+            if (s.bHint && s.presetB == null) Status(Mark.NONE, "B is empty. Choose a preset and tap Load to B")
+            LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(s.presets, key = { it.id }) { pr ->
                     val on = pr.id == sel.id
                     Bordered(on, Modifier.fillMaxWidth().height(56.dp).semantics { selected = on }.tap { selId = pr.id }) {
                         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Txt(pr.name, T.body, weight = W.medium, maxLines = 1)
-                            Txt(when { pr.id == s.activeId -> if (s.dirty) ", in use, changed" else ", in use"; pr.readOnly -> ", read-only"; else -> "" }, T.body, p.text3, maxLines = 1, modifier = Modifier.weight(1f))
+                            // the state is apart from the name, which can hold commas (audit N19)
+                            Txt(pr.name, T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
+                            Spacer(Modifier.width(12.dp))
+                            Txt(when { pr.id == s.activeId -> if (s.dirty) "In use, changed" else "In use"; pr.readOnly -> "Read-only"; else -> "" }, T.cap, p.text3, maxLines = 1, modifier = Modifier.weight(1f))
                             Canvas(Modifier.width(180.dp).height(44.dp)) {
                                 val path = Path()
                                 (0..90).forEach { i -> val f = 20 * 1000.0.pow(i / 90.0); val x = (log10(f / 20) / 3).toFloat() * size.width
@@ -89,11 +98,10 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             }
             if (!sel.readOnly && !inUse) Pill("Delete preset") { c.delete(sel.id); selId = s.activeId }
             Spacer(Modifier.weight(1f))
-            val saved = s.active?.readOnly == false && !s.dirty
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(if (saved) "Saved" else "Save", primary = !saved && s.dialog == null, enabled = !saved, modifier = Modifier.weight(1f)) { c.save() }
-                Pill("Save as new", modifier = Modifier.weight(1f)) { c.dialog(Dialog.SaveAs((s.active?.name ?: "My tune") + " (copy)")) }
-            }
+            // one Save (in the header); the copy acts on the preset in use, and says so (audit N3, N4)
+            Hairline()
+            Txt("In use: ${s.active?.name ?: ""}", T.cap, p.text3, maxLines = 1)
+            Pill("Save the preset in use as new", modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SaveAs((s.active?.name ?: "My preset") + " (copy)")) }
         }
     }
 }
@@ -102,7 +110,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
 fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
     val tab = s.sysTab
-    Seg(listOf("This car", "Head unit", "System check", "Display"), tab, { c.setTab(Screen.SYSTEM, it) }, name = "System")
+    Seg(listOf("This car", "Head unit", "System check", "Display"), tab, { c.setTab(Screen.SYSTEM, it) }, name = "System", tabs = true)
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -110,20 +118,28 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                     listOf("Front doors" to "JL Audio C1-650x", "Dash" to "Kicker KSC270", "Rear doors" to "JL Audio C1-650x", "Sub" to "Harman Kardon, factory").forEachIndexed { i, (ch, m) ->
                         ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp)); Txt(m, weight = W.medium, modifier = Modifier.weight(1f)) }
                     }
-                    ListRow { Seg(listOf("Head unit", "HK amp", "Other"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.weight(1f), fill = true, name = "Amplifier") }
+                    // a label, and options that do not reuse the tab name "Head unit" (audit N6)
+                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Txt("Amplifier", T.cap, p.text3)
+                        Seg(listOf("Built-in", "Factory HK", "Other"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.fillMaxWidth(), fill = true, name = "Amplifier") }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 PassiveFilterPanel(c, s, Modifier.weight(1.5f))
             }
+            // as the design: what the app found on the left, the ways it controls the sound on the right (audit N8)
             1 -> {
+                val paths = setOf("Head-unit service", "Direct chip access", "Effects on media", "Media spectrum")
                 Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
-                    s.checks.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
+                    if (s.checks.isEmpty()) Status(Mark.WAIT, "Reading the head unit")
+                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
-                Column(Modifier.width(420.dp).padding(vertical = 8.dp)) {
-                    ListRow(true) { Txt("Exact filters", weight = W.medium, modifier = Modifier.weight(1f)); Toggle(s.exact && s.chipWritable, "Exact filters", enabled = s.chipWritable) { c.setExact(it) } }
+                Column(Modifier.width(420.dp * fsk()).padding(vertical = 8.dp)) {
+                    Txt("Control paths", T.head, modifier = Modifier.padding(bottom = 8.dp))
+                    s.checks.filter { it.label in paths }.forEach { r -> ListRow { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
+                    ListRow { Txt("Exact filters", weight = W.medium, modifier = Modifier.weight(1f)); Toggle(s.exact && s.chipWritable, "Exact filters", enabled = s.chipWritable) { c.setExact(it) } }
                     Spacer(Modifier.weight(1f))
-                    Pill("Check again", modifier = Modifier.fillMaxWidth()) { c.runSystemCheck() }
+                    // "Read again": this tab reads; the System check tab measures (one word per action, audit N12)
+                    Pill("Read again", modifier = Modifier.fillMaxWidth()) { c.runSystemCheck() }
                 }
             }
             2 -> {
@@ -138,7 +154,10 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                 Column(Modifier.width(420.dp).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (s.acousticRunning) Pill("Stop", modifier = Modifier.fillMaxWidth()) { c.stopRun() }
                     else Pill(if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SystemCheckWarning) }
-                    s.acousticResult?.let { Note(it) }
+                    // before the first run: what the list means (design; audit N24)
+                    if (s.acoustic.isEmpty() && !s.acousticRunning) Note("Not checked yet. All controls are shown, but some can have no effect in this car.")
+                    // a failure is a caution with what to do next, not a grey note (audit N9)
+                    s.acousticResult?.let { r -> CHECK_NEXT[r]?.let { Status(Mark.CAUTION, "$r. $it") } ?: Note(r) }
                 }
             }
             else -> Column(Modifier.width(820.dp).padding(vertical = 8.dp)) {
@@ -149,6 +168,13 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
     }
 }
 
+private val CHECK_NEXT = mapOf(
+    "No microphone signal" to "Connect the USB microphone, then check again",
+    "The check stopped" to "Check again",
+    "Android refused the test sound" to "Close the other audio apps, then check again",
+    "Another measurement is running" to "Stop it in Auto-tune or Processing, then check again",
+    "Not during a call" to "End the call, then check again")
+
 @Composable
 private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
     val p = LocalPal.current
@@ -158,13 +184,30 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
             Txt("Passive filter", T.head, modifier = Modifier.weight(1f))
             Seg(listOf("Dash KSC270", "Door C1-650x"), if (s.pfSel == "dash") 0 else 1, { c.setPfSel(if (it == 0) "dash" else "door") }, name = "Speaker")
         }
-        Canvas(Modifier.fillMaxWidth().height(88.dp).padding(start = 8.dp)) {
+        // axes and a key, as the design (audit N7)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp + 24.dp).padding(start = 48.dp)) {
+        val wPx = constraints.maxWidth.toFloat(); val gh = with(androidx.compose.ui.platform.LocalDensity.current) { 88.dp.toPx() }
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        listOf(0.0 to "0 dB", -30.0 to "−30").forEach { (db, t) -> Txt(t, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
+            modifier = Modifier.width(44.dp).offset { androidx.compose.ui.unit.IntOffset(with(d) { -48.dp.roundToPx() }, (((12 - db) / 46) * gh).toInt() - with(d) { 10.dp.roundToPx() }) }) }
+        listOf(20.0, 100.0, 1000.0, 10_000.0).forEachIndexed { i, f -> val x = ((log10(f / 20) / 3) * wPx).toInt(); val lw = with(d) { (56.dp * fsk()).roundToPx() }
+            Txt(fmtF(f), T.cap.copy(textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center), p.text3, maxLines = 1,
+                modifier = Modifier.width(56.dp * fsk()).offset { androidx.compose.ui.unit.IntOffset(if (i == 0) x else x - lw / 2, gh.toInt() + with(d) { 4.dp.roundToPx() }) }) }
+        Canvas(Modifier.fillMaxWidth().height(88.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Rad.r1)).background(p.well)) {
             val x = { f: Double -> (log10(f / 20) / 3).toFloat() * size.width }; val y = { db: Double -> ((12 - db.coerceIn(-34.0, 12.0)) / 46).toFloat() * size.height }
+            listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { f -> drawLine(p.grid, Offset(x(f), 0f), Offset(x(f), size.height), 1f) }
             drawLine(p.gridZero, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1f)
             fun line(fn: (Double) -> Double) = Path().apply { (0..140).forEach { i -> val f = 20 * 1000.0.pow(i / 140.0); if (i == 0) moveTo(x(f), y(fn(f))) else lineTo(x(f), y(fn(f))) } }
             m.labelHz?.let { fc -> drawPath(line { f -> -10 * log10(1 + (fc / f).pow(2)) }, p.text3, style = Stroke(2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))) }
             drawPath(line { m.db(it, false) }, p.text3, style = Stroke(2f))
             drawPath(line { m.db(it, true) }, p.text1, style = Stroke(3f))
+        }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            listOf(Triple("Driver alone", p.text3, false), Triple("With filter", p.text1, false), Triple("Label value", p.text3, true)).forEach { (l, col, dash) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(col, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 3f, pathEffect = if (dash) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) else null) }
+                    Txt(l, T.cap, p.text2) } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             listOf("Real −3 dB point" to (m.minus3()?.let { "${it.toInt()} Hz" } ?: "None"), "Label value" to (m.labelHz?.let { "${it.toInt()} Hz at 4 Ω" } ?: "No filter"),
@@ -172,18 +215,20 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
         }
         // all six values visible at once: two columns of three (no hidden rows under a scroll)
         fun r2(v: Double) = (v * 100).roundToLong() / 100.0              // rounds, so 0.1 + 0.2 does not become 0.29
-        @Composable fun row(label: String, unit: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
-            StepperRow(label, "%.${d}f".format(v) + if (unit.isEmpty()) "" else " $unit", first, small = true, onDec = { c.setPf(set(r2((v - step).coerceIn(lo, hi)))) }, onInc = { c.setPf(set(r2((v + step).coerceIn(lo, hi)))) })
+        // the Thiele–Small short names come with their meaning (audit N17)
+        @Composable fun row(label: String, unit: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, long: String? = null, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
+            StepperRow(label, "%.${d}f".format(v) + if (unit.isEmpty()) "" else " $unit", first, sub = long, small = true, name = long ?: label,
+                enabled = true, onDec = { c.setPf(set(r2((v - step).coerceIn(lo, hi)))) }, onInc = { c.setPf(set(r2((v + step).coerceIn(lo, hi)))) })
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f)) {
                 row("Capacitor", "µF", m.cUf, 0, 1.0, 0.0, 300.0, true) { m.copy(cUf = it) }
                 row("Coil", "mH", m.lMh, 2, 0.05, 0.0, 5.0, false) { m.copy(lMh = it) }
-                row("Le", "mH", m.leMh, 2, 0.01, 0.0, 2.0, false) { m.copy(leMh = it) }
+                row("Le", "mH", m.leMh, 2, 0.01, 0.0, 2.0, false, "Coil inductance") { m.copy(leMh = it) }
             }
             Column(Modifier.weight(1f)) {
-                row("Re", "Ω", m.re, 1, 0.1, 1.0, 10.0, true) { m.copy(re = it) }
-                row("Fs", "Hz", m.fs, 0, 5.0, 20.0, 2000.0, false) { m.copy(fs = it) }
-                row("Qts", "", m.qts, 1, 0.1, 0.2, 4.0, false) { m.copy(qts = it) }
+                row("Re", "Ω", m.re, 1, 0.1, 1.0, 10.0, true, "Coil resistance") { m.copy(re = it) }
+                row("Fs", "Hz", m.fs, 0, 5.0, 20.0, 2000.0, false, "Resonance") { m.copy(fs = it) }
+                row("Qts", "", m.qts, 1, 0.1, 0.2, 4.0, false, "Total Q") { m.copy(qts = it) }
             }
         }
     }

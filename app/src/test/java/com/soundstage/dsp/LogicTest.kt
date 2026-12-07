@@ -191,4 +191,30 @@ class LogicTest {
         assertTrue(com.soundstage.dsp.dsp.Eq.curveDb(v3, 7000.0) < -3.5)       // "s" cut plus the shelf
         assertTrue(com.soundstage.dsp.dsp.Eq.curveDb(v3, 25.0) < 2.5)         // no rumble boost
     }
+
+    /** Audit T5: each stepper press shows a new number above 1 kHz. */
+    @Test fun frequencyLabels() {
+        assertEquals("1.06k", com.soundstage.dsp.ui.fmtF(1059.0)); assertEquals("1.12k", com.soundstage.dsp.ui.fmtF(1122.0))
+        assertEquals("10.6k", com.soundstage.dsp.ui.fmtF(10_600.0)); assertEquals("20k", com.soundstage.dsp.ui.fmtF(20_000.0))
+        assertEquals("1k", com.soundstage.dsp.ui.fmtF(1000.0)); assertEquals("55", com.soundstage.dsp.ui.fmtF(55.0))
+        val fine = (0 until 8).map { com.soundstage.dsp.ui.fmtF(1000 * Math.pow(2.0, it / 48.0)) }
+        assertEquals("fine steps all differ", fine.size, fine.toSet().size)
+    }
+
+    /** Audit N2: the update screen names the part that changed. */
+    @Test fun firmwareLabel() {
+        val (a, b) = com.soundstage.dsp.state.Controller.firmwareChange("UIS_A / ms 1.2", "UIS_B / ms 1.2")
+        assertEquals("system UIS_A", a); assertEquals("system UIS_B", b)
+        val (c, d) = com.soundstage.dsp.state.Controller.firmwareChange("UIS_A / ms 1.2", "UIS_A / ms 1.3")
+        assertEquals("service 1.2", c); assertEquals("service 1.3", d)
+    }
+
+    /** Audit T8: the cabin light follows the level slowly up and more slowly down. */
+    @Test fun ambientFollowsLevel() {
+        val loud = com.soundstage.dsp.state.Controller.frameLevel(FloatArray(100) { -12f })
+        val quiet = com.soundstage.dsp.state.Controller.frameLevel(FloatArray(100) { -80f })
+        assertTrue(loud > 0.9f && quiet == 0f)
+        val up = com.soundstage.dsp.state.Controller.nextAmbient(0.5f, 1f); val down = com.soundstage.dsp.state.Controller.nextAmbient(0.5f, 0f)
+        assertEquals(0.54f, up, 1e-4f); assertEquals(0.49f, down, 1e-4f)
+    }
 }

@@ -310,6 +310,50 @@ the owner rejected that look, and its type sizes would be counted with Night dri
 - Known limit: the static checker cannot see that a dialog is a separate layer. (Revision 4 moved the toast into the
   header row, so it no longer covers a control.)
 
+### Revision 9: HighBar audit of the app (2026-12-07)
+
+Three reviewers who did not build the app found 69 findings (`docs/AUDIT.md`, "HighBar audit of the app"). The owner
+asked to fix all, with the recommendations. Design changes:
+
+- **Truth.** The spectrum never freezes: no frame for 1 s clears it and the well says "No sound" (Media: "No sound,
+  or the app that plays blocks capture"). Every band the head unit did not confirm has a triangle on its chip, and
+  one line in the well says how many, with "Send again". Processing values the chip reports (loudness, bass
+  enhance, stock speed volume) and the front delays show "Not read" until the chip answers; the delay shows the
+  chip's value and "Target" when it differs. "Applied" (volume offset) only after the head unit echoes it.
+  Notch and Low cut show "—" for gain; the Low cut slope is "≈24" (inferred). A Low cut below the Speakers high-pass
+  gets a caution. The Media "after EQ" spectrum adds the curve the chip runs (dashed line, now labelled "Dashed line:
+  what the chip runs").
+- **Data safety.** Unsaved Tune edits are kept over a restart and come back as "changed". A failed preset write keeps
+  Save and says "Not saved: the storage refused the file" in the header slot.
+- **Cabin light** follows the music level from the spectrum frames (attack 0.08, release 0.02 per frame), holds when
+  no music plays or the spectrum is off, and holds at 0.6 with reduced motion. This keeps the reason for the
+  TELL-01/26 deviation true in the app, not only in the prototype.
+- **Bands area.** Band chips carry the band number (not colour alone); during a drag a band keeps its number and
+  colour and the list is sorted on release. Two rows of chips and a count line under them ("6 bands: scroll for
+  more"; "16 bands: the chip is full" gives the reason Add is off). The band switch says "Band on" / "Band off".
+  Fine moved to the end of the value-tile row (it changes those steppers), so Add stays 16 dp away from Delete.
+  Steppers are off at their limits. A press shows at once (a flat overlay, 0 ms).
+- **Axis labels:** the first starts at the well edge, the last ends at it ("20k" was cut at font size 1.25).
+- **Header.** The state words stand apart from the preset name ("changed", "on B"), because a name can hold commas.
+  The chooser has a right arrow: it opens Presets. B with nothing on it says "B is empty: load a preset to B in
+  Presets" in the header slot instead of jumping to Presets. Back goes to Tune first, then leaves the app.
+- **Presets.** One Save (the header). The panel's copy action names the preset in use. An import says "Imported" and
+  selects the new preset; a failure says what to do.
+- **Speakers.** The key uses the diagram's shapes. Distances are off with "Both seats" ("Used with Driver seat").
+- **Processing.** With the HK amp, bass enhance has one gain (front); the rear face is not written. "Full range" for
+  the lowest bass-enhance step; "Flat at head-unit volume" for the loudness reference. The volume check says
+  "Distortion goes above 3 % after volume N" (an acoustic test cannot say which stage). "Stock effects (surround,
+  DTS)" is removed: no command for it is known on this head unit.
+- **Auto-tune.** "Head-unit microphone" with a caution (noise reduction, AUDIT D7). The calibration file is named,
+  can be removed and is used with the USB microphone only. The result has axes and "Predicted after correction".
+- **System.** "Amplifier" label over "Built-in / Factory HK / Other". Head unit tab: found items left, "Control
+  paths" right, "Read again". System check failures are cautions with the next step. Passive filter: axes, a key,
+  and the Thiele–Small names spelled out.
+- **Terms** (COPY-12): "sound chip" (not DSP chip); "preset" for a saved EQ (not tune); "head-unit EQ" for what the
+  chip holds; "Automatic" theme; "Read again" (Head unit) and "Check again" (system check).
+- **Design review states** (System, Display): "Media capture" adds "No sound"; "Faults" shows Not confirmed, Save
+  fails and Check fails.
+
 ## 11. Design record
 
 ### 11.1 The design plan and the options table
@@ -393,6 +437,9 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-06 | Speakers: the car diagram is a top view of the WRX sedan (hood scoop, glass, dash, steering wheel on the left, bucket seats, console, rear bench, trunk) to the published VA dimensions (4595 × 1795 mm, wheelbase 2650 mm, cabin 2005 × 1490 mm, front shoulder room 1412 mm, 2004 mm over the mirrors, 370 mm steering wheel; 1 unit = 8.84 mm; tyres hidden under the body as in a real top view) and Wikimedia Commons photos; the HK sub on the rear deck; drawn with theme tokens, no photo and no gradient; the listening point shows as accent rings on the driver or between the seats | Night drive | Owner: more realistic, like the stock app, in this design language |
 | 2026-12-06 | Scroll bars hidden in the app and the gallery | PLAT-08 (deviation) | Owner request |
 | 2026-12-06 | Revision 6: larger graph, 48 dp controls, text only where it is needed | Night drive, `CLAUDE.md` brief | Owner: make the EQ bigger, buttons smaller, clean up the screens |
+| 2026-12-07 | Revision 9: fixes from the HighBar audit of the app (truth states, draft over restart, cabin light from the music level, numbered band chips, Fine in the tile row, one Save, terms) | Night drive, revision 9 | Owner: fix all audit findings with the recommendations (`docs/AUDIT.md`) |
+| 2026-12-07 | B with nothing on it stays on Tune and says so in the header slot (was: opens Presets) | A/B/Bypass | Audit T23: a segment that changes screen is a surprise |
+| 2026-12-07 | "Stock effects (surround, DTS)" removed from Media effects | Processing | Audit P18: no command for it is known on this head unit |
 | 2026-12-06 | Revision 8: Media spectrum states at the spectrum: "needs the capture consent" with "Allow capture"; "This app blocks capture: chip spectrum shown" (CarPlay). No coarse Visualizer fallback | Section 4.4 | Owner photos: the fallback started at 47 Hz, did not follow the music and looked glitchy (`docs/AUDIT.md` D11–D13) |
 | 2026-12-06 | Revision 7, from the head-unit test of 0.1.2: the layout fits Android font size 1.25 (the owner's setting): `--fsk` scales the text, the rail, band chips, value tiles and the bands area; band chips show the frequency without unit. With the HK amp: no Linked/Front/Rear, no Sub tab, one high-pass row ("Head-unit output"); system check 2 is the HK amp fade; checks 4 and 8 need the USB microphone | Sections 1, 4.4 | Owner's test: font_scale 1.25 cut labels; the HK amp alone moves sound front/rear (`docs/AUDIT.md` D1–D8) |
 | 2026-12-06 | Spectrum: the default source is Media (16384-point FFT, 2.9 Hz bins, one point per pixel column), the highest resolution. Chip (16 bands, all sources) is last, for radio and other sources that the app cannot capture | Night drive | Owner: keep the spectrum at its highest resolution |
