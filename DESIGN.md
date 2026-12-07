@@ -323,8 +323,13 @@ asked to fix all, with the recommendations. Design changes:
   Notch and Low cut show "—" for gain; the Low cut slope is "≈24" (inferred). A Low cut below the Speakers high-pass
   gets a caution. The Media "after EQ" spectrum adds the curve the chip runs (dashed line, now labelled "Dashed line:
   what the chip runs").
-- **Data safety.** Unsaved Tune edits are kept over a restart and come back as "changed". A failed preset write keeps
-  Save and says "Not saved: the storage refused the file" in the header slot.
+- **Data safety.** Unsaved Tune edits are kept over a restart and come back as "changed". A failed preset write says
+  "Not saved" in the header slot and turns Save on again: Save is the retry (second review: a longer text and a
+  second button did not fit next to Linked/Front/Rear at font size 1.25).
+- **Second review** (3 new reviewers): band chips never cut the frequency (the gain is a whole number when it has no
+  tenth; Notch and Low cut show no gain in the chip); an unconfirmed band keeps its number and adds the triangle, and
+  its handle gets a caution ring; at most two cautions in the well, then "and N more"; the update view shows build
+  dates; on Presets the chooser has no arrow and no tap; only the selected preset row has a fill.
 - **Cabin light** follows the music level from the spectrum frames (attack 0.08, release 0.02 per frame), holds when
   no music plays or the spectrum is off, and holds at 0.6 with reduced motion. This keeps the reason for the
   TELL-01/26 deviation true in the app, not only in the prototype.

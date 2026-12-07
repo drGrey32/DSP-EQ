@@ -16,4 +16,4 @@ val KNOWN_FX = FxState(chipLoudness = true, p2bOn = false, p2bGainF = 0, p2bGain
 /** What System, Head unit reads on the owner's head unit. */
 val KNOWN_CHECKS = listOf(CheckRow("Head-unit service", "Connected", Mark.OK), CheckRow("Sound chip", "C32107", Mark.OK),
     CheckRow("Direct chip access", "Writable", Mark.OK), CheckRow("Factory HK amp", "Found", Mark.OK), CheckRow("Car protocol", "Subaru, 439", Mark.OK),
-    CheckRow("Effects on media", "Available", Mark.OK), CheckRow("Media spectrum", "Allowed", Mark.OK), CheckRow("Microphone", "Built-in only", Mark.NONE))
+    CheckRow("Media effects", "Available", Mark.OK), CheckRow("Media spectrum", "Allowed", Mark.OK), CheckRow("Microphone", "Head-unit microphone only", Mark.NONE))

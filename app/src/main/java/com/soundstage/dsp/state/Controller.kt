@@ -209,7 +209,7 @@ class Controller(private val ctx: Context) {
             val t1 = System.currentTimeMillis()
             // front/rear mode (1) has 32 bands: read both banks, so the rear EQ is never overwritten
             fun need() = if (chipMode == 1) 32 else 16
-            while (isActive && readCount(need()) < need() && System.currentTimeMillis() - t1 < 3000) { set { it.copy(start = Start.Reading(readCount(need()))) }; delay(100) }
+            while (isActive && readCount(need()) < need() && System.currentTimeMillis() - t1 < 3000) { set { it.copy(start = Start.Reading(readCount(need()), need())) }; delay(100) }
             if (readCount(need()) < need()) { set { it.copy(start = Start.NoReply) }; return@launch }
             onSettingsRead()
         }
@@ -231,12 +231,13 @@ class Controller(private val ctx: Context) {
             !settings.firstRunDone -> set { it.copy(start = Start.Read, activeId = "stock", bands = stock.bands, bandsRear = stock.rear ?: stock.bands, savedBands = stock.bands) }
             old != null && old != fp -> {
                 val tune = _state.value.presets.firstOrNull { it.id == settings.activeId && it.kind == PresetKind.USER }
-                if (tune != null) { val (from, to) = firmwareChange(old, fp); set { it.copy(start = Start.Updated(from, to, tune.name, _state.value.chipWritable)) } }
+                if (tune != null) { val (from, to) = firmwareChange(old, fp, settings.firmwareDate, Build.TIME)
+                    set { it.copy(start = Start.Updated(from, to, tune.name, _state.value.chipWritable)) } }
                 else enterReady("stock")
             }
             else -> enterReady(settings.activeId ?: "stock")
         }
-        settings.firmware = fp
+        settings.firmware = fp; settings.firmwareDate = Build.TIME
     }
 
     private fun firmware(): String {
@@ -303,7 +304,10 @@ class Controller(private val ctx: Context) {
             Syu.UP_MUTE -> scheduleReapply()
             Syu.UP_VOL_OFFSET -> if (u.ints.isNotEmpty()) set { it.copy(volume = it.volume.copy(offsetUi = u.ints.last()),
                 // "Applied" only when the head unit echoes the suggested offset (audit P13)
-                vcheck = if (it.vcheck.sending && u.ints.last() == it.vcheck.sugOffset) it.vcheck.copy(sending = false, applied = true, sendFailed = false) else it.vcheck) }
+                vcheck = when {
+                    it.vcheck.sending && u.ints.last() == it.vcheck.sugOffset -> it.vcheck.copy(sending = false, applied = true, sendFailed = false)
+                    it.vcheck.restoring && u.ints.last() == it.vcheck.before?.first -> it.vcheck.copy(restoring = false, applied = false, sendFailed = false)
+                    else -> it.vcheck }) }
             Syu.UP_LOUDNESS -> set { it.copy(fx = it.fx.copy(chipLoudness = u.int(0) == 1)) }
             Syu.UP_SURROUND -> set { it.copy(speakers = it.speakers.copy(surround = u.int(0) == 1)) }
             Syu.UP_HPF -> {
@@ -616,7 +620,7 @@ class Controller(private val ctx: Context) {
     fun setAb(ab: Ab) {
         // B with nothing on it: say so in the header, at the control (audit T23); Presets says it again
         if (ab == Ab.B && _state.value.presetB == null) { set { it.copy(bHint = true) }; scope.launch { delay(4000); set { s -> s.copy(bHint = s.bHint && s.screen == Screen.PRESETS) } }; return }
-        set { it.copy(ab = ab) }; schedulePush()
+        set { it.copy(ab = ab, unconfirmed = emptySet()) }; schedulePush()          // marks belong to the curve that was sent (T2-9)
     }
 
     /**
@@ -636,8 +640,10 @@ class Controller(private val ctx: Context) {
     private fun persist(onFail: (() -> Unit)? = null) = scope.launch(saveDispatcher) {
         runCatching { (saveHook ?: store::save)(_state.value.presets) }
             .onSuccess { set { s -> if (s.saveError != null) s.copy(saveError = null) else s } }
-            .onFailure { Log.e(tag, "save presets", it); set { s -> s.copy(saveError = "Not saved: the storage refused the file") }; onFail?.invoke() }
+            .onFailure { Log.e(tag, "save presets", it); set { s -> s.copy(saveError = "Not saved") }; onFail?.invoke() }
     }
+    /** "Try again" in the header after a failed write: Save when the tune has changes, otherwise the preset file. */
+    fun retrySave() { if (_state.value.dirty) save() else persist() }
 
     fun save() {
         val s = _state.value; val a = s.active ?: return
@@ -660,6 +666,7 @@ class Controller(private val ctx: Context) {
         set { it.copy(activeId = id, bands = p.bands, bandsRear = p.rear ?: p.bands, savedBands = p.bands, sel = 0, dialog = null, ab = Ab.A,
             linked = if (p.rear != null) false else it.linked, toast = null, unconfirmed = emptySet()) }
         settings.draft = null
+        set { it.copy(saveError = null) }                    // a loaded preset has nothing unsaved (second review T2-2)
         schedulePush()
     }
 
@@ -712,7 +719,7 @@ class Controller(private val ctx: Context) {
             // the new preset is selected and named at the list (audit N11); a second copy of the same bands says so
             is ImportResult.Ok -> {
                 val dup = _state.value.presets.any { it.name == r.preset.name && it.bands == r.preset.bands }
-                set { it.copy(presets = it.presets + r.preset, importError = null, imported = r.preset.name + if (dup) ", a second copy" else "") }
+                set { it.copy(presets = it.presets + r.preset, importError = null, imported = r.preset.name, importedDup = dup) }
                 persist()
             }
             is ImportResult.Refused -> importRefused(r.reason)
@@ -901,7 +908,7 @@ class Controller(private val ctx: Context) {
                 set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) lastClean ?: 0 else null, sugOffset = sug, sugHk = null,
                     before = s0.volume.offsetUi to s0.hk.vol, error = err)) }
             } catch (e: Exception) {
-                set { it.copy(vcheck = it.vcheck.copy(error = when (e.message) { "mic" -> "No microphone signal"; "player" -> "Android refused the test tone"; else -> "The check stopped" })) }
+                set { it.copy(vcheck = it.vcheck.copy(error = when (e.message) { "mic" -> "No microphone signal"; "player" -> "Android refused the test sound"; else -> "The check stopped" })) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 withContext(NonCancellable) {
@@ -938,8 +945,11 @@ class Controller(private val ctx: Context) {
     }
     fun restoreVolume() {
         val b = _state.value.vcheck.before ?: return
-        if (b.first >= 0) syu.cmd(Syu.SOUND, Syu.CMD_VOL_OFFSET, b.first)
-        set { it.copy(vcheck = it.vcheck.copy(applied = false)) }
+        if (b.first < 0) return
+        // the offset is back only when the head unit echoes it (second review P2-6)
+        syu.cmd(Syu.SOUND, Syu.CMD_VOL_OFFSET, b.first)
+        set { it.copy(vcheck = it.vcheck.copy(restoring = true, sendFailed = false)) }
+        scope.launch { delay(3000); set { s -> if (s.vcheck.restoring) s.copy(vcheck = s.vcheck.copy(restoring = false, sendFailed = true)) else s } }
     }
 
     // ================= auto-tune (J4)
@@ -1040,9 +1050,9 @@ class Controller(private val ctx: Context) {
             CheckRow("Direct chip access", if (s.chipWritable) "Writable" else "Not writable: 1 dB steps", if (s.chipWritable) Mark.OK else Mark.CAUTION),
             CheckRow("Factory HK amp", if (s.hk.present) "Found" else "Not found", if (s.hk.present) Mark.OK else Mark.NONE),
             CheckRow("Car protocol", if (s.carProtocol == 439) "Subaru, 439" else if (s.carProtocol < 0) "Not reported" else s.carProtocol.toString(), if (s.carProtocol == 439) Mark.OK else Mark.NONE),
-            CheckRow("Effects on media", when (s.fx.effectsAvailable) { true -> "Available"; false -> "Refused by Android"; null -> "Not checked" }, if (s.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION),
+            CheckRow("Media effects", when (s.fx.effectsAvailable) { true -> "Available"; false -> "Refused by Android"; null -> "Not checked" }, if (s.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION),
             CheckRow("Media spectrum", if (projection != null) "Allowed" else "Asks when you choose Media", if (projection != null) Mark.OK else Mark.NONE),
-            CheckRow("Microphone", if (usb) "USB microphone" else "Built-in only", if (usb) Mark.OK else Mark.NONE))
+            CheckRow("Microphone", if (usb) "USB microphone" else "Head-unit microphone only", if (usb) Mark.OK else Mark.NONE))
         set { it.copy(checks = rows) }
     }
 
@@ -1067,20 +1077,27 @@ class Controller(private val ctx: Context) {
             SpectrumKind.CHIP -> ChipSpectrumSource(chip)
         }
         if (src != null && !src.start { f -> onFrame(f) }) {
-            set { it.copy(spectrumNote = when (k) { SpectrumKind.CHIP -> "Chip spectrum needs direct chip access"; SpectrumKind.MIC -> "No microphone"; else -> "Media spectrum not allowed" }) }
+            // plain words and what to do (second review T12)
+            set { it.copy(spectrumNote = when (k) { SpectrumKind.CHIP -> "The head unit refused direct chip access: choose Media or Mic"
+                SpectrumKind.MIC -> "No microphone: connect one, or allow the microphone for the app"; else -> "Capture refused: tap Media to ask again" }) }
             return
         }
         spectrumSource = src
-        if (src != null) {
-            lastFrameAt = System.currentTimeMillis()
-            idleJob = scope.launch {
-                while (isActive) {
-                    delay(300)
-                    if (System.currentTimeMillis() - lastFrameAt > 1000 && !_state.value.spectrumIdle) { _frame.value = null; set { it.copy(spectrumIdle = true) } }
-                }
+        if (src != null) watchIdle()
+    }
+    /** No frame for 1 s: clear the trace and say so (audit T1). */
+    private fun watchIdle() {
+        lastFrameAt = System.currentTimeMillis()
+        idleJob?.cancel()
+        idleJob = scope.launch {
+            while (isActive) {
+                delay(300)
+                if (System.currentTimeMillis() - lastFrameAt > 1000 && !_state.value.spectrumIdle) { _frame.value = null; set { it.copy(spectrumIdle = true) } }
             }
         }
     }
+    /** Tests only: one frame from a source, then the source goes quiet. */
+    @androidx.annotation.VisibleForTesting internal fun frameForTest(f: SpectrumFrame) { watchIdle(); onFrame(f) }
     @Volatile private var lastFrameAt = 0L
     private var idleJob: Job? = null
     /** Reduced motion (Android "Remove animations"): the cabin light holds still. */
@@ -1247,6 +1264,7 @@ class Controller(private val ctx: Context) {
         if (s != _state.value.screen && running) stopRun()
         set { it.copy(screen = s, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError) }
         if (s == Screen.AUTO) refreshMics(); if (s == Screen.SYSTEM) runSystemCheck()
+        if (s == Screen.FX) set { it.copy(volume = it.volume.copy(media = mediaVolume())) }      // read here, not while drawing (P2-7)
     }
     fun setTab(screen: Screen, tab: Int) = set { when (screen) { Screen.SPEAKERS -> it.copy(spkTab = tab); Screen.FX -> it.copy(fxTab = tab); else -> it.copy(sysTab = tab) } }
     fun setLights(on: Boolean) = set { it.copy(lightsOn = on) }
@@ -1264,10 +1282,15 @@ class Controller(private val ctx: Context) {
          * The part of "<system build> / ms <service version>" that changed, in words (audit N2): "System <old> to <new>" or
          * "Service <old> to <new>"; both when both changed.
          */
-        fun firmwareChange(old: String, new: String): Pair<String, String> {
+        fun firmwareChange(old: String, new: String, oldTime: Long = 0, newTime: Long = 0): Pair<String, String> {
             fun parts(f: String) = f.split(" / ms ").let { (it.getOrNull(0) ?: f).trim() to (it.getOrNull(1) ?: "").trim() }
-            val (os, ov) = parts(old); val (ns, nv) = parts(new)
-            val sys = os != ns; val svc = ov != nv
+            // the system software by its build date when both dates are known (second review N2), else by its build id
+            val fmt = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH)
+            val (os0, ov) = parts(old); val (ns0, nv) = parts(new)
+            val sys = os0 != ns0; val svc = ov != nv
+            val dated = oldTime > 0 && newTime > 0
+            val os = if (dated) "built " + fmt.format(java.util.Date(oldTime)) else os0
+            val ns = if (dated) "built " + fmt.format(java.util.Date(newTime)) else ns0
             return when {
                 sys && svc -> "system $os, service $ov" to "system $ns, service $nv"
                 svc -> "service $ov" to "service $nv"

@@ -142,6 +142,8 @@ class Settings(context: Context) {
     var hpfRear: Int get() = p.getInt("hpfRear", -1); set(v) = p.edit().putInt("hpfRear", v).apply()
     var pf: String? get() = p.getString("pf", null); set(v) = p.edit().putString("pf", v).apply()
     var calibration: String? get() = p.getString("calibration", null); set(v) = p.edit().putString("calibration", v).apply()
+    /** Build time of the system software seen last (0 = not stored: 0.1.2 and older). */
+    var firmwareDate: Long get() = p.getLong("firmwareDate", 0L); set(v) = p.edit().putLong("firmwareDate", v).apply()
     var calibrationName: String? get() = p.getString("calibrationName", null); set(v) = p.edit().putString("calibrationName", v).apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }

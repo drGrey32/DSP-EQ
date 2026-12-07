@@ -86,7 +86,8 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                     // the active calibration is named and can be removed; it is used with the USB microphone only (audit P3)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (a.calibrationName == null) Pill("Load calibration file") { host.pickCalibrationFile() }
-                        else { Status(Mark.OK, "Calibration: ${a.calibrationName}"); Pill("Remove") { c.removeCalibration() } }
+                        // with the head-unit microphone the file is not used: no OK mark (second review P2-8)
+                        else { Status(if (usb) Mark.OK else Mark.NONE, "Calibration: ${a.calibrationName}"); Pill("Remove") { c.removeCalibration() } }
                     }
                     if (a.calibrationName != null && !usb) Note("The calibration file is used with the USB microphone only.")
                 }
@@ -139,8 +140,16 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 }
             }
             else -> {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 48.dp, bottom = 28.dp, top = 8.dp)) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 48.dp, bottom = 28.dp, top = 40.dp)) {
                 ResultAxes(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                    // key with line samples, above the plot so it hides no curve; the corrected curve is a prediction from the
+                    // EQ model (audit P11, second review P2-4)
+                    Row(Modifier.offset(y = (-34).dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        listOf(Triple("Measured", p.text3.copy(alpha = 0.6f), false), Triple("Target", p.text3, true), Triple("Predicted after correction", p.text1, false)).forEach { (l, col, dash) ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(col, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 3f, pathEffect = if (dash) PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) else null) }
+                                Txt(l, T.cap, p.text2) } }
+                    }
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Rad.r2)).background(p.well)) {
                     val f = a.freqs; val m = a.measured; val r = a.result
                     // the signature moment (400 ms): the corrected curve comes in once per result
@@ -152,16 +161,10 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                         fun line(v: (Int) -> Double) = Path().apply { f.indices.forEach { i -> if (i == 0) moveTo(x(f[i]), y(v(i))) else lineTo(x(f[i]), y(v(i))) } }
                         listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { hz -> drawLine(p.grid, Offset(x(hz), 0f), Offset(x(hz), size.height), 1f) }
                         listOf(12.0, 6.0, 0.0, -6.0, -12.0).forEach { db -> drawLine(if (db == 0.0) p.gridZero else p.grid, Offset(0f, y(db)), Offset(size.width, y(db)), 1f) }
-                        drawPath(line { m[it] - off }, p.text2, style = Stroke(2.5f))
+                        // Measured is the faint line, the prediction the bright one (second review P2-3)
+                        drawPath(line { m[it] - off }, p.text3.copy(alpha = 0.6f), style = Stroke(2f))
                         drawPath(line { AutoEq.target(f[it], a.target) }, p.text3, style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f))))
                         drawPath(line { m[it] - off + Eq.curveDb(r, f[it]) }, p.text1, alpha = reveal.value, style = Stroke(3f))
-                    }
-                    // key with line samples; the corrected curve is a prediction from the EQ model (audit P11)
-                    Row(Modifier.padding(8.dp).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        listOf(Triple("Measured", p.text2, false), Triple("Target", p.text3, true), Triple("Predicted after correction", p.text1, false)).forEach { (l, col, dash) ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(col, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 3f, pathEffect = if (dash) PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) else null) }
-                                Txt(l, T.cap, p.text2) } }
                     }
                 }
                 }
@@ -231,8 +234,9 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
             2 -> {
                 val v = s.vcheck
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    val (mv, mmax) = c.mediaVolume()
-                    listOf(Triple("Android media stream", "Held at maximum by the head-unit service", if (mv < 0) "Not read" else "$mv of $mmax"),
+                    // the sub line says what is normal; a value below it gets a caution (second review P2-1)
+                    val (mv, mmax) = s.volume.media
+                    listOf(Triple("Android media stream", "The head-unit service holds it at maximum", if (mv < 0) "Not read" else "$mv of $mmax"),
                         Triple("Head-unit volume", "Steering wheel and quick settings, 0 to 36", if (s.volume.huVol >= 0) "${s.volume.huVol} of 36" else "Not read"),
                         Triple("Volume offset", "Settings, Sound volume", if (s.volume.offsetUi >= 0) "${s.volume.offsetUi} %" else "Not read"),
                         Triple("HK amp volume", "Vehicle app, over CAN, 0 to 63", if (s.hk.vol >= 0) "${s.hk.vol} of 63" else "Not read")).forEachIndexed { i, (l, sub, value) ->
@@ -242,6 +246,7 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                             Txt(value, T.sub)
                         }
                     }
+                    if (mv in 0 until mmax) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, "The media stream is not at maximum: all app sound is quieter") }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(440.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -253,7 +258,7 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                     if (v.done) {
                         // an acoustic test hears the whole chain: it cannot say which stage distorts (audit P12)
                         Note(if (v.clipAbove == null) "No distortion above 3 % up to volume 36." else if (v.applied) "Applied. Volume 36 stays below 3 % distortion (calculated)." else "Distortion goes above 3 % after volume ${v.clipAbove}.")
-                        if (v.sending) Status(Mark.WAIT, "Sending the offset")
+                        if (v.sending || v.restoring) Status(Mark.WAIT, "Sending the offset")
                         if (v.sendFailed) Status(Mark.CAUTION, "The head unit did not confirm the offset. Look in Settings, Sound volume")
                         v.sugOffset?.let { Row { Txt("Volume offset", T.cap, p.text3, modifier = Modifier.weight(1f)); Txt("${v.before?.first} % to $it %", T.cap, weight = W.medium) } }
                     }
@@ -263,7 +268,7 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                             v.running -> Pill("Stop") { c.stopRun() }
                             !v.done -> Pill("Run the volume check", primary = true) { c.dialog(Dialog.VolumeCheckWarning) }
                             v.applied -> { v.before?.first?.takeIf { it >= 0 }?.let { b -> Pill("Restore offset $b %") { c.restoreVolume() } } }
-                            v.sending -> Unit
+                            v.sending || v.restoring -> Unit
                             else -> { Pill("Check again") { c.dialog(Dialog.VolumeCheckWarning) }; if (v.sugOffset != null) Pill("Apply this offset", primary = true) { c.applyVolumeSuggestion() } }
                         }
                     }

@@ -245,7 +245,7 @@ body{margin:0}
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
 .dlg{width:520px;padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:var(--shadow-2)}
 .inp{height:56px;padding:0 16px;border-radius:var(--r-1);border:2px solid var(--s3);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
-.l-meas{fill:none;stroke:var(--b7);stroke-width:2.5}
+.l-meas{fill:none;stroke:var(--text-3);stroke-width:2;opacity:.6}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
 .l-2{fill:none;stroke:var(--text-3);stroke-width:2}
 .sig-meas{transition:opacity var(--dur-sig) var(--ease-out)}
@@ -275,6 +275,7 @@ body{margin:0}
 .chipcol{display:flex;flex-direction:column;gap:4px;min-height:0}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk));flex-shrink:0}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
+.node.warn .dot{box-shadow:0 0 0 4px var(--caution)}
 
 </style>
 </helmet>
@@ -296,8 +297,8 @@ body{margin:0}
   <div class="main">
     <header class="head">
       <h1 class="vh">Tune</h1>
-      <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></button>
-      <div class="tslot" role="status"><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved: the storage refused the file</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: load a preset to B in Presets</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
+      <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><sc-if value="{{notPre}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></sc-if></button>
+      <div class="tslot" role="status"><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
       <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
       <div class="seg" role="group" aria-label="EQ mode">
         <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for>
@@ -348,7 +349,7 @@ body{margin:0}
       <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
       <div class="chipcol"><div class="chips" role="group" aria-label="Bands, from low to high frequency">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><sc-if value="{{n.ok}}" hint-placeholder-val="{{true}}"><span class="cd" style="{{n.col}}">{{n.num}}</span></sc-if><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
         </sc-for>
       </div><span class="t-cap sec">{{bandCount}}</span></div>
       <div class="insp">
@@ -397,7 +398,7 @@ class Component extends DCLogic {
       screen:'tune', ab:'A', sel:0, activeId:'rec', preSel:'rec', dlg:null, nextId:5, undo:null,
       presets:[
         { id:'rec', name:'Recommended v3, WRX HK', meta:'6 bands, both seats', kind:'user', bands:rec },
-        { id:'stock', name:'Current head-unit EQ', meta:'Read from the chip: 16 bands, all cut 1 to 4 dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
+        { id:'stock', name:'Head-unit EQ', meta:'Read from the chip: 16 bands, all cut 1 to 4 dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3 dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0 dB', kind:'user', bands:[] } ],
       drag:null, cap:'ok', showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'post', specT:0, fine:false,
@@ -507,8 +508,8 @@ class Component extends DCLogic {
     const nodes = isTune && abA ? B.map((b, i) => { const on = i === sel, flat = b.t === 'lc' || b.t === 'nt', yv = flat ? 0 : b.g;
       return { num:String(i + 1), x:(this.X(b.f) * 100).toFixed(2) + '%', y:(this.Y(yv) * 100).toFixed(2) + '%',
         aria:'Band ' + (i + 1) + ', ' + TN[b.t] + ', ' + fmtHz(b.f) + (flat ? '' : ', ' + sg(b.g, 1) + ' dB') + (b.on ? '' : ', off'),
-        freq:fmtHz(b.f).replace(' kHz', 'k').replace(' Hz', ''), gain: b.on ? (flat ? TN[b.t].toLowerCase() : sg(b.g, 1)) : 'off',
-        cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
+        freq:fmtHz(b.f).replace(' kHz', 'k').replace(' Hz', ''), gain: b.on ? (flat ? '' : sg(b.g, b.g === Math.round(b.g) ? 0 : 1)) : 'off',
+        cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off') + (s.fault === 'unconf' && (i === 1 || i === 3) ? ' warn' : ''), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
         // design review: "Not confirmed" marks bands 2 and 4 (the head unit did not echo the write; audit T4)
         warn: s.fault === 'unconf' && (i === 1 || i === 3), ok: !(s.fault === 'unconf' && (i === 1 || i === 3)),
         col:'background:var(--b' + (i % 8 + 1) + ')', scol:'stroke:var(--b' + (i % 8 + 1) + ')', fcol:'fill:var(--b' + (i % 8 + 1) + ')',
@@ -615,7 +616,7 @@ class Component extends DCLogic {
       dlg = { title:'Save as new preset', text:'The app saves the preset in use as a new preset and uses it.', hasInput:true, value:D.value, onInput:setV,
         buttons:[B_('Cancel', close), B_('Save', () => { const v = (D.value || '').trim(); if (!v) return; newPreset(v, s.bands, 'Saved from Tune', true); }, true)] }; }
     else if (D && D.kind === 'autoname') {
-      dlg = { title:'Save the auto-tune result', text: D.dest === 'B' ? 'The app saves the result as a new preset and puts it on B. Your current tune stays on A.' : 'The app saves the result as a new preset and uses it on A.', hasInput:true, value:D.value, onInput:setV,
+      dlg = { title:'Save the auto-tune result', text: D.dest === 'B' ? 'The app saves the result as a new preset and puts it on B. The preset in use stays on A.' : 'The app saves the result as a new preset and uses it on A.', hasInput:true, value:D.value, onInput:setV,
         buttons:[B_('Cancel', close), B_('Save', () => { const v = (D.value || '').trim(); if (!v) return; newPreset(v, AUTO, 'Measured at 5 microphone positions, ±1.3 dB', D.dest !== 'B'); if (D.dest !== 'B') this.setState({ screen:'tune' }); }, true)] }; }
     // processing
     const loudApp = s.loudMode === 'app';
@@ -651,7 +652,7 @@ class Component extends DCLogic {
     const spkList = [{ ch:'Front doors', model:'JL Audio C1-650x' },{ ch:'Dash', model:'Kicker KSC270' },{ ch:'Rear doors', model:'JL Audio C1-650x' },{ ch:'Sub', model:'Harman Kardon, factory' }];
     const amps = [['hu','Built-in'],['hk','Factory HK'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
     const detect = [
-      { k:'DSP chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
+      { k:'Sound chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
       { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1 dB steps', src:'module 4: 9, 18, 20, 37' },
       { k:'Delays', v:'4 speakers, 0 to 8 ms; only with surround on', src:'module 4, update 34' },
       { k:'High-pass', v:'Front and rear pairs, fixed slope', src:'module 4, update 31' },
@@ -703,23 +704,23 @@ class Component extends DCLogic {
     const svc = SR('Head-unit service', 'com.syu.ms, module 4', 'Connected', 'ok'), chip6 = SR('Sound chip', 'persist.sys.syu.audio', 'C32107, sound id 6', 'ok');
     const B2 = (label, go, pri, dis) => ({ label, go, cls: pri ? 'btn pri' : 'btn', dis:!!dis });
     const ST = {
-      reading: s.boot < 16 ? { title:'Reading the sound chip', lead:'The app reads the current settings before it changes anything. This takes about 2 seconds.',
+      reading: s.boot < 16 ? { title:'Reading the sound chip', lead:'The app reads the head-unit EQ before it changes anything. This takes about 2 seconds.',
           rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', 'Reading: ' + s.boot + ' of 16 bands', 'wait'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none')],
           note:'', buttons:[] }
-        : { title:'The current settings are read', lead:'The app changed nothing. Tune shows the head-unit EQ as it is now: 16 bands, each cut 1 to 4 dB.',
+        : { title:'The app read the head-unit EQ', lead:'The app changed nothing. Tune shows the head-unit EQ as it is now: 16 bands, each cut 1 to 4 dB.',
           rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', '16 bands, loudness, high-pass, delays', 'ok'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Writable', 'ok')],
-          note:'The app keeps these settings as the read-only preset “Current head-unit EQ”, so you can always go back to them.', buttons:[B2('Show the current EQ', openStock, true)] },
+          note:'The app keeps these settings as the read-only preset “Head-unit EQ”, so you can always go back to them.', buttons:[B2('Show the head-unit EQ', openStock, true)] },
       noms:{ title:'The head-unit service is missing', lead:'The app cannot read or change the sound chip, because this head unit has no FYT service. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.',
           rows:[SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found', 'dan'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit EQ', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
           note:'The app looked for the service at 14:02. It does not use another way to the chip, because only the service saves settings in the head unit.', buttons:[B2('Try again', startReading, true)] },
-      chip:{ title:'This head unit has a different sound chip', lead:'The app is made for the C32107 chip only. This head unit reports sound id 3, so the app does not write to it. Your sound settings stay as they are.',
+      chip:{ title:'This head unit has a different sound chip', lead:'The app works with the C32107 sound chip only, so it does not write to this one. The head-unit EQ stays as it is. You can close the app.',
           rows:[svc, SR('Sound chip', 'persist.sys.syu.audio', 'Not the C32107 (reports 3)', 'cau'), SR('Head-unit EQ', 'module 4, update 1', 'Not read', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not used', 'none')],
-          note:'Each chip has its own registers. A setting for the C32107 can change a different setting on another chip.', buttons:[B2('Try again', startReading, true)] },
-      noupd:{ title:'The sound chip did not reply', lead:'The head-unit service is connected, but it did not send the sound settings in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.',
+          note:'Each chip has its own registers. A setting for the C32107 can change a different setting on another chip.', buttons:[B2('Design review: back to the app', () => this.setState({ conn:'ok' }))] },
+      noupd:{ title:'The sound chip did not reply', lead:'The head-unit service is connected, but it did not send the head-unit EQ in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.',
           rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', 'No reply in 5 seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
           note:'', buttons:[B2('Try again', startReading, true)] },
-      restore:{ title:'The head-unit software changed', lead:'After the update, the head unit uses its own sound settings, not your tune. Apply your tune again, or keep the head-unit settings.',
-          rows:[SR('Head-unit software', 'ro.build.date', 'Changed: 20 Nov to 4 Dec 2026', 'ok'), SR('Head-unit service', 'com.syu.ms 3.1 to 3.2', 'Connected, same commands', 'ok'), chip6,
+      restore:{ title:'The head-unit software changed', lead:'After the update, the head unit uses its own EQ, not your preset. Apply your preset again, or keep the head-unit EQ.',
+          rows:[SR('Head-unit software', 'ro.build.date', 'Changed: built 20 Nov to built 4 Dec 2026', 'none'), SR('Head-unit service', 'com.syu.ms 3.1 to 3.2', 'Connected, same commands', 'ok'), chip6,
             SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not writable: exact filters off, 1 dB steps', 'cau'), SR('Your preset', recP.name, 'Not in the head unit', 'cau')],
           note:'The app checked each command that it uses with the new service. Without direct chip access, shelves use two chip bands and gain uses 1 dB steps.',
           buttons:[B2('Keep the head-unit EQ', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }), B2('Apply “' + recP.name + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }), true)] } };
@@ -757,8 +758,8 @@ class Component extends DCLogic {
         go:() => { if (o[0] === 'B' && !presB) { this.setState({ bHint:true }); clearTimeout(this._bh); this._bh = setTimeout(() => this.setState(st => ({ bHint: st.bHint && st.screen === 'pre' })), 4000); } else this.setState({ ab:o[0] }); } })),
       bHint:!!s.bHint && !presB,
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the EQ is off' : (presB ? 'B: ' + presB.name : ''), backToA:() => this.setState({ ab:'A' }),
-      save:() => { if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; writeActive(); },
-      saveLabel: act.kind !== 'stock' && !dirty ? 'Saved' : 'Save', saveDis: act.kind !== 'stock' && !dirty,
+      save:() => { if (s.fault === 'save') this.setState({ fault:'none' }); if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; writeActive(); },
+      saveLabel: act.kind !== 'stock' && !dirty && s.fault !== 'save' ? 'Saved' : 'Save', saveDis: act.kind !== 'stock' && !dirty && s.fault !== 'save',
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
       preSaveCls: s.dlg || (act.kind !== 'stock' && !dirty) ? 'btn' : 'btn pri', saveCls: act.kind !== 'stock' && !dirty ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : ''),
@@ -776,7 +777,7 @@ class Component extends DCLogic {
       capIdle: isTune && s.spec !== 'off' && s.cap === 'idle', idleText: s.spec === 'post' ? 'No sound, or the app that plays blocks capture' : 'No sound',
       unconfOn: isTune && abA && s.fault === 'unconf' && B.length > 3, unconfText:'2 bands not confirmed by the head unit', resend:() => this.setState({ fault:'none' }),
       saveErr: s.fault === 'save', lcOver: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), lcOverText:'The Speakers high-pass (' + s.hpf.front + ' Hz) is higher than the Low cut',
-      bHintHdr: !!s.bHint && !presB && s.screen !== 'pre', chipDashed: abA && !s.exactChip && maxErr > 0.05,
+      bHintHdr: !!s.bHint && !presB && s.screen !== 'pre', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
       bandCount: used >= 16 ? B.length + ' bands: the chip is full' : (B.length > 4 ? B.length + ' bands: scroll for more' : cnt(B.length, 'band', 'bands')), allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params,

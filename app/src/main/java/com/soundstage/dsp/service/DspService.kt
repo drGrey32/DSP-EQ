@@ -81,7 +81,7 @@ class DspService : Service() {
     private fun foreground(types: Int) {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n: Notification = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat).setContentTitle("Soundstage DSP")
-            .setContentText("Keeps your sound settings applied").setContentIntent(open).setOngoing(true).build()
+            .setContentText("Keeps your preset on the head unit").setContentIntent(open).setOngoing(true).build()
         if (types == 0) startForeground(1, n) else startForeground(1, n, types)
     }
 

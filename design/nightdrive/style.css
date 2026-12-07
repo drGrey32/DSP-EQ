@@ -232,7 +232,7 @@ body{margin:0}
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
 .dlg{width:520px;padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:var(--shadow-2)}
 .inp{height:56px;padding:0 16px;border-radius:var(--r-1);border:2px solid var(--s3);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
-.l-meas{fill:none;stroke:var(--b7);stroke-width:2.5}
+.l-meas{fill:none;stroke:var(--text-3);stroke-width:2;opacity:.6}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
 .l-2{fill:none;stroke:var(--text-3);stroke-width:2}
 .sig-meas{transition:opacity var(--dur-sig) var(--ease-out)}
@@ -262,3 +262,4 @@ body{margin:0}
 .chipcol{display:flex;flex-direction:column;gap:4px;min-height:0}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk));flex-shrink:0}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
+.node.warn .dot{box-shadow:0 0 0 4px var(--caution)}

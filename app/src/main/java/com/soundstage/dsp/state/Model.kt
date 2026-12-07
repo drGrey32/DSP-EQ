@@ -10,7 +10,7 @@ enum class ThemeMode { AUTO, NIGHT, DAY }
 
 /** What the start view shows (journeys J1 and J9). READY means the main screens. */
 sealed class Start {
-    data class Reading(val bands: Int) : Start()
+    data class Reading(val bands: Int, val of: Int = 16) : Start()
     object Read : Start()
     object NoService : Start()
     data class OtherChip(val id: Int) : Start()
@@ -61,7 +61,8 @@ data class FxState(val chipLoudness: Boolean? = null, val loudMode: String = "ch
         return minOf(roadMax.toDouble(), 20 * kotlin.math.log10(v / 30) * roadAmt / 100.0) }
 }
 
-data class VolumeState(val huVol: Int = -1, val offsetUi: Int = -1)
+/** [media]: the Android media stream (value to maximum), read when Processing opens; −1 until then. */
+data class VolumeState(val huVol: Int = -1, val offsetUi: Int = -1, val media: Pair<Int, Int> = -1 to 0)
 
 /** One row of a check list: label and a status mark with its word. */
 data class CheckRow(val label: String, val value: String, val mark: Mark)
@@ -70,7 +71,7 @@ enum class Mark { OK, CAUTION, DANGER, WAIT, NONE }
 /** [applied] is true only when the head unit echoes the new offset; [sending] until then (audit P13). */
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
-                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val before: Pair<Int, Int>? = null, val error: String? = null)
+                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val error: String? = null)
 
 data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresent: Boolean = false, val calibrationName: String? = null,
                     val target: String = "ref", val noise: Boolean = false, val levelPct: Int = 0, val positionsDone: Int = 0,
@@ -146,6 +147,7 @@ data class UiState(
     val importError: String? = null,
     /** The name of the last imported preset, for the inline "Imported" line (audit N11). */
     val imported: String? = null,
+    val importedDup: Boolean = false,
     /** The preset file could not be written: the header keeps Save and says so (audit T3). */
     val saveError: String? = null,
     val source: Int = -1,

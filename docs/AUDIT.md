@@ -234,54 +234,54 @@ Deadline: S1 and S2 48 h after the owner's go; S3 and S4 7 days (PROC-02). Check
 
 | ID | Sev | Screen, state | What is wrong | Evidence | Rule | Fix | Check | State |
 |---|---|---|---|---|---|---|---|---|
-| T1 | S1 | Tune, Media/Mic spectrum | After about 1 s of silence no frames arrive and the last frame stays, so it looks live. A blocked capture with a not-writable chip freezes with no note. L | audio/Spectrum.kt:91, :141-144 | G2, DATA-08 | Show "No sound" and fade the trace when no frame arrives for 1 s; note when the fallback cannot run. | LogicTest spectrumStale | open |
-| T2 | S1 | Tune, unsaved edits | A process restart loads the saved preset and sends it to the chip: the edits and the car's sound change without notice. L | state/Controller.kt:237-241 | G1, STATE-21 | Keep a draft of the unsaved bands; on start restore it and keep "Unsaved". | ControlsTest draftSurvivesRestart | open |
-| N1 | S1 | Presets, Import file | A file that cannot be read or is 1 MB or more does nothing: no message. L | MainActivity.kt:32, :111 | G3, STATE-01 | Show "Not imported: the file cannot be read" inline, as for QR. | ControlsTest importUnreadable | open |
-| P1 | S1 | Processing, Loudness | Off/Chip/App shows the app's saved value; the chip's reported loudness is never shown and the saved value is not sent at start. L | Controller.kt:275, AutoFxScreens.kt:174 | G2, DATA-09 | Show the chip value; mark a difference; send the setting at start. | ControlsTest loudnessFromChip | open |
-| T3 | S2 | Header, Save | "Saved" shows when the file write fails; the error is only logged. L | Controller.kt:582-587 | G3 | On failure keep "Unsaved" and show "Not saved: storage error" in the header slot. | LogicTest saveFailure | open |
-| P2 | S2 | Speakers, Alignment | Front delays are calculated from the distances, not read back; "0.00 ms" shows in the not-read state. (Reviewer: S1; lead: S2, the app is the writer.) L | Model.kt:39-45, SpeakersScreen.kt:163-167 | G2 | Show "Not read" until read; mark a difference from the chip readback. | ScreensTest speakers-notread | open |
-| P3 | S2 | Auto-tune | A saved calibration file is applied after a restart with no name shown, cannot be removed, and is also applied to the built-in mic. | Controller.kt:120, :892, :918 | G3 | Show the file name with Remove; apply it only to the USB mic. | ControlsTest calibration | open |
-| P4 | S2 | Auto-tune | The built-in mic can be chosen with no caution (AUDIT D7); the result shows error figures as valid. | AutoFxScreens.kt | G2 | Caution at the choice and on the result. | ScreensTest auto-builtin | open |
-| P5 | S2 | Processing | Bass enhance and Stock speed volume show defaults (Off, +0 dB, 108 Hz) before the chip answers; one tap can send a value stepped from the default. | Controller.kt setters | G2 | "Not read" and the "never step from not read" guard. | ControlsTest notReadGuard | open |
-| N2 | S2 | Start, Updated | "Changed: X to Y" shows " ms 1.2 to  ms 1.3", not dates; when only the firmware changes both sides are equal. L | Controller.kt:224, :230 | G2 | Store and show the two build dates (or the full strings when no date). | LogicTest firmwareLabel | open |
-| T4 | S2 | Tune, band gain | "Not confirmed" shows only in the selected band's Gain tile, replaces the label, has no next step and mixes front/rear numbers. | TuneScreen.kt | G2 | Mark every unconfirmed band chip; keep the label; add "Send again". | ScreensTest tune-unconfirmed | open |
-| T5 | S2 | Tune, frequency | Above 1 kHz the value shows 0.1k steps (1059 and 1122 Hz both "1.1k"); a press changes the sound but not the number. | TuneScreen.kt:70 | DATA-12 | Show 3 significant figures (1.06k, 1.12k). | LogicTest fmtF | open |
-| T6 | S2 | Tune, Notch/Low cut | The ignored gain shows at full contrast; "24 dB/oct" is inferred but shown as fact; a Low cut that the high-pass overrides is drawn at its own frequency. | TuneScreen.kt | G2 | Disable Gain; mark the slope "assumed"; draw the overridden cut. | ScreensTest tune-lowcut | open |
-| T7 | S2 | Tune, axis | "20k" is cut at font scale 1.25 (labels use a fixed offset). L | tune-night-fs125.png | G4 | Centre the labels; right-align the last. | ScreensLargeTextTest | open |
-| T8 | S2 | All, cabin light | The ambient light is static, but the brief and DESIGN.md allow the gradient only because it follows the music loudness. L | ui/App.kt:69-71 | G15, TELL-01 | Drive it from the output level (attack 0.08, release 0.02). | owner decision 3 | open |
-| T9 | S3 | Tune | The switches read "Fine On"; the band switch shows its state, not a name. | tune-night.png | COMP-31 | Label "Band on". | ScreensTest | open |
-| T10 | S3 | Tune | Band chip and handle are linked by colour only; colours repeat after band 8; colour and number change mid-drag. | band16.png | COL-24 | Number on each chip; keep identity during a drag. | ControlsTest | open |
-| T11 | S3 | Tune | Add band is disabled at 16 with no reason. | band16.png | COMP-06 | "16 bands is the chip's limit" at the button. | ScreensTest band16 | open |
-| T12 | S3 | Tune | Graph cautions use internal terms ("Chip error", "direct chip access") with no next step; Chip option offered when it cannot work. | TuneScreen.kt | COPY-07 | Plain words and an action; disable Chip with reason. | string review | open |
-| T13 | S3 | Tune | Media "after EQ" adds the intended curve, not what the chip runs; the dashed chip curve has no label. | Spectrum.kt, TuneScreen.kt | DATA-18 | Add the chip curve; label the dashed line. | LogicTest | open |
-| T14 | S3 | Tune | Undo after band delete lasts 6 s (rule 10 s) and goes when the rail is tapped; delete and add are side by side. | Controller.kt | STATE-12 | 10 s, keep across screens; space the two buttons. | ControlsTest | open |
-| T15 | S3 | All | No pressed state; steppers stay enabled at their limits. | Components.kt | polish | Pressed fill; disable at limit. | ControlsTest | open |
-| T16 | S3 | Dialogs | TalkBack reaches controls behind a dialog; focus does not move into it. | Components.kt | A11Y-29 | Modal semantics; move focus. | ControlsTest | open |
-| T17 | S3 | QR | "Scan this code on the other head unit": head units have no camera; the last line is the one word "file.". | qr.png | COPY-04 | "Save a photo of this code and import it on the other unit." | string review | open |
-| T18 | S3 | Tune, parity | App states missing from the design; design handle rings, band outlines and right-aligned y labels missing from the app (handles 8–10 overlap). | band16.png | process/prototype-parity | Update the design, then the app. | parity list | open |
-| P6 | S3 | Processing, HK amp | The bass-enhance step also overwrites the hidden rear frequency; "Gain, rear" does nothing with the HK amp. | Controller.kt | DATA-12 | Write front only; hide rear with HK. | ControlsTest | open |
-| P7 | S3 | Speakers | Distance steppers stay active with "Both seats" but change nothing. | SpeakersScreen.kt | COMP-06 | Disable with reason. | ControlsTest | open |
-| P8 | S3 | Speakers, key | Right is a square, so Right and Sub look the same in grayscale; "Sound image" and "Delay" have no mark. | speakers.png | G5, COL-24 | Diamond for Right; marks for the others (as the design). | ScreensTest | open |
-| P9 | S3 | Speakers | "Not read" drawn as a bold 28 sp value. | speakers-notread-0.png | DATA-08 | Caption style, as elsewhere. | ScreensTest | open |
-| P10 | S3 | Speakers | "Delay, left front" should be "left side" (the design); with the HK amp the delay moves the whole side. | SpeakersScreen.kt:164 | COPY-12 | Rename. | string review | open |
-| P11 | S3 | Auto-tune result | No axes or grid; "After correction" is a prediction but reads as measured; "Measured" uses a band colour. | auto.png | DATA-18 | Axes; "Predicted"; neutral colour. | ScreensTest | open |
-| P12 | S3 | Volume check | "The head unit clips…": an acoustic test cannot tell which stage clips. | AutoFxScreens.kt | DATA-18 | "Distortion rises above volume N." | string review | open |
-| P13 | S3 | Volume check | "Applied" shows before the head unit confirms. | AutoFxScreens.kt | G2 | "Sending" until the readback. | ControlsTest | open |
-| P14 | S3 | Processing | The Stock speed volume caution stays on Road noise after the control moved to Loudness. | fx-1.png | parity | Move it. | ScreensTest | open |
-| N3 | S3 | Presets | The panel names the selected preset, but Save and "Save as new" act on the preset in use. | presets.png | NAV-07 | Name the preset in use in the buttons, or act on the selected one. | ControlsTest | open |
-| N4 | S3 | Presets | Two Save controls (header and panel); "Saved" twice. | presets.png | NAV-07 | Keep the header Save only. | ScreensTest | open |
-| N5 | S3 | All | Back outside a dialog leaves the app from any screen. | MainActivity.kt | PLAT-19 | Back goes to Tune, then leaves. | owner decision 2 | open |
-| N6 | S3 | System, This car | The amplifier choice has no label; "Head unit" clashes with the tab of that name. | system.png | NAV-13 | Label "Amplifier"; option "None (head unit)". | ScreensTest | open |
-| N7 | S3 | System, This car | Passive-filter graph has no axes or line labels (the design has both). | system.png | parity | Add them. | ScreensTest | open |
-| N8 | S3 | System, Head unit | No loading or empty state: the list half is blank when no rows exist; the right panel is a fixed 420 dp at font 1.25. L | system-1-fs125.png | STATE-03 | "Reading…" and empty text; width × fsk. | ScreensTest | open |
-| N9 | S3 | System check | Errors show as grey notes with no caution mark or next step. | Controller.kt | STATE-01 | Caution mark and action. | ScreensTest | open |
-| N10 | S3 | Import | Refusals say what happened but not what to do; case after the colon varies. | Controller.kt | COPY-07 | Add the action; one case. | string review | open |
-| N11 | S3 | Import | Success gives no feedback; new preset not selected and can be off-screen; duplicates allowed. | Controller.kt | STATE-13 | Select and scroll to it; mark a duplicate. | ControlsTest | open |
-| N12 | S3 | All strings | Several words for one thing: "DSP chip"/"sound chip", "preset"/"tune", five names for the current chip settings, "Auto"/"Automatic", "Check again" for two checks. | ui/*.kt | COPY-12 | One term each (glossary in DESIGN.md). | string review | open |
-| N13 | S3 | Start, other chip | Shows a code first; the only action, "Try again", cannot help. | start-*.png | COPY-02 | Words first; action "Continue without the chip". | ScreensTest | open |
-| T19–T23 | S4 | Tune | Cut third band row as scroll hint; screen-reader names ("Less Frequency"); Q hides its second decimal; two renders do not prove their state; "B" with nothing loaded switches screens. | r1 | polish | — | — | open |
-| P15–P23 | S4 | Settings | Disabled stepper values at full brightness; units as large as values; minus buttons not aligned (HK tab); "Stock effects" row missing; a caution with no triangle; unclear words ("Through", "Reference volume 30"); disabled USB-mic radio shown chosen; very long rows; "25 of 25" fixed. | r2 | polish | — | — | open |
-| N14–N24 | S4 | Nav, strings | Theme tile looks like a destination; chooser chevron opens a screen; filter values not aligned; Le/Re/Fs/Qts not spelled out; straight quotes in `Deleted "…"`; state after a comma; OK mark on "software changed"; disabled "Reading" button; "push" for "tap"; tabs have no tab role; first-check note missing. | r3 | polish | — | — | open |
+| T1 | S1 | Tune, Media/Mic spectrum | After about 1 s of silence no frames arrive and the last frame stays, so it looks live. A blocked capture with a not-writable chip freezes with no note. L | audio/Spectrum.kt:91, :141-144 | G2, DATA-08 | Show "No sound" and fade the trace when no frame arrives for 1 s; note when the fallback cannot run. | LogicTest spectrumStale | fixed |
+| T2 | S1 | Tune, unsaved edits | A process restart loads the saved preset and sends it to the chip: the edits and the car's sound change without notice. L | state/Controller.kt:237-241 | G1, STATE-21 | Keep a draft of the unsaved bands; on start restore it and keep "Unsaved". | ControlsTest draftSurvivesRestart | fixed |
+| N1 | S1 | Presets, Import file | A file that cannot be read or is 1 MB or more does nothing: no message. L | MainActivity.kt:32, :111 | G3, STATE-01 | Show "Not imported: the file cannot be read" inline, as for QR. | ControlsTest importUnreadable | fixed |
+| P1 | S1 | Processing, Loudness | Off/Chip/App shows the app's saved value; the chip's reported loudness is never shown and the saved value is not sent at start. L | Controller.kt:275, AutoFxScreens.kt:174 | G2, DATA-09 | Show the chip value; mark a difference; send the setting at start. | ControlsTest loudnessFromChip | fixed |
+| T3 | S2 | Header, Save | "Saved" shows when the file write fails; the error is only logged. L | Controller.kt:582-587 | G3 | On failure keep "Unsaved" and show "Not saved: storage error" in the header slot. | LogicTest saveFailure | fixed |
+| P2 | S2 | Speakers, Alignment | Front delays are calculated from the distances, not read back; "0.00 ms" shows in the not-read state. (Reviewer: S1; lead: S2, the app is the writer.) L | Model.kt:39-45, SpeakersScreen.kt:163-167 | G2 | Show "Not read" until read; mark a difference from the chip readback. | ScreensTest speakers-notread | fixed |
+| P3 | S2 | Auto-tune | A saved calibration file is applied after a restart with no name shown, cannot be removed, and is also applied to the built-in mic. | Controller.kt:120, :892, :918 | G3 | Show the file name with Remove; apply it only to the USB mic. | ControlsTest calibration | fixed |
+| P4 | S2 | Auto-tune | The built-in mic can be chosen with no caution (AUDIT D7); the result shows error figures as valid. | AutoFxScreens.kt | G2 | Caution at the choice and on the result. | ScreensTest auto-builtin | fixed |
+| P5 | S2 | Processing | Bass enhance and Stock speed volume show defaults (Off, +0 dB, 108 Hz) before the chip answers; one tap can send a value stepped from the default. | Controller.kt setters | G2 | "Not read" and the "never step from not read" guard. | ControlsTest notReadGuard | fixed |
+| N2 | S2 | Start, Updated | "Changed: X to Y" shows " ms 1.2 to  ms 1.3", not dates; when only the firmware changes both sides are equal. L | Controller.kt:224, :230 | G2 | Store and show the two build dates (or the full strings when no date). | LogicTest firmwareLabel | fixed |
+| T4 | S2 | Tune, band gain | "Not confirmed" shows only in the selected band's Gain tile, replaces the label, has no next step and mixes front/rear numbers. | TuneScreen.kt | G2 | Mark every unconfirmed band chip; keep the label; add "Send again". | ScreensTest tune-unconfirmed | fixed |
+| T5 | S2 | Tune, frequency | Above 1 kHz the value shows 0.1k steps (1059 and 1122 Hz both "1.1k"); a press changes the sound but not the number. | TuneScreen.kt:70 | DATA-12 | Show 3 significant figures (1.06k, 1.12k). | LogicTest fmtF | fixed |
+| T6 | S2 | Tune, Notch/Low cut | The ignored gain shows at full contrast; "24 dB/oct" is inferred but shown as fact; a Low cut that the high-pass overrides is drawn at its own frequency. | TuneScreen.kt | G2 | Disable Gain; mark the slope "assumed"; draw the overridden cut. | ScreensTest tune-lowcut | fixed |
+| T7 | S2 | Tune, axis | "20k" is cut at font scale 1.25 (labels use a fixed offset). L | tune-night-fs125.png | G4 | Centre the labels; right-align the last. | ScreensLargeTextTest | fixed |
+| T8 | S2 | All, cabin light | The ambient light is static, but the brief and DESIGN.md allow the gradient only because it follows the music loudness. L | ui/App.kt:69-71 | G15, TELL-01 | Drive it from the output level (attack 0.08, release 0.02). | owner decision 3 | fixed |
+| T9 | S3 | Tune | The switches read "Fine On"; the band switch shows its state, not a name. | tune-night.png | COMP-31 | Label "Band on". | ScreensTest | fixed |
+| T10 | S3 | Tune | Band chip and handle are linked by colour only; colours repeat after band 8; colour and number change mid-drag. | band16.png | COL-24 | Number on each chip; keep identity during a drag. | ControlsTest | fixed |
+| T11 | S3 | Tune | Add band is disabled at 16 with no reason. | band16.png | COMP-06 | "16 bands is the chip's limit" at the button. | ScreensTest band16 | partly fixed, rest kept (see Seen and kept) |
+| T12 | S3 | Tune | Graph cautions use internal terms ("Chip error", "direct chip access") with no next step; Chip option offered when it cannot work. | TuneScreen.kt | COPY-07 | Plain words and an action; disable Chip with reason. | string review | fixed |
+| T13 | S3 | Tune | Media "after EQ" adds the intended curve, not what the chip runs; the dashed chip curve has no label. | Spectrum.kt, TuneScreen.kt | DATA-18 | Add the chip curve; label the dashed line. | LogicTest | partly fixed, rest kept (see Seen and kept) |
+| T14 | S3 | Tune | Undo after band delete lasts 6 s (rule 10 s) and goes when the rail is tapped; delete and add are side by side. | Controller.kt | STATE-12 | 10 s, keep across screens; space the two buttons. | ControlsTest | fixed |
+| T15 | S3 | All | No pressed state; steppers stay enabled at their limits. | Components.kt | polish | Pressed fill; disable at limit. | ControlsTest | fixed |
+| T16 | S3 | Dialogs | TalkBack reaches controls behind a dialog; focus does not move into it. | Components.kt | A11Y-29 | Modal semantics; move focus. | ControlsTest | fixed |
+| T17 | S3 | QR | "Scan this code on the other head unit": head units have no camera; the last line is the one word "file.". | qr.png | COPY-04 | "Save a photo of this code and import it on the other unit." | string review | fixed |
+| T18 | S3 | Tune, parity | App states missing from the design; design handle rings, band outlines and right-aligned y labels missing from the app (handles 8–10 overlap). | band16.png | process/prototype-parity | Update the design, then the app. | parity list | fixed |
+| P6 | S3 | Processing, HK amp | The bass-enhance step also overwrites the hidden rear frequency; "Gain, rear" does nothing with the HK amp. | Controller.kt | DATA-12 | Write front only; hide rear with HK. | ControlsTest | fixed |
+| P7 | S3 | Speakers | Distance steppers stay active with "Both seats" but change nothing. | SpeakersScreen.kt | COMP-06 | Disable with reason. | ControlsTest | fixed |
+| P8 | S3 | Speakers, key | Right is a square, so Right and Sub look the same in grayscale; "Sound image" and "Delay" have no mark. | speakers.png | G5, COL-24 | Diamond for Right; marks for the others (as the design). | ScreensTest | fixed |
+| P9 | S3 | Speakers | "Not read" drawn as a bold 28 sp value. | speakers-notread-0.png | DATA-08 | Caption style, as elsewhere. | ScreensTest | fixed |
+| P10 | S3 | Speakers | "Delay, left front" should be "left side" (the design); with the HK amp the delay moves the whole side. | SpeakersScreen.kt:164 | COPY-12 | Rename. | string review | fixed |
+| P11 | S3 | Auto-tune result | No axes or grid; "After correction" is a prediction but reads as measured; "Measured" uses a band colour. | auto.png | DATA-18 | Axes; "Predicted"; neutral colour. | ScreensTest | fixed |
+| P12 | S3 | Volume check | "The head unit clips…": an acoustic test cannot tell which stage clips. | AutoFxScreens.kt | DATA-18 | "Distortion rises above volume N." | string review | fixed |
+| P13 | S3 | Volume check | "Applied" shows before the head unit confirms. | AutoFxScreens.kt | G2 | "Sending" until the readback. | ControlsTest | fixed |
+| P14 | S3 | Processing | The Stock speed volume caution stays on Road noise after the control moved to Loudness. | fx-1.png | parity | Move it. | ScreensTest | fixed |
+| N3 | S3 | Presets | The panel names the selected preset, but Save and "Save as new" act on the preset in use. | presets.png | NAV-07 | Name the preset in use in the buttons, or act on the selected one. | ControlsTest | fixed |
+| N4 | S3 | Presets | Two Save controls (header and panel); "Saved" twice. | presets.png | NAV-07 | Keep the header Save only. | ScreensTest | fixed |
+| N5 | S3 | All | Back outside a dialog leaves the app from any screen. | MainActivity.kt | PLAT-19 | Back goes to Tune, then leaves. | owner decision 2 | fixed |
+| N6 | S3 | System, This car | The amplifier choice has no label; "Head unit" clashes with the tab of that name. | system.png | NAV-13 | Label "Amplifier"; option "None (head unit)". | ScreensTest | fixed |
+| N7 | S3 | System, This car | Passive-filter graph has no axes or line labels (the design has both). | system.png | parity | Add them. | ScreensTest | fixed |
+| N8 | S3 | System, Head unit | No loading or empty state: the list half is blank when no rows exist; the right panel is a fixed 420 dp at font 1.25. L | system-1-fs125.png | STATE-03 | "Reading…" and empty text; width × fsk. | ScreensTest | partly fixed, rest kept (see Seen and kept) |
+| N9 | S3 | System check | Errors show as grey notes with no caution mark or next step. | Controller.kt | STATE-01 | Caution mark and action. | ScreensTest | fixed |
+| N10 | S3 | Import | Refusals say what happened but not what to do; case after the colon varies. | Controller.kt | COPY-07 | Add the action; one case. | string review | fixed |
+| N11 | S3 | Import | Success gives no feedback; new preset not selected and can be off-screen; duplicates allowed. | Controller.kt | STATE-13 | Select and scroll to it; mark a duplicate. | ControlsTest | fixed |
+| N12 | S3 | All strings | Several words for one thing: "DSP chip"/"sound chip", "preset"/"tune", five names for the current chip settings, "Auto"/"Automatic", "Check again" for two checks. | ui/*.kt | COPY-12 | One term each (glossary in DESIGN.md). | string review | fixed |
+| N13 | S3 | Start, other chip | Shows a code first; the only action, "Try again", cannot help. | start-*.png | COPY-02 | Words first; action "Continue without the chip". | ScreensTest | fixed |
+| T19–T23 | S4 | Tune | Cut third band row as scroll hint; screen-reader names ("Less Frequency"); Q hides its second decimal; two renders do not prove their state; "B" with nothing loaded switches screens. | r1 | polish | — | — | fixed |
+| P15–P23 | S4 | Settings | Disabled stepper values at full brightness; units as large as values; minus buttons not aligned (HK tab); "Stock effects" row missing; a caution with no triangle; unclear words ("Through", "Reference volume 30"); disabled USB-mic radio shown chosen; very long rows; "25 of 25" fixed. | r2 | polish | — | — | fixed |
+| N14–N24 | S4 | Nav, strings | Theme tile looks like a destination; chooser chevron opens a screen; filter values not aligned; Le/Re/Fs/Qts not spelled out; straight quotes in `Deleted "…"`; state after a comma; OK mark on "software changed"; disabled "Reading" button; "push" for "tap"; tabs have no tab role; first-check note missing. | r3 | polish | — | — | fixed |
 
 ### Journeys (reviewer 3, 1–5)
 
@@ -313,3 +313,64 @@ recordings at 0.25×; no week of use; Day only on the Tune render; renders missi
 3. Cabin light (T8): drive it from the music level as the brief says (recommended), or make it static and record
    the gradient as decoration in DESIGN.md.
 4. Unsaved edits (T2): keep them over a restart and restore them as "Unsaved" (recommended), or ask on start.
+
+### Result (2026-12-07, after the fixes)
+
+The owner chose "fix all, with the recommendations": Back goes to Tune first; the cabin light follows the music level;
+unsaved edits come back after a restart as "changed". Design first (`DESIGN.md` revision 9), then the app.
+
+**Second review** (step 8): 3 new reviewers, who did not build the app and did not see the first reviewers' opinions,
+checked every finding against the code and the renders.
+
+| Area | Fixed | Partly fixed | Not fixed | New findings |
+|---|---|---|---|---|
+| Tune, header, rail, dialogs (T1–T23, N25) | 15 | 9 | 0 | 11 (1 S2, 3 S3, 7 S4) |
+| Speakers, Processing, Auto-tune (P1–P23) | 19 | 4 | 0 | 10 (4 S3, 6 S4) |
+| Presets, System, start, strings (N1–N24) | 17 | 5 | 0 | 12 (2 S2, 4 S3, 6 S4) |
+
+The 3 new S2 findings were regressions of the fixes, all G4 (text cut at font size 1.25): the band chip cut "1.06k"
+(T2-1), the update view broke the label "Head-unit software" (N2-1), and the preset list cut the name (N2-2). All
+three are fixed. The other second-review findings were fixed too, except the ones under "Seen and kept" below:
+
+- Tune: the chip shows the number and the triangle (T2-3); the handle of an unconfirmed band has a caution ring and
+  says "not confirmed" to TalkBack; the header slot uses short texts ("Not saved", and Save is on again to retry; "B is empty: see
+  Presets"; the chooser is narrower when Linked/Front/Rear is shown) and keeps a caution next to an Undo (T2-2, T2-4, T14); the dashed curve only on A with an error (T2-7);
+  the Rear Low cut is compared with the rear high-pass (T2-8); A/B clears the unconfirmed marks (T2-9); the chip
+  list moves only when the selected chip is out of view (T2-10); at most two cautions in the well, then "and N more"
+  (T2-11); handles grow with the font size (T2-5); focus moves into a dialog (T16); the spectrum failure texts say
+  what to do (T12).
+- Settings: the diagram's delay rings use the chip's values (P2-2); "ms" smaller than the delay value (P16); the
+  media-stream row reads its value when Processing opens and says when it is below the maximum (P2-1, P2-7, P23);
+  "Restore offset" waits for the head unit's echo (P2-6); Measured is the faint line and the key is above the plot
+  (P2-3, P2-4); the calibration has no OK mark when it is not used (P2-8); the distance labels fit (P2-5).
+- Presets and System: duplicate import note outside the name (N2-3); the import selection keys on the import only
+  (N2-7); the reading count says "of 32" in front/rear mode (N2-5); terms (N2-6: "Head-unit microphone only",
+  "Media effects", "test sound", "head-unit EQ"); the chooser's spoken name has "on B" and "bypassed" (N2-8); the
+  system check names and the "run the check" wording (N2-9); only the selected preset row has a fill (N2-10); the
+  stock preset is "Head-unit EQ" everywhere (N2-11); on Presets the chooser has no arrow and no tap (N15); the update
+  view shows build dates when both are known (N2).
+- Tests added for each truth fix: spectrumStale, sendAgain, draftSurvivesRestart, saveFailureKeepsSave,
+  importFeedback, notReadGuard, backGoesToTune, loudnessFromChip, calibration, delayTarget, applyWaitsForEcho,
+  frequencyLabels, firmwareLabel, ambientFollowsLevel; renders for the new states (idle, unconfirmed, Low cut, notch
+  in kHz, header with Linked/Front/Rear and "Not saved", B hint, Processing not read, Auto-tune head-unit microphone
+  and result, System check failure, Head unit reading, import, start reading and other chip).
+
+**Scores after the fixes** (0–10, median of the second reviewers, before their own S2 regressions were fixed):
+C1 7, C2 7, C3 8, C4 6, C5 8, C6 7, C7 6, C8 7. Weighted 7.0 (first round 6.1). Gates G1, G2, G3, G15 pass; G4 failed
+only on the three regressions above, now fixed (to be confirmed by the next review).
+
+### Seen and kept
+
+- T13: "after EQ" on the Media spectrum adds the chip's curve but not the loudness and road-noise bands. They change
+  with volume and speed; adding them would make the shown curve move while the owner edits. Recorded, not changed.
+- T11: the reason why Add is off is in the count line under the band chips, not next to the + button: the bands row
+  has no room for it at font size 1.25.
+- N8: the Head unit tab follows the design's layout (found items left, control paths right); the rows are the app's
+  own checks, without the design's source codes (they are for a developer, not the owner).
+- The cabin light moves only while a spectrum source runs (Media, Mic or Chip); with the Mic source it follows the
+  cabin sound. With the spectrum Off it holds still.
+
+### Not checked
+
+No head unit (all from code and Robolectric renders), no TalkBack run, no font size 2.0, no motion recordings, no
+week of use. The design review states for the faults are in System, Display ("Faults", "Media capture").

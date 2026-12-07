@@ -209,4 +209,56 @@ class ControlsTest {
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
         assertTrue("on Tune", s.screen == Screen.TUNE)
     }
+
+    /** Audit P1: the Loudness segment shows what the chip reports, not the saved choice. */
+    @Test fun loudnessFromChip() {
+        start(); c.setStateForTest(s.copy(screen = Screen.FX, fx = KNOWN_FX.copy(chipLoudness = false, loudMode = "chip"))); rule.waitForIdle()
+        val off = rule.onAllNodesWithText("Off", useUnmergedTree = true).fetchSemanticsNodes().any { n ->
+            generateSequence(n) { it.parent }.any { it.config.getOrElse(SemanticsProperties.Selected) { false } } }
+        assertTrue("Off selected from the chip report", off)
+        c.setStateForTest(s.copy(fx = com.soundstage.dsp.state.FxState())); rule.waitForIdle()
+        assertTrue("Not read before the chip answers", shows("Not read"))
+    }
+
+    /** Audit P3: the calibration file is named and can be removed. */
+    @Test fun calibration() {
+        start()
+        c.loadCalibration("UMIK-1.txt", (0 until 20).joinToString("\n") { "${20 + it * 1000} ${it * 0.1}" })
+        assertTrue("named", s.auto.calibrationName == "UMIK-1.txt")
+        c.removeCalibration()
+        assertTrue("removed", s.auto.calibrationName == null)
+    }
+
+    /** Audit P2: the delay shows the chip's value, and the target when it differs. */
+    @Test fun delayTarget() {
+        start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true, delays = mapOf(com.soundstage.dsp.ipc.Syu.CH_FL to 0, com.soundstage.dsp.ipc.Syu.CH_FR to 0))))
+        rule.waitForIdle()
+        assertTrue("target shown", shows("Target"))
+        c.setStateForTest(s.copy(speakers = KNOWN_SPEAKERS.copy(delays = emptyMap()))); rule.waitForIdle()
+        assertTrue("Not read without a readback", shows("Not read"))
+    }
+
+    /** Audit P13: "Applied" only after the head unit echoes the offset. */
+    @Test fun applyWaitsForEcho() {
+        start(); c.setStateForTest(s.copy(vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38)))
+        c.applyVolumeSuggestion()
+        assertTrue("sending, not applied", s.vcheck.sending && !s.vcheck.applied)
+    }
+
+    /** Audit T1: a spectrum with no new frame for 1 s is cleared and marked, never left frozen. */
+    @Test fun spectrumStale() {
+        start()
+        c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -30f }))
+        assertTrue("frame shown", c.frame.value != null && !s.spectrumIdle)
+        Thread.sleep(1600); rule.waitForIdle()
+        assertTrue("cleared and marked", c.frame.value == null && s.spectrumIdle && shows("No sound"))
+    }
+
+    /** Audit T4: "Send again" clears the marks and sends the bands again. */
+    @Test fun sendAgain() {
+        start(); c.setStateForTest(s.copy(unconfirmed = setOf(1))); rule.waitForIdle()
+        assertTrue("line shown", shows("not confirmed"))
+        tap("Send again")
+        assertTrue("marks cleared", s.unconfirmed.isEmpty())
+    }
 }

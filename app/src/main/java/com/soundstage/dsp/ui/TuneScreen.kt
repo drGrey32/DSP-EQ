@@ -83,6 +83,8 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
     val bands = s.shownBands
     val editing = s.ab == Ab.A || (s.ab == Ab.B && s.presetB == null)
     val chipBells = remember(bands, s.exact, s.chipWritable) { if (!s.exact || !s.chipWritable) Eq.toChipBells(bands) to Eq.lowCut(bands) else null }
+    // the dashed chip curve and its label only on A, and only when it differs from the curve (second review T2-7)
+    val showDashed = editing && chipBells != null && s.chipError > 0.05
     // ---- graph well
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = 48.dp, bottom = 28.dp)) {
         val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
@@ -116,30 +118,35 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             Canvas(Modifier.fillMaxSize().semantics { contentDescription = "EQ curve" }) {
                 if (editing) bands.forEachIndexed { i, b -> if (b.on) bandFill(b, p.bands[i % 8]) }
                 if (editing) bands.forEachIndexed { i, b -> if (b.on) bandLine(b, p.bands[i % 8]) }
-                chipBells?.let { (bells, lc) -> chipCurve(bells, lc, p.text3) }
+                if (showDashed) chipBells?.let { (bells, lc) -> chipCurve(bells, lc, p.text3) }
                 curve(bands, p.text1)
             }
             // cautions only (no legend)
+            // cautions only (no legend), in order of what the owner can act on; at most two lines, then "and N more", so
+            // they never cover the graph (second review T2-11)
+            val notes = ArrayList<@Composable () -> Unit>()
+            val unconfHere = s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed }
+            // writes the head unit did not echo: one line with the way to send them again (audit T4)
+            if (editing && unconfHere > 0) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Status(Mark.CAUTION, if (unconfHere == 1) "1 band not confirmed by the head unit" else "$unconfHere bands not confirmed by the head unit"); Pill("Send again") { c.resendUnconfirmed() } } }
+            // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it
+            if (s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Status(Mark.CAUTION, "Media spectrum needs the capture consent"); Pill("Allow capture") { host.askCapture() } } }
+            if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this EQ by up to %.1f dB".format(s.chipError)) }
+            if (!s.chipWritable && s.exact) notes += { Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access. 1 dB steps") }
+            if (s.dynamicDropped) notes += { Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band") }
+            s.spectrumNote?.let { n -> notes += { Status(Mark.CAUTION, n) } }
+            // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6); the bank's own high-pass
+            val lc = Eq.lowCut(s.editBands); val hp = if (!s.linked && s.rear) s.speakers.hpfRear else s.speakers.hpfFront
+            if (editing && lc != null && hp > lc) notes += { Status(Mark.CAUTION, "The Speakers high-pass ($hp Hz) is higher than the Low cut") }
+            // no frame for 1 s: the trace is cleared, never left frozen (audit T1)
+            if (s.spectrumIdle && s.spectrumNote == null && s.spectrum != SpectrumKind.OFF)
+                notes += { Status(Mark.NONE, if (s.spectrum == SpectrumKind.MEDIA) "No sound, or the app that plays blocks capture" else "No sound") }
             Column(Modifier.padding(start = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (s.chipError > 1) Status(Mark.CAUTION, "The head unit rounds this EQ by up to %.1f dB".format(s.chipError))
-                if (!s.chipWritable && s.exact) Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access. 1 dB steps")
-                if (s.dynamicDropped) Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band")
-                s.spectrumNote?.let { Status(Mark.CAUTION, it) }
-                // writes the head unit did not echo: one line with the way to send them again (audit T4)
-                val unconfHere = s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed }
-                if (editing && unconfHere > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Status(Mark.CAUTION, if (unconfHere == 1) "1 band not confirmed by the head unit" else "$unconfHere bands not confirmed by the head unit"); Pill("Send again") { c.resendUnconfirmed() } }
-                // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6)
-                val lc = Eq.lowCut(s.editBands); val hp = s.speakers.hpfFront
-                if (editing && lc != null && hp > lc) Status(Mark.CAUTION, "The Speakers high-pass ($hp Hz) is higher than the Low cut")
-                // no frame for 1 s: the trace is cleared, never left frozen (audit T1)
-                if (s.spectrumIdle && s.spectrumNote == null && s.spectrum != SpectrumKind.OFF)
-                    Status(Mark.NONE, if (s.spectrum == SpectrumKind.MEDIA) "No sound, or the app that plays blocks capture" else "No sound")
-                // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it
-                if (s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Status(Mark.CAUTION, "Media spectrum needs the capture consent"); Pill("Allow capture") { host.askCapture() } }
+                notes.take(2).forEach { it() }
+                if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.text3)
             }
-            if (chipBells != null) Txt("Dashed line: what the chip runs", T.cap, p.text3, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
+            if (showDashed) Txt("Dashed line: what the chip runs", T.cap, p.text3, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
             Seg(listOf("Off", "Media", "Mic", "Chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
                 { c.setSpectrum(listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)[it]) },
                 Modifier.align(Alignment.TopEnd).padding(8.dp), disabled = if (s.chipWritable) emptySet() else setOf(3), name = "Spectrum")
@@ -147,13 +154,15 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             if (editing) bands.forEachIndexed { i, b ->
                 val d = LocalDensity.current
                 val x = xOf(b.freq) * wPx; val y = shownY(b)
-                val big = i == s.sel; val sz = if (big) 40.dp else 30.dp
+                val big = i == s.sel; val sz = (if (big) 40.dp else 30.dp) * fsk()
+                val warn = s.unconfKey(i) in s.unconfirmed
                 val half = with(d) { (sz / 2).roundToPx() }
                 // a well-coloured ring keeps overlapping handles apart; the selected one has a text-coloured ring (design .node)
                 Box(Modifier.offset { IntOffset(x.roundToInt() - half, y.roundToInt() - half) }.size(sz).clip(CircleShape)
-                    .background(if (big) p.text1 else p.well).padding(if (big) 4.dp else 2.dp).clip(CircleShape)
+                    // an unconfirmed band has a caution-coloured ring (second review T2-3)
+                    .background(if (warn) p.caution else if (big) p.text1 else p.well).padding(if (big || warn) 4.dp else 2.dp).clip(CircleShape)
                     .background(p.bands[i % 8].copy(alpha = if (b.on) 1f else 0.4f))
-                    .semantics { contentDescription = "Band ${i + 1}, ${b.type.label}, ${fmtHz(b.freq)}"; selected = big; onClick { c.select(i); true } },
+                    .semantics { contentDescription = "Band ${i + 1}, ${b.type.label}, ${fmtHz(b.freq)}" + if (warn) ", not confirmed" else ""; selected = big; onClick { c.select(i); true } },
                     contentAlignment = Alignment.Center) {
                     Txt("${i + 1}", if (big) T.body else T.cap, p.onBand, W.strong)
                 }
@@ -189,18 +198,26 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         }
         val edit = s.editBands
         val grid = rememberLazyGridState()
-        LaunchedEffect(s.sel, edit.size) { if (s.sel in edit.indices) grid.scrollToItem(s.sel) }       // the selected band stays in view
+        // the selected band stays in view; the list moves only when it is not (second review T2-10)
+        LaunchedEffect(s.sel, edit.size) { if (s.sel in edit.indices && grid.layoutInfo.visibleItemsInfo.none { it.index == s.sel && it.offset.y >= 0 &&
+            it.offset.y + it.size.height <= grid.layoutInfo.viewportEndOffset }) grid.scrollToItem(s.sel) }
         Column(Modifier.width(344.dp).fillMaxHeight()) {
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().height((48.dp * 2 + 8.dp) * fsk()), grid, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(edit) { i, b ->
-                Bordered(i == s.sel, Modifier.height(48.dp * fsk()).tap { c.select(i) }.semantics { contentDescription = "Band ${i + 1}, ${fmtHz(b.freq)}"; selected = i == s.sel }) {
-                    Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // the number links the chip to its handle in the graph, not the colour alone (audit T10)
-                        if (s.unconfKey(i) in s.unconfirmed) Icon(Ic.caution, p.caution, 20.dp)
-                        else Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(p.bands[i % 8].copy(alpha = if (b.on) 1f else 0.4f)), contentAlignment = Alignment.Center) {
+                val warn = s.unconfKey(i) in s.unconfirmed
+                Bordered(i == s.sel, Modifier.height(48.dp * fsk()).tap { c.select(i) }.semantics { contentDescription = "Band ${i + 1}, ${fmtHz(b.freq)}" + if (warn) ", not confirmed" else ""; selected = i == s.sel }) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // the number links the chip to its handle in the graph, not the colour alone (audit T10); an
+                        // unconfirmed band keeps its number and adds the triangle (second review T2-3)
+                        Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(p.bands[i % 8].copy(alpha = if (b.on) 1f else 0.4f)), contentAlignment = Alignment.Center) {
                             Txt("${i + 1}", T.cap.copy(fontSize = T.cap.fontSize * 0.87f), p.onBand, W.strong, maxLines = 1) }
-                        Txt(fmtF(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1, modifier = Modifier.weight(1f))
-                        Txt(if (!b.on) "off" else if (b.type == BandType.LOW_CUT || b.type == BandType.NOTCH) b.type.label.lowercase() else sgn(b.gain), T.body, p.text2, maxLines = 1)
+                        if (warn) Icon(Ic.caution, p.caution, 18.dp)
+                        // the frequency is never cut (DATA-45, second review T2-1): it takes its full width; the gain is a
+                        // whole number when it has no tenth, and Notch and Low cut show no gain (the tile names the type)
+                        Txt(fmtF(b.freq), T.body, if (b.on) p.text1 else p.text3, W.medium, maxLines = 1)
+                        Spacer(Modifier.weight(1f))
+                        val flatB = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
+                        Txt(if (!b.on) "off" else if (flatB) "" else sgn(b.gain, if (b.gain == Math.rint(b.gain)) 0 else 1), T.body, p.text2, maxLines = 1)
                     }
                 }
             }

@@ -155,15 +155,18 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
     // the distances set the delays only for the driver seat (audit P7)
     val seat = sp.seatDriver
-    StepperRow("Distance, left speakers", "${sp.distL} cm", sub = if (seat) null else "Used with Driver seat", enabled = seat, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Distance, right speakers", "${sp.distR} cm", enabled = seat, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    StepperRow("Distance, left speakers", "${sp.distL} cm", sub = if (seat) null else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
+    StepperRow("Distance, right speakers", "${sp.distR} cm", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     val p = LocalPal.current
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
         Txt(label, T.cap, p.text3)
         val now = sp.delays[ch]
-        if (now == null) Txt("Not read", T.body, p.text3) else Txt("%.2f ms".format(now * 0.08), T.value)
+        // the unit smaller than the value (P16)
+        if (now == null) Txt("Not read", T.body, p.text3)
+        else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Bottom) { Txt("%.2f".format(now * 0.08), T.value)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.text3) }
         if (now != null && now != target) Txt("Target %.2f ms".format(target * 0.08), T.cap, p.text2)
     }
     ListRow {
@@ -211,7 +214,8 @@ private fun DrawScope.car(s: UiState, p: Pal) {
         if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.accent.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(2f)) }
         drawCircle(p.accent, 4f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))
         // speakers: size by level (fade, balance, tone), delay rings
-        val (dl, dr) = s.speakers.delaySteps()
+        // the rings show what the chip reports, as the list does (second review P2-2)
+        val dl = s.speakers.delays[Syu.CH_FL] ?: 0; val dr = s.speakers.delays[Syu.CH_FR] ?: 0
         SPK.forEach { sp ->
             var db = when (sp.tone) { "mid" -> hk.mid; "treb" -> hk.treble; else -> hk.bass }.let { if (it > 0) it - 10.0 else 0.0 }
             if (sp.pos == "front" && fadeR > 0) db -= fadeR * 1.5; if (sp.pos == "rear" && fadeR < 0) db += fadeR * 1.5

@@ -152,7 +152,7 @@ fun Toggle(on: Boolean, name: String, word: String = if (on) "On" else "Off", en
 
 /** Status: shape + word. Caution = triangle, danger = octagon. */
 @Composable
-fun Status(mark: Mark, text: String) {
+fun Status(mark: Mark, text: String, oneLine: Boolean = false) {
     val p = LocalPal.current
     val (ic, tint) = when (mark) {
         Mark.OK -> Ic.check to p.text2; Mark.CAUTION -> Ic.caution to p.caution; Mark.DANGER -> Ic.danger to p.danger
@@ -160,7 +160,7 @@ fun Status(mark: Mark, text: String) {
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(ic, tint, 22.dp)
-        Txt(text, T.cap, color = if (mark == Mark.NONE) p.text3 else p.text1, weight = W.medium)
+        Txt(text, T.cap, color = if (mark == Mark.NONE) p.text3 else p.text1, weight = W.medium, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
     }
 }
 
@@ -179,7 +179,7 @@ private val UNITS = listOf("cm", "Hz", "dB", "ms", "%", "µF", "mH", "Ω")
 
 /** Label, − value +. [name] is the spoken name of the steppers when the label is short (Le, Re). */
 @Composable
-fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, onDec: () -> Unit, onInc: () -> Unit) {
+fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, valueWidth: Dp? = null, onDec: () -> Unit, onInc: () -> Unit) {
     val p = LocalPal.current
     ListRow(first, gap = if (small) 8.dp else 16.dp) {
         Column(Modifier.weight(1f)) { Txt(label); if (sub != null) Txt(sub, T.cap, p.text3) }
@@ -187,7 +187,7 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
         // one fixed, right-aligned value column per list, so the − buttons line up (audit P17, N16); the unit is smaller
         // than the value (P16); "Not read" is a quiet caption (P9); an off row shows its value dimmed (P15)
         val unit = UNITS.firstOrNull { value.endsWith(" $it") }
-        Row(Modifier.width((if (small) 84.dp else 148.dp) * fsk()), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.width((valueWidth ?: if (small) 84.dp else 148.dp) * fsk()), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
             when {
                 value == "Not read" -> Txt(value, T.cap, p.text3, maxLines = 1)
                 unit != null -> { Txt(value.removeSuffix(" $unit"), if (small) T.head else T.sub, if (enabled) p.text1 else p.text3, maxLines = 1)
@@ -246,8 +246,8 @@ fun Note(text: String) = Txt(text, T.cap, LocalPal.current.text2)
 fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier.padding(vertical = 8.dp)) { content() }
 
 @Composable
-fun Bordered(selected: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Bordered(selected: Boolean, modifier: Modifier = Modifier, fill: Boolean = true, content: @Composable () -> Unit) {
     val p = LocalPal.current
-    Box(modifier.clip(RoundedCornerShape(Rad.r1)).background(if (selected) p.s3 else p.s2)
+    Box(modifier.clip(RoundedCornerShape(Rad.r1)).background(if (selected) p.s3 else if (fill) p.s2 else androidx.compose.ui.graphics.Color.Transparent)
         .then(if (selected) Modifier.border(2.dp, p.accent, RoundedCornerShape(Rad.r1)) else Modifier)) { content() }
 }

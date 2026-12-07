@@ -207,6 +207,8 @@ class LogicTest {
         assertEquals("system UIS_A", a); assertEquals("system UIS_B", b)
         val (c, d) = com.soundstage.dsp.state.Controller.firmwareChange("UIS_A / ms 1.2", "UIS_A / ms 1.3")
         assertEquals("service 1.2", c); assertEquals("service 1.3", d)
+        val (e, f) = com.soundstage.dsp.state.Controller.firmwareChange("UIS_A / ms 1.2", "UIS_B / ms 1.2", 1_795_000_000_000L, 1_796_400_000_000L)
+        assertTrue(e.startsWith("system built ") && f.startsWith("system built ") && e != f)
     }
 
     /** Audit T8: the cabin light follows the level slowly up and more slowly down. */

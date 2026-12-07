@@ -51,7 +51,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     var selId by rememberSaveable { mutableStateOf(s.activeId) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // an imported preset is selected and scrolled into view (audit N11)
-    androidx.compose.runtime.LaunchedEffect(s.imported, s.presets.size) { if (s.imported != null) { selId = s.presets.last().id; list.scrollToItem(s.presets.lastIndex) } }
+    androidx.compose.runtime.LaunchedEffect(s.imported) { if (s.imported != null) { selId = s.presets.last().id; list.scrollToItem(s.presets.lastIndex) } }
     val sel = s.presets.firstOrNull { it.id == selId } ?: s.active ?: return
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,17 +61,21 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 Pill("Import QR image") { host.pickQrImage() }
             }
             s.importError?.let { Status(Mark.CAUTION, "Not imported: $it") }
-            s.imported?.let { Status(Mark.OK, "Imported “$it”") }
+            s.imported?.let { Status(Mark.OK, "Imported “$it”" + if (s.importedDup) ", a second copy" else "") }
             if (s.bHint && s.presetB == null) Status(Mark.NONE, "B is empty. Choose a preset and tap Load to B")
             LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(s.presets, key = { it.id }) { pr ->
                     val on = pr.id == sel.id
-                    Bordered(on, Modifier.fillMaxWidth().height(56.dp).semantics { selected = on }.tap { selId = pr.id }) {
+                    // only the selected row has a fill (brief: no card fills; second review N2-10)
+                    Bordered(on, Modifier.fillMaxWidth().height(56.dp).semantics { selected = on }.tap { selId = pr.id }, fill = on) {
                         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // the state is apart from the name, which can hold commas (audit N19)
-                            Txt(pr.name, T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
-                            Spacer(Modifier.width(12.dp))
-                            Txt(when { pr.id == s.activeId -> if (s.dirty) "In use, changed" else "In use"; pr.readOnly -> "Read-only"; else -> "" }, T.cap, p.text3, maxLines = 1, modifier = Modifier.weight(1f))
+                            // the state is apart from the name, which can hold commas (audit N19); the name gets the room
+                            // first (second review N2-2)
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Txt(pr.name, T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
+                                Spacer(Modifier.width(12.dp))
+                                Txt(when { pr.id == s.activeId -> if (s.dirty) "In use, changed" else "In use"; pr.readOnly -> "Read-only"; else -> "" }, T.cap, p.text3, maxLines = 1)
+                            }
                             Canvas(Modifier.width(180.dp).height(44.dp)) {
                                 val path = Path()
                                 (0..90).forEach { i -> val f = 20 * 1000.0.pow(i / 90.0); val x = (log10(f / 20) / 3).toFloat() * size.width
@@ -127,7 +131,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
             }
             // as the design: what the app found on the left, the ways it controls the sound on the right (audit N8)
             1 -> {
-                val paths = setOf("Head-unit service", "Direct chip access", "Effects on media", "Media spectrum")
+                val paths = setOf("Head-unit service", "Direct chip access", "Media effects", "Media spectrum")
                 Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
                     if (s.checks.isEmpty()) Status(Mark.WAIT, "Reading the head unit")
                     s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
@@ -144,7 +148,8 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
             }
             2 -> {
                 Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
-                    val rows = s.acoustic.ifEmpty { listOf("Left and right routing", "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
+                    // the same names as the run uses (second review N2-9)
+                    val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "HK amp fade" else "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
                         "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check").map { com.soundstage.dsp.state.CheckRow(it, "Not checked", Mark.NONE) } }
                     rows.forEachIndexed { i, r -> ListRow(i == 0, 52.dp) {
                         androidx.compose.foundation.layout.Box(Modifier.width(28.dp)) { Txt("${i + 1}", T.cap, p.text3, W.strong) }
@@ -157,7 +162,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                     // before the first run: what the list means (design; audit N24)
                     if (s.acoustic.isEmpty() && !s.acousticRunning) Note("Not checked yet. All controls are shown, but some can have no effect in this car.")
                     // a failure is a caution with what to do next, not a grey note (audit N9)
-                    s.acousticResult?.let { r -> CHECK_NEXT[r]?.let { Status(Mark.CAUTION, "$r. $it") } ?: Note(r) }
+                    s.acousticResult?.let { r -> CHECK_NEXT[r]?.let { Status(Mark.CAUTION, "$r. " + if (s.acoustic.all { it.mark == Mark.NONE }) it.replace("check again", "run the check") else it) } ?: Note(r) }
                 }
             }
             else -> Column(Modifier.width(820.dp).padding(vertical = 8.dp)) {

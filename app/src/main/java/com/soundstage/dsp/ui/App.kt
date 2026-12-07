@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -118,7 +120,7 @@ private fun Rail(c: Controller, s: UiState) {
         Spacer(Modifier.weight(1f))
         // Automatic → Night → Day → Automatic; the tile says which. A hairline sets it apart from the screens (audit N14)
         Box(Modifier.width(56.dp).height(1.dp).background(p.sep))
-        Tile(when (s.theme) { ThemeMode.AUTO -> "Automatic"; ThemeMode.NIGHT -> "Night"; ThemeMode.DAY -> "Day" }, if (s.night) Ic.moon else Ic.sun, false, "Theme: ${s.theme.name.lowercase()}. Change theme") {
+        Tile(when (s.theme) { ThemeMode.AUTO -> "Automatic"; ThemeMode.NIGHT -> "Night"; ThemeMode.DAY -> "Day" }, if (s.night) Ic.moon else Ic.sun, false, "Theme: ${if (s.theme == ThemeMode.AUTO) "automatic" else s.theme.name.lowercase()}. Change theme") {
             c.setTheme(when (s.theme) { ThemeMode.AUTO -> ThemeMode.NIGHT; ThemeMode.NIGHT -> ThemeMode.DAY; ThemeMode.DAY -> ThemeMode.AUTO }) }
     }
 }
@@ -142,37 +144,45 @@ private fun Header(c: Controller, s: UiState) {
     val active = s.active
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(s.screen.title, T.cap, Color.Transparent, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
-        Row(Modifier.widthIn(max = 420.dp * fsk()).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
-            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name}${if (s.dirty) ", changed" else ""}. Open Presets" }.tap { c.go(Screen.PRESETS) }
+        // narrower when Linked/Front/Rear is shown, so the header slot keeps room at font size 1.25 (second review T2-4)
+        Row(Modifier.widthIn(max = (if (s.screen == Screen.TUNE && s.amp != "hk") 340.dp else 420.dp) * fsk()).height(48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
+            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name}" + listOfNotNull(if (s.dirty) "changed" else null,
+                when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString("") { ", $it" } + if (s.screen != Screen.PRESETS) ". Open Presets" else "" }
+            .then(if (s.screen != Screen.PRESETS) Modifier.tap { c.go(Screen.PRESETS) } else Modifier)
             .padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(active?.name ?: "", T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
             // the state words stand apart from the name, which can hold commas (audit N19)
             val state = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString(", ")
             if (state.isNotEmpty()) { Spacer(Modifier.width(12.dp)); Txt(state, T.body, p.text3, maxLines = 1) }
             // the chooser opens the Presets screen: an arrow to a place, not a drop-down mark (audit N15)
-            Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.text3)
+            // on Presets the chooser goes nowhere: no arrow, no tap (second review N15)
+            if (s.screen != Screen.PRESETS) { Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.text3) }
         }
         // header slot: Undo toast, or the lost-link caution (inline at its cause)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            // a pending Undo comes first; the link caution is short so it fits the slot
-            when {
-                s.toast != null -> Row(Modifier.height(44.dp).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3)
+            // short texts so they fit next to Linked/Front/Rear at font size 1.25; a caution stays next to an Undo instead of
+            // under it (second review T2-4, T14)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                when {
+                    // the retry is the Save button itself (it is on again): no second button in the slot
+                    s.saveError != null -> Status(Mark.CAUTION, "Not saved", oneLine = true)
+                    s.linkLost -> Status(Mark.CAUTION, "Reconnecting", oneLine = true)
+                    s.bHint && s.presetB == null && s.screen != Screen.PRESETS && s.toast == null -> Status(Mark.NONE, "B is empty: see Presets")
+                }
+                if (s.toast != null) Row(Modifier.height(44.dp).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3)
                     .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Txt(s.toast.text, T.cap, weight = W.medium, maxLines = 1)
                     s.toast.undo?.let { u -> Box(Modifier.height(48.dp).semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                         Txt("Undo", T.cap.copy(textDecoration = TextDecoration.Underline), p.text1, W.strong) } }
                 }
-                s.saveError != null -> Status(Mark.CAUTION, s.saveError)
-                s.bHint && s.presetB == null && s.screen != Screen.PRESETS -> Status(Mark.NONE, "B is empty: load a preset to B in Presets")
-                s.linkLost -> Status(Mark.CAUTION, "Reconnecting")
             }
         }
         if (s.screen == Screen.TUNE && s.amp != "hk") Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
         Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass")
-        val saved = active != null && !active.readOnly && !s.dirty
+        val saved = active != null && !active.readOnly && !s.dirty && s.saveError == null
         // Save stores the EQ, so it is the primary button only on Tune (the other screens apply their settings at once)
         val primaryHere = !saved && s.screen == Screen.TUNE
-        Pill(if (saved) "Saved" else "Save", primary = primaryHere, enabled = !saved, modifier = Modifier.widthIn(min = 96.dp)) { c.save() }
+        Pill(if (saved) "Saved" else "Save", primary = primaryHere, enabled = !saved, modifier = Modifier.widthIn(min = 96.dp)) { if (s.saveError != null && !s.dirty) c.retrySave() else c.save() }
     }
 }
 
@@ -184,13 +194,13 @@ private fun StartView(c: Controller, st: Start) {
     val v = when (st) {
         // no button while reading (audit N21); one name for the chip's EQ: "head-unit EQ" (audit N12)
         is Start.Reading -> V("Reading the sound chip", "The app reads the head-unit EQ before it changes anything. This takes about 2 seconds.",
-            listOf(svc, chip6, "Head-unit EQ" to (Mark.WAIT to "Reading: ${st.bands} of 16 bands")), emptyList())
+            listOf(svc, chip6, "Head-unit EQ" to (Mark.WAIT to "Reading: ${st.bands} of ${st.of} bands")), emptyList())
         Start.Read -> V("The app read the head-unit EQ", "The app changed nothing. Tune shows the head-unit EQ as it is now.",
             listOf(svc, chip6, "Head-unit EQ" to (ok to "16 bands")), listOf(Triple("Show the head-unit EQ", true) { c.showCurrentEq() }))
         Start.NoService -> V("The head-unit service is missing", "The app cannot read or change the sound chip, because this head unit has no FYT service. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.",
             listOf("Head-unit service" to (Mark.DANGER to "Not found"), "Sound chip" to (none to "Not checked"), "Head-unit EQ" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
         // words first, and no action that cannot help (audit N13)
-        is Start.OtherChip -> V("This head unit has a different sound chip", "The app works with the C32107 sound chip only, so it does not write to this one. Your sound settings stay as they are. You can close the app.",
+        is Start.OtherChip -> V("This head unit has a different sound chip", "The app works with the C32107 sound chip only, so it does not write to this one. The head-unit EQ stays as it is. You can close the app.",
             listOf(svc, "Sound chip" to (Mark.CAUTION to "Not the C32107 (reports ${st.id})"), "Head-unit EQ" to (none to "Not read")), emptyList())
         Start.NoReply -> V("The sound chip did not reply", "The head-unit service is connected, but it did not send the head-unit EQ in 5 seconds. Nothing was changed. This is usual in the first seconds after the car starts: try again in a moment.",
             listOf(svc, "Head-unit EQ" to (Mark.CAUTION to "No reply in 5 seconds")), listOf(Triple("Try again", true) { c.retry() }))
@@ -206,7 +216,9 @@ private fun StartView(c: Controller, st: Start) {
         Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Txt(v.title, T.title, modifier = Modifier.semantics { heading() })
             Txt(v.lead, T.body, LocalPal.current.text2)
-            Column { v.rows.forEachIndexed { i, (k, m) -> ListRow(i == 0) { Txt(k, T.body, weight = W.medium, modifier = Modifier.weight(1f)); Status(m.first, m.second) } } }
+            // the label keeps its width; a long value wraps in its own column (second review N2-1)
+            Column { v.rows.forEachIndexed { i, (k, m) -> ListRow(i == 0) { Txt(k, T.body, weight = W.medium, modifier = Modifier.width(240.dp * fsk()))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { Status(m.first, m.second) } } } }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 v.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, enabled = st !is Start.Reading, onClick = go) }
             }
@@ -246,7 +258,10 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.width(520.dp).semantics { paneTitle = dd.title }.shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Txt(dd.title, T.head, modifier = Modifier.semantics { heading() })
+            // focus moves into the dialog (second review T16)
+            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(d) { runCatching { focus.requestFocus() } }
+            Txt(dd.title, T.head, modifier = Modifier.focusRequester(focus).focusable().semantics { heading() })
             if (dd.body.isNotEmpty()) Note(dd.body)
             qr?.let { bmp -> androidx.compose.foundation.Image(bmp, "QR code of the preset", Modifier.size(280.dp).align(Alignment.CenterHorizontally)) }
             if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -103,8 +103,13 @@ open class ScreensTest {
     // states added by the 2026-12-07 audit
     @Test fun tuneIdle() = shot("tune-idle", base(true).copy(spectrumIdle = true))
     @Test fun tuneUnconfirmed() = shot("tune-unconfirmed", base(true).copy(unconfirmed = setOf(1, 3)))
-    @Test fun tuneLowCut() = shot("tune-lowcut", base(true).copy(bands = PresetStore.defaults()[0].bands + Band(BandType.LOW_CUT, 25.0, 0.0, 0.7), sel = 0,
+    @Test fun tuneLowCut() = shot("tune-lowcut", base(true).copy(bands = PresetStore.defaults()[0].bands + Band(BandType.LOW_CUT, 25.0, 0.0, 0.7), sel = 6,
         speakers = KNOWN_SPEAKERS.copy(hpfFront = 40)))
+    @Test fun tuneNotchKhz() = shot("tune-notch", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.4), Band(BandType.NOTCH, 3150.0, 0.0, 4.0),
+        Band(BandType.BELL, 12_500.0, -12.0, 1.4), Band(BandType.LOW_CUT, 1120.0, 0.0, 0.7)), sel = 1, chipWritable = false, exact = false))
+    @Test fun tuneHeaderOther() = shot("tune-header-ext", base(true).copy(amp = "ext", activeId = "long", presets = base(true).presets + com.soundstage.dsp.data.Preset("long",
+        "Night drive, wide stage, 40 characters", PresetKind.USER, PresetStore.defaults()[0].bands), bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), saveError = "Not saved"))
+    @Test fun tuneBHint() = shot("tune-bhint", base(true).copy(bHint = true))
     @Test fun tuneSaveError() = shot("tune-saveerror", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.42)), saveError = "Not saved: the storage refused the file"))
     @Test fun fxNotRead() = shot("fx-notread", base(true).copy(screen = Screen.FX, fx = com.soundstage.dsp.state.FxState()))
     @Test fun autoBuiltIn() = shot("auto-builtin", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(usbMic = false, calibrationName = "UMIK-1 7023456.txt")))
