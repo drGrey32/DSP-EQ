@@ -19,11 +19,11 @@
 
   <nav class="rail" aria-label="Main">
     <button class="tile" aria-current="page"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
-    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><circle cx="12" cy="14.5" r="3.5"></circle><circle cx="12" cy="7" r="1.3"></circle></svg></span>Speakers</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg></span>Speakers</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path></svg></span>Auto-tune</button>
-    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
+    <button class="tile" aria-current="false" aria-label="Processing: loudness, road noise, volume"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
-    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>System</button>
+    <button class="tile" aria-current="false" aria-label="System: this car, head unit, checks, display"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>System</button>
     <div class="grow"></div>
     <div class="railsep" aria-hidden="true"></div>
     <button class="tile" onClick="{{toggleTheme}}" aria-label="{{themeAria}}"><span class="ib"><sc-if value="{{isNight}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg></sc-if></span>{{themeLabel}}</button>
@@ -33,7 +33,7 @@
     <header class="head">
       <h1 class="vh">Tune</h1>
       <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetShort}}<span class="muted">{{presetState}}</span></span><sc-if value="{{notPre}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></sc-if></button>
-      <div class="tslot"><div class="{{tCls}}"><span class="tlive" role="status" aria-live="polite"><sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{linkText}}</span></sc-if><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved: tap Save to try again</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}">{{toastText}}</sc-if></span><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q" onClick="{{closeToast}}">Close</button></sc-if></div></div>
+      <div class="tslot"><div class="{{tCls}}"><span class="tlive" role="status" aria-live="polite"><sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{linkText}}</span></sc-if><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved: tap Save to try again.</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets.</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}">{{toastText}}</sc-if></span><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q" onClick="{{closeToast}}">Close</button></sc-if></div></div>
       <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
       <div class="seg" role="group" aria-label="EQ mode">
         <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for>
@@ -44,7 +44,7 @@
         <sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for>
       </div>
       </sc-if>
-      <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button>
+      <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}"><span class="stk"><span>{{saveLabel}}</span><span class="ghost" aria-hidden="true">{{saveGhost}}</span></span></button>
     </header>
 
     <section class="card gcard" aria-label="Response at the driver’s seat">
@@ -60,25 +60,26 @@
         </svg>
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
           <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><span class="lg"><i class="spec"></i>{{specLegend}}</span></sc-if>
-          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The head unit rounds this EQ by up to {{readoutVal}}</span></sc-if>
-          <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent</span><button class="btn" onClick="{{allowCap}}">Allow capture</button></sc-if>
-          <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: chip spectrum shown</span></sc-if>
-          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters are off: the head unit refused direct access. 1&nbsp;dB steps</span></sc-if>
+          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The head unit rounds this EQ by up to {{readoutVal}}.</span></sc-if>
+          <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button></sc-if>
+          <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: sound chip spectrum shown.</span></sc-if>
+          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters are off: the head unit refused direct access. 1&nbsp;dB steps.</span></sc-if>
           <sc-if value="{{unconfOn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{unconfText}}</span><button class="btn" onClick="{{resend}}">Send again</button></sc-if>
           <sc-if value="{{lcOver}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{lcOverText}}</span></sc-if>
-          <sc-if value="{{micNoSpec}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed. The app cannot measure.</span><button class="btn" onClick="{{micFix}}">{{micFixLabel}}</button></sc-if>
+          <sc-if value="{{micNoSpec}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn" onClick="{{micFix}}">{{micFixLabel}}</button></sc-if>
           <sc-if value="{{capIdle}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>{{idleText}}</span></sc-if>
         </div>
-        <sc-if value="{{chipDashed}}" hint-placeholder-val="{{true}}"><div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto">Dashed line: what the chip runs</div></sc-if>
+        <sc-if value="{{chipDashed}}" hint-placeholder-val="{{true}}"><div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto"><span class="lg"><i class="chip"></i>What the sound chip runs</span></div></sc-if>
         <div class="over" style="right:12px;top:8px;flex-direction:column;align-items:flex-end;gap:4px">
           <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if>
-          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div></div>
+          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
+          <div class="seg"><button onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div></div>
           <sc-if value="{{chipSpecOff}}" hint-placeholder-val="{{false}}"><span class="why plate">Needs exact filters</span></sc-if>
         </div>
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.cls}}" onPointerDown="{{n.down}}" aria-label="{{n.aria}}" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
+          <button class="{{n.cls}}" onPointerDown="{{n.down}}" onClick="{{n.tap}}" aria-label="{{n.aria}}" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
         </sc-for>
       </div>
     </section>
@@ -89,7 +90,7 @@
         <div class="hstack" style="grid-column:1 / 3;align-self:start"><span class="head2 grow">{{abText}}</span><button class="btn" onClick="{{backToA}}">Back to A</button></div>
       </sc-if>
       <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
-      <div class="chipcol"><div class="chips" role="group" aria-label="Bands, from low to high frequency">
+      <div class="chipcol"><div class="chips" role="group" aria-label="Bands, from low to high frequency" onScroll="{{chipScroll}}">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
           <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
         </sc-for>
@@ -101,13 +102,13 @@
               <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}" disabled="{{wOff}}">{{t.label}}</button></sc-for>
             </div>
           </sc-if>
-          <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="head2">No bands</span></sc-if>
+          <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="copy">No bands. Add the first band</span><button class="btn" onClick="{{addBand}}" disabled="{{addDis}}">Add band</button></sc-if>
           <div class="grow"></div>
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
             <button class="round" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
           </sc-if>
-          <button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}"><button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
         </div>
         <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="tiles">
@@ -128,7 +129,7 @@
     <sc-if value="{{drvTune}}" hint-placeholder-val="{{false}}">
       <section class="drvp" aria-label="Driving">
         <div class="seg tall" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
-        <div class="col" style="gap:4px"><span class="dname">{{presetName}}</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands</span></div>
+        <div class="col" style="gap:4px"><span class="dname">{{presetName}}</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands.</span></div>
       </section>
     </sc-if>
   </div>
