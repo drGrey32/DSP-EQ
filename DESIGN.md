@@ -839,7 +839,7 @@ not done (the screenshots use the owner's profile).
 | Amplifier | Factory Harman Kardon (HK) | The owner's car |
 | Listening seat | Both seats | No delay until the owner chooses the driver seat |
 | Speaker distances | 95 and 136 cm, marked "Example" | The owner's car; marked until changed |
-| Speaker models | Front and rear doors JL Audio C1-650x, dash Kicker KSC270, sub Harman Kardon factory; "Example" until one is changed, then "Entered" | The owner's car. "Change" on each row opens the dialog "Speaker in the <place>" (a name field, "Cancel", "Save"); the passive-filter choice uses the new name |
+| Speaker models | Front and rear doors JL Audio C1-650x, dash Kicker KSC270, sub Harman Kardon factory; "Example" until one is changed, then "Entered" | The owner's car. "Change" on each row opens the dialog "Speaker in the <place>" (one field "Model", "Cancel", "Save"; the model is kept); the passive-filter choice uses the new name |
 | Loudness | Chip (the stock loudness) | It is on in the head unit now; the app does not change the car by itself |
 | Loudness amount; reference volume | 60; 30 | Middle values; off unless Loudness is App |
 | Limiter; compressor | On; off | The limiter protects the speakers; the compressor changes the music |
@@ -1000,7 +1000,7 @@ same way.
 |---|---|---|
 | Night well ΔE (SURF-08, SURF-28) | Decided 2026-12-09: fix. The Night well is L 0.20, a step above the page, with a 1 px `--sep` edge; the Night grid is L 0.27 (10.2, 10.4, 10.20) | Done |
 | Wait and warning times (STATE-09, STATE-48, STATE-49, STATE-50) | Not measurable without the head unit and a timing log: p50 and p90 times, input-to-change times and warning counts stay **Not measured** / **not logged** (10.10). The friction table and the warning list are recorded (10.10) | Owner to confirm a timing log on the next car test |
-| Speaker models (TELL-12, DATA-10) | Done. System, This car: each model row has "Change", which opens the dialog "Speaker in the <place>" (a name field, "Cancel", "Save"). The passive-filter choice names the same models ("Dash: <model>", "Front doors: <model>", 10.20). A model says "Example" until one is changed, then "Entered" (10.13) | Done |
+| Speaker models (TELL-12, DATA-10) | Done. System, This car: each model row has "Change", which opens the dialog "Speaker in the <place>" (one field "Model", "Cancel", "Save"; the model is kept). The passive-filter choice names the same models ("Dash: <model>", "Front doors: <model>", 10.20). A model says "Example" until one is changed, then "Entered" (10.13) | Done |
 | Brief in `CLAUDE.md` (TELL-64) | Fixed in `CLAUDE.md` by the owner (2026-12-09) | Done |
 
 #### 10.20 Round 3: the rest of the HighBar 13.4.2 audit (2026-12-09)

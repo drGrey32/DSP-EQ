@@ -899,8 +899,8 @@ class Component extends DCLogic {
     const backNamed = () => { if (D.init != null && String(D.value || '') !== D.init && !D.asked) this.setState({ dlg:{ kind:'discard', prev:Object.assign({}, D, { asked:true }) } }); else close(); };
     const AUTO = [{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:3000,g:2.5,q:3,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}];
     // name dialogs: the primary button stays on; an empty name says the rule under the field, 40 characters say the count (COMP-25, COPY-08)
-    const named = (title, text, label, done) => ({ title, text, hasInput:true, value:D.value, onInput:setV, back:backNamed,
-      buttons:[B_('Cancel', backNamed), B_(label, () => { const v = (D.value || '').trim(); if (!v) { this.setState({ dlg:Object.assign({}, D, { err:'Name: 1 to 40 characters.' }) }); return; } done(v); }, true)] });
+    const named = (title, text, label, done, field = 'Name') => ({ title, text, hasInput:true, fieldLabel:field, value:D.value, onInput:setV, back:backNamed,
+      buttons:[B_('Cancel', backNamed), B_(label, () => { const v = (D.value || '').trim(); if (!v) { this.setState({ dlg:Object.assign({}, D, { err:field + ': 1 to 40 characters.' }) }); return; } done(v); }, true)] });
     if (D && D.kind === 'unsaved') { const t = s.presets.find(x => x.id === D.target);
       dlg = { title:'Unsaved changes', text:'Loading “' + nm(t) + '” loses the changes to “' + nm(act) + '” that are not saved.', hasInput:false, value:'',
         buttons:[B_('Keep editing', close, false, true), B_('Discard', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My preset' } }), true) : B_('Save and load', () => { writeActive(); loadP(D.target); }, true)] }; }
@@ -914,6 +914,8 @@ class Component extends DCLogic {
     // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
     else if (D && D.kind === 'qr') dlg = { title:D.name, text:'Take a photo of this code with a phone. On the other head unit, open Presets. Tap Import QR image and choose the photo.', hasInput:false, value:'', qr:true,
         buttons:[B_('Close', close), B_('Share as file', close, true)] };
+    // a speaker model is entered, not read (TELL-12, DATA-10): Change opens a name dialog; Save keeps it, and the passive-filter choice uses it
+    else if (D && D.kind === 'model') dlg = named('Speaker in the ' + D.place.toLowerCase(), '', 'Save', v => this.setState(st => ({ spk:Object.assign({}, st.spk, { [D.key]:v }), spkEdited:true, dlg:null })), 'Model');
     else if (D && D.kind === 'rename') dlg = named('Rename preset', '', 'Rename', v => this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })));
     else if (D && D.kind === 'saveas') dlg = named('Save as new preset', 'The preset in use is saved as a new preset and stays in use.', 'Save', v => newPreset(v, s.bands, 'Saved from Tune', true));
     else if (D && D.kind === 'autoname') dlg = named('Save the auto-tune result', D.dest === 'B' ? 'The result goes on B as a new preset. The preset in use stays on A.' : 'The result becomes the preset in use, on A, as a new preset.', 'Save',
@@ -971,7 +973,8 @@ class Component extends DCLogic {
     const pfAny = Object.keys(s.pfEdited).length > 0, exTag = pfAny ? 'Entered' : 'Example';
     // a model name keeps its hyphen on one line (U+2011): "C1-650x" never splits at a large font scale (A11Y-13)
     const nbh = t => String(t).replace(/-/g, '\u2011');
-    const spkList = [{ ch:'Front doors', model:nbh(s.spk.front) },{ ch:'Dash', model:nbh(s.spk.dash) },{ ch:'Rear doors', model:nbh(s.spk.rear) },{ ch:'Sub', model:nbh(s.spk.sub) }].map(x => Object.assign(x, { tag:exTag }));
+    const spkList = [['front','Front doors'],['dash','Dash'],['rear','Rear doors'],['sub','Sub']].map(([key, ch]) => ({ ch, model:nbh(s.spk[key]), tag: s.spkEdited ? 'Entered' : exTag,
+      changeA:'Change the speaker in the ' + ch.toLowerCase(), change:() => this.setState({ dlg:{ kind:'model', key, place:ch, value:s.spk[key] } }) }));
     // 3 options with long names: a radio group, so each name has the full width at any font scale (COMP-66, A11Y-13)
     const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), ti: s.amp === a[0] ? '0' : '-1', go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
     const detect = [
