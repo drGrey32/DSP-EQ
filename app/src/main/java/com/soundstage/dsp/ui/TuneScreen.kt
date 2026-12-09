@@ -227,7 +227,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         LaunchedEffect(s.sel, edit.size) { if (s.sel in edit.indices && grid.layoutInfo.visibleItemsInfo.none { it.index == s.sel && it.offset.y >= 0 &&
             it.offset.y + it.size.height <= grid.layoutInfo.viewportEndOffset }) grid.scrollToItem(s.sel) }
         Column(Modifier.width(344.dp).fillMaxHeight()) {
-        LazyVerticalGrid(GridCells.Fixed(if (fsk() > 1.5f) 1 else 2),      // one column at a very large font size (A11Y-13) Modifier.fillMaxWidth().height((48.dp * 2 + 8.dp) * fsk()), grid, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyVerticalGrid(GridCells.Fixed(if (fsk() > 1.5f) 1 else 2), /* one column at a very large font size (A11Y-13) */ Modifier.fillMaxWidth().height((48.dp * 2 + 8.dp) * fsk()), grid, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(edit) { i, b ->
                 val warn = s.unconfKey(i) in s.unconfirmed
                 Bordered(i == s.sel, Modifier.height(48.dp * fsk()).tap { c.select(i) }.semantics { contentDescription = bandName(i, b) + if (warn) ", not confirmed" else ""; selected = i == s.sel }) {
