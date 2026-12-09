@@ -62,27 +62,29 @@ private val WIND = PathParser().parsePathString("M262 58 L198 68 C186 106 186 19
 private val REARGLASS = PathParser().parsePathString("M410 60 L470 74 C478 110 478 190 470 226 L410 240Z").toPath()
 private val SCOOP = PathParser().parsePathString("M150 118 L184 114 L184 186 L150 182Z").toPath()
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
     val tab = if (s.amp == "hk" && s.spkTab == 3) 0 else s.spkTab
     Row(Modifier.weight(1f).fillMaxWidth()) {
-        Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = S.s2)) {
             Box(Modifier.weight(1f).fillMaxWidth().well(), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
             // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
-            Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = 4.dp))
+            Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = S.s1))
             // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8)
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            // the items wrap whole at a large font size (A11Y-13)
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.s2), horizontalArrangement = Arrangement.spacedBy(S.s4), verticalArrangement = Arrangement.spacedBy(S.s1)) {
                 listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || (s.amp == "hk" && s.hk.known) }.forEach { (k, l) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.s2)) {
                         Canvas(Modifier.width(16.dp).aspectRatio(1f)) { keyMark(k, p) }; Txt(l, T.cap, p.text2) }
                 }
             }
         }
-        Box(Modifier.padding(horizontal = 24.dp)) { Hairline(vertical = true) }
-        Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.padding(horizontal = S.panelInset)) { Hairline(vertical = true) }
+        Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = S.s2), verticalArrangement = Arrangement.spacedBy(S.s3)) {
             // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
             val tabs = listOf("Alignment", "High-pass", "HK amp") + if (s.amp == "hk") emptyList() else listOf("Sub")
             Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings", tabs = true)
@@ -119,14 +121,22 @@ private fun HighPassTab(c: Controller, s: UiState) {
         onDec = { c.setHpf(true, down(sp.hpfFront)) }, onInc = { c.setHpf(true, up(sp.hpfFront)) })
     // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
     if (hk) {
-        sp.lowCutHz?.let { lc -> if (lc > sp.hpfFront) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc\u00A0Hz") } }
-        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "Also removes the bass below ${sp.hpfFront}\u00A0Hz from the sub") }
+        sp.lowCutHz?.let { lc -> if (lc > sp.hpfFront) LowCutNote(c, lc) }
+        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = S.s2)) { Status(Mark.CAUTION, "Also removes the bass below ${sp.hpfFront}\u00A0Hz from the sub") }
         return
     }
     StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else "${sp.hpfRear}\u00A0Hz", enabled = sp.hpfRear >= 0,
         onDec = { c.setHpf(false, down(sp.hpfRear)) }, onInc = { c.setHpf(false, up(sp.hpfRear)) })
-    sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc\u00A0Hz") } }
-    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${sp.hpfRear}\u00A0Hz from the rear pair") }
+    sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) LowCutNote(c, lc) }
+    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = S.s2)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${sp.hpfRear}\u00A0Hz from the rear pair") }
+}
+
+/** A Low cut band in Tune sets the high-pass: said here, with a button to Tune (COPY-30). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LowCutNote(c: Controller, lc: Int) = androidx.compose.foundation.layout.FlowRow(Modifier.padding(vertical = S.s2), horizontalArrangement = Arrangement.spacedBy(S.s3), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) {
+    Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc\u00A0Hz") }
+    Pill("Open Tune") { c.go(Screen.TUNE) }
 }
 
 @Composable
@@ -178,7 +188,7 @@ private fun AlignmentTab(c: Controller, s: UiState) {
         // (LAYOUT-09); a held value (link lost) is muted (DATA-18)
         if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.muted)
         else androidx.compose.foundation.layout.Row { Txt("%.2f".format(now * 0.08), T.sub.num(), if (LocalHold.current?.driving == false) p.muted else p.text1, modifier = Modifier.alignByBaseline())
-            androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.muted, modifier = Modifier.alignByBaseline()) }
+            androidx.compose.foundation.layout.Spacer(Modifier.width(S.s1)); Txt("ms", T.body, p.muted, modifier = Modifier.alignByBaseline()) }
         if (now != null && now != target) Txt("Target %.2f\u00A0ms".format(target * 0.08), T.cap, p.text2)
     }
     ListRow {

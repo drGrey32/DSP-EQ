@@ -1034,6 +1034,20 @@ The design (`design/nightdrive/`) and the app change in the same way.
 
 ## 11. Design record
 
+
+App tokens added in round 4 (the design has the same values in `style.css`):
+
+| Token | Value | Job |
+|---|---|---|
+| `S.hSeg` | 44 dp | segment height inside the 48 dp track (brief) |
+| `S.segInset` | 2 dp | track inset above and below a segment |
+| `S.axisGutter` | 64 dp × font size | room for the dB labels left of a plot |
+| `T.bodyMedium`, `T.capMedium`, `T.capCopyMedium` | weight 560 | labels and multi-line statuses; `Txt` has no weight parameter (TYPE-40) |
+
+At font size 1.5 and larger (`large()`), labels stack above their values, the header status takes its own line, and
+the graph cautions sit under the spectrum controls. The graph cautions are drawn above the band handles, so a handle
+never hides one (SURF-24).
+
 ### 11.1 The design plan and the options table
 
 Written 2026-12-05, before the twin test (TELL-74). Six plan fields, three options each, every option with a reason

@@ -147,6 +147,11 @@ object T {
     // the strong member of each pair (TYPE-40): the same size and line height, weight 700
     val capStrong = cap.copy(fontWeight = W.strong)
     val bodyStrong = body.copy(fontWeight = W.strong)
+    // the medium member of each pair: labels of controls, names in lists, values in text (weight 560)
+    val capMedium = cap.copy(fontWeight = W.medium)
+    val bodyMedium = body.copy(fontWeight = W.medium)
+    /** A status of more than one line: the copy line height, medium. */
+    val capCopyMedium = capCopy.copy(fontWeight = W.medium)
 }
 /** The same style with tabular figures, for values, counts and axis labels. */
 fun TextStyle.num() = copy(fontFeatureSettings = "tnum, cv05, cv08, ss03")
@@ -170,11 +175,15 @@ fun oklabStops(a: Color, b: Color): List<Color> = listOf(a, androidx.compose.ui.
  * Space 4 8 12 16 24 32; radii 12 18 24 28; targets 48. The role names say where each step is used (SPACE-02, SPACE-10):
  * [controlInset] inside a control (label to its edge); [relatedGap] between items of one group; [groupGap] between groups;
  * [panelInset] between the two regions of a pane and at the pane edge; [sectionGap] between the header and the work area.
- * Control heights come in 4 steps of 8 (SPACE-07): [h40] small, [h48] target, [h56] list row, [h64] large (driving).
+ * Control heights come in 4 steps of 8 (SPACE-07): [h40] small, [h48] target, [h56] list row, [h64] large (driving); [hSeg]
+ * is a segment inside a 48 dp track (the brief: "segments 44 inside a 48 track"), [segInset] the track's inset around it.
+ * [axisGutter] holds the value labels at the left of a plot (56 dp labels and a 4 dp gap), times the font size.
  */
 object S { val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp; val target = 48.dp
     val controlInset = s4; val relatedGap = s2; val groupGap = s4; val panelInset = s6; val sectionGap = s3
-    val h40 = 40.dp; val h48 = 48.dp; val h56 = 56.dp; val h64 = 64.dp }
+    val h40 = 40.dp; val h48 = 48.dp; val h56 = 56.dp; val h64 = 64.dp
+    val hSeg = 44.dp; val segInset = (h48 - hSeg) / 2
+    val axisGutter = s8 * 2 }
 object Rad { val r1 = 12.dp; val r2 = 18.dp; val r3 = 24.dp; val r4 = 28.dp }
 
 @Composable
@@ -188,3 +197,11 @@ fun NightDrive(night: Boolean, content: @Composable () -> Unit) =
 @androidx.compose.runtime.Composable
 @androidx.compose.runtime.ReadOnlyComposable
 fun fsk(): Float = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+/**
+ * A very large Android font size (above 1.5): a label goes above its value or control, a slot goes to its own line, so no
+ * word breaks inside itself and no label is cut (A11Y-13, A11Y-14, A11Y-15).
+ */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun large(): Boolean = fsk() > 1.5f

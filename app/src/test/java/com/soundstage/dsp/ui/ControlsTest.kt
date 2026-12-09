@@ -172,7 +172,7 @@ class ControlsTest {
         tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
         tap("Night")
         // ---------- HK amp mode (owner test 2026-12-06): front/rear only on the HK amp; no rear EQ, rear high-pass or Sub tab
-        tap("This car"); tap("Factory HK"); check("Amplifier HK", s.amp == "hk" && s.linked)
+        tap("This car"); tap("Factory Harman Kardon (HK)"); check("Amplifier HK", s.amp == "hk" && s.linked)
         tap("Tune"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
         tap("Speakers"); check("No Sub tab with the HK amp", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size == 1)   // the key only
         tap("High-pass"); val hu = s.speakers.hpfFront; tapDesc("Head-unit output up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
@@ -538,7 +538,7 @@ class ControlsTest {
     @Test fun `PLAT-26 location has a line before the request and Android's app page after 2 refusals`() {
         located = false
         start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 1)); rule.waitForIdle()
-        assertTrue("line before the request", shows("Follows the GPS speed") && shows("Allow location"))
+        assertTrue("line before the request", shows("Only the speed is used") && shows("Allow location"))
         c.roadRefused(); rule.waitForIdle()
         assertTrue("the reason, not a guess", shows("location is not allowed") && shows("Allow location"))
         c.roadRefused(); rule.waitForIdle()

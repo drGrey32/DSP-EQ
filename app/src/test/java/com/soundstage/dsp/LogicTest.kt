@@ -386,6 +386,45 @@ class LogicTest {
         assertTrue(bad.joinToString(), bad.isEmpty())
     }
 
+    @Test fun `TYPE-40 Txt has no weight parameter, the weight comes with the style`() {
+        val comp = java.io.File("src/main/java/com/soundstage/dsp/ui/Components.kt").readText()
+        val sig = Regex("""fun Txt\(([^)]*)\)""").find(comp)?.groupValues?.get(1) ?: ""
+        assertTrue(sig, sig.isNotEmpty() && "weight" !in sig && "FontWeight" !in sig)
+        val bad = codeLines().filter { (n, l) -> n != "Theme.kt" && (Regex("""copy\([^)]*fontWeight""").containsMatchIn(l) || Regex("""\bW\.(normal|medium|strong)\b""").containsMatchIn(l)) }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+        val t = com.soundstage.dsp.ui.T
+        assertEquals(560, t.bodyMedium.fontWeight?.weight); assertEquals(560, t.capMedium.fontWeight?.weight)
+        assertEquals(t.body.fontSize, t.bodyMedium.fontSize); assertEquals(t.cap.fontSize, t.capMedium.fontSize)
+    }
+
+    @Test fun `SPACE-10 SPACE-02 no literal dp in a padding, a gap or a spacer of the UI`() {
+        val lit = Regex("""(padding\([^)]*\b\d+(\.\d+)?\.dp|spacedBy\(\s*\d+(\.\d+)?\.dp|Spacer\(Modifier\.(width|height)\(\d+(\.\d+)?\.dp)""")
+        val bad = codeLines().filter { (n, l) -> n != "Theme.kt" && lit.containsMatchIn(l) }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+        val s = com.soundstage.dsp.ui.S
+        assertTrue("axis gutter on the scale", s.axisGutter.value % 4f == 0f)
+    }
+
+    @Test fun `SPACE-07 control heights come from the height tokens, segments 44 in a 48 track`() {
+        val s = com.soundstage.dsp.ui.S
+        assertEquals(44f, s.hSeg.value); assertEquals(2f, s.segInset.value)
+        val bad = codeLines().filter { (n, l) -> n != "Theme.kt" && Regex("""heightIn\(min = \(?\d+(\.\d+)?\.dp|height = \d+(\.\d+)?\.dp""").containsMatchIn(l) }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+        val comp = java.io.File("src/main/java/com/soundstage/dsp/ui/Components.kt").readText()
+        assertTrue("Seg default height", comp.contains("height: Dp = S.hSeg"))
+    }
+
+    @Test fun `COPY-30 a text that names a place has a button to it`() {
+        val ui = java.io.File("src/main/java/com/soundstage/dsp/ui").listFiles()!!.associate { it.name to it.readText() }
+        assertTrue("sound settings", ui.getValue("AutoFxScreens.kt").split("Open sound settings").size - 1 >= 2 && ui.getValue("App.kt").contains("fun openSoundSettings()"))
+        assertTrue("busy check", ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Auto-tune\")") && ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Processing\")"))
+        assertTrue("Speakers high-pass", ui.getValue("TuneScreen.kt").contains("Pill(\"Open Speakers\")"))
+        assertTrue("Low cut in Tune", ui.getValue("SpeakersScreen.kt").contains("Pill(\"Open Tune\")"))
+        assertTrue("B is empty", ui.getValue("App.kt").contains("Pill(\"Open Presets\""))
+        val act = java.io.File("src/main/java/com/soundstage/dsp/MainActivity.kt").readText()
+        assertTrue("through the Host", act.contains("ACTION_SOUND_SETTINGS"))
+    }
+
     @Test fun `COPY-51 no start-view title starts with The`() {
         val t = java.io.File("src/main/java/com/soundstage/dsp/ui/App.kt").readText()
         assertTrue(Regex("""V\("The """).find(t)?.value ?: "", !Regex("""V\("The """).containsMatchIn(t))

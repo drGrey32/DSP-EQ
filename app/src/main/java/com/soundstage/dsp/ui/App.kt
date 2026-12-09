@@ -80,6 +80,8 @@ interface Host {
     fun shareText(name: String, json: String) = sharePreset(name, json)
     /** Android's page for the app's notification channel (CALM-20). */
     fun openNotificationSettings() {}
+    /** Android's sound settings, where the head unit keeps the volume offset (COPY-30). */
+    fun openSoundSettings() {}
     /** Android allows location for the app now (COMP-31: the road-noise switch never asks for it). */
     fun locationAllowed(): Boolean = true
 }
@@ -156,12 +158,12 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
 private fun Rail(c: Controller, s: UiState) {
     val p = LocalPal.current
     // the rail scrolls when a large font size makes it taller than the screen (A11Y-13)
-    Column(Modifier.width(96.dp * fsk()).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(96.dp * fsk()).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = S.s3), horizontalAlignment = Alignment.CenterHorizontally) {
         listOf(Screen.TUNE to Ic.tune, Screen.SPEAKERS to Ic.speaker, Screen.AUTO to Ic.mic, Screen.FX to Ic.fx, Screen.PRESETS to Ic.presets, Screen.SYSTEM to Ic.system).forEach { (sc, ic) ->
             // the owner's names stay; the spoken name says what is inside (COPY-53)
             Tile(sc.title, ic, s.screen == sc, when (sc) { Screen.FX -> "Processing: loudness, road noise, volume"; Screen.SYSTEM -> "System: this car, head unit, checks, display"; else -> null }) { c.go(sc) }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(S.s3))
         // Automatic → Night → Day → Automatic; the tile says which. A hairline sets it apart from the screens (audit N14)
         Box(Modifier.width(56.dp).height(1.dp).background(p.sep))
         // one tap between Night and Day; Automatic is chosen in System, Display (NAV-07, PLAT-31)
@@ -178,8 +180,8 @@ private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageV
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
             Icon(icon, if (current) p.onAccent else p.text2)
         }
-        Spacer(Modifier.height(4.dp))
-        Txt(label, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), if (current) p.text1 else p.text2, W.medium, maxLines = 2)
+        Spacer(Modifier.height(S.s1))
+        Txt(label, T.capMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), if (current) p.text1 else p.text2, maxLines = 2)
     }
 }
 
@@ -187,46 +189,32 @@ private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageV
 private fun Header(c: Controller, s: UiState) {
     val p = LocalPal.current
     val active = s.active
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // at a very large font size the slot (a status or the Undo toast) takes its own line under the header, and the chooser
+    // takes the room the other controls leave, so nothing in the header is cut (A11Y-13)
+    val big = large()
+    Column(verticalArrangement = Arrangement.spacedBy(S.relatedGap)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.relatedGap)) {
         Txt(s.screen.title, T.cap, Color.Transparent, maxLines = 1, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
         // narrower when Linked/Front/Rear is shown, so the header slot keeps room at font size 1.25 (second review T2-4)
-        Row(Modifier.widthIn(max = (if (s.screen == Screen.TUNE && s.amp != "hk") 340.dp else 420.dp) * fsk()).heightIn(min = 48.dp).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(p.control)
+        val chooser = @Composable { m: Modifier -> Row(m.heightIn(min = S.h48).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(p.control)
             .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name ?: "this preset"}" + listOfNotNull(if (s.dirty) "changed" else null,
                 when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString("") { ", $it" } + if (s.screen != Screen.PRESETS) ". Open Presets" else "" }
             .then(if (s.screen != Screen.PRESETS) Modifier.tap { c.go(Screen.PRESETS) } else Modifier)
             .padding(start = S.controlInset, end = S.s3), verticalAlignment = Alignment.CenterVertically) {
-            Txt(midCut(active?.name ?: "", 34), T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
+            Txt(midCut(active?.name ?: "", 34), T.bodyMedium, maxLines = 1, modifier = Modifier.weight(1f, false))
             // the state words stand apart from the name, which can hold commas (audit N19)
             val state = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString(", ")
-            if (state.isNotEmpty()) { Spacer(Modifier.width(12.dp)); Txt(state, T.body, p.muted, maxLines = 1) }
+            if (state.isNotEmpty()) { Spacer(Modifier.width(S.s3)); Txt(state, T.body, p.muted, maxLines = 1) }
             // the chooser opens the Presets screen: an arrow to a place, not a drop-down mark (audit N15)
             // on Presets the chooser goes nowhere: no arrow, no tap (second review N15)
-            if (s.screen != Screen.PRESETS) { Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.muted) }
-        }
-        // header slot: Undo toast, or the lost-link caution (inline at its cause)
-        // a polite live region: TalkBack says "Not saved", "Link lost" and the Undo toast when they come (A11Y-19)
-        // left-aligned, next to the chooser it belongs to (LAYOUT-16)
-        Box(Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, contentAlignment = Alignment.CenterStart) {
-            // short texts so they fit next to Linked/Front/Rear at font size 1.25; a caution stays next to an Undo instead of
-            // under it (second review T2-4, T14)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                when {
-                    // the retry is the Save button itself (it is on again): no second button in the slot
-                    s.saveError != null -> Status(Mark.CAUTION, "Not saved: tap Save to try again.")
-                    s.linkLost -> LinkLost(s.linkLostAt)
-                    s.bHint && s.presetB == null && s.screen != Screen.PRESETS && s.toast == null -> Status(Mark.NONE, "B is empty: see Presets.")
-                }
-                // a floating layer: its shadow and the 1 px ring (SURF-23)
-                if (s.toast != null) Row(Modifier.height(S.h48).shadow(6.dp, RoundedCornerShape(Rad.r3), clip = false).background(p.raised, RoundedCornerShape(Rad.r3)).border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r3))
-                    .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Txt(s.toast.text, T.cap, weight = W.medium, maxLines = 1)
-                    s.toast.undo?.let { u -> Box(Modifier.height(48.dp).focusRing().semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        Txt("Undo", T.capStrong.copy(textDecoration = TextDecoration.Underline), p.text1) } }
-                    // no timer: the toast stays until Close, the next Undo, a load or a bank change (A11Y-26)
-                    Box(Modifier.height(48.dp).focusRing().semantics { contentDescription = "Close" }.tap { c.dismissToast() }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        Txt("Close", T.cap, p.text2, W.medium) }
-                }
-            }
+            if (s.screen != Screen.PRESETS) { Spacer(Modifier.width(S.s3)); Icon(Ic.chevron, p.muted) }
+        } }
+        if (big) Box(Modifier.weight(1f)) { chooser(Modifier) }
+        else {
+            chooser(Modifier.widthIn(max = (if (s.screen == Screen.TUNE && s.amp != "hk") 340.dp else 420.dp) * fsk()))
+            // header slot: Undo toast, or the lost-link caution (inline at its cause); left-aligned, next to the chooser it
+            // belongs to (LAYOUT-16)
+            HeaderSlot(c, s, Modifier.weight(1f))
         }
         if (s.screen == Screen.TUNE && s.amp != "hk") Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
         // on Tune while driving, the driving panel holds a larger A/B (no second one here)
@@ -238,6 +226,40 @@ private fun Header(c: Controller, s: UiState) {
         // Save writes the file, not the chip: it stays on when the link is lost or the car moves
         CompositionLocalProvider(LocalHold provides null) {
             Pill(when { s.saving -> "Saving"; saved -> "Saved"; else -> "Save" }, primary = primaryHere, enabled = !saved && !s.saving, alt = "Saving") { if (s.saveError != null && !s.dirty) c.retrySave() else c.save() } }
+    }
+    if (big) HeaderSlot(c, s, Modifier.fillMaxWidth())
+    }
+}
+
+/** The header slot: the Undo toast, a caution about the link or the save, or the B hint. Nothing when there is none. */
+@Composable
+private fun HeaderSlot(c: Controller, s: UiState, modifier: Modifier) {
+    val p = LocalPal.current
+    val bHint = s.bHint && s.presetB == null && s.screen != Screen.PRESETS && s.toast == null
+    if (large() && s.saveError == null && !s.linkLost && !bHint && s.toast == null) return
+    // a polite live region: TalkBack says "Not saved", "Link lost" and the Undo toast when they come (A11Y-19)
+    Box(modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, contentAlignment = Alignment.CenterStart) {
+        // short texts so they fit next to Linked/Front/Rear at font size 1.25; a caution stays next to an Undo instead of
+        // under it (second review T2-4, T14)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.s3)) {
+            when {
+                // the retry is the Save button itself (it is on again): no second button in the slot
+                s.saveError != null -> Status(Mark.CAUTION, "Not saved: tap Save to try again.")
+                s.linkLost -> LinkLost(s.linkLostAt)
+                // the place named in the text has a button to it (COPY-30)
+                bHint -> { Status(Mark.NONE, "B is empty."); Pill("Open Presets", whileDriving = true) { c.go(Screen.PRESETS) } }
+            }
+            // a floating layer: its shadow and the 1 px ring (SURF-23)
+            if (s.toast != null) Row(Modifier.heightIn(min = S.h48).shadow(6.dp, RoundedCornerShape(Rad.r3), clip = false).background(p.raised, RoundedCornerShape(Rad.r3)).border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r3))
+                .padding(start = S.s4, end = S.s1), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.s3)) {
+                Txt(s.toast.text, T.capMedium, maxLines = 1)
+                s.toast.undo?.let { u -> Box(Modifier.heightIn(min = S.h48).focusRing().semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = S.s3), contentAlignment = Alignment.Center) {
+                    Txt("Undo", T.capStrong.copy(textDecoration = TextDecoration.Underline), p.text1) } }
+                // no timer: the toast stays until Close, the next Undo, a load or a bank change (A11Y-26)
+                Box(Modifier.heightIn(min = S.h48).focusRing().semantics { contentDescription = "Close" }.tap { c.dismissToast() }.padding(horizontal = S.s3), contentAlignment = Alignment.Center) {
+                    Txt("Close", T.capMedium, p.text2) }
+            }
+        }
     }
 }
 
@@ -277,14 +299,14 @@ private fun StartView(c: Controller, st: Start) {
     }
     // a quick read shows nothing for its first 500 ms (STATE-03)
     if (st is Start.Reading && !delayedLoading(true)) return
-    Box(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
+    // it scrolls, so the last row and the buttons are never cut at a large font size (A11Y-13)
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = S.s8, vertical = S.s6), contentAlignment = Alignment.Center) {
         Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(S.s3)) {
             Txt(v.title, T.title, modifier = Modifier.semantics { heading() })
             Txt(v.lead, T.body, LocalPal.current.text2)
             // the label keeps its width; a long value wraps in its own column (second review N2-1); normal states are plain
             // text, only an exception has a mark (CALM-31)
-            Column { v.rows.forEachIndexed { i, (k, m) -> ListRow(i == 0) { Txt(k, T.body, weight = W.medium, modifier = Modifier.width(240.dp * fsk()))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { StateText(m.first, m.second) } } } }
+            Column { v.rows.forEachIndexed { i, (k, m) -> LabelRow(k, i == 0, labelWidth = 240.dp * fsk()) { StateText(m.first, m.second) } } }
             Footer { v.buttons.forEachIndexed { i, (label, pri, go) -> if (i == v.safe) Recommended { m -> Pill(label, primary = pri, enabled = st !is Start.Reading, modifier = m, onClick = go) }
                 else Pill(label, primary = pri, enabled = st !is Start.Reading, onClick = go) } }
         }
@@ -354,12 +376,13 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             // the title 32 dp from the top (24 + 8) and 12 dp above what follows (SPACE-12)
             // the title shows the focus ring when it has focus (A11Y-03)
             Txt(dd.title, T.head, modifier = Modifier.padding(top = S.s2, bottom = S.s3).focusRequester(focus).focusRing().focusable().semantics { heading() })
-            Column(verticalArrangement = Arrangement.spacedBy(S.groupGap)) {
+            // the content scrolls when a large font size makes it taller than the screen (A11Y-13)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(S.groupGap)) {
             if (dd.body.isNotEmpty()) Txt(dd.body, T.body, p.text1)         // body size, full contrast (TYPE-42)
             if (!askDiscard) qr?.let { bmp -> androidx.compose.foundation.Image(bmp, "QR code of the preset", Modifier.size(280.dp).align(Alignment.CenterHorizontally)) }
             val number = d is Dialog.Number
             val primary = dd.buttons.lastOrNull { it.primary }?.go
-            if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(S.s1)) {
                 Txt(if (number) "Value" else "Name", T.cap, p.muted)
                 // shorter text is always accepted (Backspace works even on a long name); longer only up to 40
                 // no autocorrect on a name, a capital first letter, and Done presses the main button (COMP-49)
@@ -370,7 +393,7 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { primary?.invoke() }),
                     // the visible label "Name" names the field; no description that hides the typed text (A11Y-30); radius 8
                     // inside the 28 dp dialog (SURF-21)
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(8.dp)).background(p.bg).border(1.dp, p.edge, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp, vertical = 16.dp))
+                    modifier = Modifier.fillMaxWidth().heightIn(min = S.h56).clip(RoundedCornerShape(8.dp)).background(p.bg).border(1.dp, p.edge, RoundedCornerShape(8.dp)).padding(horizontal = S.s4, vertical = S.s4))
             }
             if (dd.input && !number) when {
                 tried && text.isBlank() -> Status(Mark.CAUTION, "Name: 1 to 40 characters")

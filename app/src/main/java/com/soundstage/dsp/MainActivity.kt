@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity(), Host {
         runCatching { startActivity(Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, DspService.CHANNEL)) }
     }
+    override fun openSoundSettings() { runCatching { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) } }
     override fun locationAllowed() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "*/*")) }
