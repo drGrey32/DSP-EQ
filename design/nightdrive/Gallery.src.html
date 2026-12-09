@@ -37,8 +37,8 @@
     </header>
     <div class="gal">
       <section class="card gc">
-        <div class="cap">Buttons: primary (one per view), rest, off (edge kept), round; pills at least 120 dp; pressed: overlay, content 1 dp lower</div>
-        <div class="hstack" style="flex-wrap:wrap;gap:8px"><button class="btn pri">Save</button><button class="btn">Load to B</button><button class="btn" disabled>Saved</button></div>
+        <div class="cap">Buttons: secondary, then the primary last in its row (one per view). Accent fill only here and on the current rail tile. Off keeps its edge; pills at least 120 dp. Hover: a light overlay (pointer only). Pressed: overlay, content 1 dp lower</div>
+        <div class="hstack" style="flex-wrap:wrap;gap:8px"><button class="btn" disabled>Saved</button><button class="btn">Load to B</button><button class="btn pri">Load</button></div>
         <div class="hstack"><button class="round" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button><button class="round" aria-label="Less" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button></div>
       </section>
       <section class="card gc">
@@ -65,14 +65,15 @@
           <button class="round" aria-label="More gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Rows with a stepper (56 dp; value and smaller unit on one baseline); label/value facts</div>
+        <div class="cap">Rows with a stepper (56 dp; value and smaller unit on one baseline); label/value facts. A value in a list is in the heading size (at most 3 text sizes in a pane)</div>
         <div class="row"><div class="rlbl">Loudness amount</div><button class="round" aria-label="Less loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60<span class="u">%</span></div><button class="round" aria-label="More loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="row"><div class="rlbl">Fade</div>
           <button class="round" aria-label="Fade to the front"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">Rear 3</div><button class="round" aria-label="Fade to the rear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="kv"><span>Sound chip</span><span class="num">C32107, sound id 6</span></div>
+        <div class="row"><span class="ord">2</span><div class="rlbl">Head-unit volume<div class="rsub">Steering wheel and quick settings, 0 to 36</div></div><div class="vs vs-list" style="text-align:right">14 of 36</div></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Radio group named by its heading; preset row (selected: edge bar)</div>
+        <div class="cap">Radio group named by its heading (checked: accent ring and dot, no fill); preset row (selected: edge bar)</div>
         <h2 class="t-head strong" id="g-mic">Choose the microphone</h2>
         <div role="radiogroup" aria-labelledby="g-mic"><button class="radio" role="radio" aria-checked="true" tabindex="0"><span class="mk"></span><span class="med">USB measurement microphone</span></button><button class="radio" role="radio" aria-checked="false" tabindex="-1"><span class="mk"></span><span class="med">Head-unit microphone</span></button></div>
         <button class="prow sel"><span><span class="med">Recommended v3, WRX HK</span><span class="muted">In use</span></span><svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="l-eq" d="M0 60 L300 60 L380 80 L460 62 L700 70 L1000 66" vector-effect="non-scaling-stroke"></path></svg></button>
@@ -94,11 +95,13 @@
         <div class="hstack" style="position:relative;height:56px"><button class="pin L" aria-label="Speaker with a delay" style="position:relative;transform:none"><i style="width:16px;height:16px"></i><span class="dly" style="width:44px;height:44px"></span></button><span class="t-cap sec">Speaker level (size) and delay (ring), text colours only</span></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Start view: title, lead, check rows, one action (no rail)</div>
+        <div class="cap">Start view: title, lead, check rows, one action at the left (no rail). After an update: the choice pair in one style, Recommended under the safe choice</div>
         <div class="start-in" style="width:auto"><h1 class="t-head strong" style="font-size:var(--fs-head)">Sound chip did not reply</h1>
           <p class="lead">Nothing was changed. Try again in a moment.</p>
-          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit EQ</div><div class="code">sound update 1</div></div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>No reply in 5 seconds</span></div>
-          <div class="foot"><div class="fgrid"><button class="btn">Try again</button></div></div></div>
+          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit EQ</div><div class="code">sound update 1</div></div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>No reply in 5&nbsp;seconds</span></div>
+          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit EQ</div><div class="code">module 4, update 1</div></div><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Not read: other sound chip</span></div>
+          <div class="foot start"><div class="fgrid"><button class="btn pri">Try again</button></div></div>
+          <div class="foot start"><div class="fgrid"><span class="fcell"><button class="btn">Keep the head-unit EQ</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn">Load “Recommended v3, WRX HK”</button></span></div></div></div>
       </section>
       <section class="card gc">
         <div class="cap">Level bar as a bullet graph: target band 55–77 %, the measure narrower; number and unit at the end, Live; empty before the first read</div>
@@ -107,6 +110,7 @@
           <div class="hstack"><div class="marks grow" aria-hidden="true"><span style="left:55%">55</span><span style="left:77%">77</span></div><span class="live" style="min-width:64px;justify-content:flex-end"><i></i>Live</span></div>
         </div>
         <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level before the first read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No reading"><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">—</span></div>
+        <div class="hstack" style="position:relative;height:56px;gap:16px"><div class="pos done" style="position:relative;transform:none">1</div><div class="pos now" style="position:relative;transform:none">2</div><div class="pos" style="position:relative;transform:none">3</div><span class="t-cap sec">Microphone positions: measured, now (accent ring), next</span></div>
         <ol class="steps" aria-label="Example steps"><li><button class="done"><span class="ord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Level</button></li><li><button aria-current="step"><span class="ord">3</span>Measure</button></li></ol>
       </section>
       <section class="card gc" style="grid-column:span 2">
@@ -123,19 +127,21 @@
         <div class="hstack" style="flex-wrap:wrap"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn">Ask again</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Setting rows: motion; switch row (the whole row is the target, label included)</div>
+        <div class="cap">Setting rows (System, Display: one 720 dp column). Motion; a switch row (the whole row is the target, label included). Calm with the caption that says what it does</div>
         <div class="row"><div class="rlbl">Motion</div><div class="seg" role="group" aria-label="Motion"><button aria-pressed="true">System</button><button aria-pressed="false">Reduced</button></div></div>
         <button class="swrow" role="switch" aria-checked="true"><span class="rlbl">Lock editing while driving</span><span class="sw"><span class="trk"><span class="knb"></span></span>On</span></button>
         <button class="swrow" role="switch" aria-checked="false"><span class="rlbl">Media gain correction</span><span class="sw"><span class="trk"><span class="knb"></span></span>Off</span></button>
+        <button class="swrow" role="switch" aria-checked="true"><span class="rlbl">Calm<span class="rsub" style="display:block">Cabin light still, spectrum off</span></span><span class="sw"><span class="trk"><span class="knb"></span></span>On</span></button>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Row without location: an action, the switch stays off and never asks</div>
-        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Lock editing while driving<div class="why">Off: location is not allowed</div></div><button class="btn">Allow location</button><button class="sw" role="switch" aria-checked="false" aria-label="Lock editing while driving" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
+        <div class="cap">Row without location: one line before the Android request, then the action; refused: Ask again; refused twice: Open app settings. The switch stays off and never asks</div>
+        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Lock editing while driving<div class="why">Off: location is not allowed</div><div class="why">Android asks for the location. The app uses only the speed.</div></div><button class="btn">Allow location</button><button class="sw" role="switch" aria-checked="false" aria-label="Lock editing while driving" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
+        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Road-noise compensation<div class="why">Off: location refused twice</div></div><button class="btn">Open app settings</button><button class="sw" role="switch" aria-checked="false" aria-label="Road-noise compensation" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Off control with its reason; owner values (Entered) and examples; quiet text button (Delete with the name)</div>
+        <div class="cap">Off control with its reason; default values say Example until the owner changes one, then Entered; quiet text button (Delete with the name)</div>
         <div class="row"><div class="rlbl">Amount<div class="why">Used with Loudness: App</div></div><button class="round" aria-label="Less loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60&nbsp;%</div><button class="round" aria-label="More loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="row"><div class="rlbl">Left distance<div class="rsub">Entered</div></div><button class="round" aria-label="Closer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">95<span class="u">cm</span></div><button class="round" aria-label="Farther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="row"><div class="rlbl">Left distance<div class="rsub">Example</div></div><button class="round" aria-label="Closer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">95<span class="u">cm</span></div><button class="round" aria-label="Farther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="row"><div class="rsub" style="width:calc(96px*var(--fsk));flex-shrink:0">Dash</div><div class="rlbl"><div class="med">Kicker KSC270</div><div class="why">Example</div></div></div>
         <div class="offr"><button class="tbtn" disabled>Delete “Recommended v3, WRX HK”</button><span class="why">The preset in use cannot be deleted</span></div>
       </section>
@@ -159,7 +165,7 @@
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Copy and instructions in body size; status line in a reserved slot; diagram caption</div>
-        <p class="copy">5 positions, about 4 minutes. A USB measurement microphone is best.</p>
+        <p class="copy">5 positions, about 4&nbsp;minutes. A USB measurement microphone is best.</p>
         <div class="sline" role="status"><span class="st ok">Imported “Recommended v3”.</span></div>
         <span class="why">Drawing, not a measurement</span>
       </section>
@@ -167,15 +173,15 @@
         <div class="cap">Risk dialog: switch row “Do not ask again”, footer in one row, Recommended under the safe choice</div>
         <div class="dlg" role="group" aria-label="Example risk dialog" style="width:auto;box-shadow:none">
           <h2 class="t-head strong">Volume check: the sound source stops</h2>
-          <p class="copy">The radio or Bluetooth source does not come back by itself. Start it again after the check.</p>
+          <p class="copy">The radio or Bluetooth source stops and does not come back by itself. At the end the check sets the volume back to 14.</p>
           <button class="swrow" role="switch" aria-checked="false"><span class="rlbl">Do not ask again for this check</span><span class="sw"><span class="trk"><span class="knb"></span></span>Off</span></button>
           <div class="foot"><div class="fgrid"><span class="fcell"><button class="btn">Keep editing</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn">Discard</button></span><span class="fcell"><button class="btn pri">Save and load</button></span></div></div>
         </div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Busy button keeps its width (the longer label holds it); caution chip at a check that is not asked again</div>
+        <div class="cap">Busy button keeps its width (the longer label holds it); caution chip at a check that is not asked again, before the primary</div>
         <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn"><span class="stk"><span>Stop</span><span class="ghost" aria-hidden="true">Run the volume check</span></span></button><button class="btn pri"><span class="stk"><span>Saving</span><span class="ghost" aria-hidden="true">Saving</span></span></button></div>
-        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn pri">Run the volume check</button><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button></div>
+        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button><button class="btn pri">Run the volume check</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Type: copy style for multi-line captions; a strong style per size (one weight step up); values in the sub-value size</div>

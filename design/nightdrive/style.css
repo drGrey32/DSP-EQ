@@ -18,9 +18,13 @@ body{margin:0}
   /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
   --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
   /* copy line heights in sp: they scale with the font size (TYPE-14) */
-  --lh-cap-copy:calc(22px*var(--fsk));--lh-body-copy:calc(26px*var(--fsk))}
+  --lh-cap-copy:calc(22px*var(--fsk));--lh-body-copy:calc(26px*var(--fsk));
+  /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
+  --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
+  /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 56 row, 64 driving row; segments 44 inside a 48 track */
+  --h-compact:40px;--h-control:48px;--h-row:56px;--h-drive:64px}
 /* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
-   accent selection, focus and lines; accent-fill the one primary button; caution, danger with their marks; b1-b8 bands only;
+   accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.10 .010 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
@@ -29,7 +33,7 @@ body{margin:0}
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .19 256);--on-accent:oklch(.99 0 0);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
-  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);
+  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);--hover:oklch(1 0 0 / .05);
   --b1:oklch(.76 .14 25);--b2:oklch(.82 .14 75);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
   --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 330);--b8:oklch(.80 .09 100);--on-band:oklch(.15 0 0)}
 /* ---- tokens: colour, Day */
@@ -40,7 +44,7 @@ body{margin:0}
   --accent:oklch(.55 .19 255);--accent-fill:oklch(.52 .20 256);--on-accent:oklch(.99 0 0);
   --caution:oklch(.60 .14 70);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
-  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .08 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);
+  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .08 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);--hover:oklch(.2 .01 265 / .04);
   --b1:oklch(.52 .17 25);--b2:oklch(.52 .12 65);--b3:oklch(.50 .14 140);--b4:oklch(.50 .10 180);
   --b5:oklch(.50 .14 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .19 335);--b8:oklch(.50 .09 100);--on-band:oklch(.99 0 0)}
 
@@ -63,7 +67,7 @@ body{margin:0}
 .ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grow{flex:1}.muted{color:var(--text-3)}.sec{color:var(--text-2)}.med{font-weight:var(--fw-medium)}.strong{font-weight:var(--fw-strong)}
 .t-cap{font-size:var(--fs-cap)}.t-head{font-size:var(--fs-head)}
-.hstack{display:flex;align-items:center;gap:12px}
+.hstack{display:flex;align-items:center;gap:var(--sp-control-inset)}
 
 /* ---- rail: CarPlay app tiles on the driver's side */
 .rail{width:calc(96px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0;overflow-y:auto}
@@ -74,20 +78,20 @@ body{margin:0}
 .tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
 
 /* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:var(--inset-win)}
-.head{min-height:48px;flex-shrink:0;display:flex;align-items:center;gap:8px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-control-inset);padding:var(--inset-win)}
+.head{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-related)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:0}
-.screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:24px}
-.screen>.card+.card,.cols2>.card+.card{border-left:1px solid var(--sep);padding-left:24px}
+.screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:var(--sp-panel)}
+.screen>.card+.card,.cols2>.card+.card{border-left:1px solid var(--sep);padding-left:var(--sp-panel)}
 .cols2:has(>.card){gap:0}
 
 /* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
-.btn{min-height:48px;min-width:120px;padding:4px 16px;border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn{min-height:var(--h-control);min-width:120px;padding:4px var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.pri{border-color:transparent;background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
-.chooser{min-height:48px;padding:0 12px 0 16px;border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
+.chooser{min-height:var(--h-control);padding:0 var(--sp-control-inset) 0 var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
 .chooser .ic{color:var(--text-3)}
 .head .chooser{min-width:0;flex:0 1 auto}
 .chooser>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -103,7 +107,7 @@ body{margin:0}
 .sw[aria-checked=true],.swrow[aria-checked=true] .sw{color:var(--text-1)}
 .sw[aria-checked=true] .trk,.swrow[aria-checked=true] .trk{border-color:var(--text-1);background:var(--text-1)}
 .sw[aria-checked=true] .knb,.swrow[aria-checked=true] .knb{background:var(--bg);left:22px}
-.round{width:48px;height:48px;flex-shrink:0;padding:0;border:1px solid var(--edge);border-radius:50%;background:var(--s2);color:var(--text-1);display:flex;align-items:center;justify-content:center}
+.round{width:var(--h-control);height:var(--h-control);flex-shrink:0;padding:0;border:1px solid var(--edge);border-radius:50%;background:var(--s2);color:var(--text-1);display:flex;align-items:center;justify-content:center}
 .round[disabled]{opacity:.35}
 
 /* ---- graph: pro-audio analyser in a deep well */
@@ -135,14 +139,14 @@ body{margin:0}
 /* ---- bands and inspector */
 .bcard{height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:8px;overflow:auto;align-content:start}
-.bchip{min-height:calc(48px*var(--fsk));padding:0 12px;gap:8px;border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:var(--sp-related);overflow:auto;align-content:start}
+.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
 .bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
-.insp{display:flex;flex-direction:column;gap:16px;min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-related)}
 .vt{min-height:calc(56px*var(--fsk));border-radius:var(--r-2);background:var(--s2);padding:4px 8px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:4px}
 .vt .vc{display:flex;flex-direction:column;align-items:center;line-height:var(--lh-value);min-width:0}
 .vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
@@ -160,13 +164,13 @@ body{margin:0}
 
 /* ---- screen layout helpers */
 .screen{flex:1;min-height:0;display:flex;gap:0}
-.col{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
-.pad{padding:16px}
+.col{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0;min-height:0}
+.pad{padding:var(--sp-group)}
 .scroll{overflow:auto}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-group)}
 
 /* ---- grouped rows (CarPlay list style) */
-.row{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 0;border-top:1px solid var(--sep)}
+.row{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:4px 0;border-top:1px solid var(--sep)}
 .row:first-child{border-top:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
@@ -180,11 +184,11 @@ body{margin:0}
 .big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
 
 /* ---- radio rows and presets */
-.radio{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
+.radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
 .radio:first-child{border-top:0}
 .radio .mk{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:2px solid var(--edge);background:transparent}
-.radio[aria-checked=true] .mk{border-color:var(--accent-fill);background:var(--accent-fill);box-shadow:inset 0 0 0 8px var(--accent-fill),inset 0 0 0 14px var(--on-accent)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:center;width:100%;min-height:56px;font-size:var(--fs-body);padding:8px 16px;border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
+.radio[aria-checked=true] .mk{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 5px var(--bg)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:var(--sp-group);align-items:center;width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:var(--sp-related) var(--sp-group);border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
 .prow.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .thumb{width:180px;height:44px}
 
@@ -209,7 +213,7 @@ body{margin:0}
 .bar.bullet .fill{top:7px;bottom:7px;border-radius:var(--r-1)}
 .pos{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--fw-strong);background:var(--s2);color:var(--text-2)}
 .pos.done{background:var(--text-1);color:var(--bg)}
-.pos.now{background:var(--accent-fill);color:var(--on-accent)}
+.pos.now{background:var(--s3);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
 
 /* ---- car diagram */
 .diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
@@ -292,7 +296,7 @@ body{margin:0}
 .drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
 .seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
 .drvline{padding:0 0 4px}
-.main.drive .prow{min-height:64px}
+.main.drive .prow{min-height:var(--h-drive)}
 /* recently deleted presets: one row each, with Restore */
 .drow{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 16px;color:var(--text-2)}
 .drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -350,7 +354,7 @@ body{margin:0}
 /* COMP-03 / COMP-08 / COMP-39: one footer: secondary left, primary right, right-aligned, 8 dp, one width */
 .foot{display:flex;justify-content:flex-end}
 .foot.start{justify-content:flex-start}
-.fgrid{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;align-items:start;max-width:100%}
+.fgrid{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-related);align-items:start;max-width:100%}
 .fgrid .btn{width:100%}
 .fcell{display:flex;flex-direction:column;align-items:stretch;gap:4px}
 .fcell .why{text-align:center}
@@ -359,7 +363,7 @@ body{margin:0}
 .stk>*{grid-area:1/1}
 .stk>.ghost{visibility:hidden}
 /* COMP-42: a switch row: the whole row is the target, label included */
-.swrow{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;padding:4px 0;border:0;border-top:1px solid var(--sep);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
+.swrow{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);padding:4px 0;border:0;border-top:1px solid var(--sep);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
 .swrow:first-child{border-top:0}
 .swrow .sw{pointer-events:none}
 .swrow[disabled]{color:var(--text-3)}
@@ -396,3 +400,12 @@ body{margin:0}
 .cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* DATA-23 / DATA-18: held values while the link is lost */
 .main.stale .meter .num,.main.stale .kv .num{color:var(--text-3)}
+
+/* 2026-12-09 pack 4 (HighBar 13.4.2 re-audit: Partly and Open rows) */
+/* COMP-40: hover fill where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
+@media (hover:hover){.btn:not([disabled]):hover,.tbtn:not([disabled]):hover,.cchip:hover,.round:not([disabled]):hover,.seg button:not([disabled]):hover,.bchip:hover,.chooser:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.prow:hover,.steps button:hover,.toast button:hover,.tile:hover .ib,.vt .vc:not([disabled]):hover{box-shadow:inset 0 0 0 100vmax var(--hover)}
+  .bchip.sel:hover,.prow.sel:hover{box-shadow:inset var(--sel-bar) 0 0 var(--accent),inset 0 0 0 100vmax var(--hover)}}
+/* LAYOUT-09: a value in a list (Volume chain, passive filter) in the heading size, so a pane keeps at most 3 text sizes */
+.vs.vs-list{font-size:var(--fs-head)}
+/* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
+.setcol{max-width:calc(720px*var(--fsk))}

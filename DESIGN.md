@@ -400,7 +400,7 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Control edge token | New token `--edge` (app `Pal.edge`): Night oklch(.56 .010 265), Day oklch(.58 .010 265). 1 px on secondary pills, round buttons, the segment track, the switch track (off), the text field; 2 px on the unchecked radio ring. The primary button (accent fill) has no edge. A disabled pill keeps its edge and dims its label | COMP-43, COMP-02, COMP-30, A11Y-09, SURF-12, COL-35 |
 | Selected segment | s3 fill and a 1 px `--text-2` border (not a tone step only) | A11Y-09, SURF-12 |
 | Selection bar | A selected list row and a selected band chip: s3 fill and a 4 dp accent bar at the left edge (`--sel-bar`). No full accent ring | COMP-20, COMP-40 |
-| Focus ring | Every control and the dialog title: 2 dp accent ring at 2 dp offset when focus is visible. It is the only full ring | A11Y-03, COMP-40 |
+| Focus ring | Every control and the dialog title (it takes the focus when a dialog opens): 2 dp accent ring at 2 dp offset when focus is visible. It is the only full ring | A11Y-03, COMP-40 |
 | Switch track | On: a neutral track in `--text-1` with the knob in the page colour, and the word. The accent stays for selection, focus and the one primary button | COL-21, COL-25 |
 | Figures | `tnum` only on number styles (values, axis labels, band chips, steppers, counts; class `.num`, app `TextStyle.num()`). Body text and labels keep proportional figures (cv05 cv08 ss03 stay) | TYPE-15, TELL-47 |
 | Line height | Copy 1.45, caption 1.35, labels and headings 1.25, values and display sizes 1.15 (`--lh-copy`, `--lh-label`, `--lh-value`) | TYPE-20 |
@@ -445,7 +445,7 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Own Stop | No caution after the owner's own Stop: "Stopped after 3 of 8 checks" as a plain note, button "Check again" | CALM-03 |
 | Dialog bodies | Consequence first; the volume check names the volume it sets back | STATE-46, COPY-60 |
 | Apply offset | Two actions: "Apply offset 70 %", then "Tap again to apply 70 %" for 5 s. The before values are stored with the date, so Restore stays after a restart ("Restore offset 78 % from 9 Dec") | STATE-51 |
-| Choice pair | The start view "updated" shows "Keep the head-unit EQ" and "Apply “X”" in the same secondary style | ETHIC-04 |
+| Choice pair | The start view "updated" shows "Keep the head-unit EQ" (with "Recommended" under it) and "Load “X”" in the same secondary style | ETHIC-04, STATE-29 |
 | Status slots | Status lines in Presets and Auto-tune have a reserved slot (no push-down) | LAYOUT-08, STATE-26 |
 | Each name once | Presets shows the active name once in the list tag "In use" and once in the header. Volume chain drops "4 volumes" | LAYOUT-13, TELL-48 |
 | Long preset name | Cut in the middle ("Night drive, wi…stage 3"); the full name in the Presets detail | LAYOUT-06 |
@@ -627,14 +627,14 @@ The 3-reviewer meaning test: **Not done** (it needs 3 reviewers who did not buil
 | Token | Value | Use |
 |---|---|---|
 | Instant | 0 ms | Every frequent action: band drag, steppers, A/B, screen change, press (a flat overlay) |
-| `--dur-ui` | 150 ms, ease-out `--ease-out` cubic-bezier(.2, 0, 0, 1), opacity only | Dialog open and close (the brief says 150 ms; `style.css` holds 160 ms: set it to 150) |
+| `--dur-dialog` | 150 ms, ease-out `--ease-out` cubic-bezier(.2, 0, 0, 1), opacity only | Dialog open and close |
 | `--dur-fade` | 200 ms, ease-out | Spectrum to the held style after 1 s with no frame |
 | Spectrum ease | Critically damped, about 80 ms per frame, retargeted on each frame | Spectrum bars and line between frames |
 | `--dur-sig` | 400 ms, ease-out | Only the auto-tune result (signature moment) |
 | Cabin light | Attack 0.08, release 0.02 per frame | Follows the music level |
 | Reduced | 0 ms for all; spectrum 4 redraws per second; cabin light holds still (0.6) | "Motion: Reduced" or Android "Remove animations" |
 
-The app has no motion token object yet (`tween(400)` is a literal in `AutoFxScreens.kt`): open for the app (MOT-18).
+The app holds these values in the `Motion` object (`Theme.kt`); the auto-tune reveal uses it (MOT-18).
 
 #### 10.8 Space and layout (LAYOUT-07, LAYOUT-14, SPACE-08, LAYOUT-01)
 
@@ -649,22 +649,22 @@ The app has no motion token object yet (`tween(400)` is a literal in `AutoFxScre
   from the graph in a 640 dp frame; the driving lock already gives 64 dp targets where they are needed.
 - **Target sizes (LAYOUT-01):** one head unit only: 1333 × 640 dp (2000 × 1200 panel, density 240; density 320 is
   set back to 240). Phone and tablet widths (360, 412, 600 dp and more) are out of scope: the app needs the FYT
-  head-unit service and the C32107 chip. Font scale 1.0 and 1.25 (the owner's setting) are captured; font scale 2.0
-  captures are not done yet (TELL-51, A11Y-13).
+  head-unit service and the C32107 chip. Font scale 1.0, 1.25 (the owner's setting) and 2.0 are captured for every screen
+  (`app/build/screens/*-fs200.png`); Day captures exist for Tune only (TELL-51, TELL-55, A11Y-13).
 - **Text settings (A11Y-35):** the app follows the Android font size (`--fsk`, `fsk()`); it has no own text-size,
   line-height or spacing setting.
 - **One plot with many lines (DATA-21):** kept. The sum curve, the band curves (each in its band colour with its
   number), the chip curve and the spectrum share one graph: this is the parametric-EQ convention (stock `com.syu.eq`,
   REW, FabFilter Pro-Q), and the owner asked for it (revision 2).
-- **Three-button dialog (COMP-08):** the Unsaved dialog stacks its three buttons at full width. It is the only
-  three-button frame: the three outcome labels do not fit one row of a 520 dp dialog at font scale 1.25.
+- **Three-button dialog (COMP-08):** the Unsaved dialog puts its three buttons in one right-aligned footer row, one
+  width, secondary first and the primary last ("Keep editing" with "Recommended", "Discard", "Save and load").
 
 #### 10.9 Driving (PLAT-30, PLAT-29, A11Y-36)
 
 | Item | Value |
 |---|---|
 | When | The head-unit GPS speed is above 10 km/h; parked again below 5 km/h (no flicker at a crawl) |
-| Setting | System, Display: "Lock editing while driving", On by default. It needs location; without it the row says "Needs location: allow it to use the lock" with "Allow location" |
+| Setting | System, Display: "Lock editing while driving", On by default. It needs location; without it the row says "Off: location is not allowed" and, before the Android request, "Android asks for the location. The app uses only the speed." with "Allow location"; refused: "Ask again"; refused twice: "Open app settings" (PLAT-26) |
 | Tune: driving panel | The bands area becomes the driving panel: A / B / Bypass at 64 dp, the preset name at the sub-value size (28), the caution "Stop the car to edit bands". The graph stays, read only (no drag) |
 | Other screens | One caution line at the top: "Stop the car to change settings". Off: every stepper, switch, radio, text field, Delete, Import, auto-tune Start, the volume check and the system check. On: A / B / Bypass, preset Load and Load to B, the rail, the tabs |
 | Dialogs | Rename, Save as and the number dialog do not open while driving; an open one closes |
@@ -684,9 +684,9 @@ arm and send, or type the name.
 | Delete band | Yes (Undo) | Seconds | 1 | Acts at once; Undo in the header slot with no timer; a bank change does not clear it |
 | Delete preset | Yes in the session (Undo, "Recently deleted") | Minutes to hours (a tuned preset) | 1 | Undo with no timer and "Recently deleted" with "Restore" for the session. After the app closes, the preset is gone: open (a level 1 safeguard only for the session) |
 | Revert to saved | Yes (Undo) | Minutes | 1 | Undo "Reverted to saved" |
-| Load a preset over unsaved edits | No (the edits are lost) | Minutes | 2 | Dialog: "Keep editing", "Discard changes and load", "Save, then load" (or "Save as new, then load") |
-| Start the volume check | Yes (it sets the volume back) | — | 2 | Dialog that names the volume it sets back; "Cancel", "Start the check" |
-| Start the system check | Partly (the radio or Bluetooth source does not come back by itself) | Seconds | 2 | Dialog, consequence first; "Cancel", "Start the check" |
+| Load a preset over unsaved edits | No (the edits are lost) | Minutes | 2 | Dialog: "Keep editing" (Recommended), "Discard", "Save and load" (or "Save as new") |
+| Start the volume check | Yes (it sets the volume back) | — | 2 | Dialog, consequence first, then the volume it sets back; "Cancel", "Run the volume check" |
+| Start the system check | Partly (the radio or Bluetooth source does not come back by itself) | Seconds | 2 | Dialog, consequence first; "Cancel", "Run the system check" |
 | Apply the volume offset | Yes ("Restore offset 78 % from 9 Dec", kept over a restart) | Seconds | 3 (a write to the head unit) | Arm and send: "Apply offset 70 %", then "Tap again to apply 70 %" for 5 s |
 | Apply the preset after a head-unit update | Yes (Load the head-unit EQ again) | Seconds | 2 | Start view choice pair with both outcomes named, the same style |
 | Rename, Save as | Yes | Seconds | 1 | No dialog needed for safety (the dialog is for text entry) |
@@ -747,14 +747,14 @@ own use.
 
 | Kind | Channel | Importance | Text | Actionable | In-app setting |
 |---|---|---|---|---|---|
-| Foreground service | "Sound settings" (id `dsp`), the only channel | MIN (no status-bar icon, no sound) | "Soundstage DSP", "Keeps your preset on the head unit"; ongoing | No action buttons; a tap opens the app | None |
+| Foreground service | "Sound settings" (id `dsp`), the only channel | MIN (no status-bar icon, no sound) | "Soundstage DSP", "Keeps your preset on the head unit"; ongoing | No action buttons; a tap opens the app | System, Display: row "Notification" with "Open notification settings" |
 
 There is no other notification. Why the app cannot turn it off: Android needs a notification while a foreground
 service runs, and the service must run. It keeps the head-unit service binding, writes the exact filters again after
 each volume, source, call and wake event (direct chip access is lost on these events), and holds the media capture and
 the microphone during a measurement (Android 14 service types). Without it, the preset falls back to 1 dB steps. The
-owner can hide it in the Android channel settings (the system owns the channel). A link from System, Display to the
-channel settings (CALM-20): **Not done** (not in the change packs); open.
+owner can hide it in the Android channel settings (the system owns the channel); System, Display links to them with
+"Open notification settings" (CALM-20).
 
 #### 10.12 Copy: voice chart and action labels (COPY-38, COPY-46)
 
@@ -784,39 +784,37 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 |---|---|---|
 | Add | Make a new band | Import (from a file) |
 | Allow | Ask Android for a permission or consent ("Allow capture", "Allow location") | Ask again (a second request) |
-| Apply | Write a calculated value to the head unit ("Apply offset 70 %"); the preset after an update ("Apply “X”") | Load (a stored preset); Set (an entered value) |
+| Apply | Write a calculated value to the head unit ("Apply offset 70 %") | Load (a stored preset); Set (an entered value) |
 | Ask again | Repeat a refused permission request | Allow |
 | Back to A | Return the comparison to A | Back (system navigation) |
 | Cancel | Close a dialog with no change | Close (dismiss something done) |
 | Check again | Run the system check again | Read again (read the head unit) |
 | Close | Dismiss a toast or a done dialog | Cancel |
-| Continue | Go on with a paused measurement | Next (go to the next step) |
 | Delete | Remove a stored band or preset (Undo, "Recently deleted") | Remove (a reference), Discard (unsaved edits) |
-| Discard | Drop unsaved edits ("Discard changes and load") | Delete |
+| Discard | Drop unsaved edits ("Discard" in the Unsaved dialog; "Discard the name?") | Delete |
 | Import | Add a preset from a file or a QR image | Load |
 | Keep | Keep the current state ("Keep editing", "Keep the head-unit EQ") | Cancel |
-| Load | Put a stored preset on A ("Load") or B ("Load to B") | Apply |
-| Measure | Record the next microphone position | Start |
-| Next | Go to the next auto-tune step ("Next: set the level", "Next: measure") | Continue |
+| Load | Put a stored preset on A ("Load"; "Load “X”" on the update start view) or B ("Load to B") | Apply |
+| Measure | Go to the measuring step ("Measure"); record the next microphone position ("Measure position n") | Start |
 | Open | Open an Android page ("Open app settings") | Allow |
 | Read again | Read the head-unit state again | Check again |
 | Remove | Take away a reference without deleting its file (the calibration file) | Delete |
 | Rename | Change a preset name | Save as |
 | Restore | Bring back a deleted preset or the earlier offset | Undo (the last action only) |
 | Revert to saved | Go back to the saved preset | Restore, Undo |
-| Run | Start a check for the first time ("Run the system check", "Run the volume check") | Start (inside a dialog), Check again |
-| Save | Write the preset in use; "Save as" makes a new preset | Apply |
+| Run | Start a check ("Run the system check", "Run the volume check", on the screen and in its dialog) | Check again |
+| Save | Write the preset in use; "Save as new" makes a new preset; "Save to B", "Save and use" keep the auto-tune result | Apply |
 | Send again | Write unconfirmed bands to the head unit again | Try again |
-| Set | Use the entered number | Apply |
+| Set | Use the entered number; "Set the level" goes to the level step of auto-tune | Apply |
 | Share | Give a preset to another app or as a QR code ("Share as file") | Import |
 | Show | Show something read ("Show the head-unit EQ") | Load |
-| Start | Begin a check or a measurement after its dialog ("Start the check", "Start measurement") | Run, Measure |
+| Start | Begin the first measurement ("Start measurement") | Run, Measure |
 | Stop | End a running check or measurement; keeps what is done | Cancel |
 | Try again | Repeat a failed start | Send again |
 | Undo | Reverse the last destructive action | Restore |
 
-Labels that start with no verb: "Saved", "On B", "In use" (states shown on a button that is off). COPY-12 asks for one
-word for Load and Apply: "Apply “X”" on the update start view is a load; open for the next copy pass.
+Labels that start with no verb: "Saved", "On B", "In use" (states shown on a button that is off). COPY-12: one word
+for one meaning; the update start view says "Load “X”" (it is a load).
 
 #### 10.13 Defaults and option order (NAV-36, ETHIC-21, ETHIC-16)
 
@@ -833,7 +831,7 @@ not done (the screenshots use the owner's profile).
 | Exact filters | On when direct chip access works | Exact gain and real shelves; off shows the 1 dB error |
 | Spectrum source | Media | The highest resolution (16384-point FFT); capture is asked only from "Allow capture" |
 | Preset in use | "Recommended v3, WRX HK" | The owner's car; a known good start |
-| Amplifier | Factory HK | The owner's car |
+| Amplifier | Factory Harman Kardon (HK) | The owner's car |
 | Listening seat | Both seats | No delay until the owner chooses the driver seat |
 | Speaker distances | 95 and 136 cm, marked "Example" | The owner's car; marked until changed |
 | Loudness | Chip (the stock loudness) | It is on in the head unit now; the app does not change the car by itself |
@@ -963,8 +961,40 @@ the six sections himself.
 - Generator test (TELL-65), logo-off test (TELL-79), meaning test (TELL-91), main-task time tests (PROC-57), twin test
   (TELL-62), tree test (NAV-52), card sort (NAV-53).
 - Face comparison with measured values of the other faces (TYPE-01); one-second test (PROC-13).
-- Link to the notification channel settings (CALM-20); folding the tab row into the header (LAYOUT-14).
+- Folding the tab row into the header (LAYOUT-14). Day captures of the screens other than Tune (TELL-55, A11Y-12).
 - The "test missing" rows of the audit are tests in `app/src/test`, not records in this file.
+
+#### 10.18 Re-audit rows (pack 4, 2026-12-09)
+
+A check of every audit finding against the app found rows that the packs said were "recorded in DESIGN.md" but had no
+entry, and rows that were only partly done. The design (`design/nightdrive/`, the gallery) and the app change in the
+same way.
+
+| Change | Value | Rule |
+|---|---|---|
+| Calm | System, Display: switch row "Calm", caption "Cabin light still, spectrum off", Off by default. On: the cabin light holds still (as with reduced motion) and the spectrum goes to Off; the owner can turn the spectrum on again by hand. It does not change the chip, so it stays on while driving | A11Y-34 |
+| Role space tokens | `--sp-control-inset` 12 (inside a control or a list row; gaps in a control row), `--sp-related` 8 (related items: footer buttons, band chips, value tiles), `--sp-group` 16 (between groups; pill and row padding), `--sp-panel` 24 (from the hairline to a region's content), `--sp-section` 24 (between sections of one region). All on the 4, 8, 12, 16, 24, 32 scale. The rules in `style.css` use them; the app uses the same names | SPACE-02, SPACE-10 |
+| Control heights | `--h-compact` 40 (a control inside a control), `--h-control` 48 (buttons, steppers, switches, the header), `--h-row` 56 (list rows, switch rows, radio rows), `--h-drive` 64 (preset rows and the driving panel while moving). Segments are 44 inside a 48 track (brief). Not controls: rail tile 76, switch track 28, the 28 dp step number | SPACE-07 |
+| Settings column | System, Display is one column of at most 720 dp (`.setcol`, `--fsk` scaled). The room beside it stays empty: a settings page needs no filler, and a wider row would put the control far from its label | SPACE-13 |
+| Accent fill | Only the current rail tile and the one primary button. The checked radio is an accent ring and dot (no fill); the microphone position being measured is s3 with a 3 dp accent ring. The Save button is the primary only on Tune with changes | LAYOUT-32, COL-25 |
+| Hover | Where a pointer can hover: a light overlay (`--hover`, white 5 % Night, ink 4 % Day) on buttons, segments, chips, rows and rail tiles. Touch shows none. The selection bar stays under it | COMP-40 |
+| Primary placement | The primary is last in its row; on a screen it sits at the left of its pane (`.foot.start`), in a dialog at the right of the footer. A caution chip ("Sound source does not come back") comes before the primary. Presets detail: "Load to B", then "Load" | COMP-03, LAYOUT-24 |
+| Location | One line before the Android request: "Android asks for the location. The app uses only the speed." The row says what was seen: "Off: location is not allowed", "Off: location refused", "Off: location refused twice", "Off: GPS off" (no guessed cause). Button: "Allow location"; refused: "Ask again"; after 2 refusals "Open app settings" | PLAT-26, COPY-07 |
+| Value quality | Speaker distances say "Example" until the owner changes one, then "Entered". "Not read" always with its reason ("The head unit has not sent it yet", "Not read: other sound chip"). Passive filter: "Not reached by 20 kHz", "No capacitor entered" (not "None", "No filter") | DATA-41, COPY-10 |
+| Plot names | The auto-tune result, the spectrum (named with its source in the graph name) and the passive-filter plot each have a text name with content and range | A11Y-18, DATA-32 |
+| Copy | "Factory Harman Kardon (HK)" in full at its first use (System, This car, Amplifier). Volume check body: consequence first ("The radio or Bluetooth source stops"), then the volume it sets back. After the offset is applied, the system check row says "No clipping heard up to volume 36". Start view titles do not start with "The". A no-break space between a number and its unit or time word ("2 seconds", "4 minutes") | COPY-44, COPY-60, DATA-13, COPY-51, DATA-01 |
+| Volume chain | Values in a list in the heading size (22), so a pane has at most 3 text sizes (15, 18, 22) | LAYOUT-09 |
+| Scroll position | Each scroll area keeps its place per screen and tab: Speakers tabs, the Presets list, the System tabs | NAV-04 |
+| Level bar, spectrum, icons, lines | Already in 10.1 and kept: "Live" and a steady dot at the level bar and the spectrum; the stale spectrum fades in 200 ms (`--dur-fade`); step icons 20 dp; plot lines at least 2 dp; chooser start padding 16; "Needs exact filters" under the Chip segment when it is off | DATA-17, MOT-15, ICON-06, DATA-28, SPACE-01, TELL-29, COMP-06 |
+
+#### 10.19 Owner decisions to confirm (pack 4)
+
+| Item | State | Proposal |
+|---|---|---|
+| Night well ΔE (SURF-08, SURF-28) | The Night well (L 0.10) is 1.11 ΔE2000 from the page; no well below L 0.15 can reach 2.0 (black gives 1.69). Kept: the grid, the plot and the radius mark the well (10.4) | Owner to choose: keep, or a well one step above the page |
+| Wait and warning times (STATE-09, STATE-48, STATE-49, STATE-50) | p50 and p90 times, input-to-change times and warning counts are **Not measured** / **not logged**: they need the head unit, a video and telemetry the app does not have (10.10) | Owner to confirm the expected classes; measure on the head unit at the next device test |
+| Speaker models (TELL-12, DATA-10) | The speaker names in System, This car and the passive-filter choices are fixed example text with no edit path; they say "Example" | Later: a "Speakers in this car" editor (name per channel, then the driver values); until then the label stays "Example" |
+| Brief in `CLAUDE.md` (TELL-64) | The brief has no reference URL and no "ask 3 questions first" line. Agents do not change `CLAUDE.md` | Owner to add both lines to the brief |
 
 ## 11. Design record
 
@@ -1081,3 +1111,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-09 | Work-area inset 24 dp at the sides and 12 dp above and below; chrome limit 72 dp (Tune, Presets) and 132 dp (screens with a tab row) | LAYOUT-07, SPACE-06, LAYOUT-14 | The frame is 640 dp high |
 | 2026-12-09 | Kept: Back goes to Tune first; no visible title; the Night drive look (with domain reasons); one density; one head-unit size; dynamic colour off; Day page L 0.94 (deviation to confirm) | NAV-05, PLAT-21, TELL-65, TELL-87, SPACE-08, LAYOUT-01, PLAT-22, COL-47 | Owner decisions and the reasons in revision 10 |
 | 2026-12-09 | Process deviations to confirm: no new twin test, no three directions, plan written after the design, no tree test, no card sort (single-owner app). Measurements not done are marked "Not done" | TELL-62, TELL-63, TELL-74, TELL-90, NAV-52, NAV-53 | One owner; the tests need people and tools outside this repository |
+| 2026-12-09 | Pack 4: Calm switch; role space tokens and control heights; Display one 720 dp column; accent fill only on the current rail tile and the primary; hover overlay; primaries last; location request path; Example distances; stale records fixed (10.7, 10.8, 10.11, 10.12) | A11Y-34, SPACE-02, SPACE-07, SPACE-10, SPACE-13, LAYOUT-32, COMP-40, PLAT-26, DATA-41 | Re-check of the audit: entries said to be recorded were missing |
