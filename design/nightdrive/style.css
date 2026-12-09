@@ -27,8 +27,8 @@ body{margin:0}
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
-  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.10 .010 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.20 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
+  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .19 256);--on-accent:oklch(.99 0 0);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
@@ -409,3 +409,13 @@ body{margin:0}
 .vs.vs-list{font-size:var(--fs-head)}
 /* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
 .setcol{max-width:calc(720px*var(--fsk))}
+
+/* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
+/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
+.app[data-theme=night] .well,.app[data-theme=night] .diag{border:1px solid var(--sep)}
+/* A11Y-03: the focus ring sits 2 dp outside the edge of every control; scroll areas keep 4 dp of room, so no ring is clipped */
+.chips,.scroll:not(.card){padding:4px;margin:-4px}
+.card.scroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
+.screen>.card.scroll:first-child{padding-left:4px;margin-left:-4px}
+.screen>.card.scroll:last-child{padding-right:4px;margin-right:-4px}
+.chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}

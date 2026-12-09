@@ -79,7 +79,7 @@
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.cls}}" onPointerDown="{{n.down}}" onClick="{{n.tap}}" aria-label="{{n.aria}}" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
+          <button class="{{n.cls}}" role="slider" onPointerDown="{{n.down}}" onClick="{{n.tap}}" onKeyDown="{{n.key}}" aria-label="{{n.hname}}" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="{{n.fnow}}" aria-valuetext="{{n.vt}}" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
         </sc-for>
       </div>
     </section>

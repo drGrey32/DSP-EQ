@@ -40,8 +40,8 @@ body{margin:0}
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
-  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.10 .010 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.20 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
+  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .19 256);--on-accent:oklch(.99 0 0);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
@@ -423,6 +423,16 @@ body{margin:0}
 /* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
 .setcol{max-width:calc(720px*var(--fsk))}
 
+/* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
+/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
+.app[data-theme=night] .well,.app[data-theme=night] .diag{border:1px solid var(--sep)}
+/* A11Y-03: the focus ring sits 2 dp outside the edge of every control; scroll areas keep 4 dp of room, so no ring is clipped */
+.chips,.scroll:not(.card){padding:4px;margin:-4px}
+.card.scroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
+.screen>.card.scroll:first-child{padding-left:4px;margin-left:-4px}
+.screen>.card.scroll:last-child{padding-right:4px;margin-right:-4px}
+.chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}
+
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}">
@@ -506,7 +516,7 @@ body{margin:0}
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.cls}}" onPointerDown="{{n.down}}" onClick="{{n.tap}}" aria-label="{{n.aria}}" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
+          <button class="{{n.cls}}" role="slider" onPointerDown="{{n.down}}" onClick="{{n.tap}}" onKeyDown="{{n.key}}" aria-label="{{n.hname}}" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="{{n.fnow}}" aria-valuetext="{{n.vt}}" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
         </sc-for>
       </div>
     </section>
@@ -875,7 +885,7 @@ body{margin:0}
               <div class="col" style="gap:8px;padding-top:12px"><span class="rsub">Amplifier</span><div class="seg full" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}" disabled="{{drv}}">{{a.label}}</button></sc-for></div></div>
             </section>
             <section class="card pad col" style="flex:1.5;gap:8px">
-              <div class="hstack"><h2 class="t-head strong grow">Passive filter</h2>
+              <div class="hstack" style="flex-wrap:wrap"><h2 class="t-head strong grow">Passive filter</h2>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <div class="well" style="height:88px;margin:0 0 28px 56px;width:auto">
                 <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="{{pfAria}}">
@@ -1004,6 +1014,7 @@ class Component extends DCLogic {
       fxTab:'loud', loudMode:'chip', loudAmt:60, refVol:30, vol:14, p2b:{ on:true, gf:0, gr:0, freq:4 },
       spd:true, spdAmt:50, spdMax:6, speedVol:0, fx:{ exact:true, comp:false, lim:true, eff:false },
       sysTab:'car', chk:0, chkModel:null, theme:'auto', side:'left',
+      spk:{ front:'JL Audio C1-650x', dash:'Kicker KSC270', rear:'JL Audio C1-650x', sub:'Harman Kardon, factory' },
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
       step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
       conn:'ok', boot:16, i2cOk:true, vchk:0, vApplied:false, offUi:78,
@@ -1154,6 +1165,14 @@ class Component extends DCLogic {
     const nodes = isTune && abA ? B.map((b, i) => { const on = i === sel, flat = b.t === 'lc' || b.t === 'nt', yv = flat ? 0 : b.g;
       return { num:String(i + 1), x:(this.X(b.f) * 100).toFixed(2) + '%', y:(this.Y(yv) * 100).toFixed(2) + '%',
         aria:'Band ' + (i + 1) + ', ' + fmtHz(b.f) + (flat ? ', ' + TN[b.t] : ', ' + fmtG(b.g) + NB + 'dB') + (b.on ? '' : ', off') + (s.fault === 'unconf' && (i === 1 || i === 3) ? ', not confirmed' : ''),
+        // A11Y-18: the handle is a slider with 4 actions: Left and Right "Lower frequency" and "Higher frequency", Down and Up "Less gain" and "More gain"
+        hname:'Band ' + (i + 1) + (flat ? ', ' + TN[b.t] : ''), fnow:String(Math.round(b.f)),
+        vt:fmtHz(b.f) + (flat ? '' : ', ' + fmtG(b.g) + NB + 'dB') + (b.on ? '' : ', off') + (s.fault === 'unconf' && (i === 1 || i === 3) ? ', not confirmed' : ''),
+        key:e => { if (nodeOff) return; const k = e.key, fs = Math.pow(2, s.fine ? 1/48 : 1/12); let patch = null;
+          if (k === 'ArrowRight') patch = { f:cl(Math.round(b.f * fs), 20, 20000) }; else if (k === 'ArrowLeft') patch = { f:cl(Math.round(b.f / fs), 20, 20000) };
+          else if ((k === 'ArrowUp' || k === 'ArrowDown') && !flat) patch = { g:cl(Math.round((b.g + (k === 'ArrowUp' ? gStep : -gStep)) * 10) / 10, -12, 12) };
+          else if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); return; }
+          if (!patch) return; e.preventDefault(); if (sel !== i) this.setState({ sel:i }); this.upd(i, patch); },
         freq:fmtF(b.f), gain: b.on ? (flat ? '' : fmtG(b.g)) : 'off',
         cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
         // design review: "Not confirmed" marks bands 2 and 4 (the head unit did not echo the write; audit T4)
@@ -1352,11 +1371,11 @@ class Component extends DCLogic {
       { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:String(s.offUi), unit:'%' },
       { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Vehicle app, over CAN, 0 to 63', val:s.hk.vol + ' of 63' } ];
     volRows.forEach(r => { r.unit = r.unit || ''; });
-    // volume check (J7): pink noise at 4 head-unit volumes, measured with the microphone
+    // volume check (J7): pink noise at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
     const SR = (k, src, v, m) => ({ k, src, v, ok:m === 'ok', cau:m === 'cau', dan:m === 'dan', wait:m === 'wait', none:m === 'none', stCls:'st ' + m });
-    const VL = [12, 20, 28, 36], vDone = s.vchk >= VL.length;
+    const VL = [12, 20, 28, 36], VD = ['0.3', '0.8', '1.9', '4'], vDone = s.vchk >= VL.length;
     const vRows = VL.map((v, i) => { const done = s.vchk > i, now = !done && this._vRun && s.vchk === i, clip = i === 3;
-      return done ? (clip ? (s.vApplied ? SR('Volume ' + v, '', 'Calculated: no clipping', 'ok') : SR('Volume ' + v, '', 'Clips: 4' + NB + '% distortion', 'cau')) : SR('Volume ' + v, '', 'No clipping heard in 0.3' + NB + 's', 'ok'))
+      return done ? (clip ? (s.vApplied ? SR('Volume ' + v, '', 'Calculated: no clipping', 'ok') : SR('Volume ' + v, '', 'Clips: ' + VD[i] + NB + '% distortion', 'cau')) : SR('Volume ' + v, '', VD[i] + NB + '% distortion', 'ok'))
         : SR('Volume ' + v, '', now ? 'Measuring' : 'Not measured', now ? 'wait' : 'none'); });
     const runV = () => { if (!this._vRun && s.fault === 'nosound') { this.setState({ sndErr:true }); return; } if (this._vRun) { this._vRun = false; this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 }); return; } this._vRun = true; const g = this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 });
       const tick = () => this._vGen === g && this.setState(st => { const n = st.vchk + 1; if (n >= VL.length) this._vRun = false; else setTimeout(tick, 700); return { vchk:n }; }); setTimeout(tick, 700); };
@@ -1368,7 +1387,7 @@ class Component extends DCLogic {
     const sysTabs = tabs([['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']], s.sysTab, 'sysTab', 'sys');
     // the speaker names and driver values are examples until the owner changes one (TELL-12, DATA-41)
     const pfAny = Object.keys(s.pfEdited).length > 0, exTag = pfAny ? 'Entered' : 'Example';
-    const spkList = [{ ch:'Front doors', model:'JL Audio C1-650x' },{ ch:'Dash', model:'Kicker KSC270' },{ ch:'Rear doors', model:'JL Audio C1-650x' },{ ch:'Sub', model:'Harman Kardon, factory' }].map(x => Object.assign(x, { tag:exTag }));
+    const spkList = [{ ch:'Front doors', model:s.spk.front },{ ch:'Dash', model:s.spk.dash },{ ch:'Rear doors', model:s.spk.rear },{ ch:'Sub', model:s.spk.sub }].map(x => Object.assign(x, { tag:exTag }));
     const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
     const detect = [
       { k:'Sound chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
@@ -1423,7 +1442,8 @@ class Component extends DCLogic {
     // the Thiele–Small short names come with their meaning (audit N17); the unit is set apart from the value (P16)
     const pfTag = s.pfEdited[s.pfSel] ? 'entered' : 'example';
     const pfRows = PFR.map(r => ({ label:r[1], sub:pfTag.charAt(0).toUpperCase() + pfTag.slice(1), hasSub:true, val:P[r[0]].toFixed(r[6]), unit:r[2], dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
-    const pfSpk = [['dash','Dash KSC270'],['door','Door C1-650x']].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
+    // the passive-filter speakers are the models entered in System, This car (TELL-12, DATA-10)
+    const pfSpk = [['dash','Dash: ' + s.spk.dash],['door','Front doors: ' + s.spk.front]].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
     // start states: first open (J1), its error paths, and the first start after a firmware update (J9)
     const stockB = s.presets.find(x => x.id === 'stock').bands, recP = s.presets.find(x => x.id === 'rec');
     // boot below 0: connecting to the service (to -4), then reading the chip id (to 0); then the 16 EQ bands (DATA-12)
@@ -1504,10 +1524,10 @@ class Component extends DCLogic {
     const dlgKey = e => { if (e.key === 'Escape') { e.preventDefault(); (dlg.back || close)(); return; } if (e.key !== 'Tab') return;
       const f = Array.from(e.currentTarget.querySelectorAll('input,button:not([disabled])'));
       if (!f.length) return; const i = f.indexOf(doc.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1); e.preventDefault(); f[n].focus(); };
-    // arrows move the selection inside a radio group or a tab list (COMP-30, A11Y-21)
-    const rove = e => { const k = e.key, d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0; if (!d) return;
+    // arrows move the selection inside a radio group or a tab list; Home and End go to the first and the last (COMP-30, A11Y-21, A11Y-22)
+    const rove = e => { const k = e.key, d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0, ends = k === 'Home' || k === 'End'; if (!d && !ends) return;
       const it = Array.from(e.currentTarget.querySelectorAll('[role=radio]:not([disabled]),[role=tab]:not([disabled])')); const i = it.indexOf(doc.activeElement); if (i < 0) return;
-      e.preventDefault(); const nx = it[(i + d + it.length) % it.length]; nx.click(); setTimeout(() => nx.focus(), 0); };
+      e.preventDefault(); const nx = ends ? it[k === 'Home' ? 0 : it.length - 1] : it[(i + d + it.length) % it.length]; nx.click(); setTimeout(() => nx.focus(), 0); };
     const n = s.presets.length, SC = { tune:'Tune', spk:'Speakers', auto:'Auto-tune', fx:'Processing', pre:'Presets', sys:'System' };
     return {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,

@@ -388,7 +388,7 @@
               <div class="col" style="gap:8px;padding-top:12px"><span class="rsub">Amplifier</span><div class="seg full" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}" disabled="{{drv}}">{{a.label}}</button></sc-for></div></div>
             </section>
             <section class="card pad col" style="flex:1.5;gap:8px">
-              <div class="hstack"><h2 class="t-head strong grow">Passive filter</h2>
+              <div class="hstack" style="flex-wrap:wrap"><h2 class="t-head strong grow">Passive filter</h2>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <div class="well" style="height:88px;margin:0 0 28px 56px;width:auto">
                 <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="{{pfAria}}">

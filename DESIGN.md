@@ -400,14 +400,14 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Control edge token | New token `--edge` (app `Pal.edge`): Night oklch(.56 .010 265), Day oklch(.58 .010 265). 1 px on secondary pills, round buttons, the segment track, the switch track (off), the text field; 2 px on the unchecked radio ring. The primary button (accent fill) has no edge. A disabled pill keeps its edge and dims its label | COMP-43, COMP-02, COMP-30, A11Y-09, SURF-12, COL-35 |
 | Selected segment | s3 fill and a 1 px `--text-2` border (not a tone step only) | A11Y-09, SURF-12 |
 | Selection bar | A selected list row and a selected band chip: s3 fill and a 4 dp accent bar at the left edge (`--sel-bar`). No full accent ring | COMP-20, COMP-40 |
-| Focus ring | Every control and the dialog title (it takes the focus when a dialog opens): 2 dp accent ring at 2 dp offset when focus is visible. It is the only full ring | A11Y-03, COMP-40 |
+| Focus ring | Every control and the dialog title (it takes the focus when a dialog opens): 2 dp accent ring at 2 dp offset, outside the control's edge, when focus is visible; never clipped by the control or its scroll area (round 3, 10.20). It is the only full ring | A11Y-03, COMP-40 |
 | Switch track | On: a neutral track in `--text-1` with the knob in the page colour, and the word. The accent stays for selection, focus and the one primary button | COL-21, COL-25 |
 | Figures | `tnum` only on number styles (values, axis labels, band chips, steppers, counts; class `.num`, app `TextStyle.num()`). Body text and labels keep proportional figures (cv05 cv08 ss03 stay) | TYPE-15, TELL-47 |
 | Line height | Copy 1.45, caption 1.35, labels and headings 1.25, values and display sizes 1.15 (`--lh-copy`, `--lh-label`, `--lh-value`) | TYPE-20 |
 | Optical size | Inter `opsz` 32 for 22 sp and larger (heading, sub-value, title, value); the text cut (14) below | TYPE-24 |
 | Dialog body | Dialog bodies and instructions in body size 18 and `--text-1` (were caption 15 in `--text-2`) | TYPE-42 |
 | Spectrum hue | 200 (cyan-teal), 52° from the accent (252); was 240 | COL-26 |
-| Night well | L 0.10 (was 0.12). See 10.4 for the ΔE result | SURF-08, SURF-28 |
+| Night well | L 0.20, a step above the page, with a 1 px `--sep` edge (round 3, 10.20; was L 0.10, before that 0.12). See 10.4 for the ΔE result | SURF-08, SURF-28 |
 | Day s2 | L 0.89 (was 0.905) | SURF-08, SURF-28 |
 | Day scrim | Alpha 0.45 (was 0.35) | SURF-14 |
 | Night dialog ring | 1 px, white at 12 % (`--dlg-ring`); Day: none (the scrim separates it) | SURF-14, SURF-09 |
@@ -471,14 +471,14 @@ peak chroma 0.010. Ratios are calculated from the OKLCH values (OKLCH to sRGB, g
 | `--s1` | First tone step: car-diagram cabin, floating panels | .215 .008 265 / .92 | 1.11 | .995 .002 265 / .94 | 1.16 | — | One tone step over the page (SURF-08) |
 | `--s2` | Control fill; dialog | .27 .009 265 | 1.31 | .89 .006 265 | 1.17 | — | Controls read as a step from the page; the edge gives 3:1 |
 | `--s3` | Selected fill; toast; Day round buttons | .33 .010 265 | 1.61 | .985 .002 265 | 1.14 | — | One step above s2 for "selected" |
-| `--well` | Plot and diagram ground | .10 .010 265 | 1.05 | .985 .002 265 | 1.14 | — | Night: sunken, darker than the page; Day: white plot paper |
+| `--well` | Plot and diagram ground | .20 .008 265 | 1.09 | .985 .002 265 | 1.14 | — | Night: one step above the page, with a 1 px `--sep` edge (SURF-08, SURF-28); Day: white plot paper |
 | `--edge` | Outline of a control | .56 .010 265 | 4.23 (3.24) | .58 .010 265 | 3.59 (3.08) | 29 / 58 | Non-text 3:1 on page and s2 (WCAG 1.4.11) |
 | `--trk` | Switch track, off (with `--edge`) | .40 .010 265 | 2.14 | .74 .008 265 | 1.93 | — | The edge gives the 3:1 boundary; the knob gives the state (knob on track 8.20 / 2.31) |
 | `--knob` | Switch knob | .96 .003 265 | 17.51 | 1 0 0 | 1.19 | — | Lightest step; Day knob has a shadow (floating) |
 | `--sep` | Hairline between regions | white 8 % | 1.19 | .2 .01 265 / .10 | 1.22 | — | Quiet split; not a control boundary |
 | `--scrim` | Behind a dialog | .08 .01 265 / .62 | — | .3 .01 265 / .45 | — | — | Dims the page under a dialog (SURF-14) |
-| `--grid` | Plot grid | .20 .010 265 | 1.14 on well | .92 .005 265 | 1.21 on well | — | Faint reference lines; data stays in front |
-| `--grid-zero` | 0 dB line | .38 .010 265 | 2.06 on well | .70 .008 265 | 2.56 on well | — | One stronger reference line |
+| `--grid` | Plot grid | .27 .010 265 | 1.20 on well | .92 .005 265 | 1.21 on well | — | Faint reference lines; data stays in front. Night moved from .20 so the lines stay visible on the lighter well |
+| `--grid-zero` | 0 dB line | .38 .010 265 | 1.80 on well | .70 .008 265 | 2.56 on well | — | One stronger reference line |
 | `--text-1` | Values, labels, the sum curve | .96 .003 265 | 17.51 (13.42) | .18 .006 265 | 15.77 (13.52) | 99 / 93 | Text at the top of the ramp |
 | `--text-2` | Secondary text | .80 .005 265 | 10.53 (8.07) | .36 .008 265 | 9.11 (7.81) | 67 / 83 | ≥ 4.5:1 on every surface |
 | `--text-3` | Captions, units, held values | .72 .006 265 | 7.93 (6.07) | .46 .008 265 | 5.98 (5.12) | 53 / 73 | ≥ 4.5:1 on every surface (s3: 4.93 / 6.83) |
@@ -525,16 +525,19 @@ this revision.
 
 | Level | Night token | Night cue | Night ΔE to the level below | Day token | Day cue | Day ΔE to the level below |
 |---|---|---|---|---|---|---|
-| Sunken: well | `--well` L .10 | Tone, grid, plot | 1.11 to the page (under 1 JND) | `--well` L .985 | Tone, grid | 3.15 to the page |
+| Well | `--well` L .20 | Tone, 1 px `--sep` edge, grid, plot | 2.17 to the page (3.21 without flare); with the edge it passes the 2.0 line limit | `--well` L .985 | Tone, grid | 3.15 to the page |
 | Base: page | `--bg` L .15 | — | — | `--bg` L .94 | — | — |
 | s1 | `--s1` L .215 / .92 | Tone | 2.55 | `--s1` L .995 / .94 | Tone | 3.58 |
 | s2: controls | `--s2` L .27 | Tone and `--edge` | 5.81 to the page | `--s2` L .89 | Tone and `--edge` | 3.65 to the page |
 | s3: selected, toast | `--s3` L .33 | Tone (+ selection bar) | 4.02 to s2 | `--s3` L .985 | Tone, ring for raised (SURF-28) | 6.79 to s2 |
 | Overlay: dialog | `--s2` over `--scrim` | Ring (white 12 %) and `--shadow-2` | Dialog over the dimmed page: ΔL* 6.7 | `--s2` over `--scrim` .45 | `--shadow-2` | Dialog over the dimmed page: ΔL* 35 |
 
-The Night well cannot reach ΔE 2.0 below the page L 0.15: L 0.10 gives 1.11, and even black gives 1.69. So the well
-is not counted as a tone level: its grid lines, the plot and its radius mark it. Open: the owner may choose a well
-above the page (a lighter step) instead.
+The Night well cannot reach ΔE 2.0 below the page L 0.15 (L 0.10 gave 1.11, and even black gives 1.69). Owner
+decision 2026-12-09 (10.19): the well is a step above the page, L 0.20 C 0.008, with a 1 px `--sep` hairline on every
+well (Tune graph, Speakers diagram, Auto-tune measure and review, passive filter; the preset thumbnails have no well).
+ΔE2000 2.17 with 1 % flare, 3.21 without; SURF-08 asks 2.0 with a line, so it passes; SURF-28 (ring and tone step in a
+dark theme) is met. The well sits between the page (.15) and s2 (.27), so controls on the page still read above it.
+Day is unchanged (L .985, ΔE 3.15, no edge).
 
 Translucent layers:
 
@@ -985,16 +988,33 @@ same way.
 | Copy | "Factory Harman Kardon (HK)" in full at its first use (System, This car, Amplifier). Volume check body: consequence first ("The radio or Bluetooth source stops"), then the volume it sets back. After the offset is applied, the system check row says "No clipping heard up to volume 36". Start view titles do not start with "The". A no-break space between a number and its unit or time word ("2 seconds", "4 minutes") | COPY-44, COPY-60, DATA-13, COPY-51, DATA-01 |
 | Volume chain | Values in a list in the heading size (22), so a pane has at most 3 text sizes (15, 18, 22) | LAYOUT-09 |
 | Scroll position | Each scroll area keeps its place per screen and tab: Speakers tabs, the Presets list, the System tabs | NAV-04 |
+| EQ mode on Tune only | Kept: the EQ-mode segment (Linked / Front / Rear) acts on the Tune bands (the curve, the chips and the inspector), so it shows only on Tune. On another screen it would change bands that are not in view. Not a hidden control: Tune is always one tap away in the rail | NAV-43 |
 | Level bar, spectrum, icons, lines | Already in 10.1 and kept: "Live" and a steady dot at the level bar and the spectrum; the stale spectrum fades in 200 ms (`--dur-fade`); step icons 20 dp; plot lines at least 2 dp; chooser start padding 16; "Needs exact filters" under the Chip segment when it is off | DATA-17, MOT-15, ICON-06, DATA-28, SPACE-01, TELL-29, COMP-06 |
 
 #### 10.19 Owner decisions to confirm (pack 4)
 
 | Item | State | Proposal |
 |---|---|---|
-| Night well ΔE (SURF-08, SURF-28) | The Night well (L 0.10) is 1.11 ΔE2000 from the page; no well below L 0.15 can reach 2.0 (black gives 1.69). Kept: the grid, the plot and the radius mark the well (10.4) | Owner to choose: keep, or a well one step above the page |
+| Night well ΔE (SURF-08, SURF-28) | Decided 2026-12-09: fix. The Night well is L 0.20, a step above the page, with a 1 px `--sep` edge; the Night grid is L 0.27 (10.2, 10.4, 10.20) | Done |
 | Wait and warning times (STATE-09, STATE-48, STATE-49, STATE-50) | p50 and p90 times, input-to-change times and warning counts are **Not measured** / **not logged**: they need the head unit, a video and telemetry the app does not have (10.10) | Owner to confirm the expected classes; measure on the head unit at the next device test |
-| Speaker models (TELL-12, DATA-10) | The speaker names in System, This car and the passive-filter choices are fixed example text with no edit path; they say "Example" | Later: a "Speakers in this car" editor (name per channel, then the driver values); until then the label stays "Example" |
-| Brief in `CLAUDE.md` (TELL-64) | The brief has no reference URL and no "ask 3 questions first" line. Agents do not change `CLAUDE.md` | Owner to add both lines to the brief |
+| Speaker models (TELL-12, DATA-10) | The passive-filter choice now names the models of System, This car ("Dash: <model>", "Front doors: <model>"), so one list holds them (10.20). The models are still example text with no edit path; they say "Example" | Later: a "Speakers in this car" editor (name per channel, then the driver values); until then the label stays "Example" |
+| Brief in `CLAUDE.md` (TELL-64) | Fixed in `CLAUDE.md` by the owner (2026-12-09) | Done |
+
+#### 10.20 Round 3: the rest of the HighBar 13.4.2 audit (2026-12-09)
+
+The design (`design/nightdrive/`, the gallery first) and the app change in the same way, except the `Pal` rename
+(app only).
+
+| Change | Value | Rule |
+|---|---|---|
+| Night well | `--well` .20 .008 265 (was .10 .010 265), a step above the page, with a 1 px `--sep` hairline on every well: Tune graph, Speakers diagram, Auto-tune measure and review, passive filter (the preset thumbnails have no well). `--grid` .27 .010 265 (was .20) so the lines stay visible; `--grid-zero` stays .38. Day unchanged. sRGB: well #14161A, grid #24262B (page #0A0B0D) | SURF-08, SURF-28 |
+| Band handle actions | A handle on the graph is a slider with 4 actions: "Higher frequency", "Lower frequency", "More gain", "Less gain" (the stepper steps: 1/12 octave, 1/48 with Fine; the gain step of the inspector). Keyboard: Left and Right change the frequency, Up and Down the gain (no change for Low cut and Notch); its value text says the frequency and gain ("140 Hz, −3.0 dB", "off", "not confirmed"). Off while driving and with the link lost (the handle is off then) | A11Y-18 |
+| Tab rows and dialog | A tab row is one tab stop: Left and Right move to the next tab, Home and End to the first and the last. The dialog layer is a dialog (`role="dialog"`, `aria-modal`; in the app the pane title and the dialog role) | A11Y-21, A11Y-22 |
+| Focus ring | 2 dp accent ring, 2 dp outside the control's edge, on every control, as on the dialog title. Scroll areas (band chips, Speakers and System panels, the Presets list) keep 4 dp of room on each side, so no ring is clipped | A11Y-03 |
+| Volume check | Each step shows the distortion it measured: "Volume 20: 0.8 % distortion"; a step above 3 % keeps "Clips: 4 % distortion" with the caution mark. After the offset is applied the last step says "Calculated: no clipping" | DATA-13 |
+| Colour roles in the app | `Pal` fields named by role: layer, control, raised, track, well, muted, accent (selection, focus, data line); speakers use text colours. No change on screen (app only) | COL-01 |
+| Passive-filter speakers | The choice names the models entered in System, This car: "Dash: <model>", "Front doors: <model>" (was the fixed "Dash KSC270", "Door C1-650x") | TELL-12, DATA-10 |
+| EQ mode | Kept on Tune only (10.18) | NAV-43 |
 
 ## 11. Design record
 
@@ -1112,3 +1132,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-09 | Kept: Back goes to Tune first; no visible title; the Night drive look (with domain reasons); one density; one head-unit size; dynamic colour off; Day page L 0.94 (deviation to confirm) | NAV-05, PLAT-21, TELL-65, TELL-87, SPACE-08, LAYOUT-01, PLAT-22, COL-47 | Owner decisions and the reasons in revision 10 |
 | 2026-12-09 | Process deviations to confirm: no new twin test, no three directions, plan written after the design, no tree test, no card sort (single-owner app). Measurements not done are marked "Not done" | TELL-62, TELL-63, TELL-74, TELL-90, NAV-52, NAV-53 | One owner; the tests need people and tools outside this repository |
 | 2026-12-09 | Pack 4: Calm switch; role space tokens and control heights; Display one 720 dp column; accent fill only on the current rail tile and the primary; hover overlay; primaries last; location request path; Example distances; stale records fixed (10.7, 10.8, 10.11, 10.12) | A11Y-34, SPACE-02, SPACE-07, SPACE-10, SPACE-13, LAYOUT-32, COMP-40, PLAT-26, DATA-41 | Re-check of the audit: entries said to be recorded were missing |
+| 2026-12-09 | Round 3: Night well L .20 with a hairline edge and Night grid L .27; band handle actions and keys; Home and End in tab rows; focus ring never clipped; measured distortion per volume-check step; passive-filter speakers from This car; EQ mode kept on Tune (10.20) | SURF-08, SURF-28, A11Y-18, A11Y-21, A11Y-22, A11Y-03, DATA-13, TELL-12, DATA-10, NAV-43, COL-01 | Owner decision to fix SURF-08 and SURF-28; the rest of the HighBar 13.4.2 audit |

@@ -37,12 +37,12 @@
     </header>
     <div class="gal">
       <section class="card gc">
-        <div class="cap">Buttons: secondary, then the primary last in its row (one per view). Accent fill only here and on the current rail tile. Off keeps its edge; pills at least 120 dp. Hover: a light overlay (pointer only). Pressed: overlay, content 1 dp lower</div>
+        <div class="cap">Buttons: secondary, then the primary last in its row (one per view). Accent fill only here and on the current rail tile. Off keeps its edge; pills at least 120 dp. Hover: a light overlay (pointer only). Pressed: overlay, content 1 dp lower. Focus: a 2 dp accent ring 2 dp outside the edge of every control. Scroll areas keep 4 dp of room for it</div>
         <div class="hstack" style="flex-wrap:wrap;gap:8px"><button class="btn" disabled>Saved</button><button class="btn">Load to B</button><button class="btn pri">Load</button></div>
         <div class="hstack"><button class="round" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button><button class="round" aria-label="Less" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button></div>
       </section>
       <section class="card gc">
-        <div class="cap">Segmented control and tabs (same look)</div>
+        <div class="cap">Segmented control and tabs (same look). A tab row is one tab stop: Left and Right move, Home and End go to the first and the last tab</div>
         <div class="seg" role="group" aria-label="Compare"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">Bypass</button></div>
         <div class="seg" role="tablist" aria-label="Example tabs"><button role="tab" aria-selected="true">HK amp</button><button role="tab" aria-selected="false">Sub</button></div>
       </section>
@@ -155,13 +155,21 @@
         </div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Graph: legend and cautions on a well plate; Live; unconfirmed handle (badge)</div>
+        <div class="cap">Graph well: in Night a step lighter than the page, with a hairline edge. Legend and cautions on a well plate; Live; unconfirmed handle (badge). A handle is a slider: Left and Right change the frequency, Up and Down the gain</div>
         <div class="well" style="height:150px">
           <div class="over legend" style="left:12px;flex-direction:column;align-items:flex-start;gap:4px"><span class="lg"><i class="spec"></i>Media, with this EQ</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span></div>
           <div class="over" style="right:12px;top:12px"><span class="live plate"><i></i>Live</span></div>
-          <button class="node" aria-label="Band 2, 140&nbsp;Hz, −3.0&nbsp;dB, not confirmed" style="left:70%;top:70%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></button>
+          <button class="node" role="slider" aria-label="Band 2" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="140" aria-valuetext="140&nbsp;Hz, −3.0&nbsp;dB, not confirmed" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" style="left:70%;top:70%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></button>
           <div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto"><span class="lg"><i class="chip"></i>What the sound chip runs</span></div>
         </div>
+      </section>
+      <section class="card gc" style="grid-column:span 2">
+        <div class="cap">Volume check rows: the measured distortion at each step; above 3 % the caution mark and Clips. Passive-filter speaker choice: the models entered in System, This car</div>
+        <div class="col" style="gap:0">
+          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 20</div><span class="st ok">0.8&nbsp;% distortion</span></div>
+          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 36</div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Clips: 4&nbsp;% distortion</span></div>
+        </div>
+        <div class="seg" role="group" aria-label="Speaker" style="align-self:flex-start"><button aria-pressed="true">Dash: Kicker KSC270</button><button aria-pressed="false">Front doors: JL Audio C1-650x</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Copy and instructions in body size; status line in a reserved slot; diagram caption</div>
