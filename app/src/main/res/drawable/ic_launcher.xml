@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App icon: an EQ curve on the accent fill -->
+<!-- App icon: an EQ curve on the accent fill. Stroke 7 on the 108 grid; with its round caps each end stays 2 units
+     inside the 66-unit safe circle (ICON-20). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FF006AD9" android:pathData="M0,0h108v108h-108z" />
-    <path android:strokeColor="#FFFCFCFC" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
-        android:pathData="M24,62 C36,32 44,32 50,62 C56,90 64,86 72,56 C78,40 82,44 86,48" />
+    <path android:strokeColor="#FFFCFCFC" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M27.7,62 C38,32 44.8,32 50,62 C55.1,90 62,86 68.8,56 C73.9,40 77.4,44 80.8,48" />
 </vector>

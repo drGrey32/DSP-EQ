@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -53,7 +54,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     var selId by rememberSaveable { mutableStateOf(s.activeId) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // an imported preset is selected and scrolled into view (audit N11)
-    androidx.compose.runtime.LaunchedEffect(s.imported) { if (s.imported != null) { selId = s.presets.last().id; list.scrollToItem(s.presets.lastIndex) } }
+    // an app-made scroll glides in 250 ms, at once with reduced motion (MOT-30)
+    androidx.compose.runtime.LaunchedEffect(s.imported) { if (s.imported != null) { selId = s.presets.last().id; list.glideTo(s.presets.lastIndex, s.reducedMotion) } }
     val sel = s.presets.firstOrNull { it.id == selId } ?: s.active ?: return
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,17 +107,20 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
         Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
         Column(Modifier.width(440.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val inUse = sel.id == s.activeId
-            Txt(sel.name, T.head)
+            Txt(sel.name.ifBlank { "this preset" }, T.head)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(if (inUse) (if (s.dirty) "Revert to saved" else "In use") else "Load", enabled = !inUse || s.dirty, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
+                // Load is the primary; "In use" is said once, at the row (TELL-37, TELL-48)
+                Pill(if (inUse && s.dirty) "Revert to saved" else if (inUse) "Loaded" else "Load", primary = !inUse, enabled = !inUse || s.dirty, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
                 Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Rename", enabled = !sel.readOnly, modifier = Modifier.weight(1f)) { c.dialog(Dialog.Rename(sel.id, sel.name)) }
                 Pill("Share", modifier = Modifier.weight(1f)) { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it)) } }
             }
-            // shown always; off with its reason for a read-only or in-use preset (NAV-43); it names the preset (STATE-43)
-            Pill("Delete “${midCut(sel.name, 24)}”", enabled = !sel.readOnly && !inUse) { c.delete(sel.id); selId = s.activeId }
+            // shown always; off with its reason for a read-only or in-use preset (NAV-43); it names the preset (STATE-43); a quiet
+            // text button, 16 dp apart from the others (TELL-37)
+            Spacer(Modifier.height(8.dp))
+            TextBtn("Delete “${midCut(sel.name.ifBlank { "this preset" }, 24)}”", enabled = !sel.readOnly && !inUse) { c.delete(sel.id); selId = s.activeId }
             if (sel.readOnly || inUse) Txt(if (sel.readOnly) "A read-only preset cannot be deleted" else "The preset in use cannot be deleted", T.cap, p.text3)
             Spacer(Modifier.weight(1f))
             // one Save (in the header); the copy acts on the preset in use, and says so (audit N3, N4)
@@ -151,14 +156,15 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
             1 -> {
                 val paths = setOf("Head-unit service", "Direct chip access", "Media effects", "Media spectrum")
                 Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
-                    if (s.checks.isEmpty()) Status(Mark.WAIT, "Reading the head unit")
-                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
+                    // the loading line only after 500 ms (STATE-03); normal states are plain text (CALM-31)
+                    if (delayedLoading(s.checks.isEmpty())) Status(Mark.WAIT, "Reading the head unit")
+                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); StateText(r.mark, r.value) } }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(420.dp * fsk()).padding(vertical = 8.dp)) {
                     Txt("Control paths", T.head, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
-                    s.checks.filter { it.label in paths }.forEach { r -> ListRow { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
-                    ListRow { Txt("Exact filters", weight = W.medium, modifier = Modifier.weight(1f)); Toggle(s.exact && s.chipWritable, "Exact filters", enabled = s.chipWritable) { c.setExact(it) } }
+                    s.checks.filter { it.label in paths }.forEach { r -> ListRow { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); StateText(r.mark, r.value) } }
+                    SwitchRow("Exact filters", s.exact && s.chipWritable, enabled = s.chipWritable) { c.setExact(it) }
                     Spacer(Modifier.weight(1f))
                     // "Read again": this tab reads; the System check tab measures (one word per action, audit N12)
                     Pill("Read again", modifier = Modifier.fillMaxWidth()) { c.runSystemCheck() }
@@ -167,16 +173,23 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
             2 -> {
                 Column(Modifier.weight(1f).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
                     // the same names as the run uses (second review N2-9)
-                    val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "HK amp fade" else "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
+                    val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "HK amp fade" else "Head-unit fader", "Head-unit sub output", "Step size of the HK amp", "Volume chain",
                         "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check").map { com.soundstage.dsp.state.CheckRow(it, "Not checked", Mark.NONE) } }
-                    rows.forEachIndexed { i, r -> ListRow(i == 0, 52.dp) {
+                    rows.forEachIndexed { i, r -> ListRow(i == 0) {
                         androidx.compose.foundation.layout.Box(Modifier.width(28.dp)) { Txt("${i + 1}", T.cap, p.text3, W.strong) }
                         Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(420.dp).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (s.acousticRunning) Pill("Stop", modifier = Modifier.fillMaxWidth()) { c.stopRun() }
-                    else Pill(if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SystemCheckWarning) }
+                    else Pill(if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.requestSystemCheck() }
+                    // without the question, the caution stays at the button (CALM-10)
+                    if (!s.acousticRunning && s.skipSystemWarning) Status(Mark.CAUTION, "Sound source does not come back", label = true)
+                    // the end of a run: how many pass, and one next step (STATE-20)
+                    if (!s.acousticRunning && s.acoustic.isNotEmpty() && s.acoustic.none { it.mark == Mark.WAIT } && s.acousticResult?.startsWith("Measured") == true) {
+                        val (head, next) = Controller.checkSummary(s.acoustic)
+                        Txt(head, T.head.num()); next?.let { Note(it) }
+                    }
                     // before the first run: what the list means (design; audit N24)
                     if (s.acoustic.isEmpty() && !s.acousticRunning) Note("All controls are shown. Some might have no effect in this car.")
                     // a failure is a caution with what to do next, not a grey note (audit N9)
@@ -191,10 +204,10 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                 // reduced motion in the app, apart from Android's setting (MOT-08)
                 ListRow { Txt("Motion", modifier = Modifier.weight(1f)); Seg(listOf("System", "Reduced"), if (s.motionSetting == "reduced") 1 else 0, { c.setMotion(if (it == 1) "reduced" else "system") }, name = "Motion") }
                 // editing is off while the car moves; the speed comes from the GPS (PLAT-30)
-                ListRow { Column(Modifier.weight(1f)) { Txt("Lock editing while driving")
-                        s.driveLockNote?.let { if (s.driveLock) Status(Mark.CAUTION, it) } }
-                    if (s.driveLock && s.driveLockNote != null) Pill("Allow location") { host.askLocationPermission { c.driveLockAllowed() } }
-                    Toggle(s.driveLock, "Lock editing while driving") { c.setDriveLock(it) } }
+                SwitchRow("Lock editing while driving", s.driveLock, sub = s.driveLockNote?.takeIf { s.driveLock }?.let { n -> { Status(Mark.CAUTION, n) } },
+                    extra = if (s.driveLock && s.driveLockNote != null) ({ Pill("Allow location") { host.askLocationPermission { c.driveLockAllowed() } } }) else null) { c.setDriveLock(it) }
+                // the notification is set per channel in Android (CALM-20)
+                ListRow { Txt("Notification", modifier = Modifier.weight(1f)); Pill("Open notification settings") { host.openNotificationSettings() } }
             } }
         }
     }
@@ -224,33 +237,36 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
         listOf(0.0 to "0 dB", -30.0 to "−30").forEach { (db, t) -> Txt(t, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
             modifier = Modifier.width(44.dp).offset { androidx.compose.ui.unit.IntOffset(with(d) { -48.dp.roundToPx() }, (((12 - db) / 46) * gh).toInt() - with(d) { 10.dp.roundToPx() }) }) }
         listOf(20.0, 100.0, 1000.0, 10_000.0).forEachIndexed { i, f -> val x = ((log10(f / 20) / 3) * wPx).toInt(); val lw = with(d) { (56.dp * fsk()).roundToPx() }
-            Txt(fmtF(f), T.cap.copy(textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center), p.text3, maxLines = 1,
+            Txt(if (i == 0) "20 Hz" else fmtF(f), T.cap.copy(textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center), p.text3, maxLines = 1,
                 modifier = Modifier.width(56.dp * fsk()).offset { androidx.compose.ui.unit.IntOffset(if (i == 0) x else x - lw / 2, gh.toInt() + with(d) { 4.dp.roundToPx() }) }) }
         Canvas(Modifier.fillMaxWidth().height(88.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Rad.r1)).background(p.well)) {
             val x = { f: Double -> (log10(f / 20) / 3).toFloat() * size.width }; val y = { db: Double -> ((12 - db.coerceIn(-34.0, 12.0)) / 46).toFloat() * size.height }
             listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { f -> drawLine(p.grid, Offset(x(f), 0f), Offset(x(f), size.height), 1f) }
             drawLine(p.gridZero, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1f)
             fun line(fn: (Double) -> Double) = Path().apply { (0..140).forEach { i -> val f = 20 * 1000.0.pow(i / 140.0); if (i == 0) moveTo(x(f), y(fn(f))) else lineTo(x(f), y(fn(f))) } }
-            m.labelHz?.let { fc -> drawPath(line { f -> -10 * log10(1 + (fc / f).pow(2)) }, p.text3, style = Stroke(2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))) }
+            // the label curve is dotted, 2 dp dots (DATA-29)
+            m.labelHz?.let { fc -> drawPath(line { f -> -10 * log10(1 + (fc / f).pow(2)) }, p.text2, style = Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx())))) }
             drawPath(line { m.db(it, false) }, p.text3, style = Stroke(2f))
             drawPath(line { m.db(it, true) }, p.text1, style = Stroke(3f))
         }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            listOf(Triple("Driver alone", p.text3, false), Triple("With filter", p.text1, false), Triple("Label value", p.text3, true)).forEach { (l, col, dash) ->
+            listOf(Triple("Driver alone", p.text3, false), Triple("With filter", p.text1, false), Triple("Label value", p.text2, true)).forEach { (l, col, dot) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(col, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 3f, pathEffect = if (dash) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) else null) }
+                    Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(col, Offset(if (dot) 2.dp.toPx() else 0f, size.height / 2), Offset(size.width, size.height / 2), if (dot) 2.dp.toPx() else 3f,
+                        cap = if (dot) androidx.compose.ui.graphics.StrokeCap.Round else androidx.compose.ui.graphics.StrokeCap.Butt, pathEffect = if (dot) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx())) else null) }
                     Txt(l, T.cap, p.text2) } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             // calculated from example driver values: an estimate, not a measurement (DATA-09, DATA-13)
-            listOf("Estimated −3 dB point" to (m.minus3()?.let { "${it.toInt()}\u00A0Hz" } ?: "Not found"), "Label value" to (m.labelHz?.let { "${it.toInt()}\u00A0Hz at 4\u00A0Ω" } ?: "No filter on the label"),
+            // rounded, not cut (DATA-05)
+            listOf("Estimated −3 dB point" to (m.minus3()?.let { "${kotlin.math.round(it).toInt()}\u00A0Hz" } ?: "Not found"), "Label value" to (m.labelHz?.let { "${kotlin.math.round(it).toInt()}\u00A0Hz at 4\u00A0Ω" } ?: "No filter on the label"),
                 "Estimated phase at 700 Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.text3); Txt(v, T.body.num(), weight = W.medium) } }
         }
         Txt("Example driver values: change them to your speakers", T.cap, p.text3)
         // all six values visible at once: two columns of three (no hidden rows under a scroll)
         fun r2(v: Double) = (v * 100).roundToLong() / 100.0              // rounds, so 0.1 + 0.2 does not become 0.29
-        // the Thiele–Small short names come with their meaning (audit N17)
+        // the Thiele–Small short names come after their meaning (audit N17, COPY-44)
         @Composable fun row(label: String, unit: String, v: Double, d: Int, step: Double, lo: Double, hi: Double, first: Boolean, long: String? = null, set: (Double) -> com.soundstage.dsp.dsp.PassiveModel) =
             StepperRow(label, "%.${d}f".format(v) + if (unit.isEmpty()) "" else " $unit", first, sub = long, small = true, name = long ?: label,
                 enabled = true, onDec = { c.setPf(set(r2((v - step).coerceIn(lo, hi)))) }, onInc = { c.setPf(set(r2((v + step).coerceIn(lo, hi)))) })
@@ -258,13 +274,22 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
             Column(Modifier.weight(1f)) {
                 row("Capacitor", "µF", m.cUf, 0, 1.0, 0.0, 300.0, true) { m.copy(cUf = it) }
                 row("Coil", "mH", m.lMh, 2, 0.05, 0.0, 5.0, false) { m.copy(lMh = it) }
-                row("Le", "mH", m.leMh, 2, 0.01, 0.0, 2.0, false, "Coil inductance") { m.copy(leMh = it) }
+                row("Coil inductance (Le)", "mH", m.leMh, 2, 0.01, 0.0, 2.0, false) { m.copy(leMh = it) }
             }
             Column(Modifier.weight(1f)) {
-                row("Re", "Ω", m.re, 1, 0.1, 1.0, 10.0, true, "Coil resistance") { m.copy(re = it) }
-                row("Fs", "Hz", m.fs, 0, 5.0, 20.0, 2000.0, false, "Resonance") { m.copy(fs = it) }
-                row("Qts", "", m.qts, 1, 0.1, 0.2, 4.0, false, "Total Q") { m.copy(qts = it) }
+                row("Coil resistance (Re)", "Ω", m.re, 1, 0.1, 1.0, 10.0, true) { m.copy(re = it) }
+                row("Resonance (Fs)", "Hz", m.fs, 0, 5.0, 20.0, 2000.0, false) { m.copy(fs = it) }
+                row("Total Q (Qts)", "", m.qts, 1, 0.1, 0.2, 4.0, false) { m.copy(qts = it) }
             }
         }
     }
+}
+
+/** Scrolls a list so item [i] is in view: 250 ms ease-in-out, or at once with reduced motion (MOT-30). */
+suspend fun androidx.compose.foundation.lazy.LazyListState.glideTo(i: Int, reduced: Boolean) {
+    val vis = layoutInfo.visibleItemsInfo
+    if (reduced || vis.isEmpty()) { scrollToItem(i); return }
+    val step = vis.sumOf { it.size } / vis.size + layoutInfo.mainAxisItemSpacing
+    val target = i * step; val now = firstVisibleItemIndex * step + firstVisibleItemScrollOffset
+    animateScrollBy((target - now).toFloat(), androidx.compose.animation.core.tween(Motion.scroll, easing = androidx.compose.animation.core.FastOutSlowInEasing))
 }

@@ -12,7 +12,8 @@ enum class ThemeMode { AUTO, NIGHT, DAY }
 sealed class Start {
     /** [service]: the head-unit service is connected; [chip]: the sound chip reported its id (DATA-12). */
     data class Reading(val bands: Int, val of: Int = 16, val service: Boolean = false, val chip: Boolean = false) : Start()
-    object Read : Start()
+    /** The head-unit EQ was read: [bands] is the real count (32 in front/rear mode; DATA-15). */
+    data class Read(val bands: Int = 16) : Start()
     object NoService : Start()
     data class OtherChip(val id: Int) : Start()
     object NoReply : Start()
@@ -78,7 +79,29 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
                     val target: String = "ref", val noise: Boolean = false, val levelPct: Int = -1, val positionsDone: Int = 0,
                     val measuring: Boolean = false, val paused: String? = null, val waitingNext: Boolean = false,
                     val freqs: DoubleArray? = null, val measured: DoubleArray? = null, val result: List<Band>? = null,
-                    val errBefore: Double = 0.0, val errAfter: Double = 0.0, val error: String? = null)
+                    val errBefore: Double = 0.0, val errAfter: Double = 0.0, val error: String? = null,
+                    /** The level caution: 1 too loud, −1 too quiet, 0 none; with a hold time and a margin (CALM-08). */
+                    val levelCaution: Int = 0)
+
+/**
+ * The level caution of the measurement level (CALM-08): it shows after 2 s outside 55–77 %, and ends after 1 s back inside
+ * 57–75 %, so it does not flicker at a mark.
+ */
+class LevelWatch {
+    private var outSince = -1L; private var inSince = -1L
+    var shown = 0; private set
+    fun feed(pct: Int, now: Long): Int {
+        if (pct < 0) { outSince = -1; inSince = -1; shown = 0; return 0 }
+        val dir = if (pct > 77) 1 else if (pct < 55) -1 else 0
+        if (shown == 0) {
+            if (dir == 0) outSince = -1 else { if (outSince < 0) outSince = now; if (now - outSince >= 2000) { shown = dir; inSince = -1 } }
+        } else {
+            if (pct in 57..75) { if (inSince < 0) inSince = now; if (now - inSince >= 1000) { shown = 0; outSince = -1 } }
+            else { inSince = -1; if (dir != 0) shown = dir }
+        }
+        return shown
+    }
+}
 
 data class Toast(val text: String, val undo: (() -> Unit)?)
 
@@ -168,6 +191,13 @@ data class UiState(
     val importedDup: Boolean = false,
     /** The preset file could not be written: the header keeps Save and says so (audit T3). */
     val saveError: String? = null,
+    /** The preset file is being written: the header says "Saving" until the write ends (STATE-02). */
+    val saving: Boolean = false,
+    /** The spectrum is held (paused): new frames are not drawn (DATA-54). */
+    val spectrumHold: Boolean = false,
+    /** "Do not ask again" for the volume check and the system check (CALM-10). */
+    val skipVolumeWarning: Boolean = false,
+    val skipSystemWarning: Boolean = false,
     val source: Int = -1,
 ) {
     val active get() = presets.firstOrNull { it.id == activeId } ?: presets.firstOrNull()

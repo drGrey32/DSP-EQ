@@ -152,5 +152,16 @@ class Settings(context: Context) {
     /** The volume offset before "Apply" and when ("78|1765300000000"), so Restore stays after a restart (STATE-51). */
     var volBefore: String? get() = p.getString("volBefore", null); set(v) = p.edit().apply { if (v == null) remove("volBefore") else putString("volBefore", v) }.apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
+    // what was on screen, kept over a restart (STATE-24)
+    var screen: String get() = p.getString("screen", "TUNE")!!; set(v) = p.edit().putString("screen", v).apply()
+    var spkTab: Int get() = p.getInt("spkTab", 0); set(v) = p.edit().putInt("spkTab", v).apply()
+    var fxTab: Int get() = p.getInt("fxTab", 0); set(v) = p.edit().putInt("fxTab", v).apply()
+    var sysTab: Int get() = p.getInt("sysTab", 0); set(v) = p.edit().putInt("sysTab", v).apply()
+    var sel: Int get() = p.getInt("sel", 0); set(v) = p.edit().putInt("sel", v).apply()
+    /** "Do not ask again" for the volume check and the system check (CALM-10). */
+    var skipVolumeWarning: Boolean get() = p.getBoolean("skipVolWarn", false); set(v) = p.edit().putBoolean("skipVolWarn", v).apply()
+    var skipSystemWarning: Boolean get() = p.getBoolean("skipSysWarn", false); set(v) = p.edit().putBoolean("skipSysWarn", v).apply()
+    /** How often the auto-tune reveal has played at full length (MOT-51). */
+    var revealPlays: Int get() = p.getInt("revealPlays", 0); set(v) = p.edit().putInt("revealPlays", v).apply()
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
 }

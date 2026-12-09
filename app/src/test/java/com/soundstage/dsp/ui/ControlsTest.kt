@@ -116,14 +116,14 @@ class ControlsTest {
         tap("Rename", 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
         tap("Delete “Renamed tune”"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
         tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
-        tap("Discard changes and load"); check("Discard and load", s.activeId == "flat")
+        tap("Discard"); check("Discard and load", s.activeId == "flat")
         tap("Save a copy of the preset in use"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         // ---------- Speakers
         tap("Speakers"); check("Rail Speakers", s.screen == Screen.SPEAKERS)
         tapDesc("Surround stage"); check("Surround switch", s.speakers.surround == true)
         tap("Driver seat"); check("Driver seat", s.speakers.seatDriver)
-        val dl = s.speakers.distL; tapDesc("Distance, left speakers up"); check("Left distance +", s.speakers.distL == dl + 5)
+        val dl = s.speakers.distL; tapDesc("Left distance up"); check("Left distance +", s.speakers.distL == dl + 5)
         tap("High-pass"); val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
         tap("Sub", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size - 1); tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
@@ -131,14 +131,14 @@ class ControlsTest {
         tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
         tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
         tap("Head-unit microphone"); check("Head-unit microphone", !s.auto.usbMic)
-        check("Head-unit microphone shows its caution", shows("Noise reduction changes this microphone"))
-        tap("Next: set the level"); check("Next: level", s.auto.step == 1)
-        tap("Next: measure"); check("Next: measure", s.auto.step == 2)
+        check("Head-unit microphone shows its caution", shows("Not reliable: this microphone has noise reduction"))
+        tap("Set the level"); check("Set the level", s.auto.step == 1)
+        tap("Measure"); check("Measure", s.auto.step == 2)
         tap("Microphone"); check("Step tab back to 1", s.auto.step == 0)
         // ---------- Processing
         tap("Processing"); check("Rail Processing", s.screen == Screen.FX)
         tap("App"); check("Loudness App", s.fx.loudMode == "app")
-        val la = s.fx.loudAmt; tapDesc("Amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
+        val la = s.fx.loudAmt; tapDesc("Loudness amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
         tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn == true)
         tap("Road noise"); tapDesc("Stock speed volume up"); check("Stock speed volume + (on Road noise)", s.fx.speedVol == 1)
         org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -343,5 +343,149 @@ class ControlsTest {
         start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 2, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38))); rule.waitForIdle()
         tap("Apply offset 70\u00A0%"); assertTrue("not yet", !s.vcheck.sending && shows("Tap again"))
         tap("Tap again to apply 70\u00A0%"); assertTrue("sent", s.vcheck.sending)
+    }
+
+    // ---------- pack 3 (HighBar 13.4.2 audit, test-missing rows)
+
+    private fun allText(): List<String> = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { n ->
+        n.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } + n.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } +
+            listOfNotNull(if (n.config.contains(SemanticsProperties.EditableText)) n.config[SemanticsProperties.EditableText].text else null, if (n.config.contains(SemanticsProperties.StateDescription)) n.config[SemanticsProperties.StateDescription] else null) }
+    private fun button(text: String) = rule.onNode(hasText(text) and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNode().boundsInRoot
+
+    @Test fun `TELL-49 no null, NaN or undefined in the text, also with empty names`() {
+        start()
+        c.setStateForTest(s.copy(presets = s.presets + Preset("e", "", PresetKind.USER, emptyList()), activeId = "e", bands = emptyList(), savedBands = emptyList(), bId = null))
+        val bad = ArrayList<String>()
+        fun look(where: String) { rule.waitForIdle(); allText().filter { t -> listOf("null", "NaN", "undefined").any { t.contains(it) } }.forEach { bad += "$where: $it" } }
+        Screen.entries.forEach { c.go(it); look(it.title) }
+        c.go(Screen.PRESETS); c.setStateForTest(s.copy(bands = listOf(Band()))); c.dialog(Dialog.Unsaved("rec3")); look("Unsaved")
+        c.dialog(Dialog.Qr("", "{}")); look("QR")
+        c.dialog(null); c.setStateForTest(s.copy(start = Start.Updated("a", "b", "", true))); look("Updated")
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    @Test fun `COMP-11 Back on a changed name asks once, then closes`() {
+        start(); c.dialog(Dialog.Rename("p9", "Second tune")); rule.waitForIdle()
+        rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("New name"); rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
+        assertTrue("asks", s.dialog != null && shows("Discard the name?"))
+        tap("Keep editing"); assertTrue("back to the name", s.dialog != null && !shows("Discard the name?") && shows("New name"))
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle(); assertTrue("asks again on a new Back", shows("Discard the name?"))
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
+        assertTrue("the second Back closes", s.dialog == null)
+        c.dialog(Dialog.Rename("p9", "Second tune")); rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
+        assertTrue("an unchanged name closes at once", s.dialog == null)
+    }
+
+    @Test fun `COMP-08 one dialog footer, right-aligned, 8 dp apart, the primary last`() {
+        start(); c.setStateForTest(s.copy(bands = listOf(Band()), screen = Screen.PRESETS)); c.dialog(Dialog.Unsaved("flat")); rule.waitForIdle()
+        val keep = button("Keep editing"); val discard = button("Discard"); val save = button("Save and load")
+        val gap = with(rule.density) { 8.dp.toPx() }
+        assertTrue("one row", keep.top == discard.top && discard.top == save.top)
+        assertTrue("secondary first, primary last", keep.left < discard.left && discard.left < save.left)
+        assertTrue("8 dp apart", kotlin.math.abs(discard.left - keep.right - gap) < 1.5f && kotlin.math.abs(save.left - discard.right - gap) < 1.5f)
+        val title = rule.onNodeWithText("Unsaved changes").fetchSemanticsNode().boundsInRoot
+        assertTrue("right-aligned in the dialog", save.right > title.left + with(rule.density) { 400.dp.toPx() })
+    }
+
+    @Test fun `COMP-39 footer buttons share one width of 2,5 times their height or more`() {
+        start(); c.dialog(Dialog.VolumeCheckWarning); rule.waitForIdle()
+        val cancel = button("Cancel"); val go = button("Start the check")
+        assertTrue("one width", kotlin.math.abs(cancel.width - go.width) < 1.5f)
+        assertTrue("2.5 × height", cancel.width >= 2.5f * cancel.height - 1f)
+    }
+
+    @Test fun `COMP-41 Save keeps its width while saving`() {
+        start(); c.step(0, 'g', 1); rule.waitForIdle()
+        val w0 = button("Save").width
+        val gate = java.util.concurrent.CountDownLatch(1)
+        c.saveHook = { gate.await(5, java.util.concurrent.TimeUnit.SECONDS) }
+        c.save(); rule.waitForIdle()
+        val w1 = button("Saving").width
+        gate.countDown(); Thread.sleep(300); rule.waitForIdle()
+        assertTrue("same width: $w0, $w1", kotlin.math.abs(w0 - w1) < 1.5f)
+    }
+
+    @Test fun `STATE-02 Saving until the write ends, then Saved`() {
+        start(); c.step(0, 'g', 1); rule.waitForIdle()
+        val gate = java.util.concurrent.CountDownLatch(1)
+        c.saveHook = { gate.await(5, java.util.concurrent.TimeUnit.SECONDS) }
+        c.save(); rule.waitForIdle()
+        assertTrue("Saving while the write runs", s.saving && shows("Saving") && !shows("Saved"))
+        gate.countDown(); Thread.sleep(300); rule.waitForIdle()
+        assertTrue("Saved after it", !s.saving && shows("Saved"))
+    }
+
+    @Test fun `STATE-03 a quick read shows no loading line, a slow one shows it for 500 ms or more`() {
+        start(); rule.mainClock.autoAdvance = false
+        c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 1, checks = emptyList())); rule.mainClock.advanceTimeBy(200)
+        assertTrue("not before 500 ms", !shows("Reading the head unit"))
+        c.setStateForTest(s.copy(checks = KNOWN_CHECKS)); rule.mainClock.advanceTimeBy(1000)
+        assertTrue("a quick read never shows it", !shows("Reading the head unit"))
+        c.setStateForTest(s.copy(checks = emptyList())); rule.mainClock.advanceTimeBy(700)
+        assertTrue("a slow read shows it", shows("Reading the head unit"))
+        c.setStateForTest(s.copy(checks = KNOWN_CHECKS)); rule.mainClock.advanceTimeBy(200)
+        assertTrue("kept for the minimum time", shows("Reading the head unit"))
+        rule.mainClock.advanceTimeBy(800)
+        assertTrue("then gone", !shows("Reading the head unit"))
+        rule.mainClock.autoAdvance = true
+    }
+
+    @Test fun `STATE-16 no bands says so and gives a labelled Add band`() {
+        start(); c.setStateForTest(s.copy(bands = emptyList())); rule.waitForIdle()
+        assertTrue("says what goes here", shows("No bands. Add the first band"))
+        tap("Add band"); assertTrue("the one action fills it", s.bands.size == 1)
+    }
+
+    @Test fun `STATE-20 the system check ends on a count and one next step`() {
+        val rows = List(6) { com.soundstage.dsp.state.CheckRow("Check $it", "Fine", com.soundstage.dsp.state.Mark.OK) } +
+            com.soundstage.dsp.state.CheckRow("Delay calibration", "No clicks heard", com.soundstage.dsp.state.Mark.CAUTION) +
+            com.soundstage.dsp.state.CheckRow("EQ model check", "Off by 2 dB", com.soundstage.dsp.state.Mark.CAUTION)
+        val (head, next) = Controller.checkSummary(rows)
+        assertTrue(head, head == "6 of 8 pass, 2 need attention"); assertTrue("$next", next != null && next.contains("check 7"))
+        start(); c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 2, acoustic = rows, acousticResult = "Measured with the USB microphone at the driver’s head.")); rule.waitForIdle()
+        assertTrue("shown at the end of the run", shows("6 of 8 pass, 2 need attention") && shows("Next: look at check 7"))
+    }
+
+    @Test fun `STATE-24 the screen, its tab and the selected band come back after a restart`() {
+        start(); c.go(Screen.SPEAKERS); c.setTab(Screen.SPEAKERS, 2); c.select(3)
+        val c2 = Controller(ApplicationProvider.getApplicationContext())
+        assertTrue("screen and tab", c2.state.value.screen == Screen.SPEAKERS && c2.state.value.spkTab == 2)
+        c2.setStateForTest(c2.state.value.copy(presets = s.presets)); c2.enterReadyForTest("rec3")
+        assertTrue("selected band", c2.state.value.sel == 3)
+    }
+
+    @Test fun `CALM-07 a caution ends with its condition, not on a timer`() {
+        start(); c.setStateForTest(s.copy(linkLost = true, linkLostAt = System.currentTimeMillis() - 90_000)); rule.waitForIdle()
+        assertTrue("stays while the link is lost", shows("Link lost"))
+        c.setStateForTest(s.copy(linkLost = false)); rule.waitForIdle()
+        assertTrue("ends when the link is back", !shows("Link lost"))
+    }
+
+    @Test fun `CALM-10 a check that is not to be asked again starts at once, with a caution chip`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 2, volume = VolumeState(-1, 78))); rule.waitForIdle()
+        tap("Run the volume check"); assertTrue("asked the first time", s.dialog == Dialog.VolumeCheckWarning)
+        tapDesc("Do not ask again for this check"); tap("Start the check")
+        assertTrue("started (refused here: the volume is not known)", s.dialog == null && s.vcheck.error != null)
+        val c2 = Controller(ApplicationProvider.getApplicationContext())
+        assertTrue("stored", c2.state.value.skipVolumeWarning)
+        c.setStateForTest(s.copy(vcheck = com.soundstage.dsp.state.VolumeCheck())); rule.waitForIdle()
+        assertTrue("a chip at the button", shows("Sound source does not come back"))
+        tap("Run the volume check"); assertTrue("not asked again", s.dialog == null && s.vcheck.error != null)
+    }
+
+    @Test fun `ETHIC-20 no sound or measurement starts without a user action`() {
+        start()
+        Screen.entries.forEach { sc -> c.go(sc); rule.waitForIdle()
+            listOf(0, 1, 2, 3).forEach { t -> c.setTab(sc, t); rule.waitForIdle()
+                assertTrue("$sc tab $t", !c.running && !s.auto.noise && !s.auto.measuring && !s.acousticRunning && !s.vcheck.running) } }
+    }
+
+    @Test fun `NAV-06 the rail shows every main section with an icon and a short label`() {
+        start()
+        Screen.entries.forEach { sc ->
+            assertTrue(sc.title, rule.onAllNodesWithText(sc.title, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && sc.title.split(' ').size <= 2) }
+        assertTrue("six sections", Screen.entries.size == 6)
     }
 }

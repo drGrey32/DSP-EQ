@@ -13,6 +13,7 @@ import com.soundstage.dsp.dsp.BandType
 import com.soundstage.dsp.dsp.Coeffs
 import com.soundstage.dsp.dsp.Eq
 import com.soundstage.dsp.state.SpeakerState
+import com.soundstage.dsp.ui.bandMuted
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -218,5 +219,127 @@ class LogicTest {
         assertTrue(loud > 0.9f && quiet == 0f)
         val up = com.soundstage.dsp.state.Controller.nextAmbient(0.5f, 1f); val down = com.soundstage.dsp.state.Controller.nextAmbient(0.5f, 0f)
         assertEquals(0.54f, up, 1e-4f); assertEquals(0.49f, down, 1e-4f)
+    }
+
+    // ---------- pack 3 (HighBar 13.4.2 audit, test-missing rows)
+
+    private fun lum(c: androidx.compose.ui.graphics.Color): Double {
+        fun l(v: Float) = if (v <= 0.04045f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * l(c.red) + 0.7152 * l(c.green) + 0.0722 * l(c.blue)
+    }
+    /** A token with alpha, as it shows over [under]. */
+    private fun over(c: androidx.compose.ui.graphics.Color, under: androidx.compose.ui.graphics.Color) =
+        androidx.compose.ui.graphics.Color(c.red * c.alpha + under.red * (1 - c.alpha), c.green * c.alpha + under.green * (1 - c.alpha), c.blue * c.alpha + under.blue * (1 - c.alpha))
+    private fun ratio(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Double {
+        val x = lum(a); val y = lum(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
+    private val themes = listOf("Night" to com.soundstage.dsp.ui.NightPal, "Day" to com.soundstage.dsp.ui.DayPal)
+    private fun surfaces(p: com.soundstage.dsp.ui.Pal) = listOf("bg" to p.bg, "s1" to over(p.s1, p.bg), "s2" to p.s2, "s3" to p.s3, "well" to p.well)
+
+    @Test fun `A11Y-10 every text token on every surface and the strongest tint, in both themes`() {
+        val bad = ArrayList<String>()
+        themes.forEach { (t, p) ->
+            val grounds = surfaces(p) + (0 until 8).map { "muted band ${it + 1}" to p.bandMuted(it) }
+            listOf("text1" to p.text1, "text2" to p.text2, "text3" to p.text3).forEach { (n, c) -> grounds.forEach { (g, b) ->
+                // the muted band carries only the band number in text1
+                if (!g.startsWith("muted") || n == "text1") ratio(c, b).let { r -> if (r < 4.5) bad += "$t $n on $g: %.2f".format(r) } } }
+        }
+        assertTrue(bad.joinToString("; "), bad.isEmpty())
+    }
+
+    @Test fun `COL-06 text on a coloured fill uses a solid on token at 4,5 to 1 or more`() {
+        themes.forEach { (t, p) ->
+            listOf(p.onAccent, p.onBand, p.accentFill, p.text1).forEach { assertEquals("$t opaque", 1f, it.alpha, 0f) }
+            assertTrue("$t on the accent fill", ratio(p.onAccent, p.accentFill) >= 4.5)
+            p.bands.forEachIndexed { i, b -> assertTrue("$t band ${i + 1}", ratio(p.onBand, b) >= 4.5); assertTrue("$t muted band ${i + 1}", ratio(p.text1, p.bandMuted(i)) >= 4.5) }
+        }
+    }
+
+    @Test fun `SURF-12 control edges, the selection edge and the focus ring at 3 to 1 or more`() {
+        themes.forEach { (t, p) ->
+            listOf("bg" to p.bg, "s2" to p.s2, "well" to p.well).forEach { (g, b) -> assertTrue("$t edge on $g", ratio(p.edge, b) >= 3.0) }
+            assertTrue("$t selected segment edge", ratio(p.text2, p.s3) >= 3.0)
+            surfaces(p).forEach { (g, b) -> assertTrue("$t focus ring on $g", ratio(p.accent, b) >= 3.0) }
+        }
+    }
+
+    private val styles get() = com.soundstage.dsp.ui.T.let { listOf("cap" to it.cap, "capCopy" to it.capCopy, "body" to it.body, "head" to it.head, "sub" to it.sub,
+        "title" to it.title, "value" to it.value, "capStrong" to it.capStrong, "bodyStrong" to it.bodyStrong) }
+
+    @Test fun `TYPE-02 one type scale of integer sp sizes, only in the theme`() {
+        val sizes = styles.map { it.second.fontSize.value }.toSortedSet()
+        assertTrue("at most 6 text sizes: $sizes", sizes.size <= 6)
+        assertTrue("integer sizes", sizes.all { it == Math.round(it).toFloat() })
+        sizes.zipWithNext().filter { (a, _) -> a > 20 }.forEach { (a, b) -> assertTrue("steps of 4 or more above 20: $a, $b", b - a >= 4) }
+        val literal = Regex("""\b\d+(\.\d+)?\.sp\b""")
+        sources().filter { it.name != "Theme.kt" }.forEach { f -> assertTrue("a size literal in ${f.name}", f.readLines().none { l -> literal.containsMatchIn(l.substringBefore("//")) }) }
+    }
+
+    @Test fun `TYPE-14 text sizes and line heights in sp`() {
+        styles.forEach { (n, st) -> assertTrue("$n size", st.fontSize.isSp); assertTrue("$n line height", st.lineHeight.isSp) }
+    }
+
+    @Test fun `TYPE-11 a label style and a copy style for the caption`() {
+        val t = com.soundstage.dsp.ui.T
+        assertEquals(t.cap.fontSize, t.capCopy.fontSize)
+        assertTrue("label 1.15–1.35", (t.cap.lineHeight.value / t.cap.fontSize.value) in 1.15f..1.35f)
+        assertTrue("copy 1.4–1.6", (t.capCopy.lineHeight.value / t.capCopy.fontSize.value) in 1.4f..1.6f)
+        assertTrue("body is copy", (t.body.lineHeight.value / t.body.fontSize.value) in 1.4f..1.6f)
+    }
+
+    @Test fun `TYPE-22 headings break balanced, copy breaks as paragraphs`() {
+        val t = com.soundstage.dsp.ui.T
+        listOf(t.head, t.sub, t.title, t.value).forEach { assertEquals(androidx.compose.ui.text.style.LineBreak.Heading, it.lineBreak) }
+        listOf(t.cap, t.capCopy, t.body).forEach { assertEquals(androidx.compose.ui.text.style.LineBreak.Paragraph, it.lineBreak) }
+    }
+
+    @Test fun `TELL-14 every text style is set in Inter, no monospace face`() {
+        styles.forEach { (n, st) -> assertTrue(n, st.fontFamily == com.soundstage.dsp.ui.Inter || st.fontFamily == com.soundstage.dsp.ui.InterDisplay) }
+        sources().forEach { f -> assertTrue(f.name, !f.readText().contains("FontFamily.Monospace")) }
+    }
+
+    private fun sources() = java.io.File("src/main/java/com/soundstage/dsp").walk().filter { it.isFile && it.extension == "kt" }.toList().also { assertTrue("sources found", it.size > 10) }
+    /** The string literals of the UI and the controller, without comments. */
+    private fun strings() = sources().filter { it.parentFile.name in setOf("ui", "state") }.flatMap { f ->
+        f.readLines().map { it.substringBefore(" //") }.flatMap { l -> Regex(""""(?:[^"\\]|\\.)*"""").findAll(l).map { it.value }.toList() } }
+
+    @Test fun `TELL-02 no blur on any surface`() {
+        sources().forEach { f -> val t = f.readText(); assertTrue(f.name, !t.contains(".blur(") && !t.contains("RenderEffect") && !t.contains("BlurMaskFilter")) }
+    }
+
+    @Test fun `TELL-11 no items joined with middle dots`() {
+        val s = strings(); assertTrue("literals found", s.size > 100)
+        assertTrue(s.filter { "·" in it }.joinToString(), s.none { "·" in it })
+    }
+
+    @Test fun `COPY-17 no we, our or us in the text`() {
+        val bad = strings().filter { Regex("""\b(we|our|us|we're|we've)\b""", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+        assertTrue(bad.joinToString(), bad.isEmpty())
+    }
+
+    @Test fun `CALM-25 no captcha anywhere in the app`() {
+        (sources() + java.io.File("src/main/AndroidManifest.xml")).forEach { f -> assertTrue(f.name, !f.readText().contains("captcha", ignoreCase = true)) }
+    }
+
+    @Test fun `MOT-18 every duration comes from the motion tokens`() {
+        assertEquals(150, com.soundstage.dsp.ui.Motion.dialog); assertEquals(400, com.soundstage.dsp.ui.Motion.sig); assertEquals(250, com.soundstage.dsp.ui.Motion.scroll)
+        val literal = Regex("""(tween|keyframes|snap)\(\s*\d|durationMillis\s*=\s*\d|delayMillis\s*=\s*\d""")
+        sources().forEach { f -> assertTrue(f.name, f.readLines().none { literal.containsMatchIn(it.substringBefore("//")) }) }
+    }
+
+    @Test fun `CALM-08 the level caution holds 2 s before it shows and ends 1 s inside a margin`() {
+        val w = com.soundstage.dsp.state.LevelWatch()
+        assertEquals(0, w.feed(85, 0)); assertEquals(0, w.feed(85, 1500)); assertEquals(1, w.feed(85, 2000))
+        assertEquals("inside the marks but in the margin", 1, w.feed(56, 2500)); assertEquals(1, w.feed(56, 4000))
+        assertEquals(1, w.feed(60, 4100)); assertEquals("not yet 1 s", 1, w.feed(60, 4900)); assertEquals(0, w.feed(60, 5100))
+        assertEquals("a short dip does not show", 0, w.feed(40, 6000)); assertEquals(0, w.feed(60, 7000)); assertEquals(0, w.feed(40, 7500)); assertEquals(0, w.feed(40, 9000)); assertEquals(-1, w.feed(40, 9500))
+    }
+
+    @Test fun `ETHIC-09 an exported preset holds no location, file name or other identifier`() {
+        val p = com.soundstage.dsp.data.PresetStore.defaults()[0]
+        val o = PresetJson.toJson(p)
+        val keys = o.keys().asSequence().toSet()
+        assertEquals(setOf("format", "version", "chip", "id", "name", "kind", "bands"), keys)
+        val text = o.toString().lowercase()
+        listOf("lat", "lon", "location", "path", "file", "uri", "vin", "serial").forEach { assertTrue(it, !Regex("\"$it").containsMatchIn(text)) }
     }
 }

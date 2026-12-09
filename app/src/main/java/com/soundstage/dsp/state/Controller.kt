@@ -92,7 +92,10 @@ class Controller(private val ctx: Context) {
         fx = FxState(loudMode = settings.loudMode, loudAmt = settings.loudAmt, refVol = settings.refVol,
             limiter = settings.limiter, compressor = settings.compressor, exactMedia = settings.exactMedia,
             roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
-        amp = settings.amp, pf = loadPf(), auto = AutoTune(calibrationName = settings.calibration?.let { settings.calibrationName ?: "Calibration file" })))
+        amp = settings.amp, pf = loadPf(), auto = AutoTune(calibrationName = settings.calibration?.let { settings.calibrationName ?: "Calibration file" }),
+        // the screen and tab come back after a restart (STATE-24)
+        screen = runCatching { Screen.valueOf(settings.screen) }.getOrDefault(Screen.TUNE), spkTab = settings.spkTab, fxTab = settings.fxTab, sysTab = settings.sysTab,
+        skipVolumeWarning = settings.skipVolumeWarning, skipSystemWarning = settings.skipSystemWarning))
     val state: StateFlow<UiState> = _state
     private val _frame = MutableStateFlow<SpectrumFrame?>(null)
     val frame: StateFlow<SpectrumFrame?> = _frame
@@ -159,7 +162,7 @@ class Controller(private val ctx: Context) {
     private fun onCrash(e: Throwable) {
         Log.e(tag, "error in a job", e)
         signal.stop()
-        set { it.copy(acousticRunning = false, vcheck = it.vcheck.copy(running = false), auto = it.auto.copy(noise = false, measuring = false, error = "Measurement stopped: start it again")) }
+        set { it.copy(acousticRunning = false, vcheck = it.vcheck.copy(running = false), auto = it.auto.copy(noise = false, measuring = false, error = "Measurement stopped: start it again.")) }
         onMicInUse?.invoke(false)
         returnToA()
     }
@@ -231,7 +234,7 @@ class Controller(private val ctx: Context) {
         val old = settings.firmware
         set { s -> s.copy(presets = listOf(stock) + s.presets.filter { it.kind == PresetKind.USER }, linked = !split) }
         when {
-            !settings.firstRunDone -> set { it.copy(start = Start.Read, activeId = "stock", bands = stock.bands, bandsRear = stock.rear ?: stock.bands, savedBands = stock.bands) }
+            !settings.firstRunDone -> set { it.copy(start = Start.Read(if (split) 32 else 16), activeId = "stock", bands = stock.bands, bandsRear = stock.rear ?: stock.bands, savedBands = stock.bands) }
             old != null && old != fp -> {
                 val tune = _state.value.presets.firstOrNull { it.id == settings.activeId && it.kind == PresetKind.USER }
                 if (tune != null) { val (from, to) = firmwareChange(old, fp, settings.firmwareDate, Build.TIME)
@@ -256,8 +259,10 @@ class Controller(private val ctx: Context) {
         // unsaved edits of this preset from before a restart come back, shown as ", changed" (audit T2)
         val d = if (keepDraft) readDraft(p.id) else null
         if (!keepDraft) settings.draft = null
-        set { it.copy(start = Start.Ready, activeId = p.id, bands = d?.first ?: p.bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands,
-            linked = if (p.rear != null || d?.second != null) false else it.linked, sel = 0) }
+        // the selected band comes back after a restart (STATE-24)
+        val bands = d?.first ?: p.bands
+        set { it.copy(start = Start.Ready, activeId = p.id, bands = bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands,
+            linked = if (p.rear != null || d?.second != null) false else it.linked, sel = settings.sel.coerceIn(0, (bands.size - 1).coerceAtLeast(0))) }
         schedulePush()
         runSystemCheck()
         startDriveWatch()
@@ -508,12 +513,12 @@ class Controller(private val ctx: Context) {
         if (speedOn) return true
         val lm = ctx.getSystemService(android.location.LocationManager::class.java)
         if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            set { it.copy(fx = it.fx.copy(speedNote = "No GPS speed: location is not allowed for the app")) }; return false }
+            set { it.copy(fx = it.fx.copy(speedNote = "No GPS speed: location is not allowed for the app.")) }; return false }
         return try {
             lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000L, 0f, speedListener, android.os.Looper.getMainLooper())
             speedOn = true; true
         } catch (e: Exception) {
-            set { it.copy(fx = it.fx.copy(speedNote = "No GPS speed: allow location for the app")) }; false
+            set { it.copy(fx = it.fx.copy(speedNote = "No GPS speed: allow location for the app.")) }; false
         }
     }
     private fun stopSpeed() { if (_state.value.driveLock && speedOn) return; if (speedOn) runCatching { ctx.getSystemService(android.location.LocationManager::class.java).removeUpdates(speedListener) }; speedOn = false }
@@ -527,7 +532,7 @@ class Controller(private val ctx: Context) {
         schedulePush()
     }
     /** Location was refused: road noise stays off, and the reason shows at the switch. */
-    fun roadRefused() { settings.roadOn = false; set { it.copy(fx = it.fx.copy(roadOn = false, speedNote = "No GPS speed: allow location for the app")) } }
+    fun roadRefused() { settings.roadOn = false; set { it.copy(fx = it.fx.copy(roadOn = false, speedNote = "No GPS speed: allow location for the app.")) } }
 
     /** Re-writes the exact biquads after the service has rewritten the chip (events in C32107_DSP §4). */
     private fun scheduleReapply(afterMs: Long = 250) {
@@ -569,7 +574,7 @@ class Controller(private val ctx: Context) {
     private var draftJob: Job? = null
     private fun scheduleDraft() { draftJob?.cancel(); draftJob = scope.launch(Dispatchers.IO) { delay(300); writeDraft() } }
 
-    fun select(i: Int) = set { it.copy(sel = i) }
+    fun select(i: Int) { settings.sel = i; set { it.copy(sel = i) } }
     /** Replaces band [i]; returns its index after the list is sorted again by frequency. */
     fun updateBand(i: Int, b: Band, resort: Boolean = true): Int {
         val target = b.clamped()
@@ -646,16 +651,18 @@ class Controller(private val ctx: Context) {
     fun setSpectrum(k: SpectrumKind) {
         settings.spectrum = k.name.lowercase()
         if (k != SpectrumKind.MEDIA) { projection?.stop(); projection = null }        // the capture stops with the Media spectrum
-        set { it.copy(spectrum = k, spectrumNote = null) }; restartSpectrum()
+        set { it.copy(spectrum = k, spectrumNote = null, spectrumHold = false) }; restartSpectrum()
     }
+    /** Hold (pause) the spectrum: the last frame stays, new frames are not drawn (DATA-54). */
+    fun setSpectrumHold(on: Boolean) { lastFrameAt = System.currentTimeMillis(); set { it.copy(spectrumHold = on, spectrumIdle = false) } }
     fun setExact(on: Boolean) { if (!_state.value.chipWritable) return; settings.exact = on; set { it.copy(exact = on) }; schedulePush() }
 
     // ================= presets
     /** Writes the presets; [onFail] runs when the file cannot be written (audit T3: never "Saved" after a failed write). */
     private fun persist(onFail: (() -> Unit)? = null) = scope.launch(saveDispatcher) {
         runCatching { (saveHook ?: store::save)(_state.value.presets) }
-            .onSuccess { set { s -> if (s.saveError != null) s.copy(saveError = null) else s } }
-            .onFailure { Log.e(tag, "save presets", it); set { s -> s.copy(saveError = "Not saved") }; onFail?.invoke() }
+            .onSuccess { set { s -> s.copy(saveError = null, saving = false) } }
+            .onFailure { Log.e(tag, "save presets", it); set { s -> s.copy(saveError = "Not saved", saving = false) }; onFail?.invoke() }
     }
     /** "Try again" in the header after a failed write: Save when the tune has changes, otherwise the preset file. */
     fun retrySave() { if (_state.value.dirty) save() else persist() }
@@ -663,7 +670,8 @@ class Controller(private val ctx: Context) {
     fun save() {
         val s = _state.value; val a = s.active ?: return
         if (a.readOnly) { set { it.copy(dialog = Dialog.SaveAs("My preset")) }; return }
-        set { st -> st.copy(presets = st.presets.map { if (it.id == a.id) it.copy(bands = st.bands, rear = if (st.linked) null else st.bandsRear) else it }, savedBands = st.bands) }
+        // "Saving" until the write ends (STATE-02)
+        set { st -> st.copy(presets = st.presets.map { if (it.id == a.id) it.copy(bands = st.bands, rear = if (st.linked) null else st.bandsRear) else it }, savedBands = st.bands, saving = true) }
         // a failed write puts the old bands back in the preset, so the header shows Save (and the reason) again
         persist { set { st -> st.copy(presets = st.presets.map { if (it.id == a.id) a else it }) }; writeDraft() }
         settings.draft = null
@@ -743,15 +751,29 @@ class Controller(private val ctx: Context) {
     }
     fun importRefused(reason: String) = set { it.copy(importError = reason, imported = null) }
 
-    /** No text entry while the car moves (PLAT-30). */
-    fun dialog(d: Dialog?) { if (d != null && _state.value.moving && (d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.Number)) return; set { it.copy(dialog = d) } }
+    /** No text entry while the car moves (PLAT-30). A dialog closes the toast first (SURF-15). */
+    fun dialog(d: Dialog?) { if (d != null && _state.value.moving && (d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.Number)) return
+        set { it.copy(dialog = d, toast = if (d != null) null else it.toast) } }
+
+    /** "Do not ask again for this check" (CALM-10), stored. */
+    fun setSkipWarning(volume: Boolean, skip: Boolean = true) {
+        if (volume) settings.skipVolumeWarning = skip else settings.skipSystemWarning = skip
+        set { if (volume) it.copy(skipVolumeWarning = skip) else it.copy(skipSystemWarning = skip) }
+    }
+    /** The volume check: asks first, unless the owner chose not to be asked again (CALM-10). */
+    fun requestVolumeCheck() = if (_state.value.skipVolumeWarning) startVolumeCheck() else dialog(Dialog.VolumeCheckWarning)
+    /** The system check: asks first, unless the owner chose not to be asked again (CALM-10). */
+    fun requestSystemCheck() = if (_state.value.skipSystemWarning) startAcousticCheck() else dialog(Dialog.SystemCheckWarning)
+
+    /** The length of the auto-tune reveal: 400 ms the first 10 times, then 150 ms (MOT-51); counted. */
+    fun revealMs(): Int { val n = settings.revealPlays; settings.revealPlays = n + 1; return if (n < com.soundstage.dsp.ui.Motion.sigPlays) com.soundstage.dsp.ui.Motion.sig else com.soundstage.dsp.ui.Motion.dialog }
 
     // ---------- driving lock (PLAT-30): the speed from the head unit's GPS; with no location permission it says so
     private fun startDriveWatch() {
         val s = _state.value
         if (!s.driveLock) return
         val ok = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!ok) { set { it.copy(driveLockNote = "Needs location: allow it to use the lock") }; return }
+        if (!ok) { set { it.copy(driveLockNote = "Needs location: allow it to use the lock.") }; return }
         set { it.copy(driveLockNote = null) }
         startSpeed()
     }
@@ -906,7 +928,7 @@ class Controller(private val ctx: Context) {
     /** Stops any test sound and any measurement; settings changed by a run are restored by the run's own `finally`. */
     fun stopRun() {
         levelJob?.cancel(); runJob?.cancel(); signal.stop()
-        set { it.copy(auto = it.auto.copy(noise = false, levelPct = -1, measuring = false, paused = null)) }
+        set { it.copy(auto = it.auto.copy(noise = false, levelPct = -1, levelCaution = 0, measuring = false, paused = null)) }
         onMicInUse?.invoke(false)
     }
 
@@ -961,7 +983,7 @@ class Controller(private val ctx: Context) {
                 set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) lastClean ?: 0 else null, sugOffset = sug, sugHk = null,
                     before = s0.volume.offsetUi to s0.hk.vol, error = err)) }
             } catch (e: Exception) {
-                set { it.copy(vcheck = it.vcheck.copy(error = when (e.message) { "mic" -> noSignal(); "player" -> "Android refused the test sound: close other audio apps, then try again"; else -> null })) }
+                set { it.copy(vcheck = it.vcheck.copy(error = when (e.message) { "mic" -> noSignal(); "player" -> "Android refused the test sound: close other audio apps, then try again."; else -> null })) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 withContext(NonCancellable) {
@@ -1022,21 +1044,22 @@ class Controller(private val ctx: Context) {
     fun setTarget(t: String) = set { it.copy(auto = it.auto.copy(target = t)) }
     fun loadCalibration(name: String, text: String) {
         val c = Calibration.parse(text)
-        if (c == null) { set { it.copy(auto = it.auto.copy(error = "Not a calibration file: choose a text file with frequency and dB columns")) }; return }
+        if (c == null) { set { it.copy(auto = it.auto.copy(error = "Not a calibration file: choose a text file with frequency and dB columns.")) }; return }
         calibration = c; settings.calibration = text; settings.calibrationName = name
         set { it.copy(auto = it.auto.copy(calibrationName = name, error = null)) }
     }
-    fun calibrationRefused() = set { it.copy(auto = it.auto.copy(error = "The file cannot be read or is larger than 1 MB")) }
+    fun calibrationRefused() = set { it.copy(auto = it.auto.copy(error = "The file cannot be read or is larger than 1 MB.")) }
     fun removeCalibration() {
         calibration = null; settings.calibration = null; settings.calibrationName = null
         set { it.copy(auto = it.auto.copy(calibrationName = null)) }
     }
 
+    private val levelWatch = LevelWatch()
     fun setNoise(on: Boolean) {
-        levelJob?.cancel()
+        levelJob?.cancel(); levelWatch.feed(-1, 0); set { it.copy(auto = it.auto.copy(levelCaution = 0)) }
         if (!on) { signal.stop(); set { it.copy(auto = it.auto.copy(noise = false, levelPct = -1)) }; onMicInUse?.invoke(false); return }
         if (runJob?.isActive == true) return
-        if (!signal.start(-12.0)) { set { it.copy(auto = it.auto.copy(error = "Android refused the test sound: close other audio apps, then try again")) }; return }
+        if (!signal.start(-12.0)) { set { it.copy(auto = it.auto.copy(error = "Android refused the test sound: close other audio apps, then try again.")) }; return }
         onMicInUse?.invoke(true)
         set { it.copy(auto = it.auto.copy(noise = true, error = null)) }
         levelJob = scope.launch(Dispatchers.IO) {
@@ -1050,7 +1073,8 @@ class Controller(private val ctx: Context) {
                     }
                     fails = 0
                     val lvl = Rta.level(m.second, m.first)   // dBFS, about −70…−10
-                    set { it.copy(auto = it.auto.copy(levelPct = ((lvl + 70) / 60 * 100).roundToInt().coerceIn(0, 100))) }
+                    val pct = ((lvl + 70) / 60 * 100).roundToInt().coerceIn(0, 100)
+                    set { it.copy(auto = it.auto.copy(levelPct = pct, levelCaution = levelWatch.feed(pct, System.currentTimeMillis()))) }
                 }
             } finally { withContext(NonCancellable) { signal.stop(); set { it.copy(auto = it.auto.copy(noise = false)) }; onMicInUse?.invoke(false) } }
         }
@@ -1089,7 +1113,7 @@ class Controller(private val ctx: Context) {
                 partSums.clear(); partFreqs = null
                 set { it.copy(auto = it.auto.copy(measuring = false, step = 3, freqs = f, measured = avg, result = bands, errBefore = before, errAfter = after)) }
             } catch (e: Exception) {
-                set { it.copy(auto = it.auto.copy(error = when (e.message) { "mic" -> noSignal(); "player" -> "Android refused the test sound: close other audio apps, then try again"; else -> it.auto.error })) }
+                set { it.copy(auto = it.auto.copy(error = when (e.message) { "mic" -> noSignal(); "player" -> "Android refused the test sound: close other audio apps, then try again."; else -> it.auto.error })) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 set { it.copy(auto = it.auto.copy(measuring = false, paused = null, waitingNext = false)) }
@@ -1112,10 +1136,10 @@ class Controller(private val ctx: Context) {
         val usb = am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
         val rows = listOf(
             CheckRow("Head-unit service", if (syu.state.value == LinkState.CONNECTED) "Connected" else "Not connected", if (syu.state.value == LinkState.CONNECTED) Mark.OK else Mark.DANGER),
-            CheckRow("Sound chip", if (chipId == Syu.CHIP_C32107) "C32107" else if (chipId < 0) "Not reported" else "Not the C32107 (reports $chipId)", if (chipId == Syu.CHIP_C32107) Mark.OK else Mark.CAUTION),
+            CheckRow("Sound chip", if (chipId == Syu.CHIP_C32107) "C32107" else if (chipId < 0) "Not read" else "Not the C32107 (reports $chipId)", if (chipId == Syu.CHIP_C32107) Mark.OK else Mark.CAUTION),
             CheckRow("Direct chip access", if (s.chipWritable) "Writable" else "Not writable: 1 dB steps", if (s.chipWritable) Mark.OK else Mark.CAUTION),
             CheckRow("Factory HK amp", if (s.hk.present) "Found" else "Not found", if (s.hk.present) Mark.OK else Mark.NONE),
-            CheckRow("Car protocol", if (s.carProtocol == 439) "Subaru, 439" else if (s.carProtocol < 0) "Not reported" else s.carProtocol.toString(), if (s.carProtocol == 439) Mark.OK else Mark.NONE),
+            CheckRow("Car protocol", if (s.carProtocol == 439) "Subaru, 439" else if (s.carProtocol < 0) "Not read" else s.carProtocol.toString(), if (s.carProtocol == 439) Mark.OK else Mark.NONE),
             CheckRow("Media effects", when (s.fx.effectsAvailable) { true -> "Available"; false -> "Refused by Android"; null -> "Not checked" }, if (s.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION),
             CheckRow("Media spectrum", if (projection != null) "Allowed" else "Asks when you choose Media", if (projection != null) Mark.OK else Mark.NONE),
             CheckRow("Microphone", if (usb) "USB microphone" else "Head-unit microphone only", if (usb) Mark.OK else Mark.NONE))
@@ -1138,14 +1162,14 @@ class Controller(private val ctx: Context) {
             SpectrumKind.OFF -> null
             // no consent: no spectrum; Tune shows the caution with "Allow capture" (the 8-bit Visualizer fallback was
             // removed: 47 Hz steps, normalised to full height, before the chip; 2026-12-06)
-            SpectrumKind.MEDIA -> projection?.let { MediaCaptureSource(it, chip, onBlocked = { b -> set { s -> s.copy(spectrumNote = if (b) "This app blocks capture: chip spectrum shown" else null) } }) }
+            SpectrumKind.MEDIA -> projection?.let { MediaCaptureSource(it, chip, onBlocked = { b -> set { s -> s.copy(spectrumNote = if (b) "This app blocks capture: sound chip spectrum shown." else null) } }) }
             SpectrumKind.MIC -> { Mic.configure(ctx, _state.value.auto.usbMic); MicSource(cal()) }
             SpectrumKind.CHIP -> ChipSpectrumSource(chip)
         }
         if (src != null && !src.start { f -> onFrame(f) }) {
             // plain words and what to do (second review T12)
-            set { it.copy(spectrumNote = when (k) { SpectrumKind.CHIP -> "The head unit refused direct chip access: choose Media or Mic"
-                SpectrumKind.MIC -> "No microphone: connect one, or allow the microphone for the app"; else -> "Capture refused: tap Media to ask again" }) }
+            set { it.copy(spectrumNote = when (k) { SpectrumKind.CHIP -> "The head unit refused direct access to the sound chip: choose Media or Mic."
+                SpectrumKind.MIC -> "No microphone: connect one, or allow the microphone for the app."; else -> "Capture refused: tap Media to ask again." }) }
             return
         }
         spectrumSource = src
@@ -1158,7 +1182,7 @@ class Controller(private val ctx: Context) {
         idleJob = scope.launch {
             while (isActive) {
                 delay(300)
-                if (System.currentTimeMillis() - lastFrameAt > 1000 && !_state.value.spectrumIdle) { set { it.copy(spectrumIdle = true) } }      // the last frame stays, faded (MOT-15)
+                if (System.currentTimeMillis() - lastFrameAt > 1000 && !_state.value.spectrumIdle && !_state.value.spectrumHold) { set { it.copy(spectrumIdle = true) } }      // the last frame stays, faded (MOT-15)
             }
         }
     }
@@ -1172,6 +1196,7 @@ class Controller(private val ctx: Context) {
     private fun onFrame(f: SpectrumFrame) {
         val now = System.currentTimeMillis()
         lastFrameAt = now
+        if (_state.value.spectrumHold) return
         // reduced motion: the spectrum redraws 4 times a second (MOT-35)
         // each frame eases in from the one before (about 80 ms at the data rate; MOT-14); reduced motion: 4 a second, no easing
         if (!reducedMotion || now - lastDrawn >= 250) {
@@ -1207,7 +1232,7 @@ class Controller(private val ctx: Context) {
         if (running) { set { it.copy(dialog = null, acousticResult = "Another measurement is running") }; return }
         if (_state.value.source == 2) { set { it.copy(dialog = null, acousticResult = "Not during a call") }; return }
         val hkAmp = _state.value.amp == "hk"
-        val names = listOf("Left and right routing", if (hkAmp) "HK amp fade" else "Head-unit fader", "Head-unit sub output", "HK amp step size", "Volume chain",
+        val names = listOf("Left and right routing", if (hkAmp) "HK amp fade" else "Head-unit fader", "Head-unit sub output", "Step size of the HK amp", "Volume chain",
             "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check")
         Mic.configure(ctx, _state.value.auto.usbMic)
         // the head-unit microphone runs through the head unit's noise reduction (2026-12-06 log): level results are not repeatable
@@ -1338,11 +1363,13 @@ class Controller(private val ctx: Context) {
     /** Changing screen stops any test sound or measurement (they belong to their screen). */
     fun go(s: Screen) {
         if (s != _state.value.screen && running) stopRun()
+        settings.screen = s.name
         set { it.copy(screen = s, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError) }
         if (s == Screen.AUTO) { refreshMics(); set { it.copy(micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) } }; if (s == Screen.SYSTEM) runSystemCheck()
         if (s == Screen.FX) set { it.copy(volume = it.volume.copy(media = mediaVolume())) }      // read here, not while drawing (P2-7)
     }
-    fun setTab(screen: Screen, tab: Int) = set { when (screen) { Screen.SPEAKERS -> it.copy(spkTab = tab); Screen.FX -> it.copy(fxTab = tab); else -> it.copy(sysTab = tab) } }
+    fun setTab(screen: Screen, tab: Int) = set { when (screen) { Screen.SPEAKERS -> settings.spkTab = tab; Screen.FX -> settings.fxTab = tab; else -> settings.sysTab = tab }
+        when (screen) { Screen.SPEAKERS -> it.copy(spkTab = tab); Screen.FX -> it.copy(fxTab = tab); else -> it.copy(sysTab = tab) } }
     fun setLights(on: Boolean) = set { it.copy(lightsOn = on) }
     fun setTheme(t: ThemeMode) { settings.theme = t.name.lowercase(); set { it.copy(theme = t) } }
     fun setDriverRight(r: Boolean) { settings.driverRight = r; set { it.copy(driverRight = r) } }
@@ -1380,6 +1407,22 @@ class Controller(private val ctx: Context) {
             return ((10 * kotlin.math.log10(sum / db.size + 1e-12) + 60) / 50).toFloat().coerceIn(0f, 1f)
         }
         /** One step of the cabin light: slow attack 0.08, slower release 0.02 (DESIGN.md, depth). */
+        /**
+         * The end of the system check in one line and one next step (STATE-20): "6 of 8 pass, 2 need attention", and what to
+         * do about the first row that needs it.
+         */
+        fun checkSummary(rows: List<CheckRow>): Pair<String, String?> {
+            val pass = rows.count { it.mark == Mark.OK }; val att = rows.count { it.mark == Mark.CAUTION || it.mark == Mark.DANGER }
+            val skipped = rows.count { it.mark == Mark.NONE }
+            val head = "$pass of ${rows.size} pass" + (if (att > 0) ", $att ${if (att == 1) "needs" else "need"} attention" else "") + if (skipped > 0) ", $skipped not checked" else ""
+            val first = rows.indexOfFirst { it.mark == Mark.CAUTION || it.mark == Mark.DANGER }
+            val next = when {
+                first >= 0 -> "Next: look at check ${first + 1}, ${rows[first].label.replaceFirstChar { it.lowercase() }}."
+                rows.any { it.value == "Needs the USB microphone" } -> "Next: connect the USB microphone, then check again."
+                else -> null
+            }
+            return head to next
+        }
         fun nextAmbient(cur: Float, target: Float) = cur + (target - cur) * (if (target > cur) 0.08f else 0.02f)
         val DEFAULT_FC = intArrayOf(30, 50, 80, 125, 200, 320, 500, 800, 1000, 1250, 2000, 3000, 5000, 8000, 12000, 16000)
         val VOLS = listOf(12, 20, 28, 36)

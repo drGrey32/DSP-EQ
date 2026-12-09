@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.graphics.toArgb
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +55,11 @@ class MainActivity : ComponentActivity(), Host {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // the window and the system bars in the saved theme's page colour before the first frame (COL-13); edge to edge, the
+        // content keeps to the safe area (PLAT-18)
+        val saved = com.soundstage.dsp.data.Settings(this).theme
+        val sysNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
+        windowTheme(when (saved) { "night" -> true; "day" -> false; else -> sysNight })
         super.onCreate(savedInstanceState)
         DspService.start(this)
         if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -66,6 +74,7 @@ class MainActivity : ComponentActivity(), Host {
             LaunchedEffect(s.spectrum, s.screen, ready) {
                 if (s.screen == Screen.TUNE) controller.restartSpectrum() else controller.stopSpectrum()
             }
+            LaunchedEffect(s.night) { windowTheme(s.night) }
             AppRoot(controller, s, this)
         }
     }
@@ -85,6 +94,20 @@ class MainActivity : ComponentActivity(), Host {
         val night = (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
         controller.setLights(night)
     }
+
+    /** Page colour on the window and light or dark system bar icons for [night] (COL-13). */
+    private fun windowTheme(night: Boolean) {
+        val page = (if (night) com.soundstage.dsp.ui.NightPal else com.soundstage.dsp.ui.DayPal).bg.toArgb()
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(page))
+        val bar = android.graphics.Color.TRANSPARENT
+        enableEdgeToEdge(if (night) SystemBarStyle.dark(bar) else SystemBarStyle.light(bar, bar), if (night) SystemBarStyle.dark(bar) else SystemBarStyle.light(bar, bar))
+    }
+
+    override fun openNotificationSettings() {
+        runCatching { startActivity(Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, DspService.CHANNEL)) }
+    }
+    override fun locationAllowed() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "*/*")) }
     override fun pickCalibrationFile() { hostBusy = true; openCalibration.launch(arrayOf("text/plain", "*/*")) }

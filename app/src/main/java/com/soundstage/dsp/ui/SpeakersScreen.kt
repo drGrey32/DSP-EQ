@@ -86,15 +86,16 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
             // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
             val tabs = listOf("Alignment", "High-pass", "HK amp") + if (s.amp == "hk") emptyList() else listOf("Sub")
             Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings", tabs = true)
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            // one scroll position per tab, kept while the screen is left (NAV-04)
+            Column(Modifier.verticalScroll(LocalMemory.current.speakerScroll[tab.coerceIn(0, 3)])) {
                 when (tab) {
                     0 -> AlignmentTab(c, s)
                     1 -> HighPassTab(c, s)
                     2 -> HkTab(c, s)
                     else -> {
                         val sp = s.speakers
-                        ListRow(true) { Txt("Head-unit sub output", modifier = Modifier.weight(1f))
-                            if (sp.subOn == null) Status(Mark.NONE, "Not read") else Toggle(sp.subOn, "Head-unit sub output") { c.setSub(on = it) } }
+                        if (sp.subOn == null) ListRow(true) { Txt("Head-unit sub output", modifier = Modifier.weight(1f)); Status(Mark.NONE, "Not read") }
+                        else SwitchRow("Head-unit sub output", sp.subOn, first = true) { c.setSub(on = it) }
                         val on = sp.subOn == true
                         StepperRow("Level", if (sp.subLevel < 0) "Not read" else "${sp.subLevel}", enabled = on && sp.subLevel >= 0, onDec = { c.setSub(level = sp.subLevel - 1) }, onInc = { c.setSub(level = sp.subLevel + 1) })
                         // the head unit gives steps, not Hz: shown as steps (audit P20)
@@ -132,8 +133,9 @@ private fun HighPassTab(c: Controller, s: UiState) {
 private fun HkTab(c: Controller, s: UiState) {
     val hk = s.hk
     when {
-        s.amp != "hk" -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, "No factory HK amp chosen in System, This car") }
-        !hk.present -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The HK amp has not answered yet" else "No factory HK amp found: check System, This car, Amplifier") }
+        // "HK" in full once on the screen (COPY-02); paths with "then" (COPY-49)
+        s.amp != "hk" -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp chosen in System, then This car.") }
+        !hk.present -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The Harman Kardon (HK) amp has not answered yet." else "No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier.") }
         else -> {
             fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
             fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
@@ -152,30 +154,32 @@ private fun HkTab(c: Controller, s: UiState) {
 @Composable
 private fun AlignmentTab(c: Controller, s: UiState) {
     val sp = s.speakers
-    ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f))
-        if (sp.surround == null) Status(Mark.NONE, "Not read") else Toggle(sp.surround, "Surround stage") { c.setSurround(it) } }
+    if (sp.surround == null) ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f)); Status(Mark.NONE, "Not read") }
+    else SwitchRow("Surround stage", sp.surround, first = true) { c.setSurround(it) }
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
     // the distances set the delays only for the driver seat (audit P7)
     val seat = sp.seatDriver
-    StepperRow("Distance, left speakers", "${sp.distL} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Distance, right speakers", "${sp.distR} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    // the distinct word first (NAV-14)
+    StepperRow("Left distance", "${sp.distL} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
+    StepperRow("Right distance", "${sp.distR} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     val p = LocalPal.current
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
         Txt(label, T.cap, p.text3)
         val now = sp.delays[ch]
-        // the unit smaller than the value (P16)
+        // the unit smaller than the value, on its baseline (P16, DATA-02); the sub-value size, so the view keeps to 3 sizes
+        // (LAYOUT-09); a held value (link lost) is muted (DATA-18)
         if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.text3)
-        else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Bottom) { Txt("%.2f".format(now * 0.08), T.value.num())
-            androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.text3) }
+        else androidx.compose.foundation.layout.Row { Txt("%.2f".format(now * 0.08), T.sub.num(), if (LocalHold.current?.driving == false) p.text3 else p.text1, modifier = Modifier.alignByBaseline())
+            androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.text3, modifier = Modifier.alignByBaseline()) }
         if (now != null && now != target) Txt("Target %.2f ms".format(target * 0.08), T.cap, p.text2)
     }
     ListRow {
         // with the HK amp each head-unit output feeds the whole side (audit P10)
-        delay("Delay, left side", Syu.CH_FL, l, Modifier.weight(1f)); delay("Delay, right side", Syu.CH_FR, r, Modifier.weight(1f))
+        delay("Left delay", Syu.CH_FL, l, Modifier.weight(1f)); delay("Right delay", Syu.CH_FR, r, Modifier.weight(1f))
     }
-    if (sp.surround != true && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off")
+    if (sp.surround != true && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off.")
 }
 
 private fun DrawScope.keyMark(k: Char, p: Pal) {

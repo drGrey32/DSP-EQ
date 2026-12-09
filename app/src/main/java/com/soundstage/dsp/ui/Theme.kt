@@ -10,6 +10,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soundstage.dsp.R
@@ -33,22 +35,84 @@ data class Pal(
 )
 
 val NightPal = Pal(
-    bg = Color(0xFF0A0B0D), s1 = Color(0xEB18191D), s2 = Color(0xFF24262B), s3 = Color(0xFF33353B), well = Color(0xFF030305),
-    trk = Color(0xFF45484D), knob = Color(0xFFF1F2F4), sep = Color(0x14FFFFFF), scrim = Color(0x9E010203), grid = Color(0xFF14161B),
-    gridZero = Color(0xFF404248), text1 = Color(0xFFF1F2F4), text2 = Color(0xFFBCBEC1), text3 = Color(0xFFA3A5A8),
-    accent = Color(0xFF51A2F8), accentFill = Color(0xFF006AD9), onAccent = Color(0xFFFCFCFC), caution = Color(0xFFF3B94C), danger = Color(0xFFFA6863),
-    amb1 = Color(0x523186E9), amb2 = Color(0x298F5FC0), amb3 = Color(0x1A0D9298), specTop = Color(0xB214BBC2), specBottom = Color(0x0514BBC2), specEdge = Color(0xFF85E3E8),
-    bands = listOf(Color(0xFFFE8B83), Color(0xFFF9B64F), Color(0xFF99D973), Color(0xFF52D0B3), Color(0xFF41BAE4), Color(0xFF9C96F8), Color(0xFFE282DA), Color(0xFFCBC07B)),
-    onBand = Color(0xFF0B0B0B), edge = Color(0xFF72747B))
+    bg = Color(0xFF0A0B0D),          // oklch(0.149 0.005 264)
+    s1 = Color(0xEB18191D),          // oklch(0.214 0.008 275 / 0.92)
+    s2 = Color(0xFF24262B),          // oklch(0.269 0.010 268)
+    s3 = Color(0xFF33353B),          // oklch(0.329 0.011 271)
+    well = Color(0xFF040508),        // oklch(0.115 0.009 267)
+    trk = Color(0xFF45484D),         // oklch(0.401 0.009 261)
+    knob = Color(0xFFF1F2F4),        // oklch(0.961 0.003 265)
+    sep = Color(0x1AFFFFFF),         // oklch(1.000 0.000 90 / 0.10): 1.2:1 on the page (COL-35)
+    scrim = Color(0x9E010203),       // oklch(0.082 0.008 241 / 0.62)
+    grid = Color(0xFF14161B),        // oklch(0.200 0.010 268)
+    gridZero = Color(0xFF404248),    // oklch(0.379 0.011 271)
+    text1 = Color(0xFFEAEBED),       // oklch(0.940 0.003 265): at most L 0.95 on dark (COL-36)
+    text2 = Color(0xFFBCBEC1),       // oklch(0.801 0.005 258)
+    text3 = Color(0xFFA3A5A8),       // oklch(0.721 0.005 258)
+    accent = Color(0xFF51A2F8),      // oklch(0.700 0.150 252)
+    accentFill = Color(0xFF006AD9),  // oklch(0.540 0.189 257)
+    onAccent = Color(0xFFFCFCFC),    // oklch(0.991 0.000 90)
+    caution = Color(0xFFF0BA59),     // oklch(0.820 0.130 80): Night chroma not above Day (COL-15)
+    danger = Color(0xFFFA6863),      // oklch(0.699 0.180 25)
+    amb1 = Color(0x523186E9),        // oklch(0.620 0.170 255 / 0.32)
+    amb2 = Color(0x298F5FC0),        // oklch(0.579 0.150 305 / 0.16)
+    amb3 = Color(0x1A0D9298),        // oklch(0.601 0.100 200 / 0.10)
+    specTop = Color(0xB214BBC2),     // oklch(0.721 0.120 200 / 0.70)
+    specBottom = Color(0x0514BBC2),  // oklch(0.721 0.120 200 / 0.02)
+    specEdge = Color(0xFF85E3E8),    // oklch(0.859 0.090 200)
+    onBand = Color(0xFF0B0B0B),      // oklch(0.150 0.000 90)
+    bands = listOf(
+        Color(0xFFFE8B83),   // b1 oklch(0.760 0.141 25)
+        Color(0xFFF9B64F),   // b2 oklch(0.821 0.140 75)
+        Color(0xFF99D973),   // b3 oklch(0.819 0.149 135)
+        Color(0xFF52D0B3),   // b4 oklch(0.779 0.119 175)
+        Color(0xFF41BAE4),   // b5 oklch(0.740 0.121 225)
+        Color(0xFF9C96F8),   // b6 oklch(0.719 0.140 285)
+        Color(0xFFE282DA),   // b7 oklch(0.739 0.160 330)
+        Color(0xFFCBC07B),   // b8 oklch(0.801 0.090 100)
+    ),
+    edge = Color(0xFF72747B),        // oklch(0.560 0.011 273)
+)
 
 val DayPal = Pal(
-    bg = Color(0xFFEAEBEE), s1 = Color(0xF0FDFDFF), s2 = Color(0xFFD9DBDF), s3 = Color(0xFFF9FAFB), well = Color(0xFFF9FAFB),
-    trk = Color(0xFFA8ABB0), knob = Color(0xFFFFFFFF), sep = Color(0x1A14161B), scrim = Color(0x732B2E33), grid = Color(0xFFE3E4E8),
-    gridZero = Color(0xFF9C9EA4), text1 = Color(0xFF101214), text2 = Color(0xFF3B3D41), text3 = Color(0xFF56585D),
-    accent = Color(0xFF006EDC), accentFill = Color(0xFF0063D8), onAccent = Color(0xFFFCFCFC), caution = Color(0xFFB46E00), danger = Color(0xFFC52B30),
-    amb1 = Color(0x598CC3FC), amb2 = Color(0x40DEC0F5), amb3 = Color(0x3399DFE3), specTop = Color(0x73008E96), specBottom = Color(0x05008E96), specEdge = Color(0xFF006F76),
-    bands = listOf(Color(0xFFB63132), Color(0xFF975800), Color(0xFF2F751D), Color(0xFF007565), Color(0xFF006DA6), Color(0xFF5D4DBE), Color(0xFF9F268D), Color(0xFF6F641D)),
-    onBand = Color(0xFFFCFCFC), edge = Color(0xFF777A80))
+    bg = Color(0xFFEAEBEE),          // oklch(0.940 0.004 271)
+    s1 = Color(0xF0FDFDFF),          // oklch(0.995 0.003 286 / 0.94)
+    s2 = Color(0xFFD9DBDF),          // oklch(0.891 0.006 265)
+    s3 = Color(0xFFF8F9FB),          // oklch(0.982 0.003 265)
+    well = Color(0xFFF9FAFB),        // oklch(0.985 0.002 248)
+    trk = Color(0xFFA8ABB0),         // oklch(0.740 0.008 261)
+    knob = Color(0xFFFFFFFF),        // oklch(1.000 0.000 90)
+    sep = Color(0x1A14161B),         // oklch(0.200 0.010 268 / 0.10)
+    scrim = Color(0x732B2E33),       // oklch(0.300 0.010 261 / 0.45)
+    grid = Color(0xFFE3E4E8),        // oklch(0.919 0.006 275)
+    gridZero = Color(0xFF9C9EA4),    // oklch(0.699 0.009 271)
+    text1 = Color(0xFF101214),       // oklch(0.181 0.005 248)
+    text2 = Color(0xFF3B3D41),       // oklch(0.360 0.007 264)
+    text3 = Color(0xFF56585D),       // oklch(0.460 0.008 268)
+    accent = Color(0xFF006EDC),      // oklch(0.551 0.188 256)
+    accentFill = Color(0xFF0063D8),  // oklch(0.525 0.196 258)
+    onAccent = Color(0xFFFCFCFC),    // oklch(0.991 0.000 90)
+    caution = Color(0xFFB46E00),     // oklch(0.601 0.133 67)
+    danger = Color(0xFFC52B30),      // oklch(0.540 0.190 25)
+    amb1 = Color(0x598CC3FC),        // oklch(0.801 0.100 250 / 0.35)
+    amb2 = Color(0x40DEC0F5),        // oklch(0.850 0.079 310 / 0.25)
+    amb3 = Color(0x3399DFE3),        // oklch(0.859 0.070 200 / 0.20)
+    specTop = Color(0x73008E96),     // oklch(0.589 0.100 202 / 0.45)
+    specBottom = Color(0x05008E96),  // oklch(0.589 0.100 202 / 0.02)
+    specEdge = Color(0xFF006F76),    // oklch(0.493 0.084 202)
+    onBand = Color(0xFFFCFCFC),      // oklch(0.991 0.000 90)
+    bands = listOf(
+        Color(0xFFB63132),   // b1 oklch(0.519 0.170 25)
+        Color(0xFF975800),   // b2 oklch(0.521 0.118 64)
+        Color(0xFF2F751D),   // b3 oklch(0.499 0.140 140)
+        Color(0xFF007565),   // b4 oklch(0.503 0.092 179)
+        Color(0xFF006DA6),   // b5 oklch(0.513 0.122 242)
+        Color(0xFF5D4DBE),   // b6 oklch(0.499 0.170 285)
+        Color(0xFF9F268D),   // b7 oklch(0.500 0.191 335)
+        Color(0xFF6F641D),   // b8 oklch(0.500 0.090 100)
+    ),
+    edge = Color(0xFF777A80),        // oklch(0.579 0.010 264)
+)
 
 val LocalPal = staticCompositionLocalOf { NightPal }
 
@@ -67,19 +131,37 @@ object W { val normal = FontWeight(450); val medium = FontWeight(560); val stron
  * on numbers ([num]): in prose, `tnum` gives the hyphen a figure width ("head - unit"; TYPE-15, TELL-47).
  */
 object T {
-    // a line height for each size: copy 1.45, labels 1.25, values 1.15 (TYPE-20); the display sizes use the optical size
-    // of the large cut (TYPE-24, Inter opsz 14–32)
-    private val base = TextStyle(fontFamily = Inter, fontFeatureSettings = "cv05, cv08, ss03", lineHeight = 1.45.em())
-    val cap = base.copy(fontSize = 15.sp, lineHeight = 1.35.em())
-    val body = base.copy(fontSize = 18.sp)
-    val head = base.copy(fontFamily = InterDisplay, fontSize = 22.sp, fontWeight = W.strong, lineHeight = 1.25.em())
-    val sub = base.copy(fontFamily = InterDisplay, fontSize = 28.sp, fontWeight = W.strong, letterSpacing = (-0.02).em(), lineHeight = 1.15.em())
-    val title = base.copy(fontFamily = InterDisplay, fontSize = 36.sp, fontWeight = W.strong, letterSpacing = (-0.02).em(), lineHeight = 1.15.em())
-    val value = base.copy(fontFamily = InterDisplay, fontSize = 40.sp, fontWeight = W.strong, letterSpacing = (-0.03).em(), lineHeight = 1.15.em())
+    // line heights in sp (TYPE-14): copy 1.45, labels 1.25 to 1.35, values 1.15 (TYPE-20); the display sizes use the optical
+    // size of the large cut (TYPE-24, Inter opsz 14–32); headings break balanced, copy as paragraphs (TYPE-22)
+    private val base = TextStyle(fontFamily = Inter, fontFeatureSettings = "cv05, cv08, ss03", lineBreak = LineBreak.Paragraph)
+    private val display = base.copy(fontFamily = InterDisplay, fontWeight = W.strong, lineBreak = LineBreak.Heading)
+    val cap = base.copy(fontSize = 15.sp, lineHeight = 20.sp)
+    /** A caption of more than one line: the copy line height 1.45 (TYPE-11). */
+    val capCopy = cap.copy(lineHeight = 22.sp)
+    val body = base.copy(fontSize = 18.sp, lineHeight = 26.sp)
+    val head = display.copy(fontSize = 22.sp, lineHeight = 28.sp)
+    val sub = display.copy(fontSize = 28.sp, letterSpacing = (-0.02).em(), lineHeight = 32.sp)
+    val title = display.copy(fontSize = 36.sp, letterSpacing = (-0.02).em(), lineHeight = 42.sp)
+    val value = display.copy(fontSize = 40.sp, letterSpacing = (-0.03).em(), lineHeight = 46.sp)
+    // the strong member of each pair (TYPE-40): the same size and line height, weight 700
+    val capStrong = cap.copy(fontWeight = W.strong)
+    val bodyStrong = body.copy(fontWeight = W.strong)
 }
 /** The same style with tabular figures, for values, counts and axis labels. */
 fun TextStyle.num() = copy(fontFeatureSettings = "tnum, cv05, cv08, ss03")
+/** A control label: the line box trimmed to the glyphs and centred, so the label sits in the middle of its control (LAYOUT-22). */
+fun TextStyle.trim() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
 private fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Em)
+
+/** Motion tokens (MOT-18): 0 ms for frequent actions; dialogs 150 ms; the one signature moment 400 ms; app-made scrolls 250 ms. */
+object Motion { const val dialog = 150; const val sig = 400; const val scroll = 250
+    /** The signature reveal plays at full length this many times, then at the dialog length (MOT-51). */
+    const val sigPlays = 10 }
+
+/** An off band on its colour: 40 % of the band mixed into the page, solid (COL-33: no alpha on text or its ground). */
+fun Pal.bandMuted(i: Int): Color = androidx.compose.ui.graphics.lerp(bg, bands[i % bands.size], 0.4f)
+/** Gradient stops with a mid stop interpolated in OKLab (COL-10); Compose's lerp mixes colours in OKLab. */
+fun oklabStops(a: Color, b: Color): List<Color> = listOf(a, androidx.compose.ui.graphics.lerp(a, b, 0.5f), b)
 
 /** Space 4 8 12 16 24 32; radii 12 18 24 28; targets 48. */
 object S { val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp; val target = 48.dp }

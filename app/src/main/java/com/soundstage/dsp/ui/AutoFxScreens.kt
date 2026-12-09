@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -72,11 +73,13 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(p.s3), contentAlignment = Alignment.Center) {
                     if (done) Icon(Ic.check, p.text1, 16.dp) else Txt("${i + 1}", T.cap, weight = W.strong)
                 }
-                Spacer(Modifier.width(8.dp)); Txt(l, T.body, if (cur) p.text1 else if (done) p.text2 else p.text3, W.medium)
+                // local tabs in the caption size, medium (NAV-55)
+                Spacer(Modifier.width(8.dp)); Txt(l, T.cap.trim(), if (cur) p.text1 else if (done) p.text2 else p.text3, W.medium)
             }
         }
     }
-    a.error?.let { Status(Mark.CAUTION, it) }
+    // a reserved line, so the steps below do not move when a caution comes (STATE-26, LAYOUT-08)
+    Box(Modifier.fillMaxWidth().heightIn(min = 24.dp * fsk())) { a.error?.let { Status(Mark.CAUTION, it) } }
     MicRefused(c, s, host)
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (a.step) {
@@ -84,13 +87,13 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
                     // what the run takes, before the first choice (A11Y-32)
                     Txt("5 positions, about 4 minutes. A USB measurement microphone is best.", T.body, p.text2, modifier = Modifier.padding(bottom = 8.dp))
-                    Txt("Microphone", T.head, modifier = Modifier.semantics { heading() })
+                    Txt("Choose the microphone", T.head, modifier = Modifier.semantics { heading() })
                     val usb = a.usbMic && a.usbPresent                  // a disabled radio is never shown chosen (audit P21)
                     Column(Modifier.selectableGroup()) {
                     RadioRow(if (a.usbPresent) "USB measurement microphone" else "USB measurement microphone: not connected", usb, true, a.usbPresent) { c.setMic(true) }
                     RadioRow("Head-unit microphone", !usb, false) { c.setMic(false) } }
                     // the head-unit microphone runs through noise reduction (AUDIT D7): said where it is chosen (audit P4)
-                    if (!usb) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, "Noise reduction changes this microphone: the result is not reliable") }
+                    if (!usb) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, "Not reliable: this microphone has noise reduction.") }
                     Spacer(Modifier.weight(1f))
                     // the active calibration is named and can be removed; it is used with the USB microphone only (audit P3)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -102,31 +105,36 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
-                    Txt("Target curve", T.head, modifier = Modifier.semantics { heading() })
+                    Txt("Choose the target curve", T.head, modifier = Modifier.semantics { heading() })
                     Column(Modifier.selectableGroup()) { listOf("ref" to "Reference car curve", "flat" to "Flat", "warm" to "Warm").forEachIndexed { i, (k, l) -> RadioRow(l, a.target == k, i == 0) { c.setTarget(k) } } }
                     Spacer(Modifier.weight(1f))
                     // one line before the Android request says why it comes (PLAT-26)
                     if (!s.micGranted && s.micRefusals == 0) Note("The next step asks for the microphone, to measure the sound in the car.")
-                    Pill("Next: set the level", primary = true, modifier = Modifier.align(Alignment.End)) { host.askMicPermission { c.autoStep(1) } }
+                    // the primary at the left of its row (LAYOUT-24); the verb names the step (COPY-04)
+                    Pill("Set the level", primary = true) { host.askMicPermission { c.autoStep(1) } }
                 }
             }
             1 -> Column(Modifier.fillMaxSize().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Txt("Set the volume for measurement", T.sub)
                 Note("Turn the volume up until the bar is between the marks.")
                 Status(Mark.CAUTION, "The radio or Bluetooth source does not come back by itself")
-                Box(Modifier.fillMaxWidth().height(20.dp).semantics { contentDescription = "Measurement level"; stateDescription = if (a.levelPct < 0) "Not measured yet" else "${a.levelPct}\u00A0%, target 55 to 77\u00A0%"
+                // the target is drawn as a band (55–77 %); the level bar is narrower than the band (DATA-43)
+                Box(Modifier.fillMaxWidth().height(24.dp).semantics { contentDescription = "Measurement level"; stateDescription = if (a.levelPct < 0) "Not measured yet" else "${a.levelPct}\u00A0%, target 55 to 77\u00A0%"
                     progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(a.levelPct.coerceAtLeast(0).toFloat(), 0f..100f) }) {
-                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Rad.r1)).background(p.s3))
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Rad.r1)).background(p.s2).border(1.dp, p.edge, RoundedCornerShape(Rad.r1)))
+                    Row(Modifier.fillMaxSize()) { Spacer(Modifier.weight(55f)); Box(Modifier.weight(22f).fillMaxHeight().background(p.trk)); Spacer(Modifier.weight(23f)) }
                     // empty before the first read (DATA-07)
-                    if (a.levelPct > 0) Box(Modifier.fillMaxWidth(a.levelPct / 100f).fillMaxHeight().clip(RoundedCornerShape(Rad.r1)).background(p.accent))
-                    Row(Modifier.fillMaxSize()) { Spacer(Modifier.weight(55f)); Box(Modifier.weight(22f).fillMaxHeight().border(3.dp, p.text1)); Spacer(Modifier.weight(23f)) }
+                    if (a.levelPct > 0) Box(Modifier.fillMaxWidth(a.levelPct / 100f).height(8.dp).align(Alignment.CenterStart).clip(RoundedCornerShape(4.dp)).background(p.accent))
                 }
                 // the number and the limits at the marks (DATA-42)
                 Row(Modifier.fillMaxWidth()) { Spacer(Modifier.weight(53f)); Txt("55", T.cap.num(), p.text3); Spacer(Modifier.weight(20f)); Txt("77", T.cap.num(), p.text3); Spacer(Modifier.weight(17f))
                     Txt(if (a.levelPct < 0) "—" else "${a.levelPct}\u00A0%", T.head.num()) }
-                if (a.noise && a.levelPct > 30 && a.levelPct !in 55..77) Status(Mark.CAUTION, if (a.levelPct > 77) "Too loud. Turn the volume down." else "Too quiet. Turn the volume up.")
+                // shows after 2 s outside the marks, ends after 1 s back inside with a margin (CALM-08)
+                if (a.noise && a.levelCaution != 0) Status(Mark.CAUTION, if (a.levelCaution > 0) "Too loud. Turn the volume down." else "Too quiet. Turn the volume up.")
                 Spacer(Modifier.weight(1f))
-                Row { Pill(if (a.noise) "Stop the noise" else "Play pink noise") { c.setNoise(!a.noise) }; Spacer(Modifier.weight(1f)); Pill("Next: measure", primary = true) { host.askMicPermission { c.autoStep(2) } } }
+                // the primary at the left of its row (LAYOUT-24); the noise button keeps its width (COMP-41)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Pill("Measure", primary = true) { host.askMicPermission { c.autoStep(2) } }
+                    Pill(if (a.noise) "Stop the noise" else "Play pink noise", alt = "Play pink noise") { c.setNoise(!a.noise) } }
             }
             2 -> {
                 BoxWithConstraints(Modifier.width(440.dp).fillMaxHeight().padding(vertical = 8.dp).clip(RoundedCornerShape(Rad.r2)).background(p.well)) {
@@ -148,18 +156,20 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Note("Hold the microphone at each place, at ear height.")
-                    Txt(if (a.positionsDone >= 5) "All 5 measured" else if (a.measuring) "Position ${a.positionsDone + 1} of 5" else "${a.positionsDone} of 5 measured", T.value)
-                    a.paused?.let { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Status(Mark.CAUTION, it); Pill("Continue") { c.resumeMeasure() } } }
+                    // a count in the head size, not a value (TYPE-16)
+                    Txt(if (a.positionsDone >= 5) "All 5 measured" else if (a.measuring) "Position ${a.positionsDone + 1} of 5" else "${a.positionsDone} of 5 measured", T.head.num())
+                    a.paused?.let { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Status(Mark.CAUTION, it); Pill("Measure again") { c.resumeMeasure() } } }
                     Spacer(Modifier.weight(1f))
                     // the driver says when the microphone is in place (STATE-39); a Stop keeps the positions (STATE-05)
-                    if (a.measuring && a.waitingNext) Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("Stop") { c.stopRun() }; Pill("Measure position ${a.positionsDone + 1}", primary = true) { c.nextPosition() } }
-                    else if (a.measuring) Pill("Stop", modifier = Modifier.align(Alignment.End)) { c.stopRun() }
-                    else Pill(if (a.positionsDone in 1..4) "Measure position ${a.positionsDone + 1}" else "Start measurement", primary = true, modifier = Modifier.align(Alignment.End)) { c.measurePositions() }
+                    // the primary at the left of its row (LAYOUT-24)
+                    if (a.measuring && a.waitingNext) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("Measure position ${a.positionsDone + 1}", primary = true) { c.nextPosition() }; Pill("Stop") { c.stopRun() } }
+                    else if (a.measuring) Pill("Stop", alt = "Start measurement") { c.stopRun() }
+                    else Pill(if (a.positionsDone in 1..4) "Measure position ${a.positionsDone + 1}" else "Start measurement", primary = true) { c.measurePositions() }
                 }
             }
             else -> {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 48.dp, bottom = 28.dp, top = 40.dp)) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 60.dp * fsk(), bottom = 28.dp, top = 40.dp)) {
                 ResultAxes(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
                     // key with line samples, above the plot so it hides no curve; the corrected curve is a prediction from the
                     // EQ model (audit P11, second review P2-4)
@@ -174,7 +184,8 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                     // the signature moment (400 ms): the corrected curve comes in once per result
                     val reveal = remember(r) { Animatable(0f) }
                     // reduced motion: the result shows at once (MOT-08)
-                    LaunchedEffect(r) { if (s.reducedMotion) reveal.snapTo(1f) else reveal.animateTo(1f, tween(400)) }
+                    // 400 ms the first 10 times, then 150 ms (MOT-51)
+                    LaunchedEffect(r) { if (s.reducedMotion || r == null) reveal.snapTo(1f) else reveal.animateTo(1f, tween(c.revealMs())) }
                     if (f != null && m != null && r != null) Canvas(Modifier.fillMaxSize()) {
                         val x = { hz: Double -> (log10(hz / 20) / 3).toFloat() * size.width }; val y = { db: Double -> (0.5 - db / 30).toFloat().coerceIn(0f, 1f) * size.height }
                         val mid = f.indices.filter { f[it] in 200.0..2000.0 }; val off = mid.sumOf { m[it] - AutoEq.target(f[it], a.target) } / mid.size
@@ -191,14 +202,19 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(380.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row { Column(Modifier.weight(1f)) { Txt("Error before", T.cap, p.text3); Txt("±%.1f\u00A0dB".format(a.errBefore), T.value.num()) }
-                        Column(Modifier.weight(1f)) { Txt("Predicted error after", T.cap, p.text3); Txt("±%.1f\u00A0dB".format(a.errAfter), T.value.num()) } }
+                    // the value and its smaller unit on one baseline (DATA-02); the difference in words (DATA-49)
+                    @Composable fun err(label: String, v: Double, m: Modifier) = Column(m) { Txt(label, T.cap, p.text3)
+                        Row { Txt("±%.1f".format(v), T.value.num(), modifier = Modifier.alignByBaseline()); Spacer(Modifier.width(4.dp)); Txt("dB", T.body, p.text3, modifier = Modifier.alignByBaseline()) } }
+                    Row { err("Error before", a.errBefore, Modifier.weight(1f)); err("Predicted error after", a.errAfter, Modifier.weight(1f)) }
+                    val diff = a.errAfter - a.errBefore
+                    Txt(sgn(diff) + "\u00A0dB " + if (diff <= 0) "better" else "worse", T.body.num(), weight = W.medium)
                     // what the result is cut to (DATA-16, DATA-13)
                     Note("At most 8 bands and +3\u00A0dB boost, scored from 60\u00A0Hz to 12\u00A0kHz.")
                     if (!a.usbMic) Status(Mark.CAUTION, "Measured with the head-unit microphone: not reliable")
                     Spacer(Modifier.weight(1f))
-                    Pill("Save as preset and use it", primary = true, modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SaveAs("Auto-tune", a.result, false)) }
-                    Pill("Save as preset and load to B", modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SaveAs("Auto-tune", a.result, true)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("Save and use", primary = true) { c.dialog(Dialog.SaveAs("Auto-tune", a.result, false)) }
+                        Pill("Save to B") { c.dialog(Dialog.SaveAs("Auto-tune", a.result, true)) } }
                 }
             }
         }
@@ -218,28 +234,31 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                     val loudIdx = when { fx.loudMode == "app" -> 2; fx.chipLoudness == null -> -1; fx.chipLoudness -> 1; else -> 0 }
                     ListRow(true) { Column(Modifier.weight(1f)) { Txt("Loudness"); if (loudIdx < 0) Txt("Not read", T.cap, p.text3) }
                         Seg(listOf("Off", "Chip", "App"), loudIdx, { c.setLoudMode(listOf("off", "chip", "app")[it]) }, name = "Loudness") }
-                    if (fx.loudMode == "app" && fx.chipLoudness == true) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The chip loudness is also on: the bass rises twice. Choose App again") }
-                    StepperRow("Amount", "${fx.loudAmt} %", sub = if (fx.loudMode == "app") null else "Used with Loudness: App", enabled = fx.loudMode == "app", onDec = { c.setLoud(amount = fx.loudAmt - 10) }, onInc = { c.setLoud(amount = fx.loudAmt + 10) })
+                    if (fx.loudMode == "app" && fx.chipLoudness == true) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The sound chip loudness is also on: the bass rises twice. Choose App again.") }
+                    StepperRow("Loudness amount", "${fx.loudAmt} %", sub = if (fx.loudMode == "app") null else "Used with Loudness: App", enabled = fx.loudMode == "app", onDec = { c.setLoud(amount = fx.loudAmt - 10) }, onInc = { c.setLoud(amount = fx.loudAmt + 10) })
                     StepperRow("Flat at head-unit volume", "${fx.refVol}", sub = if (fx.loudMode == "app") "Louder than this: no loudness" else "Used with Loudness: App", enabled = fx.loudMode == "app", onDec = { c.setLoud(refVol = fx.refVol - 1) }, onInc = { c.setLoud(refVol = fx.refVol + 1) })
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     val freqs = listOf("Full range", "54 Hz", "68 Hz", "86 Hz", "108 Hz", "134 Hz", "172 Hz", "214 Hz")
-                    ListRow(true) { Txt("Bass enhance", modifier = Modifier.weight(1f))
-                        if (fx.p2bOn == null) Status(Mark.NONE, "Not read") else Toggle(fx.p2bOn, "Bass enhance") { c.setP2b(on = it) } }
+                    if (fx.p2bOn == null) ListRow(true) { Txt("Bass enhance", modifier = Modifier.weight(1f)); Status(Mark.NONE, "Not read") }
+                    else SwitchRow("Bass enhance", fx.p2bOn, first = true) { c.setP2b(on = it) }
                     val on = fx.p2bOn == true; val hk = s.amp == "hk"
                     // with the HK amp only the front pair is heard: one gain, no rear row (audit P6)
-                    StepperRow(if (hk) "Gain" else "Gain, front", if (fx.p2bGainF < 0) "Not read" else "+${fx.p2bGainF} dB", sub = if (on) null else "Used with Bass enhance on", enabled = on && fx.p2bGainF >= 0, onDec = { c.setP2b(gainF = fx.p2bGainF - 1) }, onInc = { c.setP2b(gainF = fx.p2bGainF + 1) })
-                    if (!hk) StepperRow("Gain, rear", if (fx.p2bGainR < 0) "Not read" else "+${fx.p2bGainR} dB", enabled = on && fx.p2bGainR >= 0, onDec = { c.setP2b(gainR = fx.p2bGainR - 1) }, onInc = { c.setP2b(gainR = fx.p2bGainR + 1) })
+                    StepperRow(if (hk) "Gain" else "Front gain", if (fx.p2bGainF < 0) "Not read" else "+${fx.p2bGainF} dB", sub = if (on) null else "Used with Bass enhance on", enabled = on && fx.p2bGainF >= 0, onDec = { c.setP2b(gainF = fx.p2bGainF - 1) }, onInc = { c.setP2b(gainF = fx.p2bGainF + 1) })
+                    if (!hk) StepperRow("Rear gain", if (fx.p2bGainR < 0) "Not read" else "+${fx.p2bGainR} dB", enabled = on && fx.p2bGainR >= 0, onDec = { c.setP2b(gainR = fx.p2bGainR - 1) }, onInc = { c.setP2b(gainR = fx.p2bGainR + 1) })
                     StepperRow("Frequency", if (fx.p2bFreq < 0) "Not read" else freqs[fx.p2bFreq.coerceIn(0, 7)], enabled = on && fx.p2bFreq >= 0, onDec = { c.setP2b(freq = fx.p2bFreq - 1) }, onInc = { c.setP2b(freq = fx.p2bFreq + 1) })
                 }
             }
             // one region at most 720 dp wide, so a label and its control stay close (audit P22)
             1 -> Column(Modifier.widthIn(max = 720.dp * fsk()).padding(vertical = 8.dp)) {
-                ListRow(true) { Txt("Road-noise compensation", modifier = Modifier.weight(1f)); Toggle(fx.roadOn, "Road-noise compensation") { on -> if (on) host.askLocationPermission { c.setRoad(on = true) } else c.setRoad(on = false) } }
+                // no location: the row offers "Allow location" and the switch stays off; the switch never asks (COMP-31)
+                val located = host.locationAllowed()
+                SwitchRow("Road-noise compensation", fx.roadOn && located, first = true, enabled = located || fx.roadOn,
+                    extra = if (located) null else ({ Pill("Allow location") { host.askLocationPermission { c.setRoad(on = true) } } })) { c.setRoad(on = it) }
                 // a refusal (location or GPS) is shown here, at the switch, also while the switch is off
                 if (!fx.roadOn && fx.speedNote != null) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, fx.speedNote) }
-                StepperRow("Amount", "${fx.roadAmt} %", sub = if (fx.roadOn) null else "Used with Road-noise compensation on", enabled = fx.roadOn, onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
+                StepperRow("Boost amount", "${fx.roadAmt} %", sub = if (fx.roadOn) null else "Used with Road-noise compensation on", enabled = fx.roadOn, onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
                 StepperRow("Maximum boost", "+${fx.roadMax} dB", sub = if (fx.roadOn) null else "Used with Road-noise compensation on", enabled = fx.roadOn, onDec = { c.setRoad(max = fx.roadMax - 1) }, onInc = { c.setRoad(max = fx.roadMax + 1) })
                 if (fx.roadOn) Box(Modifier.padding(top = 8.dp)) {
                     when {
@@ -260,54 +279,57 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                     val (mv, mmax) = s.volume.media
                     listOf(Triple("Android media stream", "The head-unit service holds it at maximum", if (mv < 0) "Not read" else "$mv of $mmax"),
                         Triple("Head-unit volume", "Steering wheel and quick settings, 0 to 36", if (s.volume.huVol >= 0) "${s.volume.huVol} of 36" else "Not read"),
-                        Triple("Volume offset", "Settings, Sound volume", if (s.volume.offsetUi >= 0) "${s.volume.offsetUi} %" else "Not read"),
-                        Triple("HK amp volume", "Vehicle app, over CAN, 0 to 63", if (s.hk.vol >= 0) "${s.hk.vol} of 63" else "Not read")).forEachIndexed { i, (l, sub, value) ->
+                        Triple("Volume offset", "Settings, then Sound, then Volume", if (s.volume.offsetUi >= 0) "${s.volume.offsetUi} %" else "Not read"),
+                        Triple("Harman Kardon (HK) amp volume", "Vehicle app, over CAN, 0 to 63", if (s.hk.vol >= 0) "${s.hk.vol} of 63" else "Not read")).forEachIndexed { i, (l, sub, value) ->
                         ListRow(i == 0) {
                             Box(Modifier.size(28.dp).clip(CircleShape).background(p.s3), contentAlignment = Alignment.Center) { Txt("${i + 1}", T.cap, weight = W.strong) }
                             Column(Modifier.weight(1f)) { Txt(l); Txt(sub, T.cap, p.text3) }
-                            Txt(value, T.sub)
+                            Txt(value, T.sub, if (value == "Not read" || LocalHold.current?.driving == false) p.text3 else p.text1)
                         }
                     }
-                    if (mv in 0 until mmax) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, "The media stream is not at maximum: all app sound is quieter") }
+                    if (mv in 0 until mmax) Box(Modifier.padding(top = 8.dp)) { Status(Mark.CAUTION, "The media stream is not at maximum: all app sound is quieter.") }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(440.dp).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Txt("Find where the sound distorts", T.head)
-                    if (!v.done && !v.running) Note("Plays a low tone at 4 volumes. About 1 minute.")
+                    if (!v.done && !v.running) Note("Plays a low tone at 4 volumes. About 1\u00A0minute.")
                     Column { (v.rows.ifEmpty { com.soundstage.dsp.state.Controller.VOLS.map { com.soundstage.dsp.state.CheckRow("Volume $it", "Not measured", Mark.NONE) } }).forEachIndexed { i, r ->
-                        ListRow(i == 0, 48.dp) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } } }
+                        ListRow(i == 0) { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } } }
                     v.error?.let { Status(Mark.CAUTION, it) }
                     if (v.done) {
                         // an acoustic test hears the whole chain: it cannot say which stage distorts (audit P12)
                         Note(if (v.clipAbove == null) "No distortion above 3\u00A0% up to volume 36, measured at 4 volumes." else if (v.applied) "Applied. Volume 36 stays below 3 % distortion (calculated)." else "Distortion goes above 3 % after volume ${v.clipAbove}.")
                         if (v.sending || v.restoring) Status(Mark.WAIT, "Sending the offset")
-                        if (v.sendFailed) Status(Mark.CAUTION, "The head unit did not confirm the offset. Look in Settings, Sound volume")
+                        if (v.sendFailed) Status(Mark.CAUTION, "The head unit did not confirm the offset. Look in Settings, then Sound, then Volume.")
                         v.sugOffset?.let { Row { Txt("Volume offset", T.cap, p.text3, modifier = Modifier.weight(1f)); Txt("${v.before?.first} % to $it %", T.cap, weight = W.medium) } }
                     }
                     Spacer(Modifier.weight(1f))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    // the primary at the left of its row (LAYOUT-24); without the question, the caution stays at the button (CALM-10)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         when {
-                            v.running -> Pill("Stop") { c.stopRun() }
-                            !v.done -> Pill("Run the volume check", primary = true) { c.dialog(Dialog.VolumeCheckWarning) }
+                            v.running -> Pill("Stop", alt = "Run the volume check") { c.stopRun() }
+                            !v.done -> { Pill("Run the volume check", primary = true) { c.requestVolumeCheck() }
+                                if (s.skipVolumeWarning) Status(Mark.CAUTION, "Sound source does not come back", label = true) }
                             v.applied -> { v.before?.first?.takeIf { it >= 0 }?.let { b -> Pill("Restore offset $b\u00A0%" + if (v.beforeAt > 0) " from " + java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(v.beforeAt)) else "") { c.restoreVolume() } } }
                             v.sending || v.restoring -> Unit
                             // a second tap applies: the first one names the value (STATE-51)
-                            else -> { Pill("Check again") { c.dialog(Dialog.VolumeCheckWarning) }
+                            else -> {
                                 if (v.sugOffset != null) { var armed by remember(v.sugOffset) { mutableStateOf(false) }
                                     LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(5000); armed = false } }
-                                    Pill(if (armed) "Tap again to apply ${v.sugOffset}\u00A0%" else "Apply offset ${v.sugOffset}\u00A0%", primary = true) { if (armed) c.applyVolumeSuggestion() else armed = true } } }
+                                    Pill(if (armed) "Tap again to apply ${v.sugOffset}\u00A0%" else "Apply offset ${v.sugOffset}\u00A0%", primary = true) { if (armed) c.applyVolumeSuggestion() else armed = true } }
+                                Pill("Check again") { c.requestVolumeCheck() } }
                         }
                     }
                 }
             }
             else -> Column(Modifier.widthIn(max = 720.dp * fsk()).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
-                if (fx.effectsAvailable == false) Box(Modifier.padding(bottom = 8.dp)) { Status(Mark.CAUTION, "Android refused effects on the output: they do nothing on this head unit") }
-                ListRow(true) {
-                    Column(Modifier.weight(1f)) { Txt("Exact gain for media"); if (s.exact && s.chipWritable) Txt("Not needed: exact filters are on the chip", T.cap, p.text3) }
-                    Toggle(fx.exactMedia && !(s.exact && s.chipWritable), "Exact gain for media", enabled = !(s.exact && s.chipWritable)) { c.setExactMedia(it) }
-                }
-                ListRow { Txt("Limiter at −1 dBFS", modifier = Modifier.weight(1f)); Toggle(fx.limiter, "Limiter at −1 dBFS") { c.setEffect(limiter = it) } }
-                ListRow { Txt("Night compressor", modifier = Modifier.weight(1f)); Toggle(fx.compressor, "Night compressor") { c.setEffect(compressor = it) } }
+                if (fx.effectsAvailable == false) Box(Modifier.padding(bottom = 8.dp)) { Status(Mark.CAUTION, "Android refused effects on the output: they do nothing on this head unit.") }
+                // the whole row is the switch's target (COMP-42)
+                val exactOn = s.exact && s.chipWritable
+                SwitchRow("Media gain correction", fx.exactMedia && !exactOn, first = true, enabled = !exactOn,
+                    sub = if (exactOn) ({ Txt("Not needed: exact filters are on the sound chip", T.cap, p.text3) }) else null) { c.setExactMedia(it) }
+                SwitchRow("Limiter at −1 dBFS", fx.limiter) { c.setEffect(limiter = it) }
+                SwitchRow("Night compressor", fx.compressor) { c.setEffect(compressor = it) }
             }
         }
     }
@@ -316,17 +338,17 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
 /** Axis labels of the auto-tune result, outside the well (the same scale as Tune: 20 Hz–20 kHz, ±15 dB). */
 @Composable
 private fun ResultAxes(wPx: Float, hPx: Float) {
-    val p = LocalPal.current; val d = androidx.compose.ui.platform.LocalDensity.current
+    val p = LocalPal.current; val d = androidx.compose.ui.platform.LocalDensity.current; val k = fsk()
     listOf(12, 6, 0, -6, -12).forEach { db ->
         val y = ((0.5 - db / 30.0) * hPx).toInt()
-        Txt(if (db == 0) "0 dB" else sgn(db.toDouble(), 0), T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
-            modifier = Modifier.width(44.dp).offset { androidx.compose.ui.unit.IntOffset(with(d) { -48.dp.roundToPx() }, y - with(d) { 10.dp.roundToPx() }) })
+        Txt(if (db == 12) "+12 dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
+            modifier = Modifier.width(56.dp * k).offset { androidx.compose.ui.unit.IntOffset(with(d) { -(60.dp * k).roundToPx() }, y - with(d) { 10.dp.roundToPx() }) })
     }
     val axis = listOf(20.0, 100.0, 1000.0, 10_000.0, 20_000.0)
     axis.forEachIndexed { i, f ->
         val lw = with(d) { (56.dp * fsk()).roundToPx() }; val x = ((log10(f / 20) / 3) * wPx).toInt()
         val left = when (i) { 0 -> x; axis.lastIndex -> x - lw; else -> x - lw / 2 }
-        Txt(fmtF(f), T.cap.copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center }),
+        Txt(if (i == 0) "20 Hz" else fmtF(f), T.cap.copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center }),
             p.text3, maxLines = 1, modifier = Modifier.width(56.dp * fsk()).offset { androidx.compose.ui.unit.IntOffset(left, hPx.toInt() + with(d) { 4.dp.roundToPx() }) })
     }
 }
@@ -336,7 +358,7 @@ private fun ResultAxes(wPx: Float, hPx: Float) {
 fun MicRefused(c: Controller, s: UiState, host: Host) {
     if (s.micRefusals == 0) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Status(Mark.CAUTION, "Microphone not allowed. The app cannot measure.")
+        Status(Mark.CAUTION, "Microphone not allowed: nothing can be measured.")
         if (s.micRefusals >= 2) Pill("Open app settings") { host.openAppSettings() }
         else Pill("Ask again") { host.askMicPermission { c.micAllowed() } }
     }
