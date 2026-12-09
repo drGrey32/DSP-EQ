@@ -68,11 +68,11 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     val tab = if (s.amp == "hk" && s.spkTab == 3) 0 else s.spkTab
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp)) {
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Rad.r2)).background(p.well), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxWidth().well(), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
             // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
-            Txt("Drawing, not a measurement", T.cap, p.text3, modifier = Modifier.padding(top = 4.dp))
+            Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = 4.dp))
             // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || (s.amp == "hk" && s.hk.known) }.forEach { (k, l) ->
@@ -94,7 +94,7 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
                     2 -> HkTab(c, s)
                     else -> {
                         val sp = s.speakers
-                        if (sp.subOn == null) ListRow(true) { Column(Modifier.weight(1f)) { Txt("Head-unit sub output"); Txt(NOT_READ_WHY, T.cap, p.text3) }; Status(Mark.NONE, "Not read") }
+                        if (sp.subOn == null) ListRow(true) { Column(Modifier.weight(1f)) { Txt("Head-unit sub output"); Txt(NOT_READ_WHY, T.cap, p.muted) }; Status(Mark.NONE, "Not read") }
                         else SwitchRow("Head-unit sub output", sp.subOn, first = true) { c.setSub(on = it) }
                         val on = sp.subOn == true
                         StepperRow("Level", if (sp.subLevel < 0) "Not read" else "${sp.subLevel}", enabled = on && sp.subLevel >= 0, onDec = { c.setSub(level = sp.subLevel - 1) }, onInc = { c.setSub(level = sp.subLevel + 1) })
@@ -159,7 +159,7 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     val sp = s.speakers
     val p = LocalPal.current
     // a value that is not read says why (COPY-10)
-    if (sp.surround == null) ListRow(true) { Column(Modifier.weight(1f)) { Txt("Surround stage"); Txt(NOT_READ_WHY, T.cap, p.text3) }; Status(Mark.NONE, "Not read") }
+    if (sp.surround == null) ListRow(true) { Column(Modifier.weight(1f)) { Txt("Surround stage"); Txt(NOT_READ_WHY, T.cap, p.muted) }; Status(Mark.NONE, "Not read") }
     else SwitchRow("Surround stage", sp.surround, first = true) { c.setSurround(it) }
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
     // the distances set the delays only for the driver seat (audit P7)
@@ -172,13 +172,13 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
-        Txt(label, T.cap, p.text3)
+        Txt(label, T.cap, p.muted)
         val now = sp.delays[ch]
         // the unit smaller than the value, on its baseline (P16, DATA-02); the sub-value size, so the view keeps to 3 sizes
         // (LAYOUT-09); a held value (link lost) is muted (DATA-18)
-        if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.text3)
-        else androidx.compose.foundation.layout.Row { Txt("%.2f".format(now * 0.08), T.sub.num(), if (LocalHold.current?.driving == false) p.text3 else p.text1, modifier = Modifier.alignByBaseline())
-            androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.text3, modifier = Modifier.alignByBaseline()) }
+        if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.muted)
+        else androidx.compose.foundation.layout.Row { Txt("%.2f".format(now * 0.08), T.sub.num(), if (LocalHold.current?.driving == false) p.muted else p.text1, modifier = Modifier.alignByBaseline())
+            androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.muted, modifier = Modifier.alignByBaseline()) }
         if (now != null && now != target) Txt("Target %.2f\u00A0ms".format(target * 0.08), T.cap, p.text2)
     }
     ListRow {
@@ -194,7 +194,7 @@ private fun DrawScope.keyMark(k: Char, p: Pal) {
         // the speakers use text colours and shapes: band colours mark EQ bands only, the accent marks selection (DATA-26, COL-25)
         'L' -> drawCircle(p.text1, h * 0.8f, c)
         'R' -> rotate(45f, c) { drawRect(p.text2, Offset(c.x - h * 0.6f, c.y - h * 0.6f), Size(h * 1.2f, h * 1.2f)) }
-        'S' -> drawRect(p.text3, Offset(c.x - h * 0.75f, c.y - h * 0.75f), Size(h * 1.5f, h * 1.5f))
+        'S' -> drawRect(p.muted, Offset(c.x - h * 0.75f, c.y - h * 0.75f), Size(h * 1.5f, h * 1.5f))
         'I' -> drawCircle(p.text1, h * 0.8f, c, style = Stroke(2.dp.toPx()))
         else -> drawCircle(p.text2, h * 0.8f, c, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
     }
@@ -204,21 +204,21 @@ private fun DrawScope.keyMark(k: Char, p: Pal) {
 private fun DrawScope.car(s: UiState, p: Pal) {
     val k = size.width / 600f
     scale(k, Offset.Zero) {
-        drawPath(BODY, p.s2); drawPath(BODY, p.text3, style = Stroke(1.5f))
-        drawRect(p.s3, Offset(212f, 36f), Size(16f, 13f)); drawRect(p.s3, Offset(212f, 251f), Size(16f, 13f))
-        drawPath(SCOOP, p.s1); drawPath(CABIN, p.s1); drawPath(CABIN, p.sep, style = Stroke(1f))
-        drawRect(p.s3, Offset(206f, 68f), Size(20f, 165f))
-        drawPath(WIND, p.trk.copy(alpha = 0.6f)); drawPath(REARGLASS, p.trk.copy(alpha = 0.6f))
+        drawPath(BODY, p.control); drawPath(BODY, p.muted, style = Stroke(1.5f))
+        drawRect(p.raised, Offset(212f, 36f), Size(16f, 13f)); drawRect(p.raised, Offset(212f, 251f), Size(16f, 13f))
+        drawPath(SCOOP, p.layer); drawPath(CABIN, p.layer); drawPath(CABIN, p.sep, style = Stroke(1f))
+        drawRect(p.raised, Offset(206f, 68f), Size(20f, 165f))
+        drawPath(WIND, p.track.copy(alpha = 0.6f)); drawPath(REARGLASS, p.track.copy(alpha = 0.6f))
         listOf(212f, 336f, 440f).forEach { x -> drawLine(p.sep, Offset(x, 48f), Offset(x, 64f), 1.5f); drawLine(p.sep, Offset(x, 236f), Offset(x, 252f), 1.5f) }
-        drawRoundRect(p.s3, Offset(226f, 138f), Size(124f, 24f), CornerRadius(8f))
+        drawRoundRect(p.raised, Offset(226f, 138f), Size(124f, 24f), CornerRadius(8f))
         drawLine(p.text2, Offset(226f, 192f), Offset(246f, 192f), 3f)
         drawOval(p.text2, Offset(246f, 171f), Size(12f, 42f), style = Stroke(3f))
         for (y in listOf(79f, 163f)) {
-            drawRoundRect(p.s3, Offset(291f, y), Size(57f, 59f), CornerRadius(10f)); drawRoundRect(p.text3, Offset(291f, y), Size(57f, 59f), CornerRadius(10f), style = Stroke(1f))
-            drawRoundRect(p.s3, Offset(348f, y + 2), Size(14f, 55f), CornerRadius(6f)); drawRoundRect(p.s3, Offset(356f, y + 15), Size(11f, 28f), CornerRadius(4f))
+            drawRoundRect(p.raised, Offset(291f, y), Size(57f, 59f), CornerRadius(10f)); drawRoundRect(p.muted, Offset(291f, y), Size(57f, 59f), CornerRadius(10f), style = Stroke(1f))
+            drawRoundRect(p.raised, Offset(348f, y + 2), Size(14f, 55f), CornerRadius(6f)); drawRoundRect(p.raised, Offset(356f, y + 15), Size(11f, 28f), CornerRadius(4f))
         }
-        drawRoundRect(p.s3, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f)); drawRoundRect(p.text3, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f), style = Stroke(1f))
-        drawRoundRect(p.s3, Offset(432f, 72f), Size(12f, 156f), CornerRadius(5f))
+        drawRoundRect(p.raised, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f)); drawRoundRect(p.muted, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f), style = Stroke(1f))
+        drawRoundRect(p.raised, Offset(432f, 72f), Size(12f, 156f), CornerRadius(5f))
         // sound image: fade and balance point, size by HK volume
         val hk = s.hk
         val fadeR = if (hk.fade > 0) hk.fade - 10 else 0; val balR = if (hk.bal > 0) hk.bal - 10 else 0
@@ -235,7 +235,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
             if (sp.side == 'L' && balR > 0) db -= balR * 1.5; if (sp.side == 'R' && balR < 0) db += balR * 1.5
             val sc = 10.0.pow(db / 40).toFloat().coerceIn(0.45f, 1.6f); val a = if (db < -12) 0.45f else 1f
             val half = sp.size * sc / 2
-            val col = when (sp.side) { 'L' -> p.text1; 'R' -> p.text2; else -> p.text3 }.copy(alpha = a)
+            val col = when (sp.side) { 'L' -> p.text1; 'R' -> p.text2; else -> p.muted }.copy(alpha = a)
             when (sp.side) {
                 'L' -> drawCircle(col, half, Offset(sp.x, sp.y))
                 'R' -> rotate(45f, Offset(sp.x, sp.y)) { drawRect(col, Offset(sp.x - half * 0.86f, sp.y - half * 0.86f), Size(half * 1.72f, half * 1.72f)) }

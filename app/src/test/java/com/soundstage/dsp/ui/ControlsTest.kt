@@ -18,6 +18,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.soundstage.dsp.data.Preset
@@ -69,13 +77,18 @@ class ControlsTest {
         catch (e: Throwable) { fails += "cannot push [$d]: ${e.message?.lineSequence()?.first()}"; false }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
+    /** The input mode of the content: a test of keyboard focus sets Keyboard, as a key press on the head unit does. */
+    private var inputMode: androidx.compose.ui.input.InputModeManager? = null
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun keyboardMode() { rule.runOnIdle { inputMode?.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }; rule.waitForIdle() }
+
     private fun start() {
         c = Controller(ApplicationProvider.getApplicationContext())
         val presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults() +
             Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
         c.setStateForTest(UiState(start = Start.Ready, presets = presets, activeId = "rec3", bands = presets[1].bands, savedBands = presets[1].bands,
             chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, carProtocol = 439, volume = VolumeState(14, 78), amp = "ext"))   // all controls; the HK amp mode is checked at the end
-        rule.setContent { val st by c.state.collectAsState(); Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
+        rule.setContent { val st by c.state.collectAsState(); inputMode = androidx.compose.ui.platform.LocalInputModeManager.current; Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
         rule.waitForIdle()
     }
 
@@ -152,7 +165,7 @@ class ControlsTest {
         // ---------- System
         tap("System"); check("Rail System", s.screen == Screen.SYSTEM)
         tap("Other"); check("Amplifier choice", s.amp == "ext")
-        tap("Door C1-650x"); check("Passive filter speaker", s.pfSel == "door")
+        tap("Front doors: JL Audio C1-650x"); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         tap("Head unit", 0); check("Head unit tab shows Exact filters", shows("Exact filters"))
         tap("System check"); tap("Run the system check"); check("System check asks first", s.dialog != null); tap("Cancel")
@@ -573,5 +586,66 @@ class ControlsTest {
         tap("Save")
         assertTrue("changed", s.speakerModels["dash"] == "Focal PS 165" && s.dialog == null && shows("Focal PS 165"))
         assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.speakerModels["dash"] == "Focal PS 165")
+    }
+
+    // ---------- HighBar 13.4.2 audit, round 3
+
+    private fun handles() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.CustomActions) and hasContentDescription("Band ", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+
+    @Test fun `A11Y-18 a band handle has gain and frequency actions on screen, off while driving`() {
+        start(); c.select(0); rule.waitForIdle()
+        val h = handles(); assertTrue("handles with actions", h.isNotEmpty())
+        val first = h.first { it.config[SemanticsProperties.ContentDescription][0].startsWith("Band 1,") }
+        val acts = first.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        assertTrue("four actions", listOf("Higher frequency", "Lower frequency", "More gain", "Less gain").all { l -> acts.any { it.label == l } })
+        val g = s.editBands[0].gain
+        acts.first { it.label == "More gain" }.action.invoke(); rule.waitForIdle()
+        assertTrue("gain up", s.editBands[0].gain > g)
+        c.setMovingForTest(true); rule.waitForIdle()
+        assertTrue("no actions while driving", handles().isEmpty())
+        c.setMovingForTest(false); c.setStateForTest(s.copy(linkLost = true, linkLostAt = System.currentTimeMillis())); rule.waitForIdle()
+        assertTrue("no actions with the link lost", handles().isEmpty())
+    }
+
+    @Test fun `A11Y-22 the dialog layer is a dialog with its title for TalkBack`() {
+        start(); c.dialog(Dialog.Rename("rec3", "x")); rule.waitForIdle()
+        val d = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsDialog) and SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("one dialog node", d.size == 1)
+    }
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun `A11Y-21 the arrow keys move along a tab row`() {
+        // a keyboard or a rotary knob: the app is not in touch mode, so the tabs take focus
+        start(); c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 0)); rule.waitForIdle()
+        val tab = rule.onNode(hasText("This car") and androidx.compose.ui.test.hasClickAction())
+        keyboardMode()
+        tab.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus); rule.waitForIdle()
+        tab.assertIsFocused()
+        tab.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }; rule.waitForIdle()
+        assertTrue("Right: Head unit", s.sysTab == 1)
+        rule.onNode(hasText("Head unit") and androidx.compose.ui.test.hasClickAction()).performKeyInput { pressKey(androidx.compose.ui.input.key.Key.MoveEnd) }; rule.waitForIdle()
+        assertTrue("End: Display", s.sysTab == 3)
+    }
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun `A11Y-03 the focus ring is drawn 2 dp outside the control`() {
+        var bounds = androidx.compose.ui.geometry.Rect.Zero
+        rule.setContent { NightDrive(true) { Box(Modifier.size(400.dp, 200.dp).background(NightPal.bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            inputMode = androidx.compose.ui.platform.LocalInputModeManager.current
+            Pill("Save", modifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() }) {} } } }
+        rule.waitForIdle()
+        keyboardMode()
+        rule.onNode(hasText("Save") and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        val view = rule.activity.findViewById<android.view.View>(android.R.id.content)
+        val img = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(img))
+        val px = rule.density.density
+        val y = bounds.center.y.toInt()
+        val outside = img.getPixel((bounds.left - 3 * px).toInt(), y)
+        val accent = NightPal.accent.toArgb()
+        fun near(a: Int, b: Int) = listOf(16, 8, 0).all { sh -> Math.abs(((a shr sh) and 255) - ((b shr sh) and 255)) <= 24 }
+        assertTrue("accent 3 dp left of the edge: %08X".format(outside), near(outside, accent))
+        assertTrue("the edge gap stays the page", !near(img.getPixel((bounds.left - 1 * px).toInt(), y), accent))
     }
 }

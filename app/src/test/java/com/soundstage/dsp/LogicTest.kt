@@ -233,13 +233,13 @@ class LogicTest {
     private fun ratio(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Double {
         val x = lum(a); val y = lum(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
     private val themes = listOf("Night" to com.soundstage.dsp.ui.NightPal, "Day" to com.soundstage.dsp.ui.DayPal)
-    private fun surfaces(p: com.soundstage.dsp.ui.Pal) = listOf("bg" to p.bg, "s1" to over(p.s1, p.bg), "s2" to p.s2, "s3" to p.s3, "well" to p.well)
+    private fun surfaces(p: com.soundstage.dsp.ui.Pal) = listOf("bg" to p.bg, "layer" to over(p.layer, p.bg), "control" to p.control, "raised" to p.raised, "well" to p.well)
 
     @Test fun `A11Y-10 every text token on every surface and the strongest tint, in both themes`() {
         val bad = ArrayList<String>()
         themes.forEach { (t, p) ->
             val grounds = surfaces(p) + (0 until 8).map { "muted band ${it + 1}" to p.bandMuted(it) }
-            listOf("text1" to p.text1, "text2" to p.text2, "text3" to p.text3).forEach { (n, c) -> grounds.forEach { (g, b) ->
+            listOf("text1" to p.text1, "text2" to p.text2, "muted" to p.muted).forEach { (n, c) -> grounds.forEach { (g, b) ->
                 // the muted band carries only the band number in text1
                 if (!g.startsWith("muted") || n == "text1") ratio(c, b).let { r -> if (r < 4.5) bad += "$t $n on $g: %.2f".format(r) } } }
         }
@@ -256,8 +256,8 @@ class LogicTest {
 
     @Test fun `SURF-12 control edges, the selection edge and the focus ring at 3 to 1 or more`() {
         themes.forEach { (t, p) ->
-            listOf("bg" to p.bg, "s2" to p.s2, "well" to p.well).forEach { (g, b) -> assertTrue("$t edge on $g", ratio(p.edge, b) >= 3.0) }
-            assertTrue("$t selected segment edge", ratio(p.text2, p.s3) >= 3.0)
+            listOf("bg" to p.bg, "control" to p.control, "well" to p.well).forEach { (g, b) -> assertTrue("$t edge on $g", ratio(p.edge, b) >= 3.0) }
+            assertTrue("$t selected segment edge", ratio(p.text2, p.raised) >= 3.0)
             surfaces(p).forEach { (g, b) -> assertTrue("$t focus ring on $g", ratio(p.accent, b) >= 3.0) }
         }
     }
@@ -389,5 +389,87 @@ class LogicTest {
     @Test fun `COPY-51 no start-view title starts with The`() {
         val t = java.io.File("src/main/java/com/soundstage/dsp/ui/App.kt").readText()
         assertTrue(Regex("""V\("The """).find(t)?.value ?: "", !Regex("""V\("The """).containsMatchIn(t))
+    }
+
+    // ---------- HighBar 13.4.2 audit, round 3
+
+    /** CIELAB of an opaque colour, with [flare] (0..1) of white added to the linear light, as on a screen in a lit cabin. */
+    private fun lab(c: androidx.compose.ui.graphics.Color, flare: Double): DoubleArray {
+        fun l(v: Float) = (if (v <= 0.04045f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)) * (1 - flare) + flare
+        val r = l(c.red); val g = l(c.green); val b = l(c.blue)
+        val x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047; val y = 0.2126 * r + 0.7152 * g + 0.0722 * b; val z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+        fun f(t: Double) = if (t > 216.0 / 24389) Math.cbrt(t) else (24389.0 / 27 * t + 16) / 116
+        return doubleArrayOf(116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)))
+    }
+    /** CIEDE2000. */
+    private fun de2000(p: DoubleArray, q: DoubleArray): Double {
+        val (l1, a1, b1) = Triple(p[0], p[1], p[2]); val (l2, a2, b2) = Triple(q[0], q[1], q[2])
+        val cb = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2; val c7 = Math.pow(cb, 7.0)
+        val g = 0.5 * (1 - Math.sqrt(c7 / (c7 + Math.pow(25.0, 7.0))))
+        val a1p = a1 * (1 + g); val a2p = a2 * (1 + g); val c1 = Math.hypot(a1p, b1); val c2 = Math.hypot(a2p, b2)
+        fun hue(b: Double, a: Double) = (Math.toDegrees(Math.atan2(b, a)) + 360) % 360
+        val h1 = hue(b1, a1p); val h2 = hue(b2, a2p)
+        var dh = h2 - h1; if (c1 * c2 == 0.0) dh = 0.0 else if (dh > 180) dh -= 360 else if (dh < -180) dh += 360
+        val dL = l2 - l1; val dC = c2 - c1; val dH = 2 * Math.sqrt(c1 * c2) * Math.sin(Math.toRadians(dh / 2))
+        val lb = (l1 + l2) / 2; val cbp = (c1 + c2) / 2
+        val hb = if (c1 * c2 == 0.0) h1 + h2 else if (Math.abs(h1 - h2) > 180) (if (h1 + h2 < 360) (h1 + h2 + 360) / 2 else (h1 + h2 - 360) / 2) else (h1 + h2) / 2
+        val t = 1 - 0.17 * Math.cos(Math.toRadians(hb - 30)) + 0.24 * Math.cos(Math.toRadians(2 * hb)) + 0.32 * Math.cos(Math.toRadians(3 * hb + 6)) - 0.2 * Math.cos(Math.toRadians(4 * hb - 63))
+        val dt = 30 * Math.exp(-Math.pow((hb - 275) / 25, 2.0)); val c7p = Math.pow(cbp, 7.0); val rc = 2 * Math.sqrt(c7p / (c7p + Math.pow(25.0, 7.0)))
+        val sl = 1 + 0.015 * (lb - 50) * (lb - 50) / Math.sqrt(20 + (lb - 50) * (lb - 50)); val sc = 1 + 0.045 * cbp; val sh = 1 + 0.015 * cbp * t
+        val rt = -Math.sin(Math.toRadians(2 * dt)) * rc
+        return Math.sqrt(Math.pow(dL / sl, 2.0) + Math.pow(dC / sc, 2.0) + Math.pow(dH / sh, 2.0) + rt * (dC / sc) * (dH / sh))
+    }
+
+    @Test fun `SURF-08 the Night well is a separate level`() {
+        val n = com.soundstage.dsp.ui.NightPal
+        val l = lab(n.well, 0.0); val bg = lab(n.bg, 0.0)
+        assertTrue("lighter than the page, not darker", l[0] > bg[0])
+        val de = de2000(lab(n.well, 0.01), lab(n.bg, 0.01))
+        assertTrue("ΔE2000 with 1 %% flare %.2f, at least 2.0 with a line".format(de), de >= 2.0)
+        // a line, because the step is below 3.0: every well has the sep hairline edge
+        val comp = java.io.File("src/main/java/com/soundstage/dsp/ui/Components.kt").readText()
+        assertTrue("the well modifier draws the sep edge", Regex("""fun Modifier\.well\(.*\n.*border\(1\.dp, p\.sep""").containsMatchIn(comp))
+        listOf("TuneScreen.kt" to 1, "SpeakersScreen.kt" to 1, "AutoFxScreens.kt" to 2, "PresetsSystemScreens.kt" to 1).forEach { (f, k) ->
+            val t = java.io.File("src/main/java/com/soundstage/dsp/ui/$f").readText()
+            assertTrue("$f: $k wells with the edge", Regex("""\.well\(""").findAll(t).count() >= k) }
+    }
+
+    @Test fun `SURF-28 the Night grid stays visible on the lighter well`() {
+        val n = com.soundstage.dsp.ui.NightPal
+        assertTrue("grid", de2000(lab(n.grid, 0.01), lab(n.well, 0.01)) >= 3.0)
+        assertTrue("zero line above the grid", lab(n.gridZero, 0.0)[0] > lab(n.grid, 0.0)[0])
+    }
+
+    @Test fun `DATA-13 each volume step shows its distortion`() {
+        val (clean, m1) = com.soundstage.dsp.state.Controller.volumeStep(0.84)
+        assertEquals("0.8\u00A0% distortion", clean); assertEquals(com.soundstage.dsp.state.Mark.OK, m1)
+        val (clip, m2) = com.soundstage.dsp.state.Controller.volumeStep(4.2)
+        assertEquals("Clips: 4\u00A0% distortion", clip); assertEquals(com.soundstage.dsp.state.Mark.CAUTION, m2)
+        assertEquals("3 % is not clipping", com.soundstage.dsp.state.Mark.OK, com.soundstage.dsp.state.Controller.volumeStep(3.0).second)
+    }
+
+    @Test fun `TELL-12 DATA-10 the passive filter names the speakers entered in This car`() {
+        val m = mapOf("dash" to "Focal PS 165", "front" to "Morel Maximo 6")
+        assertEquals("Dash: Focal PS 165", com.soundstage.dsp.ui.pfSpeakerLabel("dash", m))
+        assertEquals("Front doors: Morel Maximo 6", com.soundstage.dsp.ui.pfSpeakerLabel("door", m))
+        assertEquals("no model: the place only", "Dash", com.soundstage.dsp.ui.pfSpeakerLabel("dash", mapOf("dash" to " ")))
+        val t = java.io.File("src/main/java/com/soundstage/dsp/ui/PresetsSystemScreens.kt").readText()
+        assertTrue("no fixed model names", !t.contains("KSC270") && !t.contains("C1-650x"))
+    }
+
+    @Test fun `A11Y-18 a band handle has gain and frequency actions`() {
+        val bell = com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.BELL, 1000.0, 2.0, 1.0)
+        assertEquals(listOf("Higher frequency", "Lower frequency", "More gain", "Less gain"), com.soundstage.dsp.ui.handleActions(bell).map { it.first })
+        assertEquals("at the top limits", listOf("Lower frequency", "Less gain"), com.soundstage.dsp.ui.handleActions(bell.copy(freq = 20_000.0, gain = 12.0)).map { it.first })
+        assertEquals("no gain on a notch", listOf("Higher frequency", "Lower frequency"), com.soundstage.dsp.ui.handleActions(bell.copy(type = com.soundstage.dsp.dsp.BandType.NOTCH)).map { it.first })
+    }
+
+    @Test fun `A11Y-21 A11Y-22 a tab row moves with Left, Right, Home and End`() {
+        fun k(key: androidx.compose.ui.input.key.Key, from: Int, off: Set<Int> = emptySet()) = com.soundstage.dsp.ui.tabKey(key, from, 4, off)
+        val r = androidx.compose.ui.input.key.Key.DirectionRight; val l = androidx.compose.ui.input.key.Key.DirectionLeft
+        assertEquals(1, k(r, 0)); assertEquals(3, k(r, 3)); assertEquals(1, k(l, 2)); assertEquals(0, k(l, 0))
+        assertEquals("over an off tab", 3, k(r, 1, setOf(2)))
+        assertEquals(0, k(androidx.compose.ui.input.key.Key.MoveHome, 2)); assertEquals(3, k(androidx.compose.ui.input.key.Key.MoveEnd, 0))
+        assertEquals(null, k(androidx.compose.ui.input.key.Key.Enter, 0))
     }
 }

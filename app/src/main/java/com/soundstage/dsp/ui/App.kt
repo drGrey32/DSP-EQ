@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.dialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
@@ -172,7 +173,7 @@ private fun Rail(c: Controller, s: UiState) {
 @Composable
 private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, description: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    Column(Modifier.width(88.dp * fsk()).heightIn(min = S.h64).padding(vertical = S.s1).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
+    Column(Modifier.width(88.dp * fsk()).heightIn(min = S.h64).padding(vertical = S.s1).focusRing(Rad.r2).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
             Icon(icon, if (current) p.onAccent else p.text2)
@@ -189,7 +190,7 @@ private fun Header(c: Controller, s: UiState) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(s.screen.title, T.cap, Color.Transparent, maxLines = 1, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
         // narrower when Linked/Front/Rear is shown, so the header slot keeps room at font size 1.25 (second review T2-4)
-        Row(Modifier.widthIn(max = (if (s.screen == Screen.TUNE && s.amp != "hk") 340.dp else 420.dp) * fsk()).heightIn(min = 48.dp).clip(RoundedCornerShape(Rad.r3)).background(p.s2)
+        Row(Modifier.widthIn(max = (if (s.screen == Screen.TUNE && s.amp != "hk") 340.dp else 420.dp) * fsk()).heightIn(min = 48.dp).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(p.control)
             .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name ?: "this preset"}" + listOfNotNull(if (s.dirty) "changed" else null,
                 when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString("") { ", $it" } + if (s.screen != Screen.PRESETS) ". Open Presets" else "" }
             .then(if (s.screen != Screen.PRESETS) Modifier.tap { c.go(Screen.PRESETS) } else Modifier)
@@ -197,10 +198,10 @@ private fun Header(c: Controller, s: UiState) {
             Txt(midCut(active?.name ?: "", 34), T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
             // the state words stand apart from the name, which can hold commas (audit N19)
             val state = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString(", ")
-            if (state.isNotEmpty()) { Spacer(Modifier.width(12.dp)); Txt(state, T.body, p.text3, maxLines = 1) }
+            if (state.isNotEmpty()) { Spacer(Modifier.width(12.dp)); Txt(state, T.body, p.muted, maxLines = 1) }
             // the chooser opens the Presets screen: an arrow to a place, not a drop-down mark (audit N15)
             // on Presets the chooser goes nowhere: no arrow, no tap (second review N15)
-            if (s.screen != Screen.PRESETS) { Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.text3) }
+            if (s.screen != Screen.PRESETS) { Spacer(Modifier.width(12.dp)); Icon(Ic.chevron, p.muted) }
         }
         // header slot: Undo toast, or the lost-link caution (inline at its cause)
         // a polite live region: TalkBack says "Not saved", "Link lost" and the Undo toast when they come (A11Y-19)
@@ -216,13 +217,13 @@ private fun Header(c: Controller, s: UiState) {
                     s.bHint && s.presetB == null && s.screen != Screen.PRESETS && s.toast == null -> Status(Mark.NONE, "B is empty: see Presets.")
                 }
                 // a floating layer: its shadow and the 1 px ring (SURF-23)
-                if (s.toast != null) Row(Modifier.height(S.h48).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3).border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r3))
+                if (s.toast != null) Row(Modifier.height(S.h48).shadow(6.dp, RoundedCornerShape(Rad.r3), clip = false).background(p.raised, RoundedCornerShape(Rad.r3)).border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r3))
                     .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Txt(s.toast.text, T.cap, weight = W.medium, maxLines = 1)
-                    s.toast.undo?.let { u -> Box(Modifier.height(48.dp).semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                    s.toast.undo?.let { u -> Box(Modifier.height(48.dp).focusRing().semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                         Txt("Undo", T.capStrong.copy(textDecoration = TextDecoration.Underline), p.text1) } }
                     // no timer: the toast stays until Close, the next Undo, a load or a bank change (A11Y-26)
-                    Box(Modifier.height(48.dp).semantics { contentDescription = "Close" }.tap { c.dismissToast() }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.height(48.dp).focusRing().semantics { contentDescription = "Close" }.tap { c.dismissToast() }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                         Txt("Close", T.cap, p.text2, W.medium) }
                 }
             }
@@ -344,8 +345,8 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     // the scrim is its own layer, out of the TalkBack order; the dialog sits above it (audit T16, N23)
     Box(Modifier.fillMaxSize().background(p.scrim).clearAndSetSemantics {}.clickable(interactionSource = null, indication = null) {})
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        // focus stays inside the dialog (COMP-09, A11Y-21)
-        Column(Modifier.width(520.dp).focusProperties { @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) exit = { androidx.compose.ui.focus.FocusRequester.Cancel } }.focusGroup().semantics { paneTitle = dd.title }.shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2)
+        // focus stays inside the dialog (COMP-09, A11Y-21); TalkBack hears a dialog with its title (A11Y-22)
+        Column(Modifier.width(520.dp).focusProperties { @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) exit = { androidx.compose.ui.focus.FocusRequester.Cancel } }.focusGroup().semantics { paneTitle = dd.title; dialog() }.shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.control)
             .border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r4)).padding(S.panelInset)) {
             // focus moves into the dialog (second review T16)
             val focus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -359,7 +360,7 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             val number = d is Dialog.Number
             val primary = dd.buttons.lastOrNull { it.primary }?.go
             if (dd.input) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Txt(if (number) "Value" else "Name", T.cap, p.text3)
+                Txt(if (number) "Value" else "Name", T.cap, p.muted)
                 // shorter text is always accepted (Backspace works even on a long name); longer only up to 40
                 // no autocorrect on a name, a capital first letter, and Done presses the main button (COMP-49)
                 BasicTextField(text, { if (it.length <= 40 || it.length < text.length) { text = it; tried = false } }, singleLine = true, textStyle = T.body.copy(color = p.text1), cursorBrush = SolidColor(p.accent),
@@ -373,7 +374,7 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             }
             if (dd.input && !number) when {
                 tried && text.isBlank() -> Status(Mark.CAUTION, "Name: 1 to 40 characters")
-                text.length >= 40 -> Txt("40 of 40 characters", T.cap, p.text3)
+                text.length >= 40 -> Txt("40 of 40 characters", T.cap, p.muted)
             }
             if (number && tried) Status(Mark.CAUTION, "Enter a number: ${dd.body}")
             dd.ask?.let { a -> SwitchRow(a, dontAsk, first = true) { dontAsk = it } }

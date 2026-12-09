@@ -85,7 +85,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                 Txt(pr.name, T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
                                 Spacer(Modifier.width(S.s3))
-                                Txt(when { pr.id == s.activeId -> if (s.dirty) "In use, changed" else "In use"; pr.readOnly -> "Read-only"; else -> "" }, T.cap, p.text3, maxLines = 1)
+                                Txt(when { pr.id == s.activeId -> if (s.dirty) "In use, changed" else "In use"; pr.readOnly -> "Read-only"; else -> "" }, T.cap, p.muted, maxLines = 1)
                             }
                             // the tag keeps 16 dp from the curve (A11Y-13); the curve gives room at a large font size
                             Spacer(Modifier.width(S.groupGap))
@@ -100,7 +100,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                     }
                 }
                 // presets deleted in this session can come back (A11Y-26, STATE-07)
-                if (s.trash.isNotEmpty()) item(key = "trash") { Txt("Recently deleted", T.cap, p.text3, modifier = Modifier.padding(top = 12.dp, start = 16.dp)) }
+                if (s.trash.isNotEmpty()) item(key = "trash") { Txt("Recently deleted", T.cap, p.muted, modifier = Modifier.padding(top = 12.dp, start = 16.dp)) }
                 items(s.trash, key = { "t" + it.second.id }) { (_, pr) ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Txt(pr.name, T.body, p.text2, maxLines = 1, modifier = Modifier.weight(1f)); Pill("Restore") { c.restore(pr.id) }
@@ -125,7 +125,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             // text button, 16 dp apart from the others (TELL-37)
             Spacer(Modifier.height(8.dp))
             TextBtn("Delete “${midCut(sel.name.ifBlank { "this preset" }, 24)}”", enabled = !sel.readOnly && !inUse) { c.delete(sel.id); selId = s.activeId }
-            if (sel.readOnly || inUse) Txt(if (sel.readOnly) "A read-only preset cannot be deleted" else "The preset in use cannot be deleted", T.cap, p.text3)
+            if (sel.readOnly || inUse) Txt(if (sel.readOnly) "A read-only preset cannot be deleted" else "The preset in use cannot be deleted", T.cap, p.muted)
             Spacer(Modifier.weight(1f))
             // one Save (in the header); the copy acts on the preset in use, and says so (audit N3, N4)
             Hairline()
@@ -145,15 +145,15 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     // entered for this car, not read from it (TELL-12, DATA-10)
                     Txt("Speakers in this car", T.head, modifier = Modifier.semantics { heading() })
-                    Txt("Entered, not read from the car", T.cap, p.text3, modifier = Modifier.padding(bottom = S.s2))
+                    Txt("Entered, not read from the car", T.cap, p.muted, modifier = Modifier.padding(bottom = S.s2))
                     // each model can be changed: Change opens a name field (DATA-10, TELL-12)
                     com.soundstage.dsp.state.SPEAKER_PLACES.forEachIndexed { i, (k, ch) -> val m = s.speakerModels[k] ?: ""
-                        ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp * fsk())); Txt(m, weight = W.medium, modifier = Modifier.weight(1f))
+                        ListRow(i == 0) { Txt(ch, T.cap, p.muted, modifier = Modifier.width(96.dp * fsk())); Txt(m, weight = W.medium, modifier = Modifier.weight(1f))
                             TextBtn("Change", modifier = Modifier.semantics { contentDescription = "Change the speaker in the ${ch.lowercase()}" }) { c.dialog(Dialog.SpeakerModel(k, m)) } }
                     }
                     // a label, and options that do not reuse the tab name "Head unit" (audit N6)
                     // "HK" in full once on the screen, at the label, so the segment stays short at a large font size (COPY-44)
-                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Txt("Amplifier (HK: Harman Kardon)", T.cap, p.text3)
+                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Txt("Amplifier (HK: Harman Kardon)", T.cap, p.muted)
                         Seg(listOf("Built-in", "Factory HK", "Other"), listOf("hu", "hk", "ext").indexOf(s.amp), { c.setAmp(listOf("hu", "hk", "ext")[it]) }, Modifier.fillMaxWidth(), fill = true, name = "Amplifier") }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
@@ -183,7 +183,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                     val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "Harman Kardon (HK) amp fade" else "Head-unit fader", "Head-unit sub output", "Step size of the HK amp", "Volume chain",
                         "Effects on CarPlay and Android Auto", "Delay calibration", "EQ model check").map { com.soundstage.dsp.state.CheckRow(it, "Not checked", Mark.NONE) } }
                     rows.forEachIndexed { i, r -> ListRow(i == 0) {
-                        androidx.compose.foundation.layout.Box(Modifier.width(28.dp)) { Txt("${i + 1}", T.capStrong, p.text3) }
+                        androidx.compose.foundation.layout.Box(Modifier.width(28.dp)) { Txt("${i + 1}", T.capStrong, p.muted) }
                         Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
@@ -212,7 +212,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                 // reduced motion in the app, apart from Android's setting (MOT-08)
                 ListRow { Txt("Motion", modifier = Modifier.weight(1f)); Seg(listOf("System", "Reduced"), if (s.motionSetting == "reduced") 1 else 0, { c.setMotion(if (it == 1) "reduced" else "system") }, name = "Motion") }
                 // a calm screen: the cabin light still and no spectrum (A11Y-34)
-                SwitchRow("Calm", s.calm, sub = { Txt("Cabin light still, spectrum off", T.cap, p.text3) }) { c.setCalm(it) }
+                SwitchRow("Calm", s.calm, sub = { Txt("Cabin light still, spectrum off", T.cap, p.muted) }) { c.setCalm(it) }
                 // editing is off while the car moves; the speed comes from the GPS (PLAT-30)
                 SwitchRow("Lock editing while driving", s.driveLock, sub = s.driveLockNote?.takeIf { s.driveLock }?.let { n -> { Status(Mark.CAUTION, n) } },
                     // after 2 refusals, Android's app page (PLAT-26)
@@ -238,21 +238,20 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
     val m = s.pf[s.pfSel] ?: return
     // it scrolls, so the last row is never cut at a large font size (A11Y-13); the position is kept (NAV-04)
     Column(modifier.padding(vertical = S.s2).verticalScroll(LocalMemory.current.filterScroll), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt("Passive filter", T.head, modifier = Modifier.weight(1f))
-            Seg(listOf("Dash KSC270", "Door C1-650x"), if (s.pfSel == "dash") 0 else 1, { c.setPfSel(if (it == 0) "dash" else "door") }, name = "Speaker")
-        }
+        Txt("Passive filter", T.head)
+        // the speakers entered in This car, not fixed names (TELL-12, DATA-10)
+        Seg(PF_SPEAKERS.map { pfSpeakerLabel(it, s.speakerModels) }, if (s.pfSel == "dash") 0 else 1, { c.setPfSel(PF_SPEAKERS[it]) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker")
         // axes and a key, as the design (audit N7)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp + 24.dp).padding(start = 48.dp)) {
         val wPx = constraints.maxWidth.toFloat(); val gh = with(androidx.compose.ui.platform.LocalDensity.current) { 88.dp.toPx() }
         val d = androidx.compose.ui.platform.LocalDensity.current
-        listOf(0.0 to "0\u00A0dB", -30.0 to "−30").forEach { (db, t) -> Txt(t, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
+        listOf(0.0 to "0\u00A0dB", -30.0 to "−30").forEach { (db, t) -> Txt(t, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
             modifier = Modifier.width(44.dp).offset { androidx.compose.ui.unit.IntOffset(with(d) { -48.dp.roundToPx() }, (((12 - db) / 46) * gh).toInt() - with(d) { 10.dp.roundToPx() }) }) }
         listOf(20.0, 100.0, 1000.0, 10_000.0).forEachIndexed { i, f -> val x = ((log10(f / 20) / 3) * wPx).toInt(); val lw = with(d) { (56.dp * fsk()).roundToPx() }
-            Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.copy(textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center), p.text3, maxLines = 1,
+            Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.copy(textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center), p.muted, maxLines = 1,
                 modifier = Modifier.width(56.dp * fsk()).offset { androidx.compose.ui.unit.IntOffset(if (i == 0) x else x - lw / 2, gh.toInt() + with(d) { 4.dp.roundToPx() }) }) }
         // named with its content (A11Y-18, DATA-32)
-        Canvas(Modifier.fillMaxWidth().height(88.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(Rad.r1)).background(p.well).semantics { contentDescription = filterSummary(s.pfSel, m) }) {
+        Canvas(Modifier.fillMaxWidth().height(88.dp).well(Rad.r1).semantics { contentDescription = filterSummary(s.pfSel, m, s.speakerModels) }) {
             val x = { f: Double -> (log10(f / 20) / 3).toFloat() * size.width }; val y = { db: Double -> ((12 - db.coerceIn(-34.0, 12.0)) / 46).toFloat() * size.height }
             listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { f -> drawLine(p.grid, Offset(x(f), 0f), Offset(x(f), size.height), 1f) }
             drawLine(p.gridZero, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1f)
@@ -260,12 +259,12 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
             // the label curve is dotted, 2 dp dots (DATA-29)
             m.labelHz?.let { fc -> drawPath(line { f -> -10 * log10(1 + (fc / f).pow(2)) }, p.text2, style = Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx())))) }
             // lines at least 2 dp (DATA-28)
-            drawPath(line { m.db(it, false) }, p.text3, style = Stroke(2.dp.toPx()))
+            drawPath(line { m.db(it, false) }, p.muted, style = Stroke(2.dp.toPx()))
             drawPath(line { m.db(it, true) }, p.text1, style = Stroke(3.dp.toPx()))
         }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            listOf(Triple("Driver alone", p.text3, false), Triple("With filter", p.text1, false), Triple("Label value", p.text2, true)).forEach { (l, col, dot) ->
+            listOf(Triple("Driver alone", p.muted, false), Triple("With filter", p.text1, false), Triple("Label value", p.text2, true)).forEach { (l, col, dot) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(col, Offset(if (dot) 2.dp.toPx() else 0f, size.height / 2), Offset(size.width, size.height / 2), if (dot) 2.dp.toPx() else 3.dp.toPx(),
                         cap = if (dot) androidx.compose.ui.graphics.StrokeCap.Round else androidx.compose.ui.graphics.StrokeCap.Butt, pathEffect = if (dot) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx())) else null) }
@@ -276,9 +275,9 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
             // rounded, not cut (DATA-05)
             // a missing value says why (COPY-10)
             listOf("Estimated −3\u00A0dB point" to (m.minus3()?.let { "${kotlin.math.round(it).toInt()}\u00A0Hz" } ?: "None from 20\u00A0Hz to 20\u00A0kHz"), "Label value" to (m.labelHz?.let { "${kotlin.math.round(it).toInt()}\u00A0Hz at 4\u00A0Ω" } ?: "None: the label shows no filter"),
-                "Estimated phase at 700\u00A0Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.text3); Txt(v, T.body.num(), weight = W.medium) } }
+                "Estimated phase at 700\u00A0Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.muted); Txt(v, T.body.num(), weight = W.medium) } }
         }
-        Txt("Example driver values: change them to your speakers", T.cap, p.text3)
+        Txt("Example driver values: change them to your speakers", T.cap, p.muted)
         // all six values visible at once: two columns of three (no hidden rows under a scroll)
         fun r2(v: Double) = (v * 100).roundToLong() / 100.0              // rounds, so 0.1 + 0.2 does not become 0.29
         // the Thiele–Small short names come after their meaning (audit N17, COPY-44)
@@ -305,8 +304,17 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
 }
 
 /** The passive-filter plot in words (A11Y-18, DATA-32). */
-fun filterSummary(which: String, m: com.soundstage.dsp.dsp.PassiveModel): String =
-    "Passive filter of the ${if (which == "dash") "dash KSC270" else "door C1-650x"}: driver alone and with the filter, 20\u00A0Hz to 20\u00A0kHz. " +
+/** The two speakers that have a passive filter: the dash and the front doors (keys of [UiState.pf]). */
+val PF_SPEAKERS = listOf("dash", "door")
+/** "Dash: <model>" or "Front doors: <model>", with the model entered in System, This car (TELL-12, DATA-10). */
+fun pfSpeakerLabel(which: String, models: Map<String, String>): String = pfSpeaker(which, models).let { (place, m) -> if (m == null) place else "$place: $m" }
+private fun pfSpeaker(which: String, models: Map<String, String>): Pair<String, String?> {
+    val (place, key) = if (which == "dash") "Dash" to "dash" else "Front doors" to "front"
+    return place to models[key]?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+fun filterSummary(which: String, m: com.soundstage.dsp.dsp.PassiveModel, models: Map<String, String> = emptyMap()): String =
+    "Passive filter of the ${pfSpeaker(which, models).let { (place, m) -> place.lowercase() + (m?.let { " ($it)" } ?: "") }}: driver alone and with the filter, 20\u00A0Hz to 20\u00A0kHz. " +
         (m.minus3()?.let { "Estimated −3\u00A0dB point ${kotlin.math.round(it).toInt()}\u00A0Hz" } ?: "No −3\u00A0dB point") +
         (m.labelHz?.let { ", label value ${kotlin.math.round(it).toInt()}\u00A0Hz" } ?: "")
 

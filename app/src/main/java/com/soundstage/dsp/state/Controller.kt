@@ -1005,7 +1005,8 @@ class Controller(private val ctx: Context) {
                     val thd = thdPercent(Fft(16_384).magnitudeDb(pcm), 48_000, 16_384, 63.0)
                     results += v to thd
                     val clips = thd > 3
-                    mark(i, if (clips) "Clips: ${"%.0f".format(thd)}\u00A0% distortion" else "No clipping heard in 0.3\u00A0s", if (clips) Mark.CAUTION else Mark.OK)
+                    // each step shows the distortion the run measured (DATA-13)
+                    val (text, mk) = volumeStep(thd); mark(i, text, mk)
                     if (clips) break                                          // never go louder than the first clipping step
                 }
                 val clip = results.firstOrNull { it.second > 3 }?.first
@@ -1460,6 +1461,10 @@ class Controller(private val ctx: Context) {
         fun nextAmbient(cur: Float, target: Float) = cur + (target - cur) * (if (target > cur) 0.08f else 0.02f)
         val DEFAULT_FC = intArrayOf(30, 50, 80, 125, 200, 320, 500, 800, 1000, 1250, 2000, 3000, 5000, 8000, 12000, 16000)
         val VOLS = listOf(12, 20, 28, 36)
+        /** What a volume step shows: its measured distortion; above 3 % it clips and has the caution (DATA-13). */
+        fun volumeStep(thd: Double): Pair<String, Mark> =
+            if (thd > 3) "Clips: ${String.format(java.util.Locale.ROOT, "%.0f", thd)}\u00A0% distortion" to Mark.CAUTION
+            else "${String.format(java.util.Locale.ROOT, "%.1f", thd)}\u00A0% distortion" to Mark.OK
         /** Volume register per head-unit step (C32107_DSP §2.1); lower = louder. */
         val MAIN_VOL_TOB = intArrayOf(0, 180, 168, 158, 150, 143, 137, 131, 126, 122, 118, 114, 112, 110, 108, 106, 104, 102, 100, 98, 96, 94, 92, 90, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70, 68, 66, 64)
     }

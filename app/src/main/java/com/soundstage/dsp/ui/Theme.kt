@@ -18,37 +18,38 @@ import com.soundstage.dsp.R
 
 /**
  * Night drive tokens (DESIGN.md; design/nightdrive/style.css), OKLCH converted to sRGB. Each token has one job (COL-01, COL-03):
- * bg page; s1 floating layer; s2 control fill; s3 selected fill and toast; well plot background; trk switch track (off);
- * knob switch knob; sep hairline; scrim behind a dialog; grid / gridZero plot lines; text1 values and labels; text2
- * secondary text; text3 captions and units; accent selection, focus, data line; accentFill the one primary button;
+ * bg page; layer floating layer; control control fill; raised selected fill and toast; well plot background (one level
+ * above the page in Night, with a sep edge: SURF-08, SURF-28); track switch track (off); knob switch knob; sep hairline;
+ * scrim behind a dialog; grid / gridZero plot lines; text1 values and labels; text2 secondary text; muted captions and
+ * units; accent selection, focus, data line; accentFill the one primary button;
  * onAccent text on it; caution / danger with a triangle / octagon; amb* cabin light; spec* spectrum; bands EQ bands only;
  * onBand text on a band colour; edge the outline of a control (3:1).
  */
 data class Pal(
-    val bg: Color, val s1: Color, val s2: Color, val s3: Color, val well: Color, val trk: Color, val knob: Color, val sep: Color,
-    val scrim: Color, val grid: Color, val gridZero: Color, val text1: Color, val text2: Color, val text3: Color,
+    val bg: Color, val layer: Color, val control: Color, val raised: Color, val well: Color, val track: Color, val knob: Color, val sep: Color,
+    val scrim: Color, val grid: Color, val gridZero: Color, val text1: Color, val text2: Color, val muted: Color,
     val accent: Color, val accentFill: Color, val onAccent: Color, val caution: Color, val danger: Color,
     val amb1: Color, val amb2: Color, val amb3: Color, val specTop: Color, val specBottom: Color, val specEdge: Color,
     val bands: List<Color>, val onBand: Color,
-    /** Edge of a control: at least 3:1 on the page and on s2 (COMP-43). */
+    /** Edge of a control: at least 3:1 on the page and on control (COMP-43). */
     val edge: Color,
 )
 
 val NightPal = Pal(
     bg = Color(0xFF0A0B0D),          // oklch(0.149 0.005 264)
-    s1 = Color(0xEB18191D),          // oklch(0.214 0.008 275 / 0.92)
-    s2 = Color(0xFF24262B),          // oklch(0.269 0.010 268)
-    s3 = Color(0xFF33353B),          // oklch(0.329 0.011 271)
-    well = Color(0xFF040508),        // oklch(0.115 0.009 267)
-    trk = Color(0xFF45484D),         // oklch(0.401 0.009 261)
+    layer = Color(0xEB18191D),          // oklch(0.214 0.008 275 / 0.92)
+    control = Color(0xFF24262B),          // oklch(0.269 0.010 268)
+    raised = Color(0xFF33353B),          // oklch(0.329 0.011 271)
+    well = Color(0xFF14161A),        // oklch(0.200 0.008 265): one level above the page, ΔE2000 3.2 (2.2 with 1 % flare) and a sep edge (SURF-08, SURF-28)
+    track = Color(0xFF45484D),         // oklch(0.401 0.009 261)
     knob = Color(0xFFF1F2F4),        // oklch(0.961 0.003 265)
     sep = Color(0x1AFFFFFF),         // oklch(1.000 0.000 90 / 0.10): 1.2:1 on the page (COL-35)
     scrim = Color(0x9E010203),       // oklch(0.082 0.008 241 / 0.62)
-    grid = Color(0xFF14161B),        // oklch(0.200 0.010 268)
+    grid = Color(0xFF24262B),        // oklch(0.270 0.010 265): visible on the lighter well
     gridZero = Color(0xFF404248),    // oklch(0.379 0.011 271)
     text1 = Color(0xFFEAEBED),       // oklch(0.940 0.003 265): at most L 0.95 on dark (COL-36)
     text2 = Color(0xFFBCBEC1),       // oklch(0.801 0.005 258)
-    text3 = Color(0xFFA3A5A8),       // oklch(0.721 0.005 258)
+    muted = Color(0xFFA3A5A8),       // oklch(0.721 0.005 258)
     accent = Color(0xFF51A2F8),      // oklch(0.700 0.150 252)
     accentFill = Color(0xFF006AD9),  // oklch(0.540 0.189 257)
     onAccent = Color(0xFFFCFCFC),    // oklch(0.991 0.000 90)
@@ -76,11 +77,11 @@ val NightPal = Pal(
 
 val DayPal = Pal(
     bg = Color(0xFFEAEBEE),          // oklch(0.940 0.004 271)
-    s1 = Color(0xF0FDFDFF),          // oklch(0.995 0.003 286 / 0.94)
-    s2 = Color(0xFFD9DBDF),          // oklch(0.891 0.006 265)
-    s3 = Color(0xFFF8F9FB),          // oklch(0.982 0.003 265)
+    layer = Color(0xF0FDFDFF),          // oklch(0.995 0.003 286 / 0.94)
+    control = Color(0xFFD9DBDF),          // oklch(0.891 0.006 265)
+    raised = Color(0xFFF8F9FB),          // oklch(0.982 0.003 265)
     well = Color(0xFFF9FAFB),        // oklch(0.985 0.002 248)
-    trk = Color(0xFFA8ABB0),         // oklch(0.740 0.008 261)
+    track = Color(0xFFA8ABB0),         // oklch(0.740 0.008 261)
     knob = Color(0xFFFFFFFF),        // oklch(1.000 0.000 90)
     sep = Color(0x1A14161B),         // oklch(0.200 0.010 268 / 0.10)
     scrim = Color(0x732B2E33),       // oklch(0.300 0.010 261 / 0.45)
@@ -88,7 +89,7 @@ val DayPal = Pal(
     gridZero = Color(0xFF9C9EA4),    // oklch(0.699 0.009 271)
     text1 = Color(0xFF101214),       // oklch(0.181 0.005 248)
     text2 = Color(0xFF3B3D41),       // oklch(0.360 0.007 264)
-    text3 = Color(0xFF56585D),       // oklch(0.460 0.008 268)
+    muted = Color(0xFF56585D),       // oklch(0.460 0.008 268)
     accent = Color(0xFF006EDC),      // oklch(0.551 0.188 256)
     accentFill = Color(0xFF0063D8),  // oklch(0.525 0.196 258)
     onAccent = Color(0xFFFCFCFC),    // oklch(0.991 0.000 90)

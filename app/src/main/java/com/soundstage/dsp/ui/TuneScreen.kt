@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,7 +114,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         val edit by rememberUpdatedState(s.editBands)
         val grab = with(LocalDensity.current) { 32.dp.toPx() }
         fun shownY(b: Band) = yOf(if (b.type == BandType.LOW_CUT || b.type == BandType.NOTCH) 0.0 else b.gain) * hPx
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(Rad.r2)).background(p.well)
+        Box(Modifier.fillMaxSize().well()
             // one handler for touch and drag: a touch on (or near) a band point selects it and drags it
             .pointerInput(dragOk, wPx, hPx) {
                 if (!dragOk) return@pointerInput
@@ -180,7 +182,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             if (notes.isNotEmpty()) Column(Modifier.padding(start = 12.dp, top = 8.dp, end = 440.dp * fsk()).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 notes.take(2).forEach { it() }
-                if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.text3)
+                if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.muted)
             }
             // the chip curve is dotted, not dashed like a value line (DATA-29)
             if (showDashed) Txt("Dotted line: what the sound chip runs", T.cap, p.text2, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = 8.dp, vertical = 4.dp))
@@ -211,7 +213,9 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                 Box(Modifier.offset { IntOffset(x.roundToInt() - half, y.roundToInt() - half) }.size(sz).clip(CircleShape)
                     // an off band: a solid muted band colour, no alpha (COL-33); the ring is a border, not a padding (SPACE-01)
                     .background(if (b.on) p.bands[i % 8] else p.bandMuted(i)).border(if (big) S.s1 else 2.dp, if (big) p.text1 else p.well, CircleShape)
-                    .semantics { contentDescription = bandName(i, b) + if (warn) ", not confirmed" else ""; selected = big; onClick { c.select(i); true } },
+                    // the drag has a TalkBack path: four actions on the handle, off while driving or with the link lost (A11Y-18)
+                    .semantics { contentDescription = bandName(i, b) + if (warn) ", not confirmed" else ""; selected = big; onClick { c.select(i); true }
+                        if (dragOk) customActions = handleActions(b).map { (l, prm, dir) -> CustomAccessibilityAction(l) { c.step(i, prm, dir); true } } },
                     contentAlignment = Alignment.Center) {
                     Txt("${i + 1}", if (big) T.bodyStrong else T.capStrong, if (b.on) p.onBand else p.text1)
                 }
@@ -225,7 +229,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         val k = fsk()
         listOf(12, 6, 0, -6, -12).forEach { db ->
             // the unit on the top label (DATA-24)
-            Txt(if (db == 12) "+12\u00A0dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
+            Txt(if (db == 12) "+12\u00A0dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
                 modifier = Modifier.width(56.dp * k).offset { IntOffset(with(d) { -(60.dp * k).roundToPx() }, (yOf(db.toDouble()) * hPx).roundToInt() - with(d) { 10.dp.roundToPx() }) })
         }
         // centred on the grid line; the first starts at the well edge and the last ends at it, so no label is cut (audit T7)
@@ -235,7 +239,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             val x = (xOf(f) * wPx).roundToInt()
             val left = when (i) { 0 -> x; axis.lastIndex -> x - lw; else -> x - lw / 2 }
             Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.num().copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End
-                else -> androidx.compose.ui.text.style.TextAlign.Center }), p.text3, maxLines = 1,
+                else -> androidx.compose.ui.text.style.TextAlign.Center }), p.muted, maxLines = 1,
                 modifier = Modifier.width(56.dp * fsk()).offset { IntOffset(left, hPx.roundToInt() + with(d) { 4.dp.roundToPx() }) })
         }
     }
@@ -273,15 +277,15 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                             // the number in the caption size (TYPE-02); an off band on a solid muted colour (COL-33)
                             Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(if (b.on) p.bands[i % 8] else p.bandMuted(i)), contentAlignment = Alignment.Center) {
                                 Txt("${i + 1}", T.capStrong, if (b.on) p.onBand else p.text1, maxLines = 1) }
-                            if (warn) Box(Modifier.offset(x = 12.dp * fsk(), y = (-8).dp).size(20.dp).clip(CircleShape).background(p.s2), contentAlignment = Alignment.Center) { Icon(Ic.caution, p.caution, 20.dp) }
+                            if (warn) Box(Modifier.offset(x = 12.dp * fsk(), y = (-8).dp).size(20.dp).clip(CircleShape).background(p.control), contentAlignment = Alignment.Center) { Icon(Ic.caution, p.caution, 20.dp) }
                         }
                         // the frequency is never cut (DATA-45, second review T2-1): it takes its full width; the gain is a
                         // whole number when it has no tenth, and Notch and Low cut show no gain (the tile names the type)
                         // held values (link lost) are muted (DATA-18)
-                        Txt(fmtF(b.freq), T.body.num(), if (b.on && !held) p.text1 else p.text3, W.medium, maxLines = 1)
+                        Txt(fmtF(b.freq), T.body.num(), if (b.on && !held) p.text1 else p.muted, W.medium, maxLines = 1)
                         Spacer(Modifier.weight(1f))
                         val flatB = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
-                        Txt(if (!b.on) "off" else if (flatB) "" else sgn(b.gain), T.body.num(), if (held) p.text3 else p.text2, maxLines = 1)
+                        Txt(if (!b.on) "off" else if (flatB) "" else sgn(b.gain), T.body.num(), if (held) p.muted else p.text2, maxLines = 1)
                     }
                 }
             }
@@ -292,7 +296,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         val inView by remember(grid) { androidx.compose.runtime.derivedStateOf { grid.layoutInfo.visibleItemsInfo.filter { it.offset.y >= 0 && it.offset.y + it.size.height <= grid.layoutInfo.viewportEndOffset + 1 }.map { it.index } } }
         val shown = if (inView.isEmpty() || inView.size >= edit.size) null else "${inView.min() + 1}–${inView.max() + 1}"
         val count = when { shown != null -> "Bands $shown of ${edit.size}"; edit.size == 1 -> "1 band"; else -> "${edit.size} bands" }
-        Txt(if (!canAdd) "$count: the sound chip is full" else count, T.cap.num(), p.text3, maxLines = 1)
+        Txt(if (!canAdd) "$count: the sound chip is full" else count, T.cap.num(), p.muted, maxLines = 1)
         }
         // the type row and the tile row are two groups: 16 dp apart (SPACE-03)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -454,4 +458,15 @@ private fun LiveTag(c: Controller, s: UiState, modifier: Modifier) {
         if (!s.spectrumHold) Box(Modifier.size(8.dp).clip(CircleShape).background(p.specEdge))
         Txt((if (s.spectrumHold) "Held: " else "Live: ") + when (s.spectrum) { SpectrumKind.MEDIA -> "media, with this EQ"; SpectrumKind.MIC -> "microphone"; else -> "sound chip" }, T.cap, p.text2, maxLines = 1)
     }
+}
+
+/**
+ * The actions of a band handle, for a screen reader or a switch (A11Y-18): label, parameter ('f' or 'g') and direction.
+ * No gain actions for Low cut and Notch (no gain), none past a limit.
+ */
+fun handleActions(b: Band): List<Triple<String, Char, Int>> {
+    val flat = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
+    return listOfNotNull(
+        if (b.freq < 20_000.0) Triple("Higher frequency", 'f', 1) else null, if (b.freq > 20.0) Triple("Lower frequency", 'f', -1) else null,
+        if (!flat && b.gain < 12.0) Triple("More gain", 'g', 1) else null, if (!flat && b.gain > -12.0) Triple("Less gain", 'g', -1) else null)
 }
