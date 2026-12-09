@@ -69,6 +69,13 @@ open class ScreensTest {
     }
 
     @Test fun tuneNight() = shot("tune-night", base(true))
+    @Test fun autoMeasureWait() = shot("auto-wait", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 2, measuring = true, waitingNext = true, positionsDone = 2)))
+    @Test fun dialogNumber() = shot("dialog-number", base(true).copy(dialog = Dialog.Number('f', 0)))
+    @Test fun tuneDriving() = shot("tune-driving", base(true).copy(moving = true))
+    @Test fun speakersDriving() = shot("speakers-driving", base(true).copy(moving = true, screen = Screen.SPEAKERS))
+    @Test fun tuneLinkLost() = shot("tune-linklost", base(true).copy(linkLost = true, linkLostAt = System.currentTimeMillis() - 12_000))
+    @Test fun startConnecting() = shot("start-connecting", base(true).copy(start = Start.Reading(0)))
+    @Test fun presetsTrash() = shot("presets-trash", base(true).copy(screen = Screen.PRESETS, trash = listOf(3 to Preset("x", "Old night drive", PresetKind.USER, emptyList()))))
     @Test fun tuneDay() = shot("tune-day", base(false))
     @Test fun tuneNoCapture() = shot("tune-nocapture", base(true).copy(captureAllowed = false))
     @Test fun tuneCaptureBlocked() = shot("tune-blocked", base(true).copy(spectrumNote = "This app blocks capture: chip spectrum shown"))
@@ -125,3 +132,5 @@ open class ScreensTest {
 
 /** The same screens at font size 1.25, as on the owner's head unit (2026-12-06). */
 class ScreensLargeTextTest : ScreensTest() { override val fontScale = 1.25f; override val suffix = "-fs125" }
+/** Android font size 2.0 (A11Y-13, LAYOUT-01): the text wraps, nothing is cut. */
+class ScreensHugeTextTest : ScreensTest() { override val fontScale = 2f; override val suffix = "-fs200" }

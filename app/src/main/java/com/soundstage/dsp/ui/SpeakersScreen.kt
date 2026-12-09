@@ -71,6 +71,8 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(Rad.r2)).background(p.well), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
+            // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
+            Txt("Drawing, not a measurement", T.cap, p.text3, modifier = Modifier.padding(top = 4.dp))
             // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || (s.amp == "hk" && s.hk.known) }.forEach { (k, l) ->
@@ -131,7 +133,7 @@ private fun HkTab(c: Controller, s: UiState) {
     val hk = s.hk
     when {
         s.amp != "hk" -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, "No factory HK amp chosen in System, This car") }
-        !hk.present -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The HK amp has not answered yet" else "No factory HK amp found on the CAN bus") }
+        !hk.present -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The HK amp has not answered yet" else "No factory HK amp found: check System, This car, Amplifier") }
         else -> {
             fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
             fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
@@ -155,8 +157,8 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
     // the distances set the delays only for the driver seat (audit P7)
     val seat = sp.seatDriver
-    StepperRow("Distance, left speakers", "${sp.distL} cm", sub = if (seat) null else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Distance, right speakers", "${sp.distR} cm", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    StepperRow("Distance, left speakers", "${sp.distL} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
+    StepperRow("Distance, right speakers", "${sp.distR} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     val p = LocalPal.current
@@ -164,8 +166,8 @@ private fun AlignmentTab(c: Controller, s: UiState) {
         Txt(label, T.cap, p.text3)
         val now = sp.delays[ch]
         // the unit smaller than the value (P16)
-        if (now == null) Txt("Not read", T.body, p.text3)
-        else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Bottom) { Txt("%.2f".format(now * 0.08), T.value)
+        if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.text3)
+        else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Bottom) { Txt("%.2f".format(now * 0.08), T.value.num())
             androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.text3) }
         if (now != null && now != target) Txt("Target %.2f ms".format(target * 0.08), T.cap, p.text2)
     }
@@ -179,11 +181,12 @@ private fun AlignmentTab(c: Controller, s: UiState) {
 private fun DrawScope.keyMark(k: Char, p: Pal) {
     val c = Offset(size.width / 2, size.height / 2); val h = size.width / 2
     when (k) {
-        'L' -> drawCircle(p.bands[4], h * 0.8f, c)
-        'R' -> rotate(45f, c) { drawRect(p.bands[1], Offset(c.x - h * 0.6f, c.y - h * 0.6f), Size(h * 1.2f, h * 1.2f)) }
-        'S' -> drawRect(p.bands[6], Offset(c.x - h * 0.75f, c.y - h * 0.75f), Size(h * 1.5f, h * 1.5f))
-        'I' -> drawCircle(p.accent, h * 0.8f, c, style = Stroke(2.dp.toPx()))
-        else -> drawCircle(p.accent, h * 0.8f, c, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
+        // the speakers use text colours and shapes: band colours mark EQ bands only, the accent marks selection (DATA-26, COL-25)
+        'L' -> drawCircle(p.text1, h * 0.8f, c)
+        'R' -> rotate(45f, c) { drawRect(p.text2, Offset(c.x - h * 0.6f, c.y - h * 0.6f), Size(h * 1.2f, h * 1.2f)) }
+        'S' -> drawRect(p.text3, Offset(c.x - h * 0.75f, c.y - h * 0.75f), Size(h * 1.5f, h * 1.5f))
+        'I' -> drawCircle(p.text1, h * 0.8f, c, style = Stroke(2.dp.toPx()))
+        else -> drawCircle(p.text2, h * 0.8f, c, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
     }
 }
 
@@ -211,8 +214,8 @@ private fun DrawScope.car(s: UiState, p: Pal) {
         val fadeR = if (hk.fade > 0) hk.fade - 10 else 0; val balR = if (hk.bal > 0) hk.bal - 10 else 0
         val ix = 300f + fadeR * 60f / 9f; val iy = 150f - balR * 93f / 9f
         val volK = 0.6f + (if (hk.vol >= 0) hk.vol else 38) / 63f * 0.8f
-        if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.accent.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(2f)) }
-        drawCircle(p.accent, 4f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))
+        if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.text1.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(3f)) }
+        drawCircle(p.text1, 5f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))
         // speakers: size by level (fade, balance, tone), delay rings
         // the rings show what the chip reports, as the list does (second review P2-2)
         val dl = s.speakers.delays[Syu.CH_FL] ?: 0; val dr = s.speakers.delays[Syu.CH_FR] ?: 0
@@ -222,7 +225,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
             if (sp.side == 'L' && balR > 0) db -= balR * 1.5; if (sp.side == 'R' && balR < 0) db += balR * 1.5
             val sc = 10.0.pow(db / 40).toFloat().coerceIn(0.45f, 1.6f); val a = if (db < -12) 0.45f else 1f
             val half = sp.size * sc / 2
-            val col = when (sp.side) { 'L' -> p.bands[4]; 'R' -> p.bands[1]; else -> p.bands[6] }.copy(alpha = a)
+            val col = when (sp.side) { 'L' -> p.text1; 'R' -> p.text2; else -> p.text3 }.copy(alpha = a)
             when (sp.side) {
                 'L' -> drawCircle(col, half, Offset(sp.x, sp.y))
                 'R' -> rotate(45f, Offset(sp.x, sp.y)) { drawRect(col, Offset(sp.x - half * 0.86f, sp.y - half * 0.86f), Size(half * 1.72f, half * 1.72f)) }
@@ -230,7 +233,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
             }
             val ms = when { sp.pos == "front" && sp.side == 'L' -> dl * 0.08f; sp.pos == "front" && sp.side == 'R' -> dr * 0.08f
                 sp.pos == "rear" -> (s.speakers.delays[if (sp.side == 'L') Syu.CH_RL else Syu.CH_RR] ?: 0) * 0.08f; else -> 0f }
-            if (ms > 0) drawCircle(p.accent.copy(alpha = if (s.speakers.surround == true) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
+            if (ms > 0) drawCircle(p.text2.copy(alpha = if (s.speakers.surround == true) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
                 style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
         }
     }

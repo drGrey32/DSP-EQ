@@ -10,7 +10,8 @@ enum class ThemeMode { AUTO, NIGHT, DAY }
 
 /** What the start view shows (journeys J1 and J9). READY means the main screens. */
 sealed class Start {
-    data class Reading(val bands: Int, val of: Int = 16) : Start()
+    /** [service]: the head-unit service is connected; [chip]: the sound chip reported its id (DATA-12). */
+    data class Reading(val bands: Int, val of: Int = 16, val service: Boolean = false, val chip: Boolean = false) : Start()
     object Read : Start()
     object NoService : Start()
     data class OtherChip(val id: Int) : Start()
@@ -71,11 +72,11 @@ enum class Mark { OK, CAUTION, DANGER, WAIT, NONE }
 /** [applied] is true only when the head unit echoes the new offset; [sending] until then (audit P13). */
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
-                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val error: String? = null)
+                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null)
 
 data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresent: Boolean = false, val calibrationName: String? = null,
-                    val target: String = "ref", val noise: Boolean = false, val levelPct: Int = 0, val positionsDone: Int = 0,
-                    val measuring: Boolean = false, val paused: String? = null,
+                    val target: String = "ref", val noise: Boolean = false, val levelPct: Int = -1, val positionsDone: Int = 0,
+                    val measuring: Boolean = false, val paused: String? = null, val waitingNext: Boolean = false,
                     val freqs: DoubleArray? = null, val measured: DoubleArray? = null, val result: List<Band>? = null,
                     val errBefore: Double = 0.0, val errAfter: Double = 0.0, val error: String? = null)
 
@@ -87,12 +88,29 @@ sealed class Dialog {
     data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false, val thenLoad: String? = null) : Dialog()
     object VolumeCheckWarning : Dialog()
     object SystemCheckWarning : Dialog()
+    /** An exact value for band [i]: 'f' Hz, 'g' dB, 'q' Q (COMP-27). */
+    data class Number(val param: Char, val i: Int) : Dialog()
     data class Qr(val name: String, val json: String) : Dialog()
 }
 
 data class UiState(
     val start: Start = Start.Reading(0),
     val linkLost: Boolean = false,
+    /** When the link was lost (ms), for "Link lost 12 s ago" (STATE-18). */
+    val linkLostAt: Long = 0L,
+    /** The GPS speed is above 10 km/h and the lock is on: editing is off (PLAT-30). */
+    val moving: Boolean = false,
+    val driveLock: Boolean = true,
+    /** The lock cannot work: no location permission. */
+    val driveLockNote: String? = null,
+    val reducedMotion: Boolean = false,
+    val motionSetting: String = "system",
+    /** Presets deleted in this session, newest first, with Restore (A11Y-26, STATE-07). */
+    val trash: List<Pair<Int, Preset>> = emptyList(),
+    /** The microphone was refused this many times (PLAT-26). */
+    val micRefusals: Int = 0,
+    /** Android allows the microphone now (read when Auto-tune opens). */
+    val micGranted: Boolean = false,
     val screen: Screen = Screen.TUNE,
     val theme: ThemeMode = ThemeMode.AUTO,
     val lightsOn: Boolean = true,

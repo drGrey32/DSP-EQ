@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -56,19 +58,24 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Txt("${s.presets.size} ${if (s.presets.size == 1) "preset" else "presets"}", T.head, modifier = Modifier.weight(1f))
+                Txt("${s.presets.size} ${if (s.presets.size == 1) "preset" else "presets"}", T.head.num(), modifier = Modifier.weight(1f).semantics { heading() })
                 Pill("Import file") { host.pickPresetFile() }
                 Pill("Import QR image") { host.pickQrImage() }
             }
-            s.importError?.let { Status(Mark.CAUTION, "Not imported: $it") }
-            s.imported?.let { Status(Mark.OK, "Imported “$it”" + if (s.importedDup) ", a second copy" else "") }
-            if (s.bHint && s.presetB == null) Status(Mark.NONE, "B is empty. Choose a preset and tap Load to B")
+            // a reserved line, so the list does not move when a status comes (LAYOUT-08)
+            Box(Modifier.fillMaxWidth().heightIn(min = 24.dp * fsk())) { when {
+                s.importError != null -> Status(Mark.CAUTION, "Not imported: ${s.importError}")
+                s.imported != null -> Status(Mark.OK, "Imported “${s.imported}”" + if (s.importedDup) ", a second copy" else "")
+                s.bHint && s.presetB == null -> Status(Mark.NONE, "B is empty. Choose a preset and tap Load to B")
+            } }
             LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(s.presets, key = { it.id }) { pr ->
                     val on = pr.id == sel.id
                     // only the selected row has a fill (brief: no card fills; second review N2-10)
-                    Bordered(on, Modifier.fillMaxWidth().height(56.dp).semantics { selected = on }.tap { selId = pr.id }, fill = on) {
-                        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // 64 dp rows while the car moves (A11Y-36)
+                    val rowH = if (s.moving) 64.dp else 56.dp
+                    Bordered(on, Modifier.fillMaxWidth().heightIn(min = rowH).semantics { selected = on }.tap { selId = pr.id }, fill = on) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = rowH).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             // the state is apart from the name, which can hold commas (audit N19); the name gets the room
                             // first (second review N2-2)
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -86,6 +93,13 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                         }
                     }
                 }
+                // presets deleted in this session can come back (A11Y-26, STATE-07)
+                if (s.trash.isNotEmpty()) item(key = "trash") { Txt("Recently deleted", T.cap, p.text3, modifier = Modifier.padding(top = 12.dp, start = 16.dp)) }
+                items(s.trash, key = { "t" + it.second.id }) { (_, pr) ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Txt(pr.name, T.body, p.text2, maxLines = 1, modifier = Modifier.weight(1f)); Pill("Restore") { c.restore(pr.id) }
+                    }
+                }
             }
         }
         Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
@@ -93,25 +107,26 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             val inUse = sel.id == s.activeId
             Txt(sel.name, T.head)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(if (inUse) (if (s.dirty) "Revert to saved" else "In use") else "Load", enabled = !inUse || s.dirty, modifier = Modifier.weight(1f)) { if (inUse) c.revert() else c.requestLoad(sel.id) }
-                Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f)) { c.loadToB(sel.id) }
+                Pill(if (inUse) (if (s.dirty) "Revert to saved" else "In use") else "Load", enabled = !inUse || s.dirty, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
+                Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Rename", enabled = !sel.readOnly, modifier = Modifier.weight(1f)) { c.dialog(Dialog.Rename(sel.id, sel.name)) }
                 Pill("Share", modifier = Modifier.weight(1f)) { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it)) } }
             }
-            if (!sel.readOnly && !inUse) Pill("Delete preset") { c.delete(sel.id); selId = s.activeId }
+            // shown always; off with its reason for a read-only or in-use preset (NAV-43); it names the preset (STATE-43)
+            Pill("Delete “${midCut(sel.name, 24)}”", enabled = !sel.readOnly && !inUse) { c.delete(sel.id); selId = s.activeId }
+            if (sel.readOnly || inUse) Txt(if (sel.readOnly) "A read-only preset cannot be deleted" else "The preset in use cannot be deleted", T.cap, p.text3)
             Spacer(Modifier.weight(1f))
             // one Save (in the header); the copy acts on the preset in use, and says so (audit N3, N4)
             Hairline()
-            Txt("In use: ${s.active?.name ?: ""}", T.cap, p.text3, maxLines = 1)
-            Pill("Save the preset in use as new", modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SaveAs((s.active?.name ?: "My preset") + " (copy)")) }
+            Pill("Save a copy of the preset in use", modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SaveAs((s.active?.name ?: "My preset") + " (copy)")) }
         }
     }
 }
 
 @Composable
-fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
+fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     val tab = s.sysTab
     Seg(listOf("This car", "Head unit", "System check", "Display"), tab, { c.setTab(Screen.SYSTEM, it) }, name = "System", tabs = true)
@@ -119,8 +134,11 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
         when (tab) {
             0 -> {
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    // entered for this car, not read from it (TELL-12, DATA-10)
+                    Txt("Speakers in this car", T.head, modifier = Modifier.semantics { heading() })
+                    Txt("Entered for this WRX: not read from the car", T.cap, p.text3, modifier = Modifier.padding(bottom = 8.dp))
                     listOf("Front doors" to "JL Audio C1-650x", "Dash" to "Kicker KSC270", "Rear doors" to "JL Audio C1-650x", "Sub" to "Harman Kardon, factory").forEachIndexed { i, (ch, m) ->
-                        ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp)); Txt(m, weight = W.medium, modifier = Modifier.weight(1f)) }
+                        ListRow(i == 0) { Txt(ch, T.cap, p.text3, modifier = Modifier.width(96.dp * fsk())); Txt(m, weight = W.medium, modifier = Modifier.weight(1f)) }
                     }
                     // a label, and options that do not reuse the tab name "Head unit" (audit N6)
                     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Txt("Amplifier", T.cap, p.text3)
@@ -138,7 +156,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                 }
                 Box(Modifier.padding(horizontal = 24.dp)) { Hairline(true) }
                 Column(Modifier.width(420.dp * fsk()).padding(vertical = 8.dp)) {
-                    Txt("Control paths", T.head, modifier = Modifier.padding(bottom = 8.dp))
+                    Txt("Control paths", T.head, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
                     s.checks.filter { it.label in paths }.forEach { r -> ListRow { Txt(r.label, weight = W.medium, modifier = Modifier.weight(1f)); Status(r.mark, r.value) } }
                     ListRow { Txt("Exact filters", weight = W.medium, modifier = Modifier.weight(1f)); Toggle(s.exact && s.chipWritable, "Exact filters", enabled = s.chipWritable) { c.setExact(it) } }
                     Spacer(Modifier.weight(1f))
@@ -160,22 +178,32 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState) {
                     if (s.acousticRunning) Pill("Stop", modifier = Modifier.fillMaxWidth()) { c.stopRun() }
                     else Pill(if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.dialog(Dialog.SystemCheckWarning) }
                     // before the first run: what the list means (design; audit N24)
-                    if (s.acoustic.isEmpty() && !s.acousticRunning) Note("Not checked yet. All controls are shown, but some can have no effect in this car.")
+                    if (s.acoustic.isEmpty() && !s.acousticRunning) Note("All controls are shown. Some might have no effect in this car.")
                     // a failure is a caution with what to do next, not a grey note (audit N9)
-                    s.acousticResult?.let { r -> CHECK_NEXT[r]?.let { Status(Mark.CAUTION, "$r. " + if (s.acoustic.all { it.mark == Mark.NONE }) it.replace("check again", "run the check") else it) } ?: Note(r) }
+                    // the owner's own Stop is not a fault: a plain note (CALM-03); a failure says cause and next step
+                    s.acousticResult?.let { r -> if (r.startsWith("Stopped")) Note(r) else CHECK_NEXT[r]?.let { Status(Mark.CAUTION, "$r. " + if (s.acoustic.all { it.mark == Mark.NONE }) it.replace("check again", "run the check") else it) } ?: Note(r) }
                 }
             }
-            else -> Column(Modifier.width(820.dp).padding(vertical = 8.dp)) {
+            // the display settings change no sound: on when the link is lost or the car moves
+            else -> androidx.compose.runtime.CompositionLocalProvider(LocalHold provides null) { Column(Modifier.width(820.dp).padding(vertical = 8.dp)) {
                 ListRow(true) { Txt("Theme", modifier = Modifier.weight(1f)); Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Theme") }
                 ListRow { Txt("Driver side", modifier = Modifier.weight(1f)); Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
-            }
+                // reduced motion in the app, apart from Android's setting (MOT-08)
+                ListRow { Txt("Motion", modifier = Modifier.weight(1f)); Seg(listOf("System", "Reduced"), if (s.motionSetting == "reduced") 1 else 0, { c.setMotion(if (it == 1) "reduced" else "system") }, name = "Motion") }
+                // editing is off while the car moves; the speed comes from the GPS (PLAT-30)
+                ListRow { Column(Modifier.weight(1f)) { Txt("Lock editing while driving")
+                        s.driveLockNote?.let { if (s.driveLock) Status(Mark.CAUTION, it) } }
+                    if (s.driveLock && s.driveLockNote != null) Pill("Allow location") { host.askLocationPermission { c.driveLockAllowed() } }
+                    Toggle(s.driveLock, "Lock editing while driving") { c.setDriveLock(it) } }
+            } }
         }
     }
 }
 
 private val CHECK_NEXT = mapOf(
-    "No microphone signal" to "Connect the USB microphone, then check again",
-    "The check stopped" to "Check again",
+    "No signal from the USB microphone" to "Check the cable, then check again",
+    "No signal from the head-unit microphone" to "Check again",
+    "No microphone signal" to "Check again",
     "Android refused the test sound" to "Close the other audio apps, then check again",
     "Another measurement is running" to "Stop it in Auto-tune or Processing, then check again",
     "Not during a call" to "End the call, then check again")
@@ -215,9 +243,11 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
                     Txt(l, T.cap, p.text2) } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            listOf("Real −3 dB point" to (m.minus3()?.let { "${it.toInt()} Hz" } ?: "None"), "Label value" to (m.labelHz?.let { "${it.toInt()} Hz at 4 Ω" } ?: "No filter"),
-                "Phase at 700 Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.text3); Txt(v, weight = W.medium) } }
+            // calculated from example driver values: an estimate, not a measurement (DATA-09, DATA-13)
+            listOf("Estimated −3 dB point" to (m.minus3()?.let { "${it.toInt()}\u00A0Hz" } ?: "Not found"), "Label value" to (m.labelHz?.let { "${it.toInt()}\u00A0Hz at 4\u00A0Ω" } ?: "No filter on the label"),
+                "Estimated phase at 700 Hz" to sgn(m.phaseAt700(), 0) + "°").forEach { (k, v) -> Column { Txt(k, T.cap, p.text3); Txt(v, T.body.num(), weight = W.medium) } }
         }
+        Txt("Example driver values: change them to your speakers", T.cap, p.text3)
         // all six values visible at once: two columns of three (no hidden rows under a scroll)
         fun r2(v: Double) = (v * 100).roundToLong() / 100.0              // rounds, so 0.1 + 0.2 does not become 0.29
         // the Thiele–Small short names come with their meaning (audit N17)

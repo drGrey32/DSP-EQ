@@ -26,6 +26,7 @@ import com.soundstage.dsp.data.PresetStore
 import com.soundstage.dsp.dsp.Band
 import com.soundstage.dsp.dsp.BandType
 import com.soundstage.dsp.state.Ab
+import com.soundstage.dsp.state.Dialog
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.HkAmp
 import com.soundstage.dsp.state.Screen
@@ -113,10 +114,10 @@ class ControlsTest {
         tap("Rename"); check("Rename opens a dialog", s.dialog != null)
         try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
         tap("Rename", 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
-        tap("Delete preset"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
+        tap("Delete “Renamed tune”"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
         tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
         tap("Discard changes and load"); check("Discard and load", s.activeId == "flat")
-        tap("Save the preset in use as new"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
+        tap("Save a copy of the preset in use"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         // ---------- Speakers
         tap("Speakers"); check("Rail Speakers", s.screen == Screen.SPEAKERS)
@@ -140,6 +141,7 @@ class ControlsTest {
         val la = s.fx.loudAmt; tapDesc("Amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
         tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn == true)
         tap("Road noise"); tapDesc("Stock speed volume up"); check("Stock speed volume + (on Road noise)", s.fx.speedVol == 1)
+        org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
         tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
         tap("Volume chain"); check("Volume chain shows the check button", shows("Run the volume check"))
         tap("Run the volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
@@ -251,7 +253,7 @@ class ControlsTest {
         c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -30f }))
         assertTrue("frame shown", c.frame.value != null && !s.spectrumIdle)
         Thread.sleep(1600); rule.waitForIdle()
-        assertTrue("cleared and marked", c.frame.value == null && s.spectrumIdle && shows("No sound"))
+        assertTrue("kept, faded and marked (MOT-15)", c.frame.value != null && s.spectrumIdle && shows("No sound"))
     }
 
     /** Audit T4: "Send again" clears the marks and sends the bands again. */
@@ -260,5 +262,86 @@ class ControlsTest {
         assertTrue("line shown", shows("not confirmed"))
         tap("Send again")
         assertTrue("marks cleared", s.unconfirmed.isEmpty())
+    }
+
+    // ---------- HighBar 13.4.2 audit, pack 1 (tests name the rule they cover)
+
+    @Test fun `PLAT-30 editing is off while the car moves`() {
+        start(); c.setMovingForTest(true); rule.waitForIdle()
+        assertTrue("driving panel", shows("Stop the car to edit bands"))
+        val n = s.bands.size; tapDesc("Add band"); assertTrue("no band added", s.bands.size == n)
+        c.dialog(Dialog.Rename("rec3", "x")); assertTrue("no text entry", s.dialog == null)
+        tap("Bypass"); assertTrue("A/B still works", s.ab == Ab.BYPASS)
+    }
+
+    @Test fun `DATA-07 a lost link turns the chip controls off`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, linkLost = true, linkLostAt = System.currentTimeMillis())); rule.waitForIdle()
+        assertTrue("says so", shows("Link lost"))
+        val hu = s.speakers.hpfFront; tap("High-pass"); tapDesc("Head-unit output up")
+        assertTrue("no change", s.speakers.hpfFront == hu)
+    }
+
+    @Test fun `A11Y-26 Undo has no timer and a deleted preset can come back`() {
+        start(); c.deleteBand(0); rule.waitForIdle(); Thread.sleep(1500)
+        assertTrue("Undo still there", s.toast?.undo != null && shows("Undo"))
+        tap("Close"); assertTrue("closed", s.toast == null)
+        c.delete("p9"); rule.waitForIdle()
+        assertTrue("in Recently deleted", s.trash.any { it.second.id == "p9" } && s.presets.none { it.id == "p9" })
+        c.restore("p9"); assertTrue("restored", s.presets.any { it.id == "p9" } && s.trash.isEmpty())
+    }
+
+    @Test fun `MOT-08 reduced motion in the app`() {
+        start(); c.setMotion("reduced"); assertTrue(s.reducedMotion); c.setMotion("system")
+    }
+
+    @Test fun `PLAT-26 a refused microphone is said with the way back`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.AUTO)); c.micRefused(); rule.waitForIdle()
+        assertTrue("first refusal", shows("Microphone not allowed") && shows("Ask again"))
+        c.micRefused(); rule.waitForIdle()
+        assertTrue("second refusal", shows("Open app settings"))
+    }
+
+    @Test fun `A11Y-18 the EQ curve is named with its content`() {
+        start()
+        val d = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("EQ curve", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("summary with bands", d.isNotEmpty() && d[0].config[SemanticsProperties.ContentDescription][0].contains("Band 1"))
+    }
+
+    // ---------- pack 2
+
+    @Test fun `COMP-59 a new filter type keeps Q and gain`() {
+        start(); val b = s.bands[0]; c.setType(0, com.soundstage.dsp.dsp.BandType.LOW_SHELF)
+        assertTrue(s.bands.first { it.freq == b.freq }.let { it.q == b.q && it.gain == b.gain })
+    }
+
+    @Test fun `COMP-27 an exact value from the number field`() {
+        start(); c.setValue(0, 'g', 3.3); assertTrue(s.editBands.any { it.gain == 3.3 })
+        c.setValue(0, 'g', 40.0); assertTrue("kept in range", s.editBands.none { it.gain > 12.0 })
+    }
+
+    @Test fun `COMP-25 an empty name is said at the field`() {
+        start(); c.dialog(Dialog.Rename("p9", "")); rule.waitForIdle()
+        tap("Rename", rule.onAllNodesWithText("Rename", useUnmergedTree = true).fetchSemanticsNodes().size - 1); assertTrue("dialog stays and says why", s.dialog != null && shows("Name: 1 to 40 characters"))
+    }
+
+    @Test fun `NAV-43 Delete is shown off with its reason`() {
+        start(); tap("Presets"); rule.waitForIdle()
+        assertTrue(shows("cannot be deleted"))
+    }
+
+    @Test fun `STATE-39 the next position waits for the driver`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.AUTO, auto = s.auto.copy(step = 2, measuring = true, waitingNext = true, positionsDone = 2))); rule.waitForIdle()
+        assertTrue(shows("Measure position 3")); c.nextPosition(); assertTrue(!s.auto.waitingNext)
+    }
+
+    @Test fun `CALM-03 the owner's Stop is a plain note`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 2, acousticResult = "Stopped after 2 of 8 checks")); rule.waitForIdle()
+        assertTrue(shows("Stopped after 2 of 8 checks"))
+    }
+
+    @Test fun `STATE-51 the offset needs a second tap`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 2, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38))); rule.waitForIdle()
+        tap("Apply offset 70\u00A0%"); assertTrue("not yet", !s.vcheck.sending && shows("Tap again"))
+        tap("Tap again to apply 70\u00A0%"); assertTrue("sent", s.vcheck.sending)
     }
 }

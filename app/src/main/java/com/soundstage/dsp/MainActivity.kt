@@ -39,10 +39,11 @@ class MainActivity : ComponentActivity(), Host {
             .putExtra(DspService.EXTRA_CODE, r.resultCode).putExtra(DspService.EXTRA_DATA, r.data))
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false
-        if (ok) afterMic?.invoke(); afterMic = null }
+        // a refusal is said at the cause, with the way to ask again (PLAT-26)
+        if (ok) { controller.micAllowed(); afterMic?.invoke() } else controller.micRefused(); afterMic = null }
     private var afterLocation: (() -> Unit)? = null
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false
-        if (ok) afterLocation?.invoke() else controller.roadRefused(); afterLocation = null }
+        if (ok) { afterLocation?.invoke(); controller.driveLockAllowed() } else controller.roadRefused(); afterLocation = null }
     private val openQr = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
         uri ?: return@registerForActivityResult
         val bmp = runCatching { contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }) } }.getOrNull()
@@ -61,20 +62,16 @@ class MainActivity : ComponentActivity(), Host {
             // The prompt waits for the start-up (the service and the chip come first); playback capture
             // also needs RECORD_AUDIO, so that is asked first.
             val ready = s.start is Start.Ready
+            // no permission or consent when a screen opens: only from "Allow capture" or the Mic segment (NAV-26, A11Y-20)
             LaunchedEffect(s.spectrum, s.screen, ready) {
-                if (s.screen == Screen.TUNE && s.spectrum == SpectrumKind.MEDIA && controller.needsProjection && !captureAsked) {
-                    controller.restartSpectrum()                               // the coarse analyser until the consent
-                    if (ready) askMicPermission { askCapture() }
-                }
-                else if (s.screen == Screen.TUNE && s.spectrum == SpectrumKind.MIC) askMicPermission { controller.restartSpectrum() }
-                else if (s.screen == Screen.TUNE) controller.restartSpectrum() else controller.stopSpectrum()
+                if (s.screen == Screen.TUNE) controller.restartSpectrum() else controller.stopSpectrum()
             }
             AppRoot(controller, s, this)
         }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); updateLights(newConfig) }
-    override fun onResume() { super.onResume(); updateLights(resources.configuration) }
+    override fun onResume() { super.onResume(); updateLights(resources.configuration); controller.refreshMotion() }
     override fun onStart() { super.onStart(); if (controller.state.value.screen == Screen.TUNE) controller.restartSpectrum() }
     override fun onStop() {
         super.onStop()
@@ -96,6 +93,8 @@ class MainActivity : ComponentActivity(), Host {
             .putExtra(Intent.EXTRA_SUBJECT, "$name.soundstage.json").putExtra(Intent.EXTRA_TEXT, json), "Share preset"))
     }
     override fun askCapture() {
+        // playback capture needs RECORD_AUDIO first; both come from the "Allow capture" tap
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMicPermission { askCapture() }; return }
         captureAsked = true; hostBusy = true
         capture.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
     }
@@ -107,6 +106,9 @@ class MainActivity : ComponentActivity(), Host {
     override fun askLocationPermission(then: () -> Unit) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) then()
         else { afterLocation = then; hostBusy = true; locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION) }
+    }
+    override fun openAppSettings() {
+        runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
     }
     override fun pickQrImage() { hostBusy = true; openQr.launch(arrayOf("image/*")) }
 
