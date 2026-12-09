@@ -1,0 +1,3 @@
+[submodule "highbar"]
+	path = highbar
+	url = https://github.com/drGrey32/HighBar.git

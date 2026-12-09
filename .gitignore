@@ -6,3 +6,6 @@ __pycache__/
 .cxx/
 .externalNativeBuild/
 .kotlin/
+audit-pack*.md
+audit-pack*-areas/
+highbar-shots/

@@ -2,22 +2,55 @@
 
 ## Design standard
 
-The interface follows HighBar 4.0.1 (https://github.com/drGrey32/HighBar) and this repository's `DESIGN.md`.
-Read both before you change the interface. HighBar is cloned next to this repository (`../highbar`), not as a
-submodule; `DESIGN.md` records the version.
+The interface follows HighBar (in `highbar/`, a git submodule pinned to one version; the version is in
+`highbar/VERSION`) and this repository's `DESIGN.md`. Read both before you change the interface.
 
-- Binding rules: `../highbar/AGENT-RULES.md`.
+@highbar/AGENT-RULES.md
+
 - The interactive design is `design/Main.dc.html`, built from `design/nightdrive/Main.tpl.html`,
   `design/nightdrive/Tune.src.html`, `design/nightdrive/_script.part` and `design/nightdrive/style.css` by
   `python3 design/assemble.py` (published as the "Soundstage DSP — app design"
   artifact). Change the design there first, then the app (HighBar `process/prototype-parity.md`).
 - Components come only from the gallery `design/Gallery.dc.html` (TELL-82). A new component goes into the gallery
   first.
-- Before you say "done", run `node ../highbar/checks/highbar-check.mjs --root design` (0 errors) and the browser audit
+- Before you say "done", run `node highbar/checks/highbar-check.mjs --root design` (0 errors) and the browser audit
   on each changed screen in Night and Day, and look at the screenshots, also in grayscale.
 - Do not build the APK until the owner says so.
 - The app is in `app/` (Kotlin, Compose; see `app/README.md`). Check it without an APK:
   `./gradlew :app:compileDebugKotlin :app:externalNativeBuildDebug :app:testDebugUnitTest :app:lintDebug`.
+- Get the submodule after a clone: `git submodule update --init highbar`. In a Claude Code cloud session, the HighBar
+  repository must be attached to the session too (it is private).
+- Turn on the pre-commit check once for each clone: `git config core.hooksPath .githooks`.
+- `.claude/settings.json` runs the HighBar check after each edit (`highbar/checks/hooks/post-edit.mjs`).
+- `highbar.baseline.json` lists the deviations that `DESIGN.md` records (owner approval 2026-12-06) and the findings
+  that were known when the app adopted HighBar 13.4.2. The findings are not fixed yet (owner decision 2026-12-09). Do
+  not add a new finding to it to make a change pass.
+- To move to a newer HighBar version, read `highbar/CHANGELOG.md` first, check out the new version in `highbar/`, and
+  bump the app version (`versionName` and `versionCode` in `app/build.gradle.kts`).
+
+### How to audit (the owner says "audit", "audit against HighBar" or "release audit")
+
+Always use the HighBar audit pack. Do not read the rule files (`highbar/rules/`, `highbar/agent/rules-compact/`)
+to do an audit: the pack holds the rules that apply, as yes/no questions. Read a rule file only when one finding is
+not clear.
+
+1. Check that `highbar/VERSION` exists. If it does not, run `git submodule update --init highbar`. If that fails (in a
+   cloud session, the private HighBar repository is not attached), stop and tell the owner. Do not audit without the
+   pack.
+2. Make the pack and log it:
+   - a change: `node highbar/checks/highbar-audit-pack.mjs --since main --out audit-pack.md --log highbar-audits/packs.jsonl`
+   - a release audit: the same command with `--all` in place of `--since main`
+   - after a fix in the same session: `--after audit-pack.md` (about 2,000 tokens)
+3. Follow `highbar/ADOPT.md`, step 6:
+   - The auditor writes one worksheet line for every rule of sections 1 and 2 (`<ID> yes|no|n/a <evidence>`), then the
+     table `| Rule ID | where | problem | fix |` from the "no" lines. At most 2 changes for each auditor.
+   - When the pack splits (`audit-pack-areas/`), give each area file to one subagent on a medium model; the tells area
+     and the joined table go to the large model.
+   - Then one subagent on a small model reads only the joined table and the rules it cites, and removes each row that
+     the code or the screen does not support.
+4. Save the final table as `highbar-audits/<date>-<short name>.md` and commit it with `highbar-audits/packs.jsonl`.
+   Each quarter, run `node highbar/checks/rule-stats.mjs --log highbar-audits/packs.jsonl --results highbar-audits`
+   and give the result to the owner.
 
 ## Design brief: Night drive (TELL-64)
 

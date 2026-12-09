@@ -5,9 +5,9 @@ the head-unit lights are on) and **Day** (light). It replaces **Cockpit strip** 
 owner rejected as "outdated and cheap". Sections 4.1 to 4.6 keep the Cockpit strip record; the binding values are in
 the section "Night drive" below.
 
-This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 4.0.1
-(https://github.com/drGrey32/HighBar, commit `64efd86`). HighBar is cloned next to this repository (`../highbar`),
-not as a submodule (the cloud session refused `git submodule add`; HighBar `ADOPT.md` §1). The device facts are in
+This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 13.4.2
+(https://github.com/drGrey32/HighBar, a git submodule in `highbar/`; the design was made with HighBar 4.0.1, commit
+`64efd86`). The device facts are in
 `docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md` and `docs/APP_INTEGRATION.md`. This file is binding for every person
 and agent that changes the interface.
 
@@ -290,7 +290,7 @@ the owner rejected that look, and its type sizes would be counted with Night dri
 
 ### HighBar review of the full prototype (2026-12-06)
 
-- Static check, `node ../highbar/checks/highbar-check.mjs --root design`: 0 errors, 0 warnings.
+- Static check, `node highbar/checks/highbar-check.mjs --root design`: 0 errors, 0 warnings.
 - Browser audit (`highbar-page` audit at 1333 × 640) on 25 views in Night and Day (Tune 4, Speakers 5, Auto-tune 4,
   Processing 4, Presets 4 with the dialog, System 4) and on the gallery: only the ambient light (recorded). Run again
   after revision 3: the same result. With the rename
@@ -454,3 +454,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-06 | Design frame 1333 × 640 dp (2000 × 1200 panel, FYT bars, density 240). Exact filters on the chip (direct access) remove the shelf and 1 dB rounding error | Sections 1, 4.4, 4.0 | Screenshots from the head unit; C32107 EQ slots take any biquad |
 | 2026-12-05 | Owner chose direction A, Cockpit strip. Radius set changed from 4/8/12 to 2/4/8 (twin match, no domain reason). Component gallery built first (TELL-82); full prototype rebuilt with the C32107 facts | TELL-62, TELL-63, TELL-82 | Owner's choice; twin test |
 | 2026-12-05 | Device facts changed: C32107 (16 parametric bands, front/rear banks, delays need surround, per-pair high-pass, chip spectrum, three volume stages) | Section 4.0 | Owner's live ADB capture and decompiled `com.syu.ms` |
+| 2026-12-09 | HighBar is a submodule in `highbar/`, pinned to 13.4.2. The design is not changed: the findings of 13.4.2 are in `highbar.baseline.json`, and the deviations of 2026-12-06 are its deviations | ADOPT §1 | Owner asked to connect the app to HighBar; the findings wait for the owner |

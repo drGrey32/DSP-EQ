@@ -1,0 +1,92 @@
+{
+  "deviations": [
+    {
+      "rule": "TELL-01",
+      "why": "DESIGN.md: cabin ambient light and spectrum fill only (owner approved 2026-12-06)"
+    },
+    {
+      "rule": "TELL-26",
+      "why": "DESIGN.md: cabin ambient light and spectrum fill only (owner approved 2026-12-06)"
+    },
+    {
+      "rule": "PLAT-08",
+      "why": "DESIGN.md: no visible scroll bars (owner approved 2026-12-06)"
+    },
+    {
+      "rule": "COL-04",
+      "why": "DESIGN.md: eight band colours identify bands (owner approved 2026-12-06)"
+    },
+    {
+      "rule": "TELL-22",
+      "why": "DESIGN.md: eight band colours identify bands (owner approved 2026-12-06)"
+    }
+  ],
+  "accepted": [
+    {
+      "check": "adaptive-icon",
+      "file": "app/src/main/AndroidManifest.xml",
+      "contains": "The launcher icon @drawable/ic_launcher has no adaptive icon",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "android-orientation",
+      "file": "app/src/main/AndroidManifest.xml",
+      "contains": "android:screenOrientation=\"landscape\". Support rotation, fol",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "permission-on-load",
+      "file": "app/src/main/java/com/soundstage/dsp/MainActivity.kt",
+      "contains": ".launch(Manifest.permission in onCreate(): the system dialog",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "font-synthesis",
+      "file": "design/Gallery.dc.html",
+      "contains": "The project ships the web font \"Inter\" and does not set font",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "fallback-face",
+      "file": "design/Gallery.dc.html",
+      "contains": "The project ships the web font \"Inter\" with no fallback @fon",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "scrim-alpha",
+      "file": "design/Gallery.dc.html",
+      "contains": "Scrim oklch(.08 .01 265 / .62) on token --scrim has alpha 0.",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "scrim-alpha",
+      "file": "design/Main.dc.html",
+      "contains": "Scrim oklch(.08 .01 265 / .62) on token --scrim has alpha 0.",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "dialog-element",
+      "file": "design/Main.dc.html",
+      "contains": "<div role=\"dialog\">. Build the dialog on <dialog> and open i",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "scrim-alpha",
+      "file": "design/NightDrive-Tune.dc.html",
+      "contains": "Scrim oklch(.08 .01 265 / .62) on token --scrim has alpha 0.",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "dialog-element",
+      "file": "design/nightdrive/Main.tpl.html",
+      "contains": "<div role=\"dialog\">. Build the dialog on <dialog> and open i",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    },
+    {
+      "check": "scrim-alpha",
+      "file": "design/nightdrive/style.css",
+      "contains": "Scrim oklch(.08 .01 265 / .62) on token --scrim has alpha 0.",
+      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
+    }
+  ]
+}

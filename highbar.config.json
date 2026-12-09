@@ -1,0 +1,5 @@
+{
+  "exclude": ["**/node_modules/**", "**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/.git/**", "**/*.min.*",
+              "**/twins/**", "design/directions/**", "design/cockpit/**", "design/Cockpit-*.dc.html",
+              "reference/**", "docs/**", "**/test/**", "**/androidTest/**"]
+}
