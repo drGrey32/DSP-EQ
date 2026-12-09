@@ -3,7 +3,9 @@
 Design system: **Night drive** (approved by the owner on 2026-12-06). Colour themes: **Night** (dark, default when
 the head-unit lights are on) and **Day** (light). It replaces **Cockpit strip** (direction A, 2026-12-05), which the
 owner rejected as "outdated and cheap". Sections 4.1 to 4.6 keep the Cockpit strip record; the binding values are in
-the section "Night drive" below.
+the section "Night drive" below. Revision 10 (2026-12-09, HighBar 13.4.2 audit) replaces the Cockpit colour, type,
+icon and motion tables of sections 4.2 to 4.6 with Night drive tables, and records the plan, the reasons and the
+process deviations that the audit asked for.
 
 This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 13.4.2
 (https://github.com/drGrey32/HighBar, a git submodule in `highbar/`; the design was made with HighBar 4.0.1, commit
@@ -43,12 +45,16 @@ which controls do nothing in a car with a factory amplifier, and never claims mo
 **Feeling.** In control and unhurried. The user must never feel that the app changed the car by itself, or that a
 number is more exact than it is.
 
-**Posture (SPACE-09):**
+**Posture (SPACE-09; replaced in revision 10):**
 
 | Screen | Posture | What it sets |
 |---|---|---|
-| Tune, Speakers, Auto-tune, Processing, System | Sovereign, parked | Persistent navigation, quiet chrome, rows of 48 px (touch), dense values |
-| Presets and A/B while driving | Transient | One task, targets ≥ 64 px, no text input, no dialogs |
+| Tune, Speakers, Auto-tune, Processing, System | Sovereign, parked | Persistent navigation (rail), quiet chrome, controls and rows of 48 dp (touch), dense values |
+| Presets | Sovereign, with the driving rules of PLAT-30 | Rail, 48 dp controls and 56 dp rows when parked. While driving: rows 64 dp, Load and Load to B only, no text entry, no Rename or Save as dialog, Delete and Import off |
+| Tune while driving (the driving panel) | Transient | A / B / Bypass at 64 dp, the preset name, the graph read only; one caution "Stop the car to edit bands" |
+
+The old row "Presets and A/B while driving: Transient" is replaced: Presets keeps the rail and its parked controls,
+and the driving lock (revision 10) gives the transient rules.
 
 **Viewing geometry (TYPE-36).** Design distance 60 cm (parked, hand on the screen). Panel: 9", **2000 × 1200 px**
 (5:3; measured from the 8 head-unit screenshots in `docs/evidence/screens/`, which are 1000 × 600 half-size copies;
@@ -114,7 +120,9 @@ AK7738 facts of design 1.0.
 | Persistence | Layer A (IPC) settings are saved by `com.syu.ms` and restored at boot. Layer C (I2C) settings are lost on volume, source, call and wake events | State per setting: "Saved in the head unit" or "Kept by the app". |
 | No-ops on C32107 | Commands 17, 18, 63–66, 68–72, 74–78, 83, 84, 89 | Not shown (STATE-28: say why once, in System). |
 
-### 4.1 The five decisions (Cockpit strip)
+### 4.1 The five decisions (Cockpit strip; replaced in revision 10)
+
+Replaced in revision 10 by "Night drive plan" (TELL-61). Kept as history.
 
 | Decision | Choice | Reason from the domain | Source era |
 |---|---|---|---|
@@ -124,7 +132,9 @@ AK7738 facts of design 1.0.
 | Layout model | The response strip on top of every screen; the work area below; tabs at the bottom, Tune at the driver's end | The response at the seat is the subject of every screen; the bottom edge is the shortest reach on a dash | Flight-deck displays, 1990s to now |
 | Tone of voice | ASD-STE100, matter of fact, like a judge's score sheet | The owner reads it parked and often tired | |
 
-### 4.2 Colour
+### 4.2 Colour (Cockpit strip; replaced in revision 10)
+
+Replaced in revision 10 by the Night drive colour table (COL-39). Kept as history; not binding.
 
 Tokens: `design/cockpit/style.css` (`.app[data-theme=night]`, `.app[data-theme=day]`). Neutral hue 70, lean warm.
 
@@ -143,7 +153,9 @@ Tokens: `design/cockpit/style.css` (`.app[data-theme=night]`, `.app[data-theme=d
 Every text pair passes WCAG 2.2 AA in both themes (HighBar browser audit, 2026-12-05: 0 findings). Selected
 segments use a neutral fill with an accent underline, so a view has at most one accent fill (COL-04).
 
-### 4.3 Type
+### 4.3 Type (Cockpit strip; replaced in revision 10)
+
+Replaced in revision 10 by the Inter 4.1 type table (TYPE-25). B612 is not used. Kept as history; not binding.
 
 | Property | B612 | B612 Mono |
 |---|---|---|
@@ -162,18 +174,25 @@ segments use a neutral fill with an accent underline, so a view has at most one 
 
 B612 ships only 400 and 700, so titles use 700 (TELL-81 reason: the face has no 600). No letter spacing.
 
-### 4.4 Space, size, shape
+### 4.4 Space, size, shape (Cockpit strip; replaced in revision 10)
+
+Replaced: the frame, space scale and targets stay; the radii (12, 18, 24, 28 and round), the layout and the insets
+are in the Night drive section and revision 10. Kept as history.
 
 Frame 1333 × 640 dp: top bar 56, response strip 80 (232 on Tune and on the auto-tune result), tab bar 56.
 Space 4, 8, 12, 16, 24, 32. Touch targets 48 px (44 px inside segmented controls). Radii 2, 4, 8 px: soft keys and
 display frames of cockpit screens (this replaces the drawn 4/8/12, which matched the twins with no domain reason).
 Shadows: `--shadow-1` (toast), `--shadow-2` (dialog), each two ink layers.
 
-### 4.5 Icons
+### 4.5 Icons (replaced in revision 10)
 
-Inline SVG on a 24 px grid, 1.75 px stroke, round caps, `currentColor`, always with a word.
+Replaced in revision 10 by "Icons and illustration": the stroke is 2 px at 24 dp (the code value), sizes 20 and 24 dp
+only. Old text, kept as history: Inline SVG on a 24 px grid, 1.75 px stroke, round caps, `currentColor`, always with a word.
 
 ### 4.6 Motion: action frequency (MOT-03)
+
+Still valid. The motion tokens and the reduced-motion values are in revision 10 (MOT-18); the row "4/s with reduced
+motion" is now done in the app and the design.
 
 | Action | Times per day | Started by | Motion |
 |---|---|---|---|
@@ -188,7 +207,8 @@ Inline SVG on a 24 px grid, 1.75 px stroke, round caps, `currentColor`, always w
 corrected curve; the measured curve dims to 35 % in 400 ms (`--dur-sig`), and the strip readout shows the error before
 and after. Off with reduced motion. Everything else uses the gallery components (`design/Gallery.dc.html`).
 
-**Identity carriers (TELL-79), all directions:** (1) the seat marker (the dashed ring at the driver's head, used in
+**Identity carriers (TELL-79), all directions (replaced in revision 10: carrier 2, the source tag, was removed in
+revision 6; the current carriers are in revision 10):** (1) the seat marker (the dashed ring at the driver's head, used in
 the car diagram and the measurement positions); (2) the source tag beside every value (Read, Calculated, Measured,
 Entered); (3) the direction's face. Logo-off test: not done yet.
 
@@ -216,6 +236,12 @@ of pro audio plugin on the EQ and spectrum". The owner approved the Tune concept
 | Radius | 12 bands and value tiles, 18 wells and the rail tile, 24 segments, 28 buttons and the segment track; round buttons | Modern car UIs; concentric (SURF-21) |
 | Graph | One colour per band (point with its number, chip, own band curve), white sum curve, spectrum with a soft vertical fill | Pro-audio plugins (FabFilter-like) |
 | Speaker marks | Left circle, right diamond, sub square, each with its colour | Colour plus shape (COL-24), readable in grayscale |
+
+Replaced in revision 10: the Face row (`tnum` only on numbers; optical size 32 for 22 sp and larger), the Palette
+reason "CarPlay dark: black, tonal cards, one blue" (tonal cards were removed in revision 3; the reasons are now in the
+colour table, COL-31), the Face reason "closest open face to SF Pro" (now measured properties, TYPE-01), and the
+Speaker marks colours (now neutral text colours and shapes; band colours mark bands only, DATA-26). Accent and
+spectrum: the spectrum hue is 200 (was 240).
 
 Revision 2 (owner, 2026-12-06: "spectrum at the highest resolution the DSP takes; sizes do not fit the theme; the page
 is too plain and dark, give it depth and life; more engaging; use the psychology in HighBar"):
