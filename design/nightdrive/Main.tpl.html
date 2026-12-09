@@ -14,7 +14,7 @@
 /*@STYLE@*/
 </style>
 </helmet>
-<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}">
+<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}">
   <div class="amb" style="opacity:{{ambOp}}" aria-hidden="true"></div>
 
   <!-- ============ START: first open (J1), its error paths, first start after an update (J9) ============ -->
@@ -25,7 +25,7 @@
         <p class="lead">{{su.lead}}</p>
         <div class="col" style="gap:0">
           <sc-for list="{{su.rows}}" as="r" hint-placeholder-count="4">
-            <div class="row" style="min-height:56px"><div class="rlbl med">{{r.k}}</div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg></sc-if>{{r.v}}</span></div>
+            <div class="row" style="min-height:56px"><div class="rlbl med">{{r.k}}</div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg></sc-if>{{r.v}}</span></div>
           </sc-for>
         </div>
         <div class="hstack" style="justify-content:flex-end;gap:8px"><sc-for list="{{su.buttons}}" as="b" hint-placeholder-count="1"><button class="{{b.cls}}" onClick="{{b.go}}" disabled="{{b.dis}}">{{b.label}}</button></sc-for></div>
@@ -40,28 +40,39 @@
     <button class="tile" onClick="{{goAuto}}" aria-current="{{cur.auto}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path></svg></span>Auto-tune</button>
     <button class="tile" onClick="{{goFx}}" aria-current="{{cur.fx}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
     <button class="tile" onClick="{{goPre}}" aria-current="{{cur.pre}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
-    <button class="tile" onClick="{{goSys}}" aria-current="{{cur.sys}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>System</button>
+    <button class="tile" onClick="{{goSys}}" aria-current="{{cur.sys}}"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>System</button>
     <div class="grow"></div>
     <div class="railsep" aria-hidden="true"></div>
     <button class="tile" onClick="{{toggleTheme}}" aria-label="{{themeAria}}"><span class="ib"><sc-if value="{{isNight}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg></sc-if></span>{{themeLabel}}</button>
   </nav>
 
-  <div class="main">
+  <div class="{{mainCls}}">
     <header class="head">
       <h1 class="vh">{{title}}</h1>
-      <button class="chooser" onClick="{{goPre}}" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetName}}<span class="muted">{{presetState}}</span></span><sc-if value="{{notPre}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></sc-if></button>
-      <div class="tslot" role="status"><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="toast">{{toastText}}<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if></div></sc-if></div>
+      <button class="chooser" onClick="{{goPre}}" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetShort}}<span class="muted">{{presetState}}</span></span><sc-if value="{{notPre}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></sc-if></button>
+      <div class="tslot"><div class="{{tCls}}"><span class="tlive" role="status" aria-live="polite"><sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{linkText}}</span></sc-if><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved: tap Save to try again</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}">{{toastText}}</sc-if></span><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q" onClick="{{closeToast}}">Close</button></sc-if></div></div>
       <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
-        <div class="seg" role="group" aria-label="EQ mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+        <div class="seg" role="group" aria-label="EQ mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div>
       </sc-if>
+      <sc-if value="{{abHead}}" hint-placeholder-val="{{true}}">
       <div class="seg" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
+      </sc-if>
       <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}">{{saveLabel}}</button>
     </header>
+    <sc-if value="{{drvLine}}" hint-placeholder-val="{{false}}"><span class="st cau drvline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to change settings</span></sc-if>
 
 <!-- ============ TUNE ============ -->
     <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
 /*@GRAPH@*/
+    <sc-if value="{{bandsOn}}" hint-placeholder-val="{{true}}">
 /*@BANDS@*/
+    </sc-if>
+    <sc-if value="{{drvTune}}" hint-placeholder-val="{{false}}">
+      <section class="drvp" aria-label="Driving">
+        <div class="seg tall" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
+        <div class="col" style="gap:4px"><span class="dname">{{presetName}}</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands</span></div>
+      </section>
+    </sc-if>
     </sc-if>
 
 <!-- ============ SPEAKERS ============ -->
@@ -103,16 +114,16 @@
             </div>
             <div class="t-cap sec" style="position:absolute;right:16px;top:12px;max-width:60%;text-align:right">{{pinInfo}}</div>
           </div>
-          <div class="key"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Sound image</span><span><i class="D"></i>Delay</span></div>
+          <div class="hstack"><div class="key grow"><span><i></i>Left</span><span><i class="R"></i>Right</span><span><i class="S"></i>Sub</span><span><i class="H"></i>Sound image</span><span><i class="D"></i>Delay</span></div><span class="why">Drawing, not a measurement</span></div>
         </section>
         <section class="card pad col" style="width:540px;flex-shrink:0" aria-label="Speaker settings">
-          <div class="seg full" role="tablist" aria-label="Speaker settings"><sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
-          <div class="col scroll" style="gap:0">
+          <div class="seg full" role="tablist" aria-label="Speaker settings" onKeyDown="{{rove}}"><sc-for list="{{spkTabs}}" as="g" hint-placeholder-count="4"><button role="tab" id="{{g.id}}" tabindex="{{g.ti}}" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
+          <div class="col scroll" style="gap:0" role="tabpanel" aria-labelledby="{{spkTabId}}">
             <sc-if value="{{tabAlign}}" hint-placeholder-val="{{true}}">
-              <div class="row"><div class="rlbl">Surround stage</div><button class="sw" role="switch" aria-checked="{{surrS}}" aria-label="Surround stage" onClick="{{toggleSurr}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
-              <div class="row"><div class="seg full grow" role="group" aria-label="Listening seat"><sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+              <div class="row"><div class="rlbl">Surround stage</div><button class="sw" role="switch" aria-checked="{{surrS}}" aria-label="Surround stage" onClick="{{toggleSurr}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{surrLabel}}</button></div>
+              <div class="row"><div class="seg full grow" role="group" aria-label="Listening seat"><sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{distRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if></div>
+                <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if><sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">cm</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.dis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
               <div class="row cols2"><div><div class="rsub">Delay, left side</div><div class="big">{{dL}}<span class="u">ms</span></div></div><div><div class="rsub">Delay, right side</div><div class="big">{{dR}}<span class="u">ms</span></div></div></div>
@@ -120,20 +131,23 @@
             </sc-if>
             <sc-if value="{{tabHpf}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{hpfRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}</div>
-                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">Hz</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
-              <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{true}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The rear high-pass removes the bass below {{rearHpf}} Hz from the rear pair</span></sc-if>
-              <sc-if value="{{subHpfWarn}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Also removes the bass below {{frontHpf}} Hz from the sub</span></sc-if>
+              <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{true}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The rear high-pass removes the bass below {{rearHpf}}&nbsp;Hz from the rear pair</span></sc-if>
+              <sc-if value="{{subHpfWarn}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Also removes the bass below {{frontHpf}}&nbsp;Hz from the sub</span></sc-if>
             </sc-if>
             <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
+              <sc-if value="{{noHk}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{noHkText}}</span></sc-if>
+              <sc-if value="{{hkOk}}" hint-placeholder-val="{{true}}">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
-                <div class="row" style="min-height:60px"><div class="rlbl">{{r.label}}</div>
-                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <div class="row" style="min-height:60px"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
+              </sc-if>
             </sc-if>
             <sc-if value="{{tabSub}}" hint-placeholder-val="{{false}}">
-              <div class="row"><div class="rlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" aria-label="Head-unit sub output" onClick="{{toggleSub}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
+              <div class="row"><div class="rlbl">Head-unit sub output</div><button class="sw" role="switch" aria-checked="{{subS}}" aria-label="Head-unit sub output" onClick="{{toggleSub}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{subLabel}}</button></div>
               <sc-for list="{{subRows}}" as="r" hint-placeholder-count="3">
                 <div class="row"><div class="rlbl">{{r.label}}</div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{subDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
@@ -150,33 +164,41 @@
       <div class="col" style="flex:1;gap:16px">
         <ol class="steps" aria-label="Auto-tune steps">
           <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
-            <li><button class="{{s.cls}}" onClick="{{s.go}}" aria-current="{{s.cur}}"><span class="num"><sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if></span>{{s.label}}</button></li>
+            <li><button class="{{s.cls}}" onClick="{{s.go}}" aria-current="{{s.cur}}"><span class="ord"><sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if></span>{{s.label}}</button></li>
           </sc-for>
         </ol>
         <sc-if value="{{st0}}" hint-placeholder-val="{{true}}">
+          <p class="copy">{{autoLead}}</p>
           <div class="screen">
-            <section class="card pad col" style="flex:1"><h2 class="t-head strong">Microphone</h2>
-              <div role="radiogroup" aria-label="Microphone"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="radio" role="radio" aria-checked="{{m.on}}" onClick="{{m.go}}"><span class="mk"></span><span class="med">{{m.name}}</span></button></sc-for></div>
+            <section class="card pad col" style="flex:1"><h2 class="t-head strong" id="mic-h">Microphone</h2>
+              <div role="radiogroup" aria-labelledby="mic-h" onKeyDown="{{rove}}"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="radio" role="radio" aria-checked="{{m.on}}" tabindex="{{m.ti}}" onClick="{{m.go}}" disabled="{{drv}}"><span class="mk"></span><span class="med">{{m.name}}</span></button></sc-for></div>
               <sc-if value="{{micWarn}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding-top:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Noise reduction changes this microphone: the result is not reliable</span></sc-if>
               <div class="grow"></div>
-              <sc-if value="{{noCal}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{loadCal}}" style="align-self:flex-start">Load calibration file</button></sc-if>
-              <sc-if value="{{hasCal}}" hint-placeholder-val="{{false}}"><div class="hstack" style="gap:12px"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Calibration: {{calName}}</span><button class="btn" onClick="{{removeCal}}">Remove</button></div></sc-if>
+              <sc-if value="{{calErr}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding-bottom:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{calErrText}}</span></sc-if>
+              <sc-if value="{{noCal}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{loadCal}}" disabled="{{drv}}" style="align-self:flex-start">Load calibration file</button></sc-if>
+              <sc-if value="{{hasCal}}" hint-placeholder-val="{{false}}"><div class="hstack" style="gap:12px"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Calibration: {{calName}}</span><button class="btn" onClick="{{removeCal}}" disabled="{{drv}}">Remove</button></div></sc-if>
               <sc-if value="{{calUsbOnly}}" hint-placeholder-val="{{false}}"><p class="note">The calibration file is used with the USB microphone only.</p></sc-if></section>
-            <section class="card pad col" style="flex:1"><h2 class="t-head strong">Target curve</h2>
-              <div role="radiogroup" aria-label="Target curve"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="radio" role="radio" aria-checked="{{t.on}}" onClick="{{t.go}}"><span class="mk"></span><span class="med">{{t.name}}</span></button></sc-for></div>
+            <section class="card pad col" style="flex:1"><h2 class="t-head strong" id="tgt-h">Target curve</h2>
+              <div role="radiogroup" aria-labelledby="tgt-h" onKeyDown="{{rove}}"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="radio" role="radio" aria-checked="{{t.on}}" tabindex="{{t.ti}}" onClick="{{t.go}}" disabled="{{drv}}"><span class="mk"></span><span class="med">{{t.name}}</span></button></sc-for></div>
               <div class="grow"></div><button class="btn pri" onClick="{{next}}" style="align-self:flex-end">Next: set the level</button></section>
           </div>
         </sc-if>
         <sc-if value="{{st1}}" hint-placeholder-val="{{false}}">
           <section class="card pad col" style="flex:1;gap:24px">
             <h2 class="t-sub strong" style="font-size:var(--fs-sub)">Set the volume for measurement</h2>
-            <p class="note">Turn the volume up until the bar is between the marks.</p>
-            <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The radio or Bluetooth source does not come back by itself</span>
-            <div class="bar" role="meter" aria-label="Measurement level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{meter}}"><div class="fill" style="width:{{meterPct}}"></div><div class="zone" style="left:55%;width:22%"></div></div>
-            <div class="kv"><span></span><span>{{meterText}}</span></div>
-            <sc-if value="{{meterWarn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{meterWarnText}}</span></sc-if>
+            <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The radio or Bluetooth source does not come back by itself. Start it again after the measurement.</span>
+            <p class="copy">Turn the volume up until the bar is between the marks.</p>
+            <div class="col" style="gap:4px">
+              <div class="meter"><div class="bar" role="meter" aria-label="Measurement level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{meter}}" aria-valuetext="{{meterVT}}"><div class="fill" style="width:{{meterPct}}"></div><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">{{meterNum}}</span></div>
+              <div class="hstack"><div class="marks grow" aria-hidden="true"><span style="left:55%">55</span><span style="left:77%">77</span></div><span class="live" style="min-width:64px;justify-content:flex-end"><sc-if value="{{meterLive}}" hint-placeholder-val="{{false}}"><i></i>Live</sc-if></span></div>
+            </div>
+            <div class="sline" role="status">
+              <sc-if value="{{meterWarn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{meterWarnText}}</span></sc-if>
+              <sc-if value="{{noSigLevel}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{noSigText}}</span></sc-if>
+              <sc-if value="{{sndRefused}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{sndText}}</span></sc-if>
+            </div>
             <div class="grow"></div>
-            <div class="hstack"><button class="btn" onClick="{{noise}}">{{noiseLabel}}</button><div class="grow"></div><button class="btn pri" onClick="{{next}}">Next: measure</button></div>
+            <div class="hstack"><button class="btn" onClick="{{noise}}" disabled="{{wOff}}">{{noiseLabel}}</button><div class="grow"></div><button class="btn pri" onClick="{{next}}">Next: measure</button></div>
           </section>
         </sc-if>
         <sc-if value="{{st2}}" hint-placeholder-val="{{false}}">
@@ -191,11 +213,16 @@
               </div>
             </section>
             <section class="card pad col" style="flex:1;gap:16px">
-              <p class="note">Hold the microphone at each place, at ear height.</p>
+              <p class="copy">Hold the microphone at each place, at ear height.</p>
               <div class="big">{{measText}}</div>
-              <div class="bar" role="progressbar" aria-label="Positions measured" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{meas}}"><div class="fill" style="width:{{measPct}}"></div></div>
+              <div class="bar" role="progressbar" aria-label="Positions measured" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{meas}}" aria-valuetext="{{measVT}}"><div class="fill" style="width:{{measPct}}"></div></div>
               <div class="grow"></div>
-              <button class="{{measCls}}" onClick="{{measure}}" style="align-self:flex-end">{{measLabel}}</button>
+              <div class="sline" style="justify-content:flex-end" role="status">
+                <sc-if value="{{micAsk}}" hint-placeholder-val="{{false}}"><p class="t-cap sec">The app asks for the microphone to measure the sound in the car.</p></sc-if>
+                <sc-if value="{{micNo}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed. The app cannot measure.</span></sc-if>
+                <sc-if value="{{mStopped}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{mStopText}}</span></sc-if>
+              </div>
+              <button class="{{measCls}}" onClick="{{measure}}" disabled="{{measDis}}" style="align-self:flex-end">{{measLabel}}</button>
             </section>
           </div>
         </sc-if>
@@ -203,23 +230,24 @@
           <div class="screen">
             <section class="card gcard" style="flex:1" aria-label="Measured and corrected response">
               <div class="{{wellCls}}">
-                <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+                <svg viewBox="0 0 1000 400" preserveAspectRatio="none" role="img" aria-label="{{autoAria}}">
                   <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
                   <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
-                  <path class="l-meas sig-meas" d="{{measPath}}" vector-effect="non-scaling-stroke"></path>
+                  <path class="l-meas" d="{{measPath}}" vector-effect="non-scaling-stroke"></path>
                   <path class="l-tgt" d="{{targetPath}}" vector-effect="non-scaling-stroke"></path>
-                  <path class="l-eq" d="{{afterPath}}" vector-effect="non-scaling-stroke"></path>
+                  <path class="l-eq sig-after" d="{{afterPath}}" vector-effect="non-scaling-stroke"></path>
                 </svg>
-                <div class="over" style="left:16px"><span class="lg"><i class="meas"></i>Measured (example)</span><span class="lg"><i class="tgt"></i>Target</span><span class="lg"><i></i>Predicted after correction</span></div>
+                <div class="over legend" style="left:16px;max-width:none"><span class="lg"><i class="meas"></i>Measured (example)</span><span class="lg"><i class="tgt"></i>Target</span><span class="lg"><i></i>Predicted after correction</span></div>
                 <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
                 <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
               </div>
             </section>
             <section class="card pad col" style="width:380px;flex-shrink:0">
-              <div class="cols2"><div><div class="rsub">Error before</div><div class="big">±6.8<span class="u">dB</span></div></div><div><div class="rsub">Error after</div><div class="big">±1.3<span class="u">dB</span></div></div></div>
+              <div class="cols2"><div><div class="rsub">Error before</div><div class="big">±6.8<span class="u">dB</span></div></div><div><div class="rsub">Predicted error after</div><div class="big">±1.3<span class="u">dB</span></div></div></div>
+              <p class="note">{{autoLimits}}</p>
               <div class="grow"></div>
-              <button class="btn pri" onClick="{{applyA}}">Save as preset and use it</button>
-              <button class="btn" onClick="{{applyB}}">Save as preset and load to B</button>
+              <button class="btn pri" onClick="{{applyA}}" disabled="{{applyADis}}">Save as preset and use it</button>
+              <button class="btn" onClick="{{applyB}}" disabled="{{drv}}">Save as preset and load to B</button>
             </section>
           </div>
         </sc-if>
@@ -229,22 +257,23 @@
 <!-- ============ PROCESSING ============ -->
     <sc-if value="{{isFx}}" hint-placeholder-val="{{false}}">
       <div class="col" style="flex:1;gap:16px">
-        <div class="seg" role="tablist" aria-label="Processing" style="align-self:flex-start"><sc-for list="{{fxTabs}}" as="g" hint-placeholder-count="4"><button role="tab" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
+        <div class="seg" role="tablist" aria-label="Processing" style="align-self:flex-start" onKeyDown="{{rove}}"><sc-for list="{{fxTabs}}" as="g" hint-placeholder-count="4"><button role="tab" id="{{g.id}}" tabindex="{{g.ti}}" onClick="{{g.go}}" aria-selected="{{g.on}}">{{g.label}}</button></sc-for></div>
+        <div class="col" style="flex:1;min-height:0;gap:16px" role="tabpanel" aria-labelledby="{{fxTabId}}">
         <sc-if value="{{fxLoud}}" hint-placeholder-val="{{true}}">
           <div class="cols2" style="flex:1;min-height:0">
             <section class="card pad col" style="gap:0">
               <div class="row"><div class="rlbl">Loudness</div>
-                <div class="seg" role="group" aria-label="Loudness"><sc-for list="{{loudModes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+                <div class="seg" role="group" aria-label="Loudness"><sc-for list="{{loudModes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></div>
               <sc-for list="{{loudRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}</div>
+                <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if><sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{loudDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
             </section>
             <section class="card pad col" style="gap:0">
               <div class="row"><div class="rlbl">Bass enhance</div>
-                <button class="sw" role="switch" aria-checked="{{p2bS}}" aria-label="Bass enhance" onClick="{{toggleP2b}}"><span class="trk"><span class="knb"></span></span>{{p2bLabel}}</button></div>
+                <button class="sw" role="switch" aria-checked="{{p2bS}}" aria-label="Bass enhance" onClick="{{toggleP2b}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{p2bLabel}}</button></div>
               <sc-for list="{{p2bRows}}" as="r" hint-placeholder-count="3">
-                <div class="row"><div class="rlbl">{{r.label}}</div>
+                <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
                   <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{p2bDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
             </section>
@@ -254,15 +283,15 @@
           <div class="cols2" style="flex:1;min-height:0">
             <section class="card pad col" style="gap:0">
               <div class="row"><div class="rlbl">Road-noise compensation</div>
-                <button class="sw" role="switch" aria-checked="{{spdS}}" aria-label="Road-noise compensation" onClick="{{toggleSpd}}"><span class="trk"><span class="knb"></span></span>{{spdLabel}}</button></div>
+                <button class="sw" role="switch" aria-checked="{{spdS}}" aria-label="Road-noise compensation" onClick="{{toggleSpd}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{spdLabel}}</button></div>
               <sc-for list="{{spdRows}}" as="r" hint-placeholder-count="2">
-                <div class="row"><div class="rlbl">{{r.label}}</div>
-                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{spdOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{spdOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               </sc-for>
             </section>
             <section class="card pad col" style="gap:0">
               <div class="row"><div class="rlbl">Stock speed volume</div>
-                <button class="round" onClick="{{svDec}}" aria-label="Less speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{svVal}}</div><button class="round" onClick="{{svInc}}" aria-label="More speed volume"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                <button class="round" onClick="{{svDec}}" aria-label="Less speed volume" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{svVal}}</div><button class="round" onClick="{{svInc}}" aria-label="More speed volume" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
               <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding-top:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Both are on. The bass rises twice with speed.</span></sc-if>
             </section>
           </div>
@@ -271,26 +300,27 @@
           <div class="screen">
             <section class="card pad col" style="gap:0;flex:1">
               <sc-for list="{{volRows}}" as="r" hint-placeholder-count="4">
-                <div class="row"><span class="num">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><div class="vs" style="text-align:right">{{r.val}}</div></div>
+                <div class="row"><span class="ord">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><div class="vs" style="text-align:right">{{r.val}}</div></div>
               </sc-for>
             </section>
             <section class="card pad col" style="width:440px;flex-shrink:0;gap:12px">
               <h2 class="t-head strong">Find where the sound distorts</h2>
-              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><p class="note">Plays pink noise at 4 volumes. About 1 minute.</p></sc-if>
+              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><p class="copy">{{vBody}}</p></sc-if>
+              <sc-if value="{{sndRefused}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{sndText}}</span></sc-if>
               <div class="col" style="gap:0">
                 <sc-for list="{{vRows}}" as="r" hint-placeholder-count="4">
-                  <div class="row" style="min-height:48px"><div class="rlbl med">{{r.k}}</div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg></sc-if>{{r.v}}</span></div>
+                  <div class="row" style="min-height:48px"><div class="rlbl med">{{r.k}}</div><span class="{{r.stCls}}"><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg></sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg></sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg></sc-if>{{r.v}}</span></div>
                 </sc-for>
               </div>
               <sc-if value="{{vDone}}" hint-placeholder-val="{{false}}">
                 <p class="note">{{vResult}}</p>
-                <sc-for list="{{vSug}}" as="g" hint-placeholder-count="2"><div class="kv"><span>{{g.k}}</span><span class="med">{{g.v}}</span></div></sc-for>
+                <sc-for list="{{vSug}}" as="g" hint-placeholder-count="2"><div class="kv"><span>{{g.k}}</span><span class="med num">{{g.v}}</span></div></sc-for>
               </sc-if>
               <div class="grow"></div>
-              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><button class="{{vRunCls}}" onClick="{{runV}}">{{vRunLabel}}</button></sc-if>
+              <sc-if value="{{vIdle}}" hint-placeholder-val="{{true}}"><button class="{{vRunCls}}" onClick="{{runV}}" disabled="{{vDis}}">{{vRunLabel}}</button></sc-if>
               <sc-if value="{{vDone}}" hint-placeholder-val="{{false}}">
-                <sc-if value="{{vNotApplied}}" hint-placeholder-val="{{true}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" onClick="{{runV}}">Check again</button><button class="btn pri" onClick="{{applyV}}">Apply this offset</button></div></sc-if>
-                <sc-if value="{{vApplied}}" hint-placeholder-val="{{false}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" onClick="{{restoreV}}">Restore offset 78 %</button></div></sc-if>
+                <sc-if value="{{vNotApplied}}" hint-placeholder-val="{{true}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" onClick="{{runV}}" disabled="{{vDis}}">Check again</button><button class="btn pri" onClick="{{applyV}}" disabled="{{wOff}}">{{applyVLabel}}</button></div></sc-if>
+                <sc-if value="{{vApplied}}" hint-placeholder-val="{{false}}"><div class="hstack" style="gap:8px;justify-content:flex-end"><button class="btn" onClick="{{restoreV}}" disabled="{{wOff}}">{{restoreLabel}}</button></div></sc-if>
               </sc-if>
             </section>
           </div>
@@ -299,10 +329,11 @@
           <section class="card pad col" style="gap:0;flex:1;max-width:calc(720px*var(--fsk))">
             <sc-for list="{{fxList}}" as="f" hint-placeholder-count="4">
               <div class="row"><div class="rlbl">{{f.name}}</div>
-                <button class="sw" role="switch" aria-checked="{{f.onS}}" aria-label="{{f.name}}" onClick="{{f.go}}"><span class="trk"><span class="knb"></span></span>{{f.label}}</button></div>
+                <button class="sw" role="switch" aria-checked="{{f.onS}}" aria-label="{{f.name}}" onClick="{{f.go}}" disabled="{{drv}}"><span class="trk"><span class="knb"></span></span>{{f.label}}</button></div>
             </sc-for>
           </section>
         </sc-if>
+        </div>
       </div>
     </sc-if>
 
@@ -310,29 +341,37 @@
     <sc-if value="{{isPre}}" hint-placeholder-val="{{false}}">
       <div class="screen">
         <section class="card pad col" style="flex:1">
-          <div class="hstack"><h2 class="t-head strong grow">{{presetCount}}</h2><button class="btn" onClick="{{importF}}">Import file</button><button class="btn" onClick="{{scanQr}}">Import QR image</button></div>
-          <sc-if value="{{imported}}" hint-placeholder-val="{{false}}"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Imported “{{importedName}}”</span></sc-if>
-          <sc-if value="{{bHint}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty. Choose a preset and tap Load to B</span></sc-if>
+          <div class="hstack"><h2 class="t-head strong grow num">{{presetCount}}</h2><button class="btn" onClick="{{importF}}" disabled="{{drv}}">Import file</button><button class="btn" onClick="{{scanQr}}" disabled="{{drv}}">Import QR image</button></div>
+          <div class="sline" role="status">
+            <sc-if value="{{imported}}" hint-placeholder-val="{{false}}"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Imported “{{importedName}}”</span></sc-if>
+            <sc-if value="{{bHint}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty. Choose a preset and tap Load to B</span></sc-if>
+          </div>
           <div class="col scroll" style="gap:4px" role="listbox" aria-label="Presets">
             <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
-              <button class="{{p.cls}}" role="option" aria-selected="{{p.on}}" onClick="{{p.pick}}">
+              <button class="{{p.cls}}" role="option" aria-selected="{{p.on}}" aria-label="{{p.full}}{{p.stateA}}" onClick="{{p.pick}}">
                 <span style="min-width:0"><span class="med">{{p.name}}</span><span class="muted">{{p.state}}</span></span>
                 <svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><line class="gz" x1="0" x2="1000" y1="60" y2="60" vector-effect="non-scaling-stroke"></line><path class="l-eq" d="{{p.path}}" vector-effect="non-scaling-stroke"></path></svg>
               </button>
             </sc-for>
           </div>
+          <sc-if value="{{hasDeleted}}" hint-placeholder-val="{{false}}">
+            <div class="col" style="gap:0" role="group" aria-labelledby="del-head">
+              <h2 class="dhead" id="del-head">Recently deleted</h2>
+              <sc-for list="{{deleted}}" as="d" hint-placeholder-count="1"><div class="drow"><span class="rlbl">{{d.name}}</span><button class="btn" onClick="{{d.restore}}" aria-label="{{d.aria}}">Restore</button></div></sc-for>
+            </div>
+          </sc-if>
         </section>
         <section class="card pad col" style="width:440px;flex-shrink:0">
           <h2 class="t-head strong">{{pd.name}}</h2>
           <div class="cols2" style="gap:8px">
             <button class="btn" onClick="{{pd.load}}" disabled="{{pd.loadDis}}">{{pd.loadLabel}}</button>
             <button class="btn" onClick="{{pd.toB}}" disabled="{{pd.toBDis}}">{{pd.toBLabel}}</button>
-            <button class="btn" onClick="{{pd.rename}}" disabled="{{pd.stock}}">Rename</button>
+            <button class="btn" onClick="{{pd.rename}}" disabled="{{pd.renameDis}}">Rename</button>
             <button class="btn" onClick="{{pd.share}}">Share</button>
           </div>
-          <sc-if value="{{pd.canDel}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{pd.del}}">Delete preset</button></sc-if>
+          <div class="offr"><button class="btn" onClick="{{pd.del}}" disabled="{{pd.delDis}}">Delete preset</button><sc-if value="{{pd.hasDelWhy}}" hint-placeholder-val="{{false}}"><span class="why">{{pd.delWhy}}</span></sc-if></div>
           <div class="grow"></div>
-          <div class="col" style="gap:8px;border-top:1px solid var(--sep);padding-top:12px"><span class="rsub">In use: {{presetName}}</span><button class="btn" onClick="{{saveAs}}">Save the preset in use as new</button></div>
+          <div class="col" style="gap:8px;border-top:1px solid var(--sep);padding-top:12px"><button class="btn" onClick="{{saveAs}}" disabled="{{drv}}">Save a copy of the preset in use</button></div>
         </section>
       </div>
     </sc-if>
@@ -340,42 +379,44 @@
 <!-- ============ SYSTEM ============ -->
     <sc-if value="{{isSys}}" hint-placeholder-val="{{false}}">
       <div class="col" style="flex:1;gap:16px">
-        <div class="seg" role="tablist" aria-label="System" style="align-self:flex-start"><sc-for list="{{sysTabs}}" as="t" hint-placeholder-count="4"><button role="tab" onClick="{{t.go}}" aria-selected="{{t.on}}">{{t.label}}</button></sc-for></div>
+        <div class="seg" role="tablist" aria-label="System" style="align-self:flex-start" onKeyDown="{{rove}}"><sc-for list="{{sysTabs}}" as="t" hint-placeholder-count="4"><button role="tab" id="{{t.id}}" tabindex="{{t.ti}}" onClick="{{t.go}}" aria-selected="{{t.on}}">{{t.label}}</button></sc-for></div>
+        <div class="col" style="flex:1;min-height:0;gap:16px" role="tabpanel" aria-labelledby="{{sysTabId}}">
         <sc-if value="{{sysCar}}" hint-placeholder-val="{{true}}">
           <div class="screen">
             <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4">
-                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl med">{{s.model}}</div></div>
+                <div class="row"><div class="rsub" style="width:96px;flex-shrink:0">{{s.ch}}</div><div class="rlbl"><div class="med">{{s.model}}</div><div class="why">{{s.tag}}</div></div></div>
               </sc-for>
-              <div class="col" style="gap:8px;padding-top:12px"><span class="rsub">Amplifier</span><div class="seg full" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}">{{a.label}}</button></sc-for></div></div>
+              <div class="col" style="gap:8px;padding-top:12px"><span class="rsub">Amplifier</span><div class="seg full" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}" disabled="{{drv}}">{{a.label}}</button></sc-for></div></div>
             </section>
             <section class="card pad col" style="flex:1.5;gap:8px">
               <div class="hstack"><h2 class="t-head strong grow">Passive filter</h2>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
               <div class="well" style="height:88px;margin:0 0 28px 56px;width:auto">
-                <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+                <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="{{pfAria}}">
                   <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="200" vector-effect="non-scaling-stroke"></line></sc-for>
                   <line class="gz" x1="0" x2="1000" y1="50" y2="50" vector-effect="non-scaling-stroke"></line>
                   <path class="l-tgt" d="{{pfIdeal}}" vector-effect="non-scaling-stroke"></path>
                   <path class="l-2" d="{{pfDrv}}" vector-effect="non-scaling-stroke"></path>
                   <path class="l-eq" d="{{pfOut}}" vector-effect="non-scaling-stroke"></path>
                 </svg>
-                <div class="ax y" style="top:25%">0 dB</div><div class="ax y" style="top:85%">−30</div>
+                <div class="ax y" style="top:25%">0&nbsp;dB</div><div class="ax y" style="top:85%">−30</div>
                 <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
               </div>
               <div class="hstack" style="gap:24px"><span class="lg"><i class="drv"></i>Driver alone</span><span class="lg"><i></i>With filter</span><span class="lg"><i class="tgt"></i>Label value</span></div>
-              <div class="hstack" style="gap:24px"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med">{{t.v}}</div></div></sc-for></div>
+              <sc-if value="{{pfNote}}" hint-placeholder-val="{{true}}"><span class="why">{{pfNoteText}}</span></sc-if>
+              <div class="hstack" style="gap:24px"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med num">{{t.v}}</div></div></sc-for></div>
               <div class="hstack" style="gap:16px;align-items:flex-start">
                 <div class="col grow" style="gap:0">
 <sc-for list="{{pfRowsA}}" as="r" hint-placeholder-count="3">
                   <div class="row" style="min-height:52px;gap:8px"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if></div>
-                    <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="width:calc(84px*var(--fsk));text-align:right;font-size:var(--fs-head)">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                    <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="width:calc(84px*var(--fsk));text-align:right;font-size:var(--fs-head)">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
                 </sc-for>
                 </div>
                 <div class="col grow" style="gap:0">
 <sc-for list="{{pfRowsB}}" as="r" hint-placeholder-count="3">
                   <div class="row" style="min-height:52px;gap:8px"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if></div>
-                    <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="width:calc(84px*var(--fsk));text-align:right;font-size:var(--fs-head)">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                    <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs" style="width:calc(84px*var(--fsk));text-align:right;font-size:var(--fs-head)">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
                 </sc-for>
                 </div>
               </div>
@@ -395,7 +436,7 @@
               <sc-for list="{{paths}}" as="p" hint-placeholder-count="3">
                 <div class="row"><div class="rlbl med">{{p.k}}</div><sc-if value="{{p.ok}}" hint-placeholder-val="{{true}}"><span class="st ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>{{p.v}}</span></sc-if><sc-if value="{{p.cau}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{p.v}}</span></sc-if></div>
               </sc-for>
-              <div class="row"><div class="rlbl med">Exact filters</div><button class="sw" role="switch" aria-checked="{{exactS}}" aria-label="Exact filters" onClick="{{toggleExact}}" disabled="{{exactDis}}"><span class="trk"><span class="knb"></span></span>{{exactLabel}}</button></div>
+              <div class="row"><div class="rlbl med">Exact filters</div><button class="sw" role="switch" aria-checked="{{exactS}}" aria-label="Exact filters" onClick="{{toggleExact}}" disabled="{{exactSwDis}}"><span class="trk"><span class="knb"></span></span>{{exactLabel}}</button></div>
               <div class="grow"></div><button class="btn" onClick="{{readAgain}}">Read again</button>
             </section>
           </div>
@@ -404,26 +445,31 @@
           <div class="screen">
             <section class="card pad col scroll" style="flex:1;gap:0">
               <sc-for list="{{checks}}" as="c" hint-placeholder-count="8">
-                <div class="row" style="min-height:52px"><span class="num"><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{c.todo}}" hint-placeholder-val="{{true}}">{{c.n}}</sc-if></span>
+                <div class="row" style="min-height:52px"><span class="ord"><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></sc-if><sc-if value="{{c.todo}}" hint-placeholder-val="{{true}}">{{c.n}}</sc-if></span>
                   <div class="rlbl"><div class="med">{{c.name}}</div><sc-if value="{{c.done}}" hint-placeholder-val="{{false}}"><div class="rsub">{{c.res}}</div></sc-if></div></div>
               </sc-for>
             </section>
             <section class="card pad col" style="width:420px;flex-shrink:0">
-              <button class="{{checkCls}}" onClick="{{runCheck}}">{{checkLabel}}</button>
-              <sc-if value="{{chkFail}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>No microphone signal. Connect the USB microphone, then check again</span></sc-if>
+              <button class="{{checkCls}}" onClick="{{runCheck}}" disabled="{{vDis}}">{{checkLabel}}</button>
+              <sc-if value="{{chkFail}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{chkFailText}}</span></sc-if>
+              <sc-if value="{{chkStopped}}" hint-placeholder-val="{{false}}"><p class="note">{{chkStopText}}</p></sc-if>
               <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><p class="note">{{micNote}}</p><p class="note">{{topology}}</p></sc-if>
             </section>
           </div>
         </sc-if>
         <sc-if value="{{sysDisp}}" hint-placeholder-val="{{false}}">
-          <section class="card pad col" style="gap:0;max-width:820px">
-            <div class="row"><div class="rlbl">Theme</div><div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-            <div class="row"><div class="rlbl">Driver side</div><div class="seg" role="group" aria-label="Driver side"><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+          <section class="card pad col scroll" style="gap:0;max-width:880px">
+            <div class="row"><div class="rlbl">Theme</div><div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{drv}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row"><div class="rlbl">Driver side</div><div class="seg" role="group" aria-label="Driver side"><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{drv}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row"><div class="rlbl">Motion</div><div class="seg" role="group" aria-label="Motion"><sc-for list="{{motions}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{drv}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row" style="flex-wrap:wrap"><div class="rlbl">Lock editing while driving<sc-if value="{{locNo}}" hint-placeholder-val="{{false}}"><div class="why">{{locText}}</div></sc-if></div><sc-if value="{{locAsk}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{allowLoc}}">Allow location</button></sc-if><button class="sw" role="switch" aria-checked="{{lockS}}" aria-label="Lock editing while driving" onClick="{{toggleLock}}" disabled="{{lockDis}}"><span class="trk"><span class="knb"></span></span>{{lockLabel}}</button></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Media capture<div class="rsub">Design review only</div></div><div class="seg" role="group" aria-label="Media capture"><sc-for list="{{capStates}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Faults<div class="rsub">Design review only</div></div><div class="seg" role="group" aria-label="Faults"><sc-for list="{{faults}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="row" style="flex-wrap:wrap"><div class="rlbl">Microphone<div class="rsub">Design review only</div></div><div class="seg" role="group" aria-label="Microphone permission"><sc-for list="{{micStates}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Start state<div class="rsub">Design review only</div></div><div class="seg" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </section>
         </sc-if>
+        </div>
       </div>
     </sc-if>
   </div>
@@ -431,10 +477,13 @@
 
   <sc-if value="{{dlgOn}}" hint-placeholder-val="{{false}}">
     <div class="scrim">
-      <div class="dlg" role="dialog" aria-modal="true" aria-label="{{dlg.title}}">
-        <h2 class="t-head strong">{{dlg.title}}</h2>
-        <sc-if value="{{dlg.hasText}}" hint-placeholder-val="{{true}}"><p class="note">{{dlg.text}}</p></sc-if>
-        <sc-if value="{{dlg.hasInput}}" hint-placeholder-val="{{true}}"><label class="col rsub" style="gap:4px">Name<input class="inp" value="{{dlg.value}}" onChange="{{dlg.onInput}}" maxlength="40"></label></sc-if>
+      <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title" onKeyDown="{{dlgKey}}">
+        <h2 class="t-head strong" id="dlg-title" tabindex="-1">{{dlg.title}}</h2>
+        <sc-if value="{{dlg.hasText}}" hint-placeholder-val="{{true}}"><p class="copy">{{dlg.text}}</p></sc-if>
+        <sc-if value="{{dlg.hasInput}}" hint-placeholder-val="{{true}}"><div class="col" style="gap:4px"><label class="rsub" for="dlg-name">Name</label><input class="inp" id="dlg-name" type="text" value="{{dlg.value}}" onChange="{{dlg.onInput}}" onKeyDown="{{dlg.key}}" maxlength="40" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="{{dlg.invalid}}" aria-errormessage="dlg-msg">
+          <div class="fmsg" id="dlg-msg" aria-live="polite"><sc-if value="{{dlg.hasErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{dlg.errText}}</span></sc-if><sc-if value="{{dlg.hasCount}}" hint-placeholder-val="{{false}}"><span class="why num">{{dlg.countText}}</span></sc-if></div></div></sc-if>
+        <sc-if value="{{dlg.hasNum}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:4px"><label class="rsub" for="dlg-name">{{dlg.numLabel}}</label><span class="fhint" id="dlg-range">{{dlg.range}}</span><input class="inp num" id="dlg-name" type="text" inputmode="decimal" value="{{dlg.value}}" onChange="{{dlg.onInput}}" onKeyDown="{{dlg.key}}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="dlg-range" aria-invalid="{{dlg.invalid}}" aria-errormessage="dlg-msg">
+          <div class="fmsg" id="dlg-msg" aria-live="polite"><sc-if value="{{dlg.hasErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{dlg.errText}}</span></sc-if></div></div></sc-if>
         <div class="hstack" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><sc-for list="{{dlg.buttons}}" as="b" hint-placeholder-count="2"><button onClick="{{b.go}}" class="{{b.cls}}">{{b.label}}</button></sc-for></div>
       </div>
     </div>
