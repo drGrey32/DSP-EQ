@@ -54,11 +54,16 @@ not clear.
 
 ## Design brief: Night drive (TELL-64)
 
+Reference: the published design "Soundstage DSP — app design" (https://claude.ai/artifact/27MP4w4jyyzT5nyb7Way8i) and
+`DESIGN.md`, revision 10. Before you make a new screen or a new direction, ask the owner 3 questions: the one task of
+the screen, the worst-case data, and what the driver must see at a glance.
+
+
 - Colour (OKLCH): page Night 0.15 0.004 265 / Day 0.94 0.004 265; surfaces Night 0.215 / 0.27 / 0.33 (C ≤ 0.010);
-  text Night 0.96 / 0.80 / 0.72; accent blue 0.70 0.15 252 for rings, lines, focus and the selected item, fill
+  text Night 0.94 / 0.80 / 0.72; well Night 0.20 with a hairline edge; accent blue 0.70 0.15 252 for rings, lines, focus and the selected item, fill
   0.54 0.19 256 for the one primary button; band colours `--b1` to `--b8` identify bands only; caution and danger each
   only with a triangle or octagon and a word.
-- Type: Inter 4.1 with `cv05` `cv08` `ss03` `tnum`; weights 450 / 560 / 700 (`--fw-*`). Sizes 15 caption, 18 body,
+- Type: Inter 4.1 with `cv05` `cv08` `ss03`, and `tnum` only on numbers; weights 450 / 560 / 700 (`--fw-*`). Sizes 15 caption, 18 body,
   22 heading, 28 sub-value, 36 title, 40 value.
 - Space 4, 8, 12, 16, 24, 32. Radii 12, 18, 24, 28 and round. Targets 48 dp (buttons, steppers, switches; segments 44 inside a 48 track).
   Two shadows, only on floating layers (dialog, toast, switch knob). No card fills and no card shadows.
