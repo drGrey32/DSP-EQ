@@ -42,6 +42,8 @@ open class ScreensTest {
     /** Android font size (Settings, Display). The owner's head unit uses 1.25. */
     open val fontScale = 1f
     open val suffix = ""
+    /** Night (the default) or Day (A11Y-12, TELL-55): every screen is drawn in both themes. */
+    open val night = true
     @org.junit.Before fun font() { org.robolectric.RuntimeEnvironment.setFontScale(fontScale) }
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -52,7 +54,7 @@ open class ScreensTest {
     }
 
     private fun base(night: Boolean) = UiState(
-        start = Start.Ready, theme = if (night) ThemeMode.NIGHT else ThemeMode.DAY,
+        start = Start.Ready, theme = if (night && this.night) ThemeMode.NIGHT else ThemeMode.DAY,
         presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults(),
         activeId = "rec3", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
         hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, checks = KNOWN_CHECKS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
@@ -128,9 +130,21 @@ open class ScreensTest {
     @Test fun presetsImported() = shot("presets-imported", base(true).copy(screen = Screen.PRESETS, imported = "Recommended v3, WRX HK, a second copy"))
     @Test fun startReading() = shot("start-reading", base(true).copy(start = Start.Reading(9)))
     @Test fun startOtherChip() = shot("start-otherchip", base(true).copy(start = Start.OtherChip(3)))
+    // states added by the pack 4 fixes
+    /** No bands at all (TELL-51, STATE-16). */
+    @Test fun tuneNoBands() = shot("tune-nobands", base(true).copy(bands = emptyList()))
+    /** The level bar with live data: the dot and the word (DATA-17). */
+    @Test fun autoLevel() = shot("auto-level", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, noise = true, levelPct = 63)))
+    /** Speakers, Alignment for the driver seat: the default distances are examples (DATA-41). */
+    @Test fun speakersDriverSeat() = shot("speakers-seat", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true)))
+    /** The Chip segment off, with its reason (COMP-06). */
+    @Test fun tuneChipOff() = shot("tune-chipoff", base(true).copy(chipWritable = false))
+    @Test fun dialogVolume() = shot("dialog-volume", base(true).copy(screen = Screen.FX, fxTab = 2, dialog = Dialog.VolumeCheckWarning))
 }
 
 /** The same screens at font size 1.25, as on the owner's head unit (2026-12-06). */
 class ScreensLargeTextTest : ScreensTest() { override val fontScale = 1.25f; override val suffix = "-fs125" }
 /** Android font size 2.0 (A11Y-13, LAYOUT-01): the text wraps, nothing is cut. */
 class ScreensHugeTextTest : ScreensTest() { override val fontScale = 2f; override val suffix = "-fs200" }
+/** Every screen in the Day theme (A11Y-12, TELL-55). */
+class ScreensDayTest : ScreensTest() { override val night = false; override val suffix = "-day" }

@@ -94,7 +94,7 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
                     2 -> HkTab(c, s)
                     else -> {
                         val sp = s.speakers
-                        if (sp.subOn == null) ListRow(true) { Txt("Head-unit sub output", modifier = Modifier.weight(1f)); Status(Mark.NONE, "Not read") }
+                        if (sp.subOn == null) ListRow(true) { Column(Modifier.weight(1f)) { Txt("Head-unit sub output"); Txt(NOT_READ_WHY, T.cap, p.text3) }; Status(Mark.NONE, "Not read") }
                         else SwitchRow("Head-unit sub output", sp.subOn, first = true) { c.setSub(on = it) }
                         val on = sp.subOn == true
                         StepperRow("Level", if (sp.subLevel < 0) "Not read" else "${sp.subLevel}", enabled = on && sp.subLevel >= 0, onDec = { c.setSub(level = sp.subLevel - 1) }, onInc = { c.setSub(level = sp.subLevel + 1) })
@@ -115,18 +115,18 @@ private fun HighPassTab(c: Controller, s: UiState) {
     fun down(v: Int) = (v / 2.0.pow(1 / 6.0)).toInt()
     fun up(v: Int) = (v * 2.0.pow(1 / 6.0)).toInt() + 1
     val hk = s.amp == "hk"
-    StepperRow(if (hk) "Head-unit output" else "Front pair", if (sp.hpfFront < 0) "Not read" else "${sp.hpfFront} Hz", first = true, enabled = sp.hpfFront >= 0,
+    StepperRow(if (hk) "Head-unit output" else "Front pair", if (sp.hpfFront < 0) "Not read" else "${sp.hpfFront}\u00A0Hz", first = true, enabled = sp.hpfFront >= 0,
         onDec = { c.setHpf(true, down(sp.hpfFront)) }, onInc = { c.setHpf(true, up(sp.hpfFront)) })
     // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
     if (hk) {
-        sp.lowCutHz?.let { lc -> if (lc > sp.hpfFront) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc Hz") } }
-        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "Also removes the bass below ${sp.hpfFront} Hz from the sub") }
+        sp.lowCutHz?.let { lc -> if (lc > sp.hpfFront) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc\u00A0Hz") } }
+        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "Also removes the bass below ${sp.hpfFront}\u00A0Hz from the sub") }
         return
     }
-    StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else "${sp.hpfRear} Hz", enabled = sp.hpfRear >= 0,
+    StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else "${sp.hpfRear}\u00A0Hz", enabled = sp.hpfRear >= 0,
         onDec = { c.setHpf(false, down(sp.hpfRear)) }, onInc = { c.setHpf(false, up(sp.hpfRear)) })
-    sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc Hz") } }
-    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${sp.hpfRear} Hz from the rear pair") }
+    sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc\u00A0Hz") } }
+    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${sp.hpfRear}\u00A0Hz from the rear pair") }
 }
 
 @Composable
@@ -134,8 +134,11 @@ private fun HkTab(c: Controller, s: UiState) {
     val hk = s.hk
     when {
         // "HK" in full once on the screen (COPY-02); paths with "then" (COPY-49)
-        s.amp != "hk" -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp chosen in System, then This car.") }
-        !hk.present -> Box(Modifier.padding(vertical = 8.dp)) { Status(Mark.NONE, if (s.carProtocol == 439) "The Harman Kardon (HK) amp has not answered yet." else "No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier.") }
+        // a path in the text has a button to the place it names (COPY-30)
+        s.amp != "hk" -> Column(Modifier.padding(vertical = S.s2), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp chosen in System, then This car.")
+            Pill("Open This car", whileDriving = true) { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
+        !hk.present -> Column(Modifier.padding(vertical = S.s2), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) { Status(Mark.NONE, if (s.carProtocol == 439) "The Harman Kardon (HK) amp has not answered yet." else "No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier.")
+            if (s.carProtocol != 439) Pill("Open This car", whileDriving = true) { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
         else -> {
             fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
             fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
@@ -154,17 +157,20 @@ private fun HkTab(c: Controller, s: UiState) {
 @Composable
 private fun AlignmentTab(c: Controller, s: UiState) {
     val sp = s.speakers
-    if (sp.surround == null) ListRow(true) { Txt("Surround stage", modifier = Modifier.weight(1f)); Status(Mark.NONE, "Not read") }
+    val p = LocalPal.current
+    // a value that is not read says why (COPY-10)
+    if (sp.surround == null) ListRow(true) { Column(Modifier.weight(1f)) { Txt("Surround stage"); Txt(NOT_READ_WHY, T.cap, p.text3) }; Status(Mark.NONE, "Not read") }
     else SwitchRow("Surround stage", sp.surround, first = true) { c.setSurround(it) }
     ListRow { Seg(listOf("Driver seat", "Both seats"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, Modifier.weight(1f), fill = true, name = "Listening seat") }
     // the distances set the delays only for the driver seat (audit P7)
     val seat = sp.seatDriver
-    // the distinct word first (NAV-14)
-    StepperRow("Left distance", "${sp.distL} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Right distance", "${sp.distR} cm", sub = if (seat) "Entered" else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    // the distinct word first (NAV-14); "Entered" only once the owner changed a distance, before that the defaults are
+    // examples (DATA-10, DATA-41)
+    val origin = if (sp.distEntered) "Entered" else "Example value"
+    StepperRow("Left distance", "${sp.distL}\u00A0cm", sub = if (seat) origin else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
+    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = if (seat) origin else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
-    val p = LocalPal.current
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
         Txt(label, T.cap, p.text3)
         val now = sp.delays[ch]
@@ -173,7 +179,7 @@ private fun AlignmentTab(c: Controller, s: UiState) {
         if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.text3)
         else androidx.compose.foundation.layout.Row { Txt("%.2f".format(now * 0.08), T.sub.num(), if (LocalHold.current?.driving == false) p.text3 else p.text1, modifier = Modifier.alignByBaseline())
             androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp)); Txt("ms", T.body, p.text3, modifier = Modifier.alignByBaseline()) }
-        if (now != null && now != target) Txt("Target %.2f ms".format(target * 0.08), T.cap, p.text2)
+        if (now != null && now != target) Txt("Target %.2f\u00A0ms".format(target * 0.08), T.cap, p.text2)
     }
     ListRow {
         // with the HK amp each head-unit output feeds the whole side (audit P10)

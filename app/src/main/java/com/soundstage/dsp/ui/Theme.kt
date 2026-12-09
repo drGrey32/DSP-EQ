@@ -155,6 +155,8 @@ private fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), andr
 
 /** Motion tokens (MOT-18): 0 ms for frequent actions; dialogs 150 ms; the one signature moment 400 ms; app-made scrolls 250 ms. */
 object Motion { const val dialog = 150; const val sig = 400; const val scroll = 250
+    /** A stale spectrum fades to 35 % over this time; at once with reduced motion (MOT-15). */
+    const val fade = 200
     /** The signature reveal plays at full length this many times, then at the dialog length (MOT-51). */
     const val sigPlays = 10 }
 
@@ -163,8 +165,15 @@ fun Pal.bandMuted(i: Int): Color = androidx.compose.ui.graphics.lerp(bg, bands[i
 /** Gradient stops with a mid stop interpolated in OKLab (COL-10); Compose's lerp mixes colours in OKLab. */
 fun oklabStops(a: Color, b: Color): List<Color> = listOf(a, androidx.compose.ui.graphics.lerp(a, b, 0.5f), b)
 
-/** Space 4 8 12 16 24 32; radii 12 18 24 28; targets 48. */
-object S { val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp; val target = 48.dp }
+/**
+ * Space 4 8 12 16 24 32; radii 12 18 24 28; targets 48. The role names say where each step is used (SPACE-02, SPACE-10):
+ * [controlInset] inside a control (label to its edge); [relatedGap] between items of one group; [groupGap] between groups;
+ * [panelInset] between the two regions of a pane and at the pane edge; [sectionGap] between the header and the work area.
+ * Control heights come in 4 steps of 8 (SPACE-07): [h40] small, [h48] target, [h56] list row, [h64] large (driving).
+ */
+object S { val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp; val target = 48.dp
+    val controlInset = s4; val relatedGap = s2; val groupGap = s4; val panelInset = s6; val sectionGap = s3
+    val h40 = 40.dp; val h48 = 48.dp; val h56 = 56.dp; val h64 = 64.dp }
 object Rad { val r1 = 12.dp; val r2 = 18.dp; val r3 = 24.dp; val r4 = 28.dp }
 
 @Composable

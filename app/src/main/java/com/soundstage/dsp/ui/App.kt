@@ -83,8 +83,13 @@ interface Host {
     fun locationAllowed(): Boolean = true
 }
 
-/** UI state that outlives a screen: one scroll position per Speakers tab (NAV-04). */
-class UiMemory { val speakerScroll = List(4) { androidx.compose.foundation.ScrollState(0) } }
+/** UI state that outlives a screen: one scroll position per tab of Speakers, Processing and System, and the Presets list (NAV-04). */
+class UiMemory { val speakerScroll = List(4) { androidx.compose.foundation.ScrollState(0) }
+    val fxScroll = List(4) { androidx.compose.foundation.ScrollState(0) }
+    val systemScroll = List(4) { androidx.compose.foundation.ScrollState(0) }
+    /** The passive-filter panel on System, This car. */
+    val filterScroll = androidx.compose.foundation.ScrollState(0)
+    val presetList = androidx.compose.foundation.lazy.LazyListState() }
 val LocalMemory = androidx.compose.runtime.staticCompositionLocalOf { UiMemory() }
 
 @Composable
@@ -94,10 +99,17 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
         // read in the draw phase only: the cabin light redraws at the spectrum rate without recomposing the screens
         val amb = c.ambient.collectAsState()
         val memory = remember { UiMemory() }
+        // focus goes back to the control that opened a dialog when it closes (COMP-09, A11Y-21)
+        var opener by remember { mutableStateOf<androidx.compose.ui.focus.FocusRequester?>(null) }
+        androidx.compose.runtime.LaunchedEffect(s.dialog == null) {
+            if (s.dialog != null) opener = Opener.last
+            else { opener?.let { r -> runCatching { r.requestFocus() } }; opener = null }
+        }
         // edge to edge: the page and its light run under the system bars; the content keeps to the safe area (PLAT-18)
         Box(Modifier.fillMaxSize().background(p.bg).drawBehind {
             // cabin ambient light that follows the music level (owner decision; DESIGN.md deviations TELL-01/26, audit T8)
-            val k = 0.45f + 0.55f * amb.value
+            // Calm: the light holds still (A11Y-34)
+            val k = 0.45f + 0.55f * (if (s.calm) 0.6f else amb.value)
             // each gradient has a mid stop mixed in OKLab (COL-10)
             drawRect(Brush.radialGradient(oklabStops(p.amb1.copy(alpha = p.amb1.alpha * k), p.amb1.copy(alpha = 0f)), Offset(0f, 0f), size.maxDimension * 0.6f))
             drawRect(Brush.radialGradient(oklabStops(p.amb2.copy(alpha = p.amb2.alpha * k), p.amb2.copy(alpha = 0f)), Offset(size.width, size.height), size.maxDimension * 0.55f))
@@ -116,8 +128,8 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Rail(c, s) }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             // 24 dp from the screen edge; 12 dp above and below, as the 640 dp height allows (SPACE-06, DESIGN.md)
-                            Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 24.dp, start = if (s.driverRight) 24.dp else 0.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f).padding(top = S.sectionGap, bottom = S.sectionGap, end = S.panelInset, start = if (s.driverRight) S.panelInset else 0.dp),
+                                verticalArrangement = Arrangement.spacedBy(S.sectionGap)) {
                                 Header(c, s)
                                 if (s.moving && s.screen != Screen.TUNE) Status(Mark.CAUTION, "Stop the car to change settings.")
                                 when (s.screen) {
@@ -160,7 +172,7 @@ private fun Rail(c: Controller, s: UiState) {
 @Composable
 private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, description: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    Column(Modifier.width(88.dp * fsk()).heightIn(min = 76.dp).padding(vertical = 4.dp).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
+    Column(Modifier.width(88.dp * fsk()).heightIn(min = S.h64).padding(vertical = S.s1).semantics(mergeDescendants = true) { selected = current; description?.let { contentDescription = it } }.tap(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
             Icon(icon, if (current) p.onAccent else p.text2)
@@ -181,7 +193,7 @@ private fun Header(c: Controller, s: UiState) {
             .semantics(mergeDescendants = true) { contentDescription = "Preset: ${active?.name ?: "this preset"}" + listOfNotNull(if (s.dirty) "changed" else null,
                 when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString("") { ", $it" } + if (s.screen != Screen.PRESETS) ". Open Presets" else "" }
             .then(if (s.screen != Screen.PRESETS) Modifier.tap { c.go(Screen.PRESETS) } else Modifier)
-            .padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            .padding(start = S.controlInset, end = S.s3), verticalAlignment = Alignment.CenterVertically) {
             Txt(midCut(active?.name ?: "", 34), T.body, weight = W.medium, maxLines = 1, modifier = Modifier.weight(1f, false))
             // the state words stand apart from the name, which can hold commas (audit N19)
             val state = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString(", ")
@@ -204,11 +216,11 @@ private fun Header(c: Controller, s: UiState) {
                     s.bHint && s.presetB == null && s.screen != Screen.PRESETS && s.toast == null -> Status(Mark.NONE, "B is empty: see Presets.")
                 }
                 // a floating layer: its shadow and the 1 px ring (SURF-23)
-                if (s.toast != null) Row(Modifier.height(44.dp).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3).border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r3))
+                if (s.toast != null) Row(Modifier.height(S.h48).shadow(6.dp, RoundedCornerShape(Rad.r3)).clip(RoundedCornerShape(Rad.r3)).background(p.s3).border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r3))
                     .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Txt(s.toast.text, T.cap, weight = W.medium, maxLines = 1)
                     s.toast.undo?.let { u -> Box(Modifier.height(48.dp).semantics { contentDescription = "Undo" }.tap(onClick = u).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        Txt("Undo", T.cap.copy(textDecoration = TextDecoration.Underline), p.text1, W.strong) } }
+                        Txt("Undo", T.capStrong.copy(textDecoration = TextDecoration.Underline), p.text1) } }
                     // no timer: the toast stays until Close, the next Undo, a load or a bank change (A11Y-26)
                     Box(Modifier.height(48.dp).semantics { contentDescription = "Close" }.tap { c.dismissToast() }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                         Txt("Close", T.cap, p.text2, W.medium) }
@@ -230,45 +242,50 @@ private fun Header(c: Controller, s: UiState) {
 
 @Composable
 private fun StartView(c: Controller, st: Start) {
-    data class V(val title: String, val lead: String, val rows: List<Pair<String, Pair<Mark, String>>>, val buttons: List<Triple<String, Boolean, () -> Unit>>)
+    data class V(val title: String, val lead: String, val rows: List<Pair<String, Pair<Mark, String>>>, val buttons: List<Triple<String, Boolean, () -> Unit>>,
+                 /** The button marked "Recommended": the safe choice (STATE-29). */
+                 val safe: Int = -1)
     val ok = Mark.OK; val none = Mark.NONE
     val svc = "Head-unit service" to (ok to "Connected"); val chip6 = "Sound chip" to (ok to "C32107")
     val v = when (st) {
         // the rows say what is known now, not what will be (DATA-12); titles and leads start with the meaning (COPY-47)
-        is Start.Reading -> V("Reading the sound chip", "Nothing changes before the head-unit EQ is read. This takes about 2 seconds.",
+        is Start.Reading -> V("Reading the sound chip", "Nothing changes before the head-unit EQ is read. This takes about 2\u00A0seconds.",
             listOf("Head-unit service" to (if (st.service) ok to "Connected" else Mark.WAIT to "Connecting"),
                 "Sound chip" to (if (st.chip) ok to "C32107" else if (st.service) Mark.WAIT to "Reading" else none to "Not read yet"),
                 "Head-unit EQ" to (if (st.chip) Mark.WAIT to "Reading: ${st.bands} of ${st.of} bands" else none to "Not read yet")), emptyList())
         // no button while reading (audit N21); one name for the chip's EQ: "head-unit EQ" (audit N12); the real count (DATA-15)
         is Start.Read -> V("Head-unit EQ read", "Nothing was changed. Tune shows the head-unit EQ as it is now.",
             listOf(svc, chip6, "Head-unit EQ" to (ok to "${st.bands} bands")), listOf(Triple("Show the head-unit EQ", true) { c.showCurrentEq() }))
-        Start.NoService -> V("The head-unit service is missing", "Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.",
+        // titles start with the subject, not "The" (COPY-51)
+        Start.NoService -> V("Head-unit service missing", "Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.",
             listOf("Head-unit service" to (Mark.DANGER to "Not found"), "Sound chip" to (none to "Not checked"), "Head-unit EQ" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
         // words first, and no action that cannot help (audit N13)
-        is Start.OtherChip -> V("This head unit has a different sound chip", "Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit EQ stays as it is. You can close the app.",
+        is Start.OtherChip -> V("Different sound chip in this head unit", "Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit EQ stays as it is. You can close the app.",
             listOf(svc, "Sound chip" to (Mark.CAUTION to "Not the C32107 (reports ${st.id})"), "Head-unit EQ" to (none to "Not read")), emptyList())
-        Start.NoReply -> V("The sound chip did not reply", "The head-unit service is connected, but it did not send the head-unit EQ in 5 seconds. Nothing was changed. Try again.",
-            listOf(svc, "Head-unit EQ" to (Mark.CAUTION to "No reply in 5 seconds")), listOf(Triple("Try again", true) { c.retry() }))
-        is Start.Updated -> V("The head-unit software changed", "After the update, the head unit uses its own EQ, not your preset. Load your preset again, or keep the head-unit EQ.",
+        Start.NoReply -> V("No reply from the sound chip", "The head-unit service is connected, but it did not send the head-unit EQ in 5\u00A0seconds. Nothing was changed. Try again.",
+            listOf(svc, "Head-unit EQ" to (Mark.CAUTION to "No reply in 5\u00A0seconds")), listOf(Triple("Try again", true) { c.retry() }))
+        is Start.Updated -> V("Head-unit software changed", "After the update, the head unit uses its own EQ, not your preset. Load your preset again, or keep the head-unit EQ.",
             // the update is an event, not a good result: no OK mark (audit N20)
             listOf("Head-unit software" to (none to "Changed: ${st.from} to ${st.to}"), svc, chip6,
-                "Direct chip access" to (if (st.chipWritable) ok to "Writable" else Mark.CAUTION to "Not writable: exact filters off, 1 dB steps"),
+                "Direct chip access" to (if (st.chipWritable) ok to "Writable" else Mark.CAUTION to "Not writable: exact filters off, 1\u00A0dB steps"),
                 "Your preset" to (Mark.CAUTION to "Not in the head unit")),
             // two equal choices: the app's own is not made louder (ETHIC-04); "Load" for presets (COPY-28)
-            listOf(Triple("Keep the head-unit EQ", false) { c.keepHeadUnitSettings() }, Triple("Load “${st.tuneName.ifBlank { "this preset" }}”", false) { c.applyTuneAfterUpdate() }))
+            // keeping the head-unit EQ changes nothing: it is the safe choice, marked "Recommended" (STATE-29)
+            listOf(Triple("Keep the head-unit EQ", false) { c.keepHeadUnitSettings() }, Triple("Load “${st.tuneName.ifBlank { "this preset" }}”", false) { c.applyTuneAfterUpdate() }), safe = 0)
         Start.Ready -> return
     }
     // a quick read shows nothing for its first 500 ms (STATE-03)
     if (st is Start.Reading && !delayedLoading(true)) return
     Box(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(S.s3)) {
             Txt(v.title, T.title, modifier = Modifier.semantics { heading() })
             Txt(v.lead, T.body, LocalPal.current.text2)
             // the label keeps its width; a long value wraps in its own column (second review N2-1); normal states are plain
             // text, only an exception has a mark (CALM-31)
             Column { v.rows.forEachIndexed { i, (k, m) -> ListRow(i == 0) { Txt(k, T.body, weight = W.medium, modifier = Modifier.width(240.dp * fsk()))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { StateText(m.first, m.second) } } } }
-            Footer { v.buttons.forEach { (label, pri, go) -> Pill(label, primary = pri, enabled = st !is Start.Reading, onClick = go) } }
+            Footer { v.buttons.forEachIndexed { i, (label, pri, go) -> if (i == v.safe) Recommended { m -> Pill(label, primary = pri, enabled = st !is Start.Reading, modifier = m, onClick = go) }
+                else Pill(label, primary = pri, enabled = st !is Start.Reading, onClick = go) } }
         }
     }
 }
@@ -276,7 +293,7 @@ private fun StartView(c: Controller, st: Start) {
 @Composable
 private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     val p = LocalPal.current
-    val initial = remember(d) { when (d) { is Dialog.Rename -> d.value; is Dialog.SaveAs -> d.value
+    val initial = remember(d) { when (d) { is Dialog.Rename -> d.value; is Dialog.SaveAs -> d.value; is Dialog.SpeakerModel -> d.value
         is Dialog.Number -> s.editBands.getOrNull(d.i)?.let { b -> when (d.param) { 'f' -> "${b.freq.toInt()}"; 'g' -> "${b.gain}"; else -> "${b.q}" } } ?: ""; else -> "" }.take(40) }
     var text by remember(d) { mutableStateOf(initial) }
     // the primary is pressed with no name, or a number that is not one: said at the field (COMP-25, COPY-08)
@@ -285,7 +302,7 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     var askDiscard by remember(d) { mutableStateOf(false) }
     // "Do not ask again for this check" (CALM-10)
     var dontAsk by remember(d) { mutableStateOf(false) }
-    val named = d is Dialog.Rename || d is Dialog.SaveAs
+    val named = d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.SpeakerModel
     BackHandler { if (named && text != initial && !askDiscard) askDiscard = true else c.dialog(null) }     // Back closes the dialog, not the app
     val qr = remember((d as? Dialog.Qr)?.json) { (d as? Dialog.Qr)?.let { qrBitmap(it.json) } }
     // [safe]: the safe choice of a risk dialog, marked "Recommended" (STATE-29)
@@ -302,19 +319,23 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
                 B("Keep editing", false, safe = true, go = close), B("Discard", false) { c.load(d.targetId) },
                 B(if (a?.readOnly == true) "Save as new" else "Save and load", true) { c.saveThenLoad(d.targetId) }))
         }
+        is Dialog.SpeakerModel -> D("Speaker in the ${com.soundstage.dsp.state.SPEAKER_PLACES.firstOrNull { it.first == d.key }?.second?.lowercase() ?: "car"}", "", true,
+            listOf(B("Cancel", false, go = close), B("Save", true) { if (text.isBlank()) tried = true else c.setSpeakerModel(d.key, text) }))
         is Dialog.Rename -> D("Rename preset", "", true, listOf(B("Cancel", false, go = close), B("Rename", true) { if (text.isBlank()) tried = true else c.rename(d.id, text) }))
         is Dialog.SaveAs -> D(if (d.bands != null) "Save the auto-tune result" else "Save as new preset", if (d.toB) "Saved as a new preset and put on B." else "Saved as a new preset and used.", true,
             listOf(B("Cancel", false, go = close), B("Save", true) { if (text.isBlank()) tried = true else c.saveAs(text, d.bands, d.toB, d.thenLoad) }))
         // at most 3 sentences, one instruction each (COPY-52)
-        Dialog.VolumeCheckWarning -> D("Start the volume check?", "A low tone plays at head-unit volumes 12, 20, 28 and 36, then the volume goes back to ${if (s.volume.huVol >= 0) s.volume.huVol else "where it was"}. " +
-            "The radio or Bluetooth source does not come back by itself. Close the doors, with the engine off.", false,
+        // the consequence first (COPY-60)
+        Dialog.VolumeCheckWarning -> D("Start the volume check?", "The radio or Bluetooth source does not come back by itself. " +
+            "A low tone plays at head-unit volumes 12, 20, 28 and 36, then the volume goes back to ${if (s.volume.huVol >= 0) s.volume.huVol else "where it was"}. Close the doors, with the engine off.", false,
             listOf(B("Cancel", false, safe = true, go = close), B("Start the check", true) { if (dontAsk) c.setSkipWarning(volume = true); c.startVolumeCheck() }), "Do not ask again for this check")
         Dialog.SystemCheckWarning -> D("Start the system check?", "The radio or Bluetooth source does not come back by itself. " + (if (s.auto.usbMic && s.auto.usbPresent) "Hold the USB microphone at the driver’s head. " else "Checks 4 and 8 need the USB microphone; the head-unit microphone is used. ") +
-            "Noise and clicks play for about 3 minutes while the ${if (s.amp == "hk") "HK amp fade" else "fader"}, sub output, HK balance, delay and one EQ band change, then go back.", false,
+            // at most 20 words a sentence (COPY-01)
+            "Noise and clicks play for about 3\u00A0minutes while 5 settings change, then go back.", false,
             listOf(B("Cancel", false, safe = true, go = close), B("Start the check", true) { if (dontAsk) c.setSkipWarning(volume = false); c.startAcousticCheck() }), "Do not ask again for this check")
         // an exact value for a band (COMP-27)
         is Dialog.Number -> D(when (d.param) { 'f' -> "Enter frequency"; 'g' -> "Enter gain"; else -> "Enter Q" },
-            when (d.param) { 'f' -> "20 Hz to 20000 Hz"; 'g' -> "−12 to +12 dB"; else -> "0.7 to 100" }, true,
+            when (d.param) { 'f' -> "20\u00A0Hz to 20000\u00A0Hz"; 'g' -> "−12 to +12\u00A0dB"; else -> "0.7 to 100" }, true,
             listOf(B("Cancel", false, go = close), B("Set", true) { text.replace('−', '-').replace(',', '.').trim().toDoubleOrNull()?.let { v -> c.setValue(d.i, d.param, v) } ?: run { tried = true } }))
         // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
         is Dialog.Qr -> D(name(d.name), "Take a photo of this code with a phone. On the other head unit, use Presets, then Import QR image.", false,
@@ -325,13 +346,14 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // focus stays inside the dialog (COMP-09, A11Y-21)
         Column(Modifier.width(520.dp).focusProperties { @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) exit = { androidx.compose.ui.focus.FocusRequester.Cancel } }.focusGroup().semantics { paneTitle = dd.title }.shadow(24.dp, RoundedCornerShape(Rad.r4)).clip(RoundedCornerShape(Rad.r4)).background(p.s2)
-            .border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r4)).padding(24.dp)) {
+            .border(1.dp, p.text1.copy(alpha = 0.12f), RoundedCornerShape(Rad.r4)).padding(S.panelInset)) {
             // focus moves into the dialog (second review T16)
             val focus = remember { androidx.compose.ui.focus.FocusRequester() }
             androidx.compose.runtime.LaunchedEffect(d, askDiscard) { runCatching { focus.requestFocus() } }
             // the title 32 dp from the top (24 + 8) and 12 dp above what follows (SPACE-12)
-            Txt(dd.title, T.head, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).focusRequester(focus).focusable().semantics { heading() })
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // the title shows the focus ring when it has focus (A11Y-03)
+            Txt(dd.title, T.head, modifier = Modifier.padding(top = S.s2, bottom = S.s3).focusRequester(focus).focusRing().focusable().semantics { heading() })
+            Column(verticalArrangement = Arrangement.spacedBy(S.groupGap)) {
             if (dd.body.isNotEmpty()) Txt(dd.body, T.body, p.text1)         // body size, full contrast (TYPE-42)
             if (!askDiscard) qr?.let { bmp -> androidx.compose.foundation.Image(bmp, "QR code of the preset", Modifier.size(280.dp).align(Alignment.CenterHorizontally)) }
             val number = d is Dialog.Number
@@ -368,7 +390,7 @@ private fun LinkLost(at: Long) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     androidx.compose.runtime.LaunchedEffect(at) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
     val sec = ((now - at) / 1000).coerceAtLeast(0)
-    Status(Mark.CAUTION, if (sec < 60) "Link lost $sec s ago: reconnecting…" else "Link lost ${sec / 60} min ago: reconnecting…", oneLine = true)
+    Status(Mark.CAUTION, if (sec < 60) "Link lost $sec\u00A0s ago: reconnecting…" else "Link lost ${sec / 60}\u00A0min ago: reconnecting…", oneLine = true)
 }
 
 /** A long name is cut in the middle, so the end that tells names apart stays (LAYOUT-06). */

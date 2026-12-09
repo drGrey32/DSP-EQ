@@ -163,5 +163,13 @@ class Settings(context: Context) {
     var skipSystemWarning: Boolean get() = p.getBoolean("skipSysWarn", false); set(v) = p.edit().putBoolean("skipSysWarn", v).apply()
     /** How often the auto-tune reveal has played at full length (MOT-51). */
     var revealPlays: Int get() = p.getInt("revealPlays", 0); set(v) = p.edit().putInt("revealPlays", v).apply()
+    /** The owner changed a speaker distance (the defaults are examples until then; DATA-41). */
+    var distEntered: Boolean get() = p.getBoolean("distEntered", false); set(v) = p.edit().putBoolean("distEntered", v).apply()
+    /** The speaker models entered on System, This car: {"front": "…", …} (DATA-10). */
+    var speakerModels: String? get() = p.getString("speakerModels", null); set(v) = p.edit().putString("speakerModels", v).apply()
+    /** Calm: the cabin light still and the spectrum off (A11Y-34). */
+    var calm: Boolean get() = p.getBoolean("calm", false); set(v) = p.edit().putBoolean("calm", v).apply()
+    /** An auto-tune result that is not saved yet, kept over a restart (STATE-24). Written with commit(). */
+    var autoResult: String? get() = p.getString("autoResult", null); set(v) { p.edit().apply { if (v == null) remove("autoResult") else putString("autoResult", v) }.commit() }
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
 }

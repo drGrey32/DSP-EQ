@@ -342,4 +342,52 @@ class LogicTest {
         val text = o.toString().lowercase()
         listOf("lat", "lon", "location", "path", "file", "uri", "vin", "serial").forEach { assertTrue(it, !Regex("\"$it").containsMatchIn(text)) }
     }
+
+    // ---------- HighBar 13.4.2 audit, pack 4
+
+    /** The code lines of the UI and the controller, without comments. */
+    private fun codeLines() = sources().filter { it.parentFile.name in setOf("ui", "state") }.flatMap { f -> f.readLines().map { f.name to it } }
+        .filter { (_, l) -> val s = l.trim(); !s.startsWith("//") && !s.startsWith("*") && !s.startsWith("/*") }.map { (n, l) -> n to l.substringBefore(" //") }
+
+    @Test fun `DATA-01 a number and its unit are joined by a no-break space`() {
+        val bad = Regex("""([0-9}]|%[.0-9]*[fd]) (Hz|kHz|dB|ms|s|min|cm|%|seconds|minutes|µF|mH|Ω)\b""")
+        val found = codeLines().flatMap { (n, l) -> Regex(""""(?:[^"\\]|\\.)*"""").findAll(l).map { it.value }.filter { bad.containsMatchIn(it) }.map { "$n: $it" }.toList() }
+        assertTrue(found.joinToString("\n"), found.isEmpty())
+    }
+
+    @Test fun `MOT-15 the stale spectrum fades over a motion token`() {
+        assertEquals(200, com.soundstage.dsp.ui.Motion.fade)
+        assertTrue(java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText().contains("tween(Motion.fade)"))
+    }
+
+    @Test fun `SPACE-02 SPACE-10 the role-named space tokens are steps of the 4 dp scale`() {
+        val s = com.soundstage.dsp.ui.S
+        val scale = setOf(4f, 8f, 12f, 16f, 24f, 32f)
+        listOf(s.controlInset, s.relatedGap, s.groupGap, s.panelInset, s.sectionGap).forEach { assertTrue("$it", it.value in scale) }
+    }
+
+    @Test fun `SPACE-07 control heights in steps of 8 from 40 to 64`() {
+        val s = com.soundstage.dsp.ui.S
+        assertEquals(listOf(40f, 48f, 56f, 64f), listOf(s.h40, s.h48, s.h56, s.h64).map { it.value })
+    }
+
+    @Test fun `LAYOUT-32 the accent fill only on the current rail tile and the primary button`() {
+        val uses = codeLines().filter { (n, l) -> n != "Theme.kt" && "accentFill" in l }.map { it.first }
+        assertEquals(listOf("App.kt", "Components.kt"), uses.sorted())
+    }
+
+    @Test fun `ICON-06 icons only at 20 and 24 dp`() {
+        val sizes = codeLines().flatMap { (_, l) -> Regex("""Icon\(Ic\.\w+, [^,]+, (\d+)\.dp""").findAll(l).map { it.groupValues[1].toInt() }.toList() }
+        assertTrue("found", sizes.isNotEmpty()); assertTrue("$sizes", sizes.all { it == 20 || it == 24 })
+    }
+
+    @Test fun `TYPE-40 emphasis through the strong styles, not an ad hoc weight`() {
+        val bad = codeLines().filter { (n, l) -> n != "Theme.kt" && "W.strong" in l }
+        assertTrue(bad.joinToString(), bad.isEmpty())
+    }
+
+    @Test fun `COPY-51 no start-view title starts with The`() {
+        val t = java.io.File("src/main/java/com/soundstage/dsp/ui/App.kt").readText()
+        assertTrue(Regex("""V\("The """).find(t)?.value ?: "", !Regex("""V\("The """).containsMatchIn(t))
+    }
 }

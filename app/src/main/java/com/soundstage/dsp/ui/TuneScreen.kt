@@ -2,6 +2,7 @@ package com.soundstage.dsp.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -79,8 +81,8 @@ private fun kilo(f: Double): String {
     return if ('.' in t) t.trimEnd('0').trimEnd('.') else t
 }
 /** Rounded, never cut (602.9 → "603 Hz"); a kHz value that was rounded says "about" (DATA-05). */
-fun fmtHz(f: Double): String { if (f < 1000) return "${f.roundToInt()} Hz"
-    val k = kilo(f); return (if (abs(k.toDouble() * 1000 - f) >= 0.5) "about " else "") + k + " kHz" }
+fun fmtHz(f: Double): String { if (f < 1000) return "${f.roundToInt()}\u00A0Hz"
+    val k = kilo(f); return (if (abs(k.toDouble() * 1000 - f) >= 0.5) "about " else "") + k + "\u00A0kHz" }
 
 /** Scrolls a grid of [cols] columns so item [i] is in view: 250 ms ease-in-out, or at once with reduced motion (MOT-30). */
 suspend fun androidx.compose.foundation.lazy.grid.LazyGridState.glideTo(i: Int, cols: Int, reduced: Boolean) {
@@ -162,14 +164,14 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it
             if (s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Status(Mark.CAUTION, "Media spectrum needs the capture consent"); Pill("Allow capture") { host.askCapture() } } }
-            if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this EQ by up to %.1f dB".format(s.chipError)) }
-            if (!s.chipWritable && s.exact) notes += { Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access to the sound chip. 1 dB steps.") }
+            if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this EQ by up to %.1f\u00A0dB".format(s.chipError)) }
+            if (!s.chipWritable && s.exact) notes += { Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access to the sound chip. 1\u00A0dB steps.") }
             if (s.dynamicDropped) notes += { Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band.") }
             s.spectrumNote?.let { n -> notes += { Status(Mark.CAUTION, n) } }
             if (s.spectrum == SpectrumKind.MIC && s.micRefusals > 0) notes += { MicRefused(c, s, host) }
             // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6); the bank's own high-pass
             val lc = Eq.lowCut(s.editBands); val hp = if (!s.linked && s.rear) s.speakers.hpfRear else s.speakers.hpfFront
-            if (editing && lc != null && hp > lc) notes += { Status(Mark.CAUTION, "The Speakers high-pass ($hp Hz) is higher than the Low cut") }
+            if (editing && lc != null && hp > lc) notes += { Status(Mark.CAUTION, "The Speakers high-pass ($hp\u00A0Hz) is higher than the Low cut") }
             // no frame for 1 s: the trace is cleared, never left frozen (audit T1)
             // "No sound" only for Media and Mic; the chip sends data or not (DATA-11)
             if (s.spectrumIdle && s.spectrumNote == null && s.spectrum != SpectrumKind.OFF)
@@ -183,9 +185,10 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             // the chip curve is dotted, not dashed like a value line (DATA-29)
             if (showDashed) Txt("Dotted line: what the sound chip runs", T.cap, p.text2, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = 8.dp, vertical = 4.dp))
             // live data has a steady dot and the word (DATA-17); Media adds this EQ to the capture, and says so (DATA-08)
-            LiveTag(c, s, Modifier.align(Alignment.TopEnd).padding(top = 64.dp * fsk(), end = 12.dp))
+            LiveTag(c, s, Modifier.align(Alignment.TopEnd).padding(top = (if (s.chipWritable) 64.dp else 96.dp) * fsk(), end = 12.dp))
             // the source and Hold (pause) next to it; Off removes the trace (DATA-54)
-            Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.align(Alignment.TopEnd).padding(S.s2), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(S.s1)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(S.relatedGap), verticalAlignment = Alignment.CenterVertically) {
                 if (s.spectrum != SpectrumKind.OFF) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true,
                     modifier = Modifier.semantics { stateDescription = if (s.spectrumHold) "Held" else "Live" }) { c.setSpectrumHold(!s.spectrumHold) }
                 Seg(listOf("Off", "Media", "Mic", "Chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
@@ -193,6 +196,9 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                         // the microphone is asked for on this tap, never when the screen opens (NAV-26, A11Y-20)
                         if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
                     disabled = if (s.chipWritable) emptySet() else setOf(3), name = "Spectrum", whileDriving = true)
+            }
+            // the off segment says why, under the control (COMP-06)
+            if (!s.chipWritable) Txt("Chip: needs exact filters", T.cap, p.text2, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.s2, vertical = S.s1))
             }
             // band points: drawn above the curve; touches go to the handler above (no pointer input here)
             if (editing) bands.forEachIndexed { i, b ->
@@ -203,12 +209,11 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                 val half = with(d) { (sz / 2).roundToPx() }
                 // a well-coloured ring keeps overlapping handles apart; the selected one has a text-coloured ring (design .node)
                 Box(Modifier.offset { IntOffset(x.roundToInt() - half, y.roundToInt() - half) }.size(sz).clip(CircleShape)
-                    .background(if (big) p.text1 else p.well).padding(if (big) 4.dp else 2.dp).clip(CircleShape)
-                    // an off band: a solid muted band colour, no alpha (COL-33)
-                    .background(if (b.on) p.bands[i % 8] else p.bandMuted(i))
+                    // an off band: a solid muted band colour, no alpha (COL-33); the ring is a border, not a padding (SPACE-01)
+                    .background(if (b.on) p.bands[i % 8] else p.bandMuted(i)).border(if (big) S.s1 else 2.dp, if (big) p.text1 else p.well, CircleShape)
                     .semantics { contentDescription = bandName(i, b) + if (warn) ", not confirmed" else ""; selected = big; onClick { c.select(i); true } },
                     contentAlignment = Alignment.Center) {
-                    Txt("${i + 1}", if (big) T.body else T.cap, if (b.on) p.onBand else p.text1, W.strong)
+                    Txt("${i + 1}", if (big) T.bodyStrong else T.capStrong, if (b.on) p.onBand else p.text1)
                 }
                 // an unconfirmed band has the caution triangle on its handle, not a colour alone (COL-24)
                 if (warn) Box(Modifier.offset { IntOffset(x.roundToInt() + half - with(d) { 10.dp.roundToPx() }, y.roundToInt() - half - with(d) { 10.dp.roundToPx() }) }
@@ -220,7 +225,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         val k = fsk()
         listOf(12, 6, 0, -6, -12).forEach { db ->
             // the unit on the top label (DATA-24)
-            Txt(if (db == 12) "+12 dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
+            Txt(if (db == 12) "+12\u00A0dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text3, maxLines = 1,
                 modifier = Modifier.width(56.dp * k).offset { IntOffset(with(d) { -(60.dp * k).roundToPx() }, (yOf(db.toDouble()) * hPx).roundToInt() - with(d) { 10.dp.roundToPx() }) })
         }
         // centred on the grid line; the first starts at the well edge and the last ends at it, so no label is cut (audit T7)
@@ -229,7 +234,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             val lw = with(d) { (56.dp * fsk()).roundToPx() }
             val x = (xOf(f) * wPx).roundToInt()
             val left = when (i) { 0 -> x; axis.lastIndex -> x - lw; else -> x - lw / 2 }
-            Txt(if (i == 0) "20 Hz" else fmtF(f), T.cap.num().copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End
+            Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.num().copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End
                 else -> androidx.compose.ui.text.style.TextAlign.Center }), p.text3, maxLines = 1,
                 modifier = Modifier.width(56.dp * fsk()).offset { IntOffset(left, hPx.roundToInt() + with(d) { 4.dp.roundToPx() }) })
         }
@@ -267,7 +272,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                         Box {
                             // the number in the caption size (TYPE-02); an off band on a solid muted colour (COL-33)
                             Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(if (b.on) p.bands[i % 8] else p.bandMuted(i)), contentAlignment = Alignment.Center) {
-                                Txt("${i + 1}", T.cap, if (b.on) p.onBand else p.text1, W.strong, maxLines = 1) }
+                                Txt("${i + 1}", T.capStrong, if (b.on) p.onBand else p.text1, maxLines = 1) }
                             if (warn) Box(Modifier.offset(x = 12.dp * fsk(), y = (-8).dp).size(20.dp).clip(CircleShape).background(p.s2), contentAlignment = Alignment.Center) { Icon(Ic.caution, p.caution, 20.dp) }
                         }
                         // the frequency is never cut (DATA-45, second review T2-1): it takes its full width; the gain is a
@@ -295,7 +300,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (b != null) Seg(BandType.entries.map { it.label }, b.type.ordinal, { c.setType(s.sel, BandType.entries[it]) }, name = "Filter type of band ${s.sel + 1}")
                 // no bands: the way out, with a labelled button (STATE-16)
-                else { Txt("No bands. Add the first band", T.head); Pill("Add band", primary = true, enabled = c.canAddBand(s)) { c.addBand() } }
+                else { Txt("No bands. Add the first band", T.head); Pill("Add band", primary = false, enabled = c.canAddBand(s)) { c.addBand() } }   // not primary: Save is the one primary on Tune (TELL-37)
                 Spacer(Modifier.weight(1f))
                 if (b != null) {
                     // the band switch says what it is, not only its state (audit T9); Fine sits with the steppers it changes
@@ -310,13 +315,15 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                 // Notch and Low cut have no gain: "—", not the old value (audit T6)
                 val flat = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
                 val khz = b.freq >= 1000
-                ValueTile("Frequency", if (khz) fmtF(b.freq).removeSuffix("k") else fmtF(b.freq), if (khz) "kHz" else "Hz", true, null, { c.step(s.sel, 'f', -1) }, { c.step(s.sel, 'f', 1) }, Modifier.weight(1f),
+                // at a very large font size the three tiles keep a width that holds their values; Fine goes to the next line
+                val tileM = Modifier.weight(1f).widthIn(min = if (fsk() > 1.5f) 230.dp else 0.dp)
+                ValueTile("Frequency", if (khz) fmtF(b.freq).removeSuffix("k") else fmtF(b.freq), if (khz) "kHz" else "Hz", true, null, { c.step(s.sel, 'f', -1) }, { c.step(s.sel, 'f', 1) }, tileM,
                     "Lower frequency", "Higher frequency", b.freq > 20.0, b.freq < 20_000.0, onEdit = { c.dialog(com.soundstage.dsp.state.Dialog.Number('f', s.sel)) })
-                ValueTile("Gain", if (flat) "—" else sgn(b.gain), if (flat) "" else "dB", !flat, null, { c.step(s.sel, 'g', -1) }, { c.step(s.sel, 'g', 1) }, Modifier.weight(1f),
+                ValueTile("Gain", if (flat) "—" else sgn(b.gain), if (flat) "" else "dB", !flat, null, { c.step(s.sel, 'g', -1) }, { c.step(s.sel, 'g', 1) }, tileM,
                     "Less gain", "More gain", b.gain > -12.0, b.gain < 12.0, onEdit = if (flat) null else ({ c.dialog(com.soundstage.dsp.state.Dialog.Number('g', s.sel)) }))
                 // the slope is inferred from the service (C32107_DSP.md), so it is marked as approximate
                 ValueTile(if (b.type == BandType.LOW_CUT) "Slope" else "Q", if (b.type == BandType.LOW_CUT) "≈24" else "%.2f".format(b.q).let { if (it.endsWith("0")) it.dropLast(1) else it },
-                    if (b.type == BandType.LOW_CUT) "dB/oct" else "", b.type != BandType.LOW_CUT, null, { c.step(s.sel, 'q', -1) }, { c.step(s.sel, 'q', 1) }, Modifier.weight(1f),
+                    if (b.type == BandType.LOW_CUT) "dB/oct" else "", b.type != BandType.LOW_CUT, null, { c.step(s.sel, 'q', -1) }, { c.step(s.sel, 'q', 1) }, tileM,
                     "Wider", "Narrower", b.q > 0.7, b.q < 100.0, onEdit = if (b.type == BandType.LOW_CUT) null else ({ c.dialog(com.soundstage.dsp.state.Dialog.Number('q', s.sel)) }))
                 Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) }
             }
@@ -332,9 +339,12 @@ private fun SpectrumLayer(c: Controller, bands: List<Band>, chipBells: Pair<List
     val fr = frame ?: return
     // "after EQ" adds what the chip runs: the 1 dB bells when exact filters are off (audit T13)
     val eqAtBins = remember(bands, chipBells, fr.freqs.size) { DoubleArray(fr.freqs.size) { k -> chipBells?.let { (b, lc) -> Eq.chipCurveDb(b, lc, fr.freqs[k]) } ?: Eq.curveDb(bands, fr.freqs[k]) } }
-    // no new frame for 1 s: the last one stays, faded, with "No sound" (MOT-15)
-    val idle = c.state.collectAsState().value.spectrumIdle
-    Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (idle) 0.35f else 1f }) { spectrum(fr, eqAtBins, p) }
+    // no new frame for 1 s: the last one stays, faded over 200 ms (at once with reduced motion), with "No sound" (MOT-15)
+    val st = c.state.collectAsState().value
+    val fade by androidx.compose.animation.core.animateFloatAsState(if (st.spectrumIdle) 0.35f else 1f,
+        if (st.reducedMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(Motion.fade), label = "stale")
+    // named with its content: the source and the loudest band (A11Y-18)
+    Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade }.semantics { contentDescription = spectrumSummary(fr, st.spectrumIdle) }) { spectrum(fr, eqAtBins, p) }
 }
 
 private fun DrawScope.chipCurve(bells: List<com.soundstage.dsp.dsp.ChipBell>, lowCut: Double?, color: Color) {
@@ -395,21 +405,28 @@ private fun DrawScope.spectrum(fr: com.soundstage.dsp.audio.SpectrumFrame, eqAtB
     }
     path.lineTo(size.width, size.height); path.close()
     drawPath(path, Brush.verticalGradient(oklabStops(p.specTop, p.specBottom)))         // a mid stop in OKLab (COL-10)
-    drawPath(line, p.specEdge.copy(alpha = 0.9f), style = Stroke(1.25.dp.toPx()))
+    drawPath(line, p.specEdge.copy(alpha = 0.9f), style = Stroke(2.dp.toPx()))          // lines at least 2 dp (DATA-28)
 }
 
 /** "Band 3, Bell, 1.06 kHz, −2 dB" (A11Y-18): the spoken name of a band, the same on the handle and the chip (A11Y-30). */
 fun bandName(i: Int, b: Band): String {
     val flat = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
-    return "Band ${i + 1}, ${b.type.label}, ${fmtHz(b.freq)}" + (if (flat) "" else ", ${sgn(b.gain)} dB") + if (!b.on) ", off" else ""
+    return "Band ${i + 1}, ${b.type.label}, ${fmtHz(b.freq)}" + (if (flat) "" else ", ${sgn(b.gain)}\u00A0dB") + if (!b.on) ", off" else ""
 }
 
 /** The EQ curve in words: the band count, the range of the curve, and each band (A11Y-18, DATA-32). */
 fun curveSummary(bands: List<Band>): String {
     if (bands.isEmpty()) return "EQ curve, flat: no bands"
     val db = PTS.map { Eq.curveDb(bands, it) }
-    return "EQ curve, ${bands.size} ${if (bands.size == 1) "band" else "bands"}, from ${sgn(db.min())} to ${sgn(db.max())} dB. " +
+    return "EQ curve, ${bands.size} ${if (bands.size == 1) "band" else "bands"}, from ${sgn(db.min())} to ${sgn(db.max())}\u00A0dB. " +
         bands.mapIndexed { i, b -> bandName(i, b) }.joinToString(". ")
+}
+
+/** The spectrum in words: the source and where it is loudest (A11Y-18). */
+fun spectrumSummary(fr: com.soundstage.dsp.audio.SpectrumFrame, stale: Boolean): String {
+    val src = when (fr.source) { SpectrumKind.MEDIA -> "media"; SpectrumKind.MIC -> "microphone"; else -> "sound chip" }
+    val top = fr.db.indices.maxByOrNull { fr.db[it] } ?: return "Spectrum, $src: no data"
+    return "Spectrum, $src" + (if (stale) ", no new sound" else "") + ": loudest at ${fmtHz(fr.freqs[top])}, ${"%.0f".format(java.util.Locale.ROOT, fr.db[top].toDouble()).replace('-', '−')}\u00A0dB"
 }
 
 /** While the car moves: the preset, and A / B / Bypass at 64 dp; the graph stays, read only (PLAT-30, PLAT-29). */

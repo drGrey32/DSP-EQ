@@ -57,7 +57,10 @@ class ControlsTest {
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
         override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun locationAllowed() = located
     }
+    /** Android allows location (the Host answer). */
+    private var located = true
 
     private fun check(what: String, ok: Boolean) { if (!ok) fails += what }
     private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle(); true }
@@ -487,5 +490,88 @@ class ControlsTest {
         Screen.entries.forEach { sc ->
             assertTrue(sc.title, rule.onAllNodesWithText(sc.title, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && sc.title.split(' ').size <= 2) }
         assertTrue("six sections", Screen.entries.size == 6)
+    }
+
+    // ---------- HighBar 13.4.2 audit, pack 4
+
+    private fun described(d: String) = rule.onAllNodes(hasContentDescription(d, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+
+    @Test fun `A11Y-18 the result, spectrum and passive-filter plots are named with their content`() {
+        start()
+        c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { if (it == 4) -12f else -40f }))
+        rule.waitForIdle()
+        assertTrue("spectrum", described("Spectrum, media").any { it.config[SemanticsProperties.ContentDescription][0].contains("loudest at 100\u00A0Hz") })
+        val f = DoubleArray(50) { 20 * Math.pow(1000.0, it / 49.0) }
+        c.setStateForTest(s.copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, freqs = f, measured = DoubleArray(50) { -50.0 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1)))
+        rule.waitForIdle()
+        assertTrue("result", described("Auto-tune result").any { val d = it.config[SemanticsProperties.ContentDescription][0]; d.contains("±3.2") && d.contains("Band 1") })
+        c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 0)); rule.waitForIdle()
+        assertTrue("passive filter", described("Passive filter of the dash").isNotEmpty())
+    }
+
+    @Test fun `COMP-30 a radio group is named by its heading`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.AUTO)); rule.waitForIdle()
+        listOf("Choose the microphone", "Choose the target curve").forEach { h ->
+            assertTrue(h, rule.onAllNodes(hasContentDescription(h) and SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup), useUnmergedTree = true).fetchSemanticsNodes().size == 1) }
+    }
+
+    @Test fun `COMP-06 the Chip segment says why it is off`() {
+        start(); c.setStateForTest(s.copy(chipWritable = false)); rule.waitForIdle()
+        assertTrue(shows("Chip: needs exact filters"))
+        c.setStateForTest(s.copy(chipWritable = true)); rule.waitForIdle()
+        assertTrue("only while it is off", !shows("needs exact filters"))
+    }
+
+    @Test fun `PLAT-26 location has a line before the request and Android's app page after 2 refusals`() {
+        located = false
+        start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 1)); rule.waitForIdle()
+        assertTrue("line before the request", shows("Follows the GPS speed") && shows("Allow location"))
+        c.roadRefused(); rule.waitForIdle()
+        assertTrue("the reason, not a guess", shows("location is not allowed") && shows("Allow location"))
+        c.roadRefused(); rule.waitForIdle()
+        assertTrue("app page", shows("Open app settings"))
+    }
+
+    @Test fun `DATA-41 the default distances are examples until the owner changes one`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, spkTab = 0, speakers = s.speakers.copy(seatDriver = true))); rule.waitForIdle()
+        assertTrue("example", shows("Example value") && !shows("Entered"))
+        c.setDistance(true, 100); rule.waitForIdle()
+        assertTrue("entered", shows("Entered"))
+        assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.speakers.distEntered)
+    }
+
+    @Test fun `STATE-24 an unsaved auto-tune result comes back after a restart`() {
+        start()
+        val f = DoubleArray(20) { 20 * Math.pow(1000.0, it / 19.0) }
+        c.autoResultForTest(com.soundstage.dsp.state.AutoTune(step = 3, freqs = f, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))
+        val c2 = Controller(ApplicationProvider.getApplicationContext()); val a = c2.state.value.auto
+        assertTrue("restored on Review", a.step == 3 && a.result == PresetStore.defaults()[0].bands && a.errBefore == 3.2 && a.freqs?.size == 20)
+        c2.setStateForTest(c2.state.value.copy(presets = s.presets)); c2.saveAs("Auto-tune", a.result)
+        assertTrue("gone once saved", Controller(ApplicationProvider.getApplicationContext()).state.value.auto.result == null)
+    }
+
+    @Test fun `A11Y-34 Calm holds the cabin light and turns the spectrum off`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 3)); rule.waitForIdle()
+        tapDesc("Calm")
+        assertTrue("on and spectrum off", s.calm && s.spectrum == com.soundstage.dsp.audio.SpectrumKind.OFF)
+        repeat(5) { c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -3f })) }
+        assertTrue("light still", c.ambient.value == 0.6f)
+        assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.calm)
+    }
+
+    @Test fun `COPY-51 STATE-29 start titles start with the subject and the safe choice is Recommended`() {
+        start(); c.setStateForTest(s.copy(start = Start.Updated("a", "b", "Tune", false))); rule.waitForIdle()
+        assertTrue("title", shows("Head-unit software changed"))
+        assertTrue("Recommended", shows("Recommended") && shows("Keep the head-unit EQ"))
+    }
+
+    @Test fun `DATA-10 TELL-12 a speaker model can be changed and is kept`() {
+        start(); c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 0)); rule.waitForIdle()
+        tapDesc("Change the speaker in the dash")
+        assertTrue("dialog", s.dialog is Dialog.SpeakerModel)
+        rule.onNode(hasSetTextAction()).performTextReplacement("Focal PS 165"); rule.waitForIdle()
+        tap("Save")
+        assertTrue("changed", s.speakerModels["dash"] == "Focal PS 165" && s.dialog == null && shows("Focal PS 165"))
+        assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.speakerModels["dash"] == "Focal PS 165")
     }
 }

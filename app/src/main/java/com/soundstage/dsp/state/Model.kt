@@ -36,7 +36,8 @@ data class HkAmp(val present: Boolean = false, val vol: Int = -1, val fade: Int 
  * with its steppers off until then. [hpfFront]/[hpfRear] are the Speakers high-pass (the base); a Low cut band on Tune
  * can raise the effective value ([lowCutHz]).
  */
-data class SpeakerState(val surround: Boolean? = null, val seatDriver: Boolean = false, val distL: Int = 95, val distR: Int = 136,
+/** [distEntered]: the owner changed a distance; until then 95 and 136 cm are example values (DATA-10, DATA-41). */
+data class SpeakerState(val surround: Boolean? = null, val seatDriver: Boolean = false, val distL: Int = 95, val distR: Int = 136, val distEntered: Boolean = false,
                         val hpfFront: Int = -1, val hpfRear: Int = -1, val subOn: Boolean? = null, val subLevel: Int = -1,
                         val subLpf: Int = -1, val subHpf: Int = -1, val delays: Map<Int, Int> = emptyMap(), val lowCutHz: Int? = null) {
     /** Delay in 0.08 ms steps for the left and right speakers (only the nearer side waits, driver seat only). */
@@ -103,6 +104,10 @@ class LevelWatch {
     }
 }
 
+/** The speaker places of System, This car, and the models entered for the owner's WRX until changed (DATA-10). */
+val SPEAKER_PLACES = listOf("front" to "Front doors", "dash" to "Dash", "rear" to "Rear doors", "sub" to "Sub")
+val DEFAULT_MODELS = mapOf("front" to "JL Audio C1-650x", "dash" to "Kicker KSC270", "rear" to "JL Audio C1-650x", "sub" to "Harman Kardon, factory")
+
 data class Toast(val text: String, val undo: (() -> Unit)?)
 
 sealed class Dialog {
@@ -114,6 +119,8 @@ sealed class Dialog {
     /** An exact value for band [i]: 'f' Hz, 'g' dB, 'q' Q (COMP-27). */
     data class Number(val param: Char, val i: Int) : Dialog()
     data class Qr(val name: String, val json: String) : Dialog()
+    /** The speaker model at place [key] of [SPEAKER_PLACES] (DATA-10, TELL-12). */
+    data class SpeakerModel(val key: String, val value: String) : Dialog()
 }
 
 data class UiState(
@@ -134,6 +141,12 @@ data class UiState(
     val micRefusals: Int = 0,
     /** Android allows the microphone now (read when Auto-tune opens). */
     val micGranted: Boolean = false,
+    /** Location was refused this many times (PLAT-26): after 2, the way is Android's app page. */
+    val locRefusals: Int = 0,
+    /** Calm (A11Y-34): the cabin light holds still and the spectrum is off. */
+    val calm: Boolean = false,
+    /** The speaker models of System, This car, as entered (DATA-10, TELL-12). */
+    val speakerModels: Map<String, String> = DEFAULT_MODELS,
     val screen: Screen = Screen.TUNE,
     val theme: ThemeMode = ThemeMode.AUTO,
     val lightsOn: Boolean = true,
