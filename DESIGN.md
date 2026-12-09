@@ -653,7 +653,8 @@ The app holds these values in the `Motion` object (`Theme.kt`); the auto-tune re
 - **Target sizes (LAYOUT-01):** one head unit only: 1333 × 640 dp (2000 × 1200 panel, density 240; density 320 is
   set back to 240). Phone and tablet widths (360, 412, 600 dp and more) are out of scope: the app needs the FYT
   head-unit service and the C32107 chip. Font scale 1.0, 1.25 (the owner's setting) and 2.0 are captured for every screen
-  (`app/build/screens/*-fs200.png`); Day captures exist for Tune only (TELL-51, TELL-55, A11Y-13).
+  (`app/build/screens/*-fs200.png`); Day captures exist for every screen (`app/build/screens/*-day.png`) (TELL-51,
+  TELL-55, A11Y-12, A11Y-13).
 - **Text settings (A11Y-35):** the app follows the Android font size (`--fsk`, `fsk()`); it has no own text-size,
   line-height or spacing setting.
 - **One plot with many lines (DATA-21):** kept. The sum curve, the band curves (each in its band colour with its
@@ -667,7 +668,7 @@ The app holds these values in the `Motion` object (`Theme.kt`); the auto-tune re
 | Item | Value |
 |---|---|
 | When | The head-unit GPS speed is above 10 km/h; parked again below 5 km/h (no flicker at a crawl) |
-| Setting | System, Display: "Lock editing while driving", On by default. It needs location; without it the row says "Off: location is not allowed" and, before the Android request, "Android asks for the location. The app uses only the speed." with "Allow location"; refused: "Ask again"; refused twice: "Open app settings" (PLAT-26) |
+| Setting | System, Display: "Lock editing while driving", On by default. It needs location; without it the row says "Off: location is not allowed" and, before the Android request, "Android asks for the location. Only the speed is used." with "Allow location"; refused: "Ask again"; refused twice: "Open app settings" (PLAT-26) |
 | Tune: driving panel | The bands area becomes the driving panel: A / B / Bypass at 64 dp, the preset name at the sub-value size (28), the caution "Stop the car to edit bands". The graph stays, read only (no drag) |
 | Other screens | One caution line at the top: "Stop the car to change settings". Off: every stepper, switch, radio, text field, Delete, Import, auto-tune Start, the volume check and the system check. On: A / B / Bypass, preset Load and Load to B, the rail, the tabs |
 | Dialogs | Rename, Save as and the number dialog do not open while driving; an open one closes |
@@ -791,6 +792,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Ask again | Repeat a refused permission request | Allow |
 | Back to A | Return the comparison to A | Back (system navigation) |
 | Cancel | Close a dialog with no change | Close (dismiss something done) |
+| Change | Open the name field of an entered value (a speaker model) | Rename (a preset) |
 | Check again | Run the system check again | Read again (read the head unit) |
 | Close | Dismiss a toast or a done dialog | Cancel |
 | Delete | Remove a stored band or preset (Undo, "Recently deleted") | Remove (a reference), Discard (unsaved edits) |
@@ -799,7 +801,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Keep | Keep the current state ("Keep editing", "Keep the head-unit EQ") | Cancel |
 | Load | Put a stored preset on A ("Load"; "Load “X”" on the update start view) or B ("Load to B") | Apply |
 | Measure | Go to the measuring step ("Measure"); record the next microphone position ("Measure position n") | Start |
-| Open | Open an Android page ("Open app settings") | Allow |
+| Open | Go to a place a text names (COPY-30): an Android page ("Open app settings", "Open sound settings") or a screen or tab of the app ("Open Auto-tune", "Open Processing", "Open Speakers", "Open This car", "Open the volume check") | Allow |
 | Read again | Read the head-unit state again | Check again |
 | Remove | Take away a reference without deleting its file (the calibration file) | Delete |
 | Rename | Change a preset name | Save as |
@@ -837,6 +839,7 @@ not done (the screenshots use the owner's profile).
 | Amplifier | Factory Harman Kardon (HK) | The owner's car |
 | Listening seat | Both seats | No delay until the owner chooses the driver seat |
 | Speaker distances | 95 and 136 cm, marked "Example" | The owner's car; marked until changed |
+| Speaker models | Front and rear doors JL Audio C1-650x, dash Kicker KSC270, sub Harman Kardon factory; "Example" until one is changed, then "Entered" | The owner's car. "Change" on each row opens the dialog "Speaker in the <place>" (a name field, "Cancel", "Save"); the passive-filter choice uses the new name |
 | Loudness | Chip (the stock loudness) | It is on in the head unit now; the app does not change the car by itself |
 | Loudness amount; reference volume | 60; 30 | Middle values; off unless Loudness is App |
 | Limiter; compressor | On; off | The limiter protects the speakers; the compressor changes the music |
@@ -964,7 +967,7 @@ the six sections himself.
 - Generator test (TELL-65), logo-off test (TELL-79), meaning test (TELL-91), main-task time tests (PROC-57), twin test
   (TELL-62), tree test (NAV-52), card sort (NAV-53).
 - Face comparison with measured values of the other faces (TYPE-01); one-second test (PROC-13).
-- Folding the tab row into the header (LAYOUT-14). Day captures of the screens other than Tune (TELL-55, A11Y-12).
+- Folding the tab row into the header (LAYOUT-14).
 - The "test missing" rows of the audit are tests in `app/src/test`, not records in this file.
 
 #### 10.18 Re-audit rows (pack 4, 2026-12-09)
@@ -982,8 +985,8 @@ same way.
 | Accent fill | Only the current rail tile and the one primary button. The checked radio is an accent ring and dot (no fill); the microphone position being measured is s3 with a 3 dp accent ring. The Save button is the primary only on Tune with changes | LAYOUT-32, COL-25 |
 | Hover | Where a pointer can hover: a light overlay (`--hover`, white 5 % Night, ink 4 % Day) on buttons, segments, chips, rows and rail tiles. Touch shows none. The selection bar stays under it | COMP-40 |
 | Primary placement | The primary is last in its row; on a screen it sits at the left of its pane (`.foot.start`), in a dialog at the right of the footer. A caution chip ("Sound source does not come back") comes before the primary. Presets detail: "Load to B", then "Load" | COMP-03, LAYOUT-24 |
-| Location | One line before the Android request: "Android asks for the location. The app uses only the speed." The row says what was seen: "Off: location is not allowed", "Off: location refused", "Off: location refused twice", "Off: GPS off" (no guessed cause). Button: "Allow location"; refused: "Ask again"; after 2 refusals "Open app settings" | PLAT-26, COPY-07 |
-| Value quality | Speaker distances say "Example" until the owner changes one, then "Entered". "Not read" always with its reason ("The head unit has not sent it yet", "Not read: other sound chip"). Passive filter: "Not reached by 20 kHz", "No capacitor entered" (not "None", "No filter") | DATA-41, COPY-10 |
+| Location | One line before the Android request: "Android asks for the location. Only the speed is used." The row says what was seen: "Off: location is not allowed", "Off: location refused", "Off: location refused twice", "Off: GPS off" (no guessed cause). Button: "Allow location"; refused: "Ask again"; after 2 refusals "Open app settings" | PLAT-26, COPY-07 |
+| Value quality | Speaker distances say "Example" until the owner changes one, then "Entered". "Not read" always with its reason ("The head unit has not sent it yet", "Not read: other sound chip"). Passive filter: "None from 20 Hz to 20 kHz" for a −3 dB point that is not reached, "None: the label shows no filter" (the reason with the value); the calculated values are named "Estimated −3 dB point" and "Estimated phase at 700 Hz" | DATA-41, COPY-10 |
 | Plot names | The auto-tune result, the spectrum (named with its source in the graph name) and the passive-filter plot each have a text name with content and range | A11Y-18, DATA-32 |
 | Copy | "Factory Harman Kardon (HK)" in full at its first use (System, This car, Amplifier). Volume check body: consequence first ("The radio or Bluetooth source stops"), then the volume it sets back. After the offset is applied, the system check row says "No clipping heard up to volume 36". Start view titles do not start with "The". A no-break space between a number and its unit or time word ("2 seconds", "4 minutes") | COPY-44, COPY-60, DATA-13, COPY-51, DATA-01 |
 | Volume chain | Values in a list in the heading size (22), so a pane has at most 3 text sizes (15, 18, 22) | LAYOUT-09 |
@@ -996,8 +999,8 @@ same way.
 | Item | State | Proposal |
 |---|---|---|
 | Night well ΔE (SURF-08, SURF-28) | Decided 2026-12-09: fix. The Night well is L 0.20, a step above the page, with a 1 px `--sep` edge; the Night grid is L 0.27 (10.2, 10.4, 10.20) | Done |
-| Wait and warning times (STATE-09, STATE-48, STATE-49, STATE-50) | p50 and p90 times, input-to-change times and warning counts are **Not measured** / **not logged**: they need the head unit, a video and telemetry the app does not have (10.10) | Owner to confirm the expected classes; measure on the head unit at the next device test |
-| Speaker models (TELL-12, DATA-10) | The passive-filter choice now names the models of System, This car ("Dash: <model>", "Front doors: <model>"), so one list holds them (10.20). The models are still example text with no edit path; they say "Example" | Later: a "Speakers in this car" editor (name per channel, then the driver values); until then the label stays "Example" |
+| Wait and warning times (STATE-09, STATE-48, STATE-49, STATE-50) | Not measurable without the head unit and a timing log: p50 and p90 times, input-to-change times and warning counts stay **Not measured** / **not logged** (10.10). The friction table and the warning list are recorded (10.10) | Owner to confirm a timing log on the next car test |
+| Speaker models (TELL-12, DATA-10) | Done. System, This car: each model row has "Change", which opens the dialog "Speaker in the <place>" (a name field, "Cancel", "Save"). The passive-filter choice names the same models ("Dash: <model>", "Front doors: <model>", 10.20). A model says "Example" until one is changed, then "Entered" (10.13) | Done |
 | Brief in `CLAUDE.md` (TELL-64) | Fixed in `CLAUDE.md` by the owner (2026-12-09) | Done |
 
 #### 10.20 Round 3: the rest of the HighBar 13.4.2 audit (2026-12-09)
@@ -1015,6 +1018,19 @@ The design (`design/nightdrive/`, the gallery first) and the app change in the s
 | Colour roles in the app | `Pal` fields named by role: layer, control, raised, track, well, muted, accent (selection, focus, data line); speakers use text colours. No change on screen (app only) | COL-01 |
 | Passive-filter speakers | The choice names the models entered in System, This car: "Dash: <model>", "Front doors: <model>" (was the fixed "Dash KSC270", "Door C1-650x") | TELL-12, DATA-10 |
 | EQ mode | Kept on Tune only (10.18) | NAV-43 |
+
+#### 10.21 Round 4: the rows left after round 3 (2026-12-09)
+
+The design (`design/nightdrive/`) and the app change in the same way.
+
+| Change | Value | Rule |
+|---|---|---|
+| Buttons to named places | A text that names a place in the app has a button that opens it, next to the text: the System check cause "Another measurement is running: stop it in Auto-tune or Processing, then check again." with "Open Auto-tune" and "Open Processing"; the Tune caution "The Speakers high-pass (25 Hz) is higher than the Low cut." with "Open Speakers" (the High-pass tab); the Speakers caution "No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier." with "Open This car". A path inside Android Settings ("Settings, then Sound, then Volume", the volume offset) has "Open sound settings". Secondary buttons; the screen keeps its one primary | COPY-30 |
+| Space and height tokens | Done with tokens. The app uses the role tokens (`controlInset`, `relatedGap`, `groupGap`, `panelInset`, `sectionGap`) and the height tokens `h40`, `h48`, `h56`, `h64` and `hSeg` 44 (a segment inside its 48 track) in place of literal dp values; the design uses the matching `--sp-*` and `--h-*` tokens in `style.css` (10.18) | SPACE-02, SPACE-07, SPACE-10 |
+| Text weight | `Txt` has no weight parameter: a weight comes only from the text-style tokens (for example `capStrong`, `bodyStrong`), so the type scale holds every weight in use | TYPE-40 |
+| Presets pane | Kept: the right pane holds the actions of the chosen preset (Load to B, Load, Rename, Share, Delete) and "Save a copy of the preset in use" at its foot. The room under the actions stays empty on purpose: no filler, and the actions stay in one place for every preset | SPACE-13 |
+| Font scale 2.0, System, This car | Each speaker row has the place above the model (label above value), so the model has the full pane width. A model name keeps its hyphen on one line ("C1-650x" with U+2011). Amplifier is a radio group (3 options with long names, COMP-66), so "Factory Harman Kardon (HK)" has a full row. The passive-filter stats sit in a grid of columns at least 200 × font scale wide (one column at 2.0). The two stepper columns wrap to one column below 320 × font scale. Both panes scroll and no row shrinks; the plot gives up height first, to 44 × font scale | A11Y-13, A11Y-14, A11Y-15 |
+| Font scale 2.0, plot axes | The axis label room grows with the font scale (y labels 40 × font scale wide, 48 × font scale from the plot; x labels 28 × font scale below it). A plot narrower than 30 caption sizes (the passive filter at font scale 1.5 and more) shows only 20 Hz, 1k and 10k, so no two labels overlap | A11Y-13 |
 
 ## 11. Design record
 
@@ -1133,3 +1149,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-09 | Process deviations to confirm: no new twin test, no three directions, plan written after the design, no tree test, no card sort (single-owner app). Measurements not done are marked "Not done" | TELL-62, TELL-63, TELL-74, TELL-90, NAV-52, NAV-53 | One owner; the tests need people and tools outside this repository |
 | 2026-12-09 | Pack 4: Calm switch; role space tokens and control heights; Display one 720 dp column; accent fill only on the current rail tile and the primary; hover overlay; primaries last; location request path; Example distances; stale records fixed (10.7, 10.8, 10.11, 10.12) | A11Y-34, SPACE-02, SPACE-07, SPACE-10, SPACE-13, LAYOUT-32, COMP-40, PLAT-26, DATA-41 | Re-check of the audit: entries said to be recorded were missing |
 | 2026-12-09 | Round 3: Night well L .20 with a hairline edge and Night grid L .27; band handle actions and keys; Home and End in tab rows; focus ring never clipped; measured distortion per volume-check step; passive-filter speakers from This car; EQ mode kept on Tune (10.20) | SURF-08, SURF-28, A11Y-18, A11Y-21, A11Y-22, A11Y-03, DATA-13, TELL-12, DATA-10, NAV-43, COL-01 | Owner decision to fix SURF-08 and SURF-28; the rest of the HighBar 13.4.2 audit |
+| 2026-12-09 | Round 4: buttons to the places a text names; space and height tokens in the app; text weight only from style tokens; Presets pane room kept; This car and plot axes at font scale 2.0 (place above the model, Amplifier as radios, stats grid, wrapping stepper columns, fewer axis labels on a narrow plot); stale records fixed (10.8, 10.9, 10.13, 10.17, 10.18, 10.19) (10.21) | COPY-30, SPACE-02, SPACE-07, SPACE-10, TYPE-40, SPACE-13, A11Y-13, A11Y-14, A11Y-15, COMP-66 | Rows still "Partly" after round 3 |

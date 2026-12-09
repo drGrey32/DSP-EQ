@@ -154,12 +154,14 @@ class Component extends DCLogic {
     const locNo = s.fault === 'noloc' || s.fault === 'nogps', locAsk = s.fault === 'noloc', spdOn = s.spd && !locNo;
     // location (PLAT-26): one line before the Android request; refused: Ask again; after 2 refusals Android does not ask, so the button opens the app details
     const locText = s.fault === 'nogps' ? 'Off: GPS off' : ({ unasked:'Off: location is not allowed', refused:'Off: location refused', blocked:'Off: location refused twice' }[s.locPerm]);
-    const locPre = locAsk && s.locPerm === 'unasked', locPreText = 'Android asks for the location. The app uses only the speed.';
+    const locPre = locAsk && s.locPerm === 'unasked', locPreText = 'Android asks for the location. Only the speed is used.';
     const locFixLabel = s.locPerm === 'blocked' ? 'Open app settings' : (s.locPerm === 'refused' ? 'Ask again' : 'Allow location');
     const linkSecs = linkLost ? Math.max(0, Math.round(((s.now || Date.now()) - s.linkAt) / 1000)) : 0;
     const f05 = v => { const r = Math.round(v * 2) / 2; return sg(r, r === Math.round(r) ? 0 : 1); };
     // the first label starts at the well edge and the last ends at it, so none is cut (audit T7)
-    const vgrid = [20,50,100,200,500,1000,2000,5000,10000,20000].map((f, i, a) => ({ x:(this.X(f) * 1000).toFixed(1), pct:(this.X(f) * 100).toFixed(2) + '%', t: i === 0 ? fmtF(f) + NB + 'Hz' : fmtF(f), al: i === 0 ? 'transform:none' : (i === a.length - 1 ? 'transform:translateX(-100%)' : '') }));
+    const vgrid = [20,50,100,200,500,1000,2000,5000,10000,20000].map((f, i, a) => ({ x:(this.X(f) * 1000).toFixed(1), pct:(this.X(f) * 100).toFixed(2) + '%', t: i === 0 ? fmtF(f) + NB + 'Hz' : fmtF(f), al: i === 0 ? 'transform:none' : (i === a.length - 1 ? 'transform:translateX(-100%)' : ''),
+      // a narrow plot at a large font scale keeps only 20 Hz, 1k and 10k, so no two labels overlap (A11Y-13)
+      xcls: [20,1000,10000].includes(f) ? 'ax x' : 'ax x minor' }));
     const hgrid = [12,6,0,-6,-12].map(d => ({ d, y:(this.Y(d) * 400).toFixed(1), pct:(this.Y(d) * 100).toFixed(2) + '%', t: d === 12 ? sg(d, 0) + NB + 'dB' : sg(d, 0), cls: d === 0 ? 'gz' : 'g' }));
     const ylabels = isTune || (isAuto && s.step === 3) ? hgrid : hgrid.filter(g => g.d === 0);
     const split = s.eqMode === 'split', bkey = this.bk(s), B = s[bkey];
@@ -375,10 +377,11 @@ class Component extends DCLogic {
       { label:'Maximum boost', val:'+' + s.spdMax, unit:'dB', hasWhy:!spdOn, why:'Used with Road noise on', dec:() => this.setState({ spdMax:cl(s.spdMax - 1, 0, 10) }), inc:() => this.setState({ spdMax:cl(s.spdMax + 1, 0, 10) }), decA:'Lower limit', incA:'Higher limit' } ];
     const volRows = [
       { n:'1', label:'Android media stream', sub:'Held at maximum by the head-unit service', val:'25 of 25' },
+      // a text that names a place in Android Settings has a button that opens it (COPY-30)
       { n:'2', label:'Head-unit volume', sub:'Steering wheel and quick settings, 0 to 36', val:s.vol + ' of 36' },
-      { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:String(s.offUi), unit:'%' },
+      { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:String(s.offUi), unit:'%', open:true },
       { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Vehicle app, over CAN, 0 to 63', val:s.hk.vol + ' of 63' } ];
-    volRows.forEach(r => { r.unit = r.unit || ''; });
+    volRows.forEach(r => { r.unit = r.unit || ''; r.open = !!r.open; });
     // volume check (J7): pink noise at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
     const SR = (k, src, v, m) => ({ k, src, v, ok:m === 'ok', cau:m === 'cau', dan:m === 'dan', wait:m === 'wait', none:m === 'none', stCls:'st ' + m });
     const VL = [12, 20, 28, 36], VD = ['0.3', '0.8', '1.9', '4'], vDone = s.vchk >= VL.length;
@@ -395,8 +398,11 @@ class Component extends DCLogic {
     const sysTabs = tabs([['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']], s.sysTab, 'sysTab', 'sys');
     // the speaker names and driver values are examples until the owner changes one (TELL-12, DATA-41)
     const pfAny = Object.keys(s.pfEdited).length > 0, exTag = pfAny ? 'Entered' : 'Example';
-    const spkList = [{ ch:'Front doors', model:s.spk.front },{ ch:'Dash', model:s.spk.dash },{ ch:'Rear doors', model:s.spk.rear },{ ch:'Sub', model:s.spk.sub }].map(x => Object.assign(x, { tag:exTag }));
-    const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
+    // a model name keeps its hyphen on one line (U+2011): "C1-650x" never splits at a large font scale (A11Y-13)
+    const nbh = t => String(t).replace(/-/g, '\u2011');
+    const spkList = [{ ch:'Front doors', model:nbh(s.spk.front) },{ ch:'Dash', model:nbh(s.spk.dash) },{ ch:'Rear doors', model:nbh(s.spk.rear) },{ ch:'Sub', model:nbh(s.spk.sub) }].map(x => Object.assign(x, { tag:exTag }));
+    // 3 options with long names: a radio group, so each name has the full width at any font scale (COMP-66, A11Y-13)
+    const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), ti: s.amp === a[0] ? '0' : '-1', go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
     const detect = [
       { k:'Sound chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
       { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1\u00a0dB steps', src:'module 4: 9, 18, 20, 37' },
@@ -445,13 +451,13 @@ class Component extends DCLogic {
       const fcLabel = P.C > 0 ? 1 / (2 * Math.PI * 4 * P.C * 1e-6) : 0; pfIdeal = P.C > 0 ? mk(f => -10 * Math.log10(1 + Math.pow(fcLabel / f, 2))) : '';
       let f3 = null; for (const f of this.PTS) { if (f3 === null && mag(f, true) > -3 && f > 60) f3 = f; }
       const ph = (() => { const a = resp(700, true).h, b = resp(700, false).h, q = dv(a, b); return Math.atan2(q.im, q.re) * 180 / Math.PI; })();
-      pfStats = [{ k:'Estimate −3' + NB + 'dB point', v: f3 ? Math.round(f3) + NB + 'Hz' : 'Not reached by 20' + NB + 'kHz' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + NB + 'Hz at 4' + NB + 'Ω' : 'No capacitor entered' }, { k:'Phase at 700' + NB + 'Hz', v:sg(ph, 0) + '°' }]; }
+      pfStats = [{ k:'Estimated −3' + NB + 'dB point', v: f3 ? Math.round(f3) + NB + 'Hz' : 'None from 20' + NB + 'Hz to 20' + NB + 'kHz' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + NB + 'Hz at 4' + NB + 'Ω' : 'None: the label shows no filter' }, { k:'Estimated phase at 700' + NB + 'Hz', v:sg(ph, 0) + '°' }]; }
     const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Le','Coil inductance (Le)','mH',0.01,0,2,2],['Re','Coil resistance (Re)','Ω',0.1,1,10,1],['Fs','Resonance (Fs)','Hz',5,20,2000,0],['Qts','Total Q (Qts)','',0.1,0.2,4,1]];
     // the Thiele–Small short names come with their meaning (audit N17); the unit is set apart from the value (P16)
     const pfTag = s.pfEdited[s.pfSel] ? 'entered' : 'example';
     const pfRows = PFR.map(r => ({ label:r[1], sub:pfTag.charAt(0).toUpperCase() + pfTag.slice(1), hasSub:true, val:P[r[0]].toFixed(r[6]), unit:r[2], dec:() => setPf(r[0], Math.max(r[4], Math.round((P[r[0]] - r[3]) * 100) / 100)), inc:() => setPf(r[0], Math.min(r[5], Math.round((P[r[0]] + r[3]) * 100) / 100)), decA:r[1] + ' down', incA:r[1] + ' up' }));
     // the passive-filter speakers are the models entered in System, This car (TELL-12, DATA-10)
-    const pfSpk = [['dash','Dash: ' + s.spk.dash],['door','Front doors: ' + s.spk.front]].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
+    const pfSpk = [['dash','Dash: ' + nbh(s.spk.dash)],['door','Front doors: ' + nbh(s.spk.front)]].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
     // start states: first open (J1), its error paths, and the first start after a firmware update (J9)
     const stockB = s.presets.find(x => x.id === 'stock').bands, recP = s.presets.find(x => x.id === 'rec');
     // boot below 0: connecting to the service (to -4), then reading the chip id (to 0); then the 16 EQ bands (DATA-12)
@@ -487,7 +493,7 @@ class Component extends DCLogic {
           buttons:[B2('Keep the head-unit EQ', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }))] } };
     const su = ST[s.conn] || ST.reading;
     const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
-    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No mic signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No mic signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
       go:() => this.setState(o[0] === 'link' ? { fault:'link', linkAt:Date.now() - 12000, now:Date.now() } : { fault:o[0] }) }));
     const calmS = pr(s.calm), calmLabel = s.calm ? 'On' : 'Off', toggleCalm = () => this.setState(s.calm ? { calm:false } : { calm:true, spec:'off', hold:false, amb:0.6 });
     const locStates = [['unasked','Not asked'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr(s.fault === 'noloc' && s.locPerm === o[0]), go:() => this.setState({ fault:'noloc', locPerm:o[0] }) }));
@@ -637,6 +643,9 @@ class Component extends DCLogic {
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })),
       presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => this.setState({ imported:'Recommended v3, WRX HK, a second copy' }), importedText:'Imported “' + (s.imported || '') + '”.', scanQr:() => {},
       imported: !!s.imported && s.screen === 'pre', preSlot: (!!s.imported || (!!s.bHint && !presB)) && s.screen === 'pre', importedName: s.imported || '', huReading: s.huReading === 'show', readAgain:() => { if (!s.huReading) this.slow('huReading', 1200, () => {}, '_hr1', '_hr2'); }, readDis: !!s.huReading, chkFail: s.fault === 'chkfail', chkFailText: sigText(usbMic),
+      // the cause names the screens where the other measurement runs, and a button opens each (COPY-30)
+      chkBusy: s.fault === 'busy', chkBusyText:'Another measurement is running: stop it in Auto\u2011tune or Processing, then check again.',
+      openSndSettings:() => {}, // on the car: Android Settings, Sound (outside this prototype) openThisCar:() => this.setState({ screen:'sys', sysTab:'car' }), openHpf:() => this.setState({ screen:'spk', spkTab:'hpf' }),
       chkStopped: s.chkStopped && !this._chkRun && s.chk < CH.length, chkStopText:'Stopped after ' + s.chk + ' of ' + CH.length + ' checks.',
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
       spkList, amps, detect, paths, checks, runCheck:askCheck, sNoAsk: s.sNoAsk && !this._chkRun, sChip:() => this.setState({ dlg:{ kind:'chk', which:'s', noAsk:true } }), chkSum, chkNext, chkNextGo, openVol:() => this.setState({ screen:'fx', fxTab:'vol' }),

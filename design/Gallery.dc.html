@@ -124,13 +124,14 @@ body{margin:0}
 .round[disabled]{opacity:.35}
 
 /* ---- graph: pro-audio analyser in a deep well */
-.gcard{flex:1;min-height:0;padding:0 0 28px 48px;position:relative}
+.gcard{flex:1;min-height:0;padding:0 0 calc(28px*var(--fsk)) calc(48px*var(--fsk));position:relative}
 .well{position:relative;width:100%;height:100%;border-radius:var(--r-2);background:var(--well)}
 .well>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
 .ax{position:absolute;font-size:var(--fs-cap);color:var(--text-3);white-space:nowrap}
-.ax.y{left:-48px;width:40px;text-align:right;transform:translateY(-50%)}
-.ax.x{bottom:-28px;transform:translateX(-50%)}
+/* axis labels and the room for them grow with the font size, so no label is cut at font scale 2.0 (A11Y-13) */
+.ax.y{left:calc(-48px*var(--fsk));width:calc(40px*var(--fsk));text-align:right;transform:translateY(-50%)}
+.ax.x{bottom:calc(-28px*var(--fsk));transform:translateX(-50%)}
 .spec{fill:url(#specfill)}
 .spec-line{fill:none;stroke:var(--spec-edge);stroke-width:2;stroke-linejoin:round;opacity:.9}
 .l-eq{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linejoin:round}
@@ -180,6 +181,8 @@ body{margin:0}
 .col{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0;min-height:0}
 .pad{padding:var(--sp-group)}
 .scroll{overflow:auto}
+/* in a scrolling column nothing shrinks: at a large font scale the column scrolls and no row is squeezed */
+.col.scroll>*{flex-shrink:0}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-group)}
 
 /* ---- grouped rows (CarPlay list style) */
@@ -422,6 +425,15 @@ body{margin:0}
 .vs.vs-list{font-size:var(--fs-head)}
 /* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
 .setcol{max-width:calc(720px*var(--fsk))}
+/* label above value: each stat takes the full width when 3 do not fit, so a label never breaks inside a word */
+/* two stepper columns while each has room; one column at a large font scale */
+/* the passive plot measures its width in caption sizes: under 30 of them, the minor frequency labels go (A11Y-13) */
+.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
+/* the plot gives up height first (to 44 × font scale), then the column scrolls */
+.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
+@container (width < 30em){.ax.minor{display:none}}
+.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
 
 /* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
 /* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */

@@ -138,7 +138,7 @@
               <sc-if value="{{subHpfWarn}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Also removes the bass below {{frontHpf}}&nbsp;Hz from the sub.</span></sc-if>
             </sc-if>
             <sc-if value="{{tabHk}}" hint-placeholder-val="{{false}}">
-              <sc-if value="{{noHk}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{noHkText}}</span></sc-if>
+              <sc-if value="{{noHk}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{noHkText}}</span><button class="btn" style="align-self:flex-start" onClick="{{openThisCar}}">Open This car</button></sc-if>
               <sc-if value="{{hkOk}}" hint-placeholder-val="{{true}}">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
                 <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
@@ -319,7 +319,7 @@
             </section>
             <section class="card pad col" style="gap:0;flex:1;min-width:0">
               <sc-for list="{{volRows}}" as="r" hint-placeholder-count="4">
-                <div class="row"><span class="ord">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><div class="vs vs-list" style="text-align:right">{{r.val}}<span class="u">{{r.unit}}</span></div></div>
+                <div class="row" style="flex-wrap:wrap"><span class="ord">{{r.n}}</span><div class="rlbl">{{r.label}}<div class="rsub">{{r.sub}}</div></div><sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{openSndSettings}}">Open sound settings</button></sc-if><div class="vs vs-list" style="text-align:right">{{r.val}}<span class="u">{{r.unit}}</span></div></div>
               </sc-for>
             </section>
           </div>
@@ -383,14 +383,14 @@
           <div class="screen">
             <section class="card pad col scroll" id="sc-car" onScroll="{{keepScroll}}" style="flex:1;gap:0">
               <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4">
-                <div class="row"><div class="rsub" style="width:calc(96px*var(--fsk));flex-shrink:0">{{s.ch}}</div><div class="rlbl"><div class="med">{{s.model}}</div><div class="why">{{s.tag}}</div></div></div>
+                <div class="row"><div class="rlbl"><div class="rsub">{{s.ch}}</div><div class="med">{{s.model}}</div><div class="why">{{s.tag}}</div></div></div>
               </sc-for>
-              <div class="col" style="gap:8px;padding-top:12px"><span class="rsub">Amplifier</span><div class="seg full" role="group" aria-label="Amplifier"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button onClick="{{a.go}}" aria-pressed="{{a.on}}" disabled="{{drv}}">{{a.label}}</button></sc-for></div></div>
+              <div class="col" style="gap:8px;padding-top:12px"><span class="rsub" id="amp-h">Amplifier</span><div role="radiogroup" aria-labelledby="amp-h" onKeyDown="{{rove}}"><sc-for list="{{amps}}" as="a" hint-placeholder-count="3"><button class="radio" role="radio" aria-checked="{{a.on}}" tabindex="{{a.ti}}" onClick="{{a.go}}" disabled="{{drv}}"><span class="mk"></span><span class="med">{{a.label}}</span></button></sc-for></div></div>
             </section>
-            <section class="card pad col" style="flex:1.5;gap:8px">
+            <section class="card pad col scroll" id="sc-pf" onScroll="{{keepScroll}}" style="flex:1.5;gap:8px">
               <div class="hstack" style="flex-wrap:wrap"><h2 class="t-head strong grow">Passive filter</h2>
                 <div class="seg" role="group" aria-label="Speaker"><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-              <div class="well" style="height:88px;margin:0 0 28px 56px;width:auto">
+              <div class="well pfwell" style="height:88px;margin:0 0 calc(28px*var(--fsk)) calc(56px*var(--fsk));width:auto">
                 <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="{{pfAria}}">
                   <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="200" vector-effect="non-scaling-stroke"></line></sc-for>
                   <line class="gz" x1="0" x2="1000" y1="50" y2="50" vector-effect="non-scaling-stroke"></line>
@@ -399,19 +399,19 @@
                   <path class="l-eq" d="{{pfOut}}" vector-effect="non-scaling-stroke"></path>
                 </svg>
                 <div class="ax y" style="top:25%">0&nbsp;dB</div><div class="ax y" style="top:85%">−30</div>
-                <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
+                <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="{{g.xcls}}" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
               </div>
-              <div class="hstack" style="gap:24px"><span class="lg"><i class="drv"></i>Driver alone</span><span class="lg"><i></i>With filter</span><span class="lg"><i class="dot"></i>Label value</span></div>
+              <div class="hstack" style="gap:24px;flex-wrap:wrap"><span class="lg"><i class="drv"></i>Driver alone</span><span class="lg"><i></i>With filter</span><span class="lg"><i class="dot"></i>Label value</span></div>
               <sc-if value="{{pfNote}}" hint-placeholder-val="{{true}}"><span class="why">{{pfNoteText}}</span></sc-if>
-              <div class="hstack" style="gap:24px"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med num">{{t.v}}</div></div></sc-for></div>
-              <div class="hstack" style="gap:16px;align-items:flex-start">
-                <div class="col grow" style="gap:0">
+              <div class="statgrid"><sc-for list="{{pfStats}}" as="t" hint-placeholder-count="3"><div><div class="rsub">{{t.k}}</div><div class="med num">{{t.v}}</div></div></sc-for></div>
+              <div class="hstack" style="gap:16px;align-items:flex-start;flex-wrap:wrap">
+                <div class="col pfcol" style="gap:0">
 <sc-for list="{{pfRowsA}}" as="r" hint-placeholder-count="3">
                   <div class="row" style="gap:8px"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if></div>
                     <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs vs-list" style="width:calc(84px*var(--fsk));text-align:right">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
                 </sc-for>
                 </div>
-                <div class="col grow" style="gap:0">
+                <div class="col pfcol" style="gap:0">
 <sc-for list="{{pfRowsB}}" as="r" hint-placeholder-count="3">
                   <div class="row" style="gap:8px"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><div class="rsub">{{r.sub}}</div></sc-if></div>
                     <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs vs-list" style="width:calc(84px*var(--fsk));text-align:right">{{r.val}}<span class="u">{{r.unit}}</span></div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{drv}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
@@ -451,6 +451,7 @@
               <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><h2 class="t-head strong">{{chkSum}}</h2><p class="copy">{{chkNext}}</p><sc-if value="{{chkNextGo}}" hint-placeholder-val="{{false}}"><div class="foot start"><button class="btn" onClick="{{openVol}}">Open the volume check</button></div></sc-if></sc-if>
               <div class="hstack" style="flex-wrap:wrap"><sc-if value="{{sNoAsk}}" hint-placeholder-val="{{false}}"><button class="cchip" onClick="{{sChip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button></sc-if><button class="{{checkCls}}" onClick="{{runCheck}}" disabled="{{vDis}}"><span class="stk"><span>{{checkLabel}}</span><span class="ghost" aria-hidden="true">{{checkGhost}}</span></span></button></div>
               <sc-if value="{{chkFail}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{chkFailText}}</span></sc-if>
+              <sc-if value="{{chkBusy}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{chkBusyText}}</span><div class="hstack" style="flex-wrap:wrap"><button class="btn" onClick="{{goAuto}}">Open Auto-tune</button><button class="btn" onClick="{{goFx}}">Open Processing</button></div></sc-if>
               <sc-if value="{{chkStopped}}" hint-placeholder-val="{{false}}"><p class="note">{{chkStopText}}</p></sc-if>
               <sc-if value="{{chkDone}}" hint-placeholder-val="{{false}}"><p class="note">{{micNote}}</p><p class="note">{{topology}}</p></sc-if>
             </section>
