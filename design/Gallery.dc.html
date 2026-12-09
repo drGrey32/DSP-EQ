@@ -37,10 +37,10 @@ body{margin:0}
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.10 .010 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(1 0 0 / .08);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.20 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
-  --text-1:oklch(.96 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
+  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.20 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .19 256);--on-accent:oklch(.99 0 0);
-  --caution:oklch(.82 .14 80);--danger:oklch(.70 .18 25);
+  --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
   --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);
   --b1:oklch(.76 .14 25);--b2:oklch(.82 .14 75);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
@@ -80,7 +80,7 @@ body{margin:0}
 
 /* ---- rail: CarPlay app tiles on the driver's side */
 .rail{width:calc(96px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0;overflow-y:auto}
-.tile{width:calc(88px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-strong);line-height:1.15;text-align:center;padding:4px 0}
+.tile{width:calc(88px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
 .tile .ib{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
 .tile .ib .ic{width:24px;height:24px}
 .tile[aria-current=page]{color:var(--text-1)}
@@ -388,7 +388,7 @@ body{margin:0}
 .round:active,.bchip:active,.chooser:active,.toast button:active{padding-top:2px}
 /* LAYOUT-22: control labels trim the line box to the cap height */
 @supports (text-box: trim-both cap alphabetic){.btn,.tbtn,.seg button,.steps button,.chooser,.bchip,.toast,.tile{text-box:trim-both cap alphabetic}}
-/* NAV-55: local tabs in the caption size, medium (the rail labels are strong) */
+/* NAV-55: local tabs in the caption size, medium (the rail labels are medium too: strong cuts "Processing" at font size 1.25; NAV-55 partly met) */
 .seg button[role=tab]{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 /* TYPE-22: headings balanced, paragraphs without a one-word last line */
 .app h1,.app h2,.t-head,.head2{text-wrap:balance}
