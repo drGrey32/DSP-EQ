@@ -1032,9 +1032,6 @@ The design (`design/nightdrive/`) and the app change in the same way.
 | Font scale 2.0, System, This car | Each speaker row has the place above the model (label above value), so the model has the full pane width. A model name keeps its hyphen on one line ("C1-650x" with U+2011). Amplifier is a radio group (3 options with long names, COMP-66), so "Factory Harman Kardon (HK)" has a full row. The passive-filter stats sit in a grid of columns at least 200 × font scale wide (one column at 2.0). The two stepper columns wrap to one column below 320 × font scale. Both panes scroll and no row shrinks; the plot gives up height first, to 44 × font scale | A11Y-13, A11Y-14, A11Y-15 |
 | Font scale 2.0, plot axes | The axis label room grows with the font scale (y labels 40 × font scale wide, 48 × font scale from the plot; x labels 28 × font scale below it). A plot narrower than 30 caption sizes (the passive filter at font scale 1.5 and more) shows only 20 Hz, 1k and 10k, so no two labels overlap | A11Y-13 |
 
-## 11. Design record
-
-
 App tokens added in round 4 (the design has the same values in `style.css`):
 
 | Token | Value | Job |
@@ -1047,6 +1044,9 @@ App tokens added in round 4 (the design has the same values in `style.css`):
 At font size 1.5 and larger (`large()`), labels stack above their values, the header status takes its own line, and
 the graph cautions sit under the spectrum controls. The graph cautions are drawn above the band handles, so a handle
 never hides one (SURF-24).
+
+## 11. Design record
+
 
 ### 11.1 The design plan and the options table
 
