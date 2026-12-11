@@ -41,12 +41,6 @@
       "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
     },
     {
-      "check": "font-synthesis",
-      "file": "design/Gallery.dc.html",
-      "contains": "The project ships the web font \"Inter\" and does not set font",
-      "why": "known when the app adopted HighBar 13.4.2; not fixed yet (owner decision 2026-12-09)"
-    },
-    {
       "check": "fallback-face",
       "file": "design/Gallery.dc.html",
       "contains": "The project ships the web font \"Inter\" with no fallback @fon",

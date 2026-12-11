@@ -25,6 +25,12 @@ The interface follows HighBar (in `highbar/`, a git submodule pinned to one vers
 - `highbar.baseline.json` lists the deviations that `DESIGN.md` records (owner approval 2026-12-06) and the findings
   that were known when the app adopted HighBar 13.4.2. The findings are not fixed yet (owner decision 2026-12-09). Do
   not add a new finding to it to make a change pass.
+- HighBar 16 (since 2026-12-11) has two review gates that no script finds. TELL-95: no look that reviewers date more
+  than 5 years back, unless `DESIGN.md` records a period purpose that the owner agreed to. TELL-96: before each major
+  release and for each new screen type, a blind comparison of each key screen with 4 current top-quality references;
+  5–10 people judge, a model only pre-checks; score with `node highbar/checks/cj-score.mjs`.
+- Native system components keep their own platform look on Android (PLAT-33); the app's own components follow
+  HighBar. List each system component in `DESIGN.md`.
 - To move to a newer HighBar version, read `highbar/CHANGELOG.md` first, check out the new version in `highbar/`, and
   bump the app version (`versionName` and `versionCode` in `app/build.gradle.kts`).
 
