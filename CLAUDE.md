@@ -31,7 +31,8 @@ The interface follows HighBar (in `highbar/`, a git submodule pinned to one vers
   5–10 people judge, a model only pre-checks; score with `node highbar/checks/cj-score.mjs`.
 - Native system components keep their own platform look on Android (PLAT-33); the app's own components follow
   HighBar. List each system component in `DESIGN.md`.
-- To move to a newer HighBar version, read `highbar/CHANGELOG.md` first, check out the new version in `highbar/`, and
+- Each audit request moves the app to the newest HighBar first (step 1 of "How to audit"). To move at another time,
+  run the same step 1, or read `highbar/CHANGELOG.md` first, check out the new version in `highbar/`, and
   bump the app version (`versionName` and `versionCode` in `app/build.gradle.kts`).
 
 ### How to audit (the owner says "audit", "audit against HighBar" or "release audit")
@@ -40,12 +41,17 @@ Always use the HighBar audit pack. Do not read the rule files (`highbar/rules/`,
 to do an audit: the pack holds the rules that apply, as yes/no questions. Read a rule file only when one finding is
 not clear.
 
-1. Check that `highbar/VERSION` exists. If it does not, run `git submodule update --init highbar`. If that fails (in a
-   cloud session, the private HighBar repository is not attached), stop and tell the owner. Do not audit without the
-   pack.
+1. Take the newest HighBar first:
+   `git submodule update --init highbar && git -C highbar fetch -q origin main && git -C highbar checkout -q FETCH_HEAD && node highbar/checks/highbar-update.mjs`.
+   Do what its last line says. `STATUS same`: audit. `STATUS ready`: bump the app version, run the app tests, commit
+   the moved `highbar` pin as "Move to HighBar X", push, tell the owner both versions, then audit. `STATUS blocked`:
+   the pinned version is back in `highbar/`; audit with it and give the owner the errors (never add them to the
+   baseline). If the submodule cannot be fetched (in a cloud session, the private HighBar repository is not
+   attached), stop and tell the owner; if only the update fails, audit with the pinned version and say so.
 2. Make the pack and log it:
-   - a change: `node highbar/checks/highbar-audit-pack.mjs --since main --out audit-pack.md --log highbar-audits/packs.jsonl`
-   - a release audit: the same command with `--all` in place of `--since main`
+   - a change: `node highbar/checks/highbar-audit-pack.mjs --since last --out audit-pack.md --log highbar-audits/packs.jsonl`
+     (HighBar 17.1 or later; with an older pin, use `--all`)
+   - a release audit: the same command with `--all` in place of `--since last`
    - after a fix in the same session: `--after audit-pack.md` (about 2,000 tokens)
 3. Follow `highbar/ADOPT.md`, step 6:
    - The auditor writes one worksheet line for every rule of sections 1 and 2 (`<ID> yes|no|n/a <evidence>`), then the
