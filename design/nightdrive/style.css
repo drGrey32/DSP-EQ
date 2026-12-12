@@ -10,7 +10,7 @@ body{margin:0}
 .app *{box-sizing:border-box}
 .app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
 .app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
-.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
+.app button{font-family:inherit;font-weight:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
 .app p,.app h1,.app h2{margin:0}
 }
 
@@ -151,7 +151,7 @@ body{margin:0}
 .node .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--bc);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
 .node.sel .dot{width:34px;height:34px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .node.off .dot,.node[disabled] .dot{background:var(--bco);color:var(--text-1)}
-.over{position:absolute;top:12px;display:flex;align-items:center;gap:16px}
+.over{position:absolute;z-index:3;top:12px;display:flex;align-items:center;gap:16px}
 .lg{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
 .lg i{display:block;width:20px;border-top:3px solid var(--text-1)}
 .lg i.chip,.lg i.dot{border-top:2px dotted var(--text-3)}
@@ -167,6 +167,13 @@ body{margin:0}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
 /* COMP-43: a band chip has a 1 px edge and no fill at rest; only the selected chip is filled */
+.bchip.add{border-style:dashed;color:var(--text-2);justify-content:center;gap:8px}
+.bchip.add .ic{width:20px;height:20px}
+.cntline{display:flex;align-items:center;gap:var(--sp-group);min-height:24px}
+/* the band toolbar link: the hit area reaches 44 px without moving the line (A11Y-02) */
+.lnk{position:relative;padding:0 4px;border:0;background:transparent;color:var(--text-1);text-decoration:underline;text-underline-offset:3px;font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.lnk::before{content:"";position:absolute;inset:-12px -8px}
+.app .btn,.app .seg button{white-space:nowrap}
 .bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
 .insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
@@ -259,7 +266,9 @@ body{margin:0}
 .toast{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
 .toast button{min-height:44px;min-width:48px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
 .toast button.q{color:var(--text-2);font-weight:var(--fw-medium);text-decoration:none}
-.toast .tlive{margin-right:8px}
+.toast .tlive{margin-right:8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* the toast stays inside its header slot; its buttons keep their size (LAYOUT-06: only the free text is cut) */
+.toast{max-width:100%;min-width:0}.toast button{flex-shrink:0;font-size:inherit}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}

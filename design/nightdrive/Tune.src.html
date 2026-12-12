@@ -96,7 +96,8 @@
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
           <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
         </sc-for>
-      </div><span class="t-cap sec num">{{bandCount}}</span></div>
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}"><button class="bchip add" onClick="{{addBand}}" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></sc-if>
+      </div><div class="cntline"><span class="t-cap sec num">{{bandCount}}</span><sc-if value="{{canUndoBand}}" hint-placeholder-val="{{false}}"><button class="lnk" onClick="{{undoBand}}" disabled="{{wOff}}">Undo</button></sc-if></div></div>
       <div class="insp">
         <div class="hstack">
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
@@ -110,8 +111,6 @@
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
             <button class="btn" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg>Delete band</button>
           </sc-if>
-          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{addBand}}" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></sc-if>
-          <sc-if value="{{canUndoBand}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{undoBand}}" disabled="{{wOff}}">Undo</button></sc-if>
         </div>
         <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="tiles">
