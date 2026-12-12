@@ -4,7 +4,7 @@ import com.soundstage.dsp.audio.SpectrumKind
 import com.soundstage.dsp.data.Preset
 import com.soundstage.dsp.dsp.Band
 
-enum class Screen(val title: String) { TUNE("Tune"), SPEAKERS("Speakers"), AUTO("Auto-tune"), FX("Processing"), PRESETS("Presets"), SYSTEM("System") }
+enum class Screen(val title: String) { TUNE("Tune"), SPEAKERS("Speakers"), AUTO("Auto-tune"), FX("Loudness"), PRESETS("Presets"), SYSTEM("Car setup") }   // rail names by content (COPY-36, NAV-08)
 enum class Ab { A, B, BYPASS }
 enum class ThemeMode { AUTO, NIGHT, DAY }
 
@@ -72,17 +72,46 @@ data class CheckRow(val label: String, val value: String, val mark: Mark)
 enum class Mark { OK, CAUTION, DANGER, WAIT, NONE }
 
 /** [applied] is true only when the head unit echoes the new offset; [sending] until then (audit P13). */
-data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false,
+/**
+ * The progress of a long check (STATE-05): [step] is the step running now (1..[of]), [startedAt] the start time (ms),
+ * [expectS] the expected seconds of each step. The time left is the expected time of the steps still to run, scaled by
+ * how fast the steps so far ran; shown in whole minutes only.
+ */
+data class Progress(val step: Int, val of: Int, val startedAt: Long, val expectS: List<Int> = List(of) { 10 }) {
+    val done get() = (step - 1).coerceIn(0, of)
+    /** 0..1 for the progress bar: the steps done. */
+    val fraction get() = done.toFloat() / of
+    fun minutesLeft(now: Long): Int {
+        val doneS = expectS.take(done).sum(); val leftS = expectS.drop(done).sum()
+        val scale = if (done > 0 && doneS > 0) ((now - startedAt) / 1000.0 / doneS).coerceIn(0.5, 3.0) else 1.0
+        return (leftS * scale / 60).roundToIntSafe()
+    }
+    private fun Double.roundToIntSafe() = if (isNaN()) 0 else Math.round(this).toInt()
+}
+
+/** How often warning [id] (DESIGN.md 10.10, W01…W30) was shown, heeded (the user changed something) and overridden (STATE-50). */
+data class WarnCount(val shown: Int = 0, val accepted: Int = 0, val overridden: Int = 0)
+
+/** [progress]: "Step n of 4" and the time left while the check runs (STATE-05). */
+data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false, val progress: Progress? = null,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
                        val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null)
 
+/**
+ * Auto-tune. Step 1 is the microphone only; the target curve and the calibration file are chosen on the Review step (A11Y-32):
+ * [setTarget] and the calibration functions solve the result again from [raw]. [measuredAt]: when the positions were
+ * measured (0 = not known, a result from before 0.1.7; TELL-28). [levelHold]: the level bar is held at [levelHeldAt] (DATA-54).
+ */
 data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresent: Boolean = false, val calibrationName: String? = null,
                     val target: String = "ref", val noise: Boolean = false, val levelPct: Int = -1, val positionsDone: Int = 0,
                     val measuring: Boolean = false, val paused: String? = null, val waitingNext: Boolean = false,
                     val freqs: DoubleArray? = null, val measured: DoubleArray? = null, val result: List<Band>? = null,
                     val errBefore: Double = 0.0, val errAfter: Double = 0.0, val error: String? = null,
                     /** The level caution: 1 too loud, −1 too quiet, 0 none; with a hold time and a margin (CALM-08). */
-                    val levelCaution: Int = 0)
+                    val levelCaution: Int = 0,
+                    /** The average measurement before the microphone calibration (dB per column of [freqs]). */
+                    val raw: DoubleArray? = null,
+                    val measuredAt: Long = 0L, val levelHold: Boolean = false, val levelHeldAt: Long = 0L)
 
 /**
  * The level caution of the measurement level (CALM-08): it shows after 2 s outside 55–77 %, and ends after 1 s back inside
@@ -104,7 +133,7 @@ class LevelWatch {
     }
 }
 
-/** The speaker places of System, This car, and the models entered for the owner's WRX until changed (DATA-10). */
+/** The speaker places of Car setup, This car, and example models until the owner enters one (DATA-10; [UiState.modelEntered]). */
 val SPEAKER_PLACES = listOf("front" to "Front doors", "dash" to "Dash", "rear" to "Rear doors", "sub" to "Sub")
 val DEFAULT_MODELS = mapOf("front" to "JL Audio C1-650x", "dash" to "Kicker KSC270", "rear" to "JL Audio C1-650x", "sub" to "Harman Kardon, factory")
 
@@ -143,8 +172,33 @@ data class UiState(
     val micGranted: Boolean = false,
     /** Location was refused this many times (PLAT-26): after 2, the way is Android's app page. */
     val locRefusals: Int = 0,
-    /** Calm (A11Y-34): the cabin light holds still and the spectrum is off. */
+    /** Cabin light "Still" (COPY-30, A11Y-34): the light does not follow the music. Same value as [cabinStill]. */
     val calm: Boolean = false,
+    val cabinStill: Boolean = false,
+    /** Display, Contrast "More" (COL-19); [systemContrastHigh]: Android asks for high contrast (API 34+). */
+    val contrastMore: Boolean = false,
+    val systemContrastHigh: Boolean = false,
+    /** Display, Text spacing "Wider" (A11Y-35). */
+    val textWide: Boolean = false,
+    /** Per place of [SPEAKER_PLACES]: the owner entered the model; until then the model is an example (TELL-12, DATA-10). */
+    val modelEntered: Map<String, Boolean> = emptyMap(),
+    /**
+     * The amplifier the owner chose in This car (null: not chosen). The radio group shows [ampShown]: the choice, else HK
+     * when the system check found the HK amp ([ampFound], caption "Found by the system check"), else nothing (COMP-30).
+     * [amp] stays the value the logic uses (HK when nothing is chosen: the linked EQ is the safe case).
+     */
+    val ampChoice: String? = null,
+    /** Band edits that Undo can take back in this session (STATE-07); [Controller.undoBand]. */
+    val undoCount: Int = 0,
+    /** Warning counts per ID, stored on this head unit only (STATE-50). */
+    val warnings: Map<String, WarnCount> = emptyMap(),
+    /** The spectrum is stopped by a phone call ("Paused during the call"); it starts again after the call. */
+    val spectrumPaused: String? = null,
+    /** When the spectrum was held (ms) and how many frames came in since (DATA-54). */
+    val spectrumHeldAt: Long = 0L,
+    val spectrumHidden: Int = 0,
+    /** The system check progress while it runs (STATE-05). */
+    val acousticProgress: Progress? = null,
     /** The speaker models of System, This car, as entered (DATA-10, TELL-12). */
     val speakerModels: Map<String, String> = DEFAULT_MODELS,
     val screen: Screen = Screen.TUNE,
@@ -213,6 +267,16 @@ data class UiState(
     val skipSystemWarning: Boolean = false,
     val source: Int = -1,
 ) {
+    /** A phone call uses the head unit's audio (source 2). */
+    val inCall get() = source == 2
+    val ampShown get() = ampChoice ?: if (hk.present) "hk" else null
+    val ampFound get() = ampChoice == null && hk.present
+    /** Contrast "More", or "Standard" while Android asks for high contrast (COL-19). */
+    val contrastHigh get() = contrastMore || systemContrastHigh
+    /** Motion "Off": no animation at all; "Reduced" and "Off" both set [reducedMotion] (MOT-09). */
+    val motionOff get() = motionSetting == "off"
+    /** The speaker model at [key] is an example until the owner enters one: "Example" or "Entered, not read from the car". */
+    fun modelExample(key: String) = modelEntered[key] != true
     val active get() = presets.firstOrNull { it.id == activeId } ?: presets.firstOrNull()
     val presetB get() = presets.firstOrNull { it.id == bId }
     val editBands get() = if (!linked && rear) bandsRear else bands

@@ -138,25 +138,37 @@ class MediaCaptureSource(private val projection: MediaProjection, private val ch
     @Volatile private var blocked = false
     override val kind get() = impl.kind
     override fun start(onFrame: (SpectrumFrame) -> Unit): Boolean {
-        if (!impl.start { f -> if (impl.silentFrames < 12) { if (blocked) { blocked = false; onBlocked(false) }; onFrame(f) } }) return false
+        if (!impl.start { f -> if (impl.silentFrames < SILENT_FRAMES) { if (blocked) { blocked = false; onBlocked(false) }; onFrame(f) } }) return false
         chipSrc?.start { f ->
-            if (impl.silentFrames >= 12 && f.db.any { it > -60f }) { if (!blocked) { blocked = true; onBlocked(true) }; onFrame(f) }
+            if (impl.silentFrames >= SILENT_FRAMES && f.db.any { it > -60f }) { if (!blocked) { blocked = true; onBlocked(true) }; onFrame(f) }
         }
         return true
     }
     override fun stop() { impl.stop(); chipSrc?.stop() }
 }
 
-/** Microphone spectrum (the chosen microphone, see [Mic]), corrected by the calibration file when there is one. */
-class MicSource(private val calibration: Calibration?, columns: Int = 1000) : SpectrumSource {
+/**
+ * Microphone spectrum (the chosen microphone, see [Mic]), corrected by the calibration file when there is one. Digital
+ * silence for about 1 s (Android gives the microphone to a call and silences other apps) is not drawn as an empty graph:
+ * [onSilent] says so (true), and again (false) when sound comes back.
+ */
+class MicSource(private val calibration: Calibration?, columns: Int = 1000, private val onSilent: (Boolean) -> Unit = {}) : SpectrumSource {
     private val impl = object : PcmSource(SpectrumKind.MIC, columns) {
         override fun open(): AudioRecord? = Mic.open(rate, bufferBytes(false))
             ?.also { calibration?.let { c -> offsets = c.at(LogColumns(16_384, rate, columns).freqs) } }
     }
+    @Volatile private var silent = false
     override val kind get() = impl.kind
-    override fun start(onFrame: (SpectrumFrame) -> Unit) = impl.start(onFrame)
+    override fun start(onFrame: (SpectrumFrame) -> Unit) = impl.start { f ->
+        val q = impl.silentFrames >= SILENT_FRAMES
+        if (q != silent) { silent = q; onSilent(q) }
+        if (!q) onFrame(f)
+    }
     override fun stop() = impl.stop()
 }
+
+/** About 1 s of frames (a frame each 85 ms) of digital silence. */
+private const val SILENT_FRAMES = 12
 
 /** Chip spectrum: 16 levels after the DSP from register 0xA000 every 80 ms (needs direct chip access). */
 class ChipSpectrumSource(private val chip: ChipAccess) : SpectrumSource {

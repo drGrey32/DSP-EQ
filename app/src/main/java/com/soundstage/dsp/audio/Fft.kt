@@ -45,7 +45,8 @@ class Fft(val n: Int) {
 }
 
 /**
- * Maps FFT bins to [points] log-spaced columns, 20 Hz–20 kHz. [sum] = false: power average (a density, for the display);
+ * Maps FFT bins to [points] log-spaced columns, 20 Hz–20 kHz. [sum] = false: the highest bin of the column (for the
+ * display: a narrow peak keeps its height at any column width, DATA-14, DATA-25; the 1/24-octave smoothing comes after);
  * true: power sum (the level in each column, so pink noise reads flat, for measurements).
  */
 class LogColumns(private val fftSize: Int, private val rate: Int, val points: Int, private val sum: Boolean = false) {
@@ -64,10 +65,11 @@ class LogColumns(private val fftSize: Int, private val rate: Int, val points: In
     }
     fun map(binsDb: DoubleArray, out: FloatArray = FloatArray(points)): FloatArray {
         for (i in 0 until points) {
+            if (!sum) { var m = binsDb[lo[i]]; for (k in lo[i] + 1..hi[i]) if (binsDb[k] > m) m = binsDb[k]; out[i] = max(-120.0, m).toFloat(); continue }
             var p = 0.0
             for (k in lo[i]..hi[i]) p += 10.0.pow(binsDb[k] / 10)
             val mean = p / (hi[i] - lo[i] + 1)
-            out[i] = (10 * log10(max(1e-12, if (sum) mean * widthBins[i] else mean))).toFloat()
+            out[i] = (10 * log10(max(1e-12, mean * widthBins[i]))).toFloat()
         }
         return out
     }

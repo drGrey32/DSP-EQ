@@ -321,7 +321,7 @@ class LogicTest {
     }
 
     @Test fun `MOT-18 every duration comes from the motion tokens`() {
-        assertEquals(150, com.soundstage.dsp.ui.Motion.dialog); assertEquals(400, com.soundstage.dsp.ui.Motion.sig); assertEquals(250, com.soundstage.dsp.ui.Motion.scroll)
+        assertEquals(200, com.soundstage.dsp.ui.Motion.dialog); assertEquals("out at 75 % of in (MOT-33)", 150, com.soundstage.dsp.ui.Motion.dialogOut); assertEquals(400, com.soundstage.dsp.ui.Motion.sig); assertEquals(250, com.soundstage.dsp.ui.Motion.scroll)
         val literal = Regex("""(tween|keyframes|snap)\(\s*\d|durationMillis\s*=\s*\d|delayMillis\s*=\s*\d""")
         sources().forEach { f -> assertTrue(f.name, f.readLines().none { literal.containsMatchIn(it.substringBefore("//")) }) }
     }
@@ -357,7 +357,7 @@ class LogicTest {
 
     @Test fun `MOT-15 the stale spectrum fades over a motion token`() {
         assertEquals(200, com.soundstage.dsp.ui.Motion.fade)
-        assertTrue(java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText().contains("tween(Motion.fade)"))
+        assertTrue(java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText().contains("tween(Motion.fade, easing = Motion.easeOut)"))
     }
 
     @Test fun `SPACE-02 SPACE-10 the role-named space tokens are steps of the 4 dp scale`() {
@@ -372,7 +372,8 @@ class LogicTest {
     }
 
     @Test fun `LAYOUT-32 the accent fill only on the current rail tile and the primary button`() {
-        val uses = codeLines().filter { (n, l) -> n != "Theme.kt" && "accentFill" in l }.map { it.first }
+        // TokensGen.kt holds the generated token values (design/tokens-to-kotlin.py), not a use
+        val uses = codeLines().filter { (n, l) -> n != "Theme.kt" && n != "TokensGen.kt" && "accentFill" in l }.map { it.first }
         assertEquals(listOf("App.kt", "Components.kt"), uses.sorted())
     }
 
@@ -417,7 +418,7 @@ class LogicTest {
     @Test fun `COPY-30 a text that names a place has a button to it`() {
         val ui = java.io.File("src/main/java/com/soundstage/dsp/ui").listFiles()!!.associate { it.name to it.readText() }
         assertTrue("sound settings", ui.getValue("AutoFxScreens.kt").split("Open sound settings").size - 1 >= 2 && ui.getValue("App.kt").contains("fun openSoundSettings()"))
-        assertTrue("busy check", ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Auto-tune\")") && ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Processing\")"))
+        assertTrue("busy check", ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Auto-tune\")") && ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Loudness\")"))
         assertTrue("Speakers high-pass", ui.getValue("TuneScreen.kt").contains("Pill(\"Open Speakers\")"))
         assertTrue("Low cut in Tune", ui.getValue("SpeakersScreen.kt").contains("Pill(\"Open Tune\")"))
         assertTrue("B is empty", ui.getValue("App.kt").contains("Pill(\"Open Presets\""))
@@ -481,10 +482,10 @@ class LogicTest {
 
     @Test fun `DATA-13 each volume step shows its distortion`() {
         val (clean, m1) = com.soundstage.dsp.state.Controller.volumeStep(0.84)
-        assertEquals("0.8\u00A0% distortion", clean); assertEquals(com.soundstage.dsp.state.Mark.OK, m1)
+        assertEquals("0.8% distortion", clean); assertEquals(com.soundstage.dsp.state.Mark.OK, m1)
         val (clip, m2) = com.soundstage.dsp.state.Controller.volumeStep(4.2)
-        assertEquals("Clips: 4\u00A0% distortion", clip); assertEquals(com.soundstage.dsp.state.Mark.CAUTION, m2)
-        assertEquals("3 % is not clipping", com.soundstage.dsp.state.Mark.OK, com.soundstage.dsp.state.Controller.volumeStep(3.0).second)
+        assertEquals("Clips: 4% distortion", clip); assertEquals(com.soundstage.dsp.state.Mark.CAUTION, m2)
+        assertEquals("3% is not clipping", com.soundstage.dsp.state.Mark.OK, com.soundstage.dsp.state.Controller.volumeStep(3.0).second)
     }
 
     @Test fun `TELL-12 DATA-10 the passive filter names the speakers entered in This car`() {

@@ -37,7 +37,7 @@ body{margin:0}
   --shadow-2:0 24px 64px oklch(0 0 265 / .55),0 2px 8px oklch(0 0 265 / .40);
   /* dialog in 200 ms, out 150 ms = 75 % (MOT-02, MOT-46); curves are tokens, each transition names one (MOT-04) */
   --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
-  --r-field:8px;--nudge:1px;
+  --r-field:4px;--nudge:1px;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
   --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
@@ -59,7 +59,7 @@ body{margin:0}
   --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
-  --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
+  --caution:oklch(.80 .12 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
   --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);
   /* hover and pressed are solid steps up the surface ramp (COL-05): hv-N and pr-N for a control on surface N (0 page, 2 control, 3 selected); a-hv and a-pr for the primary fill */
@@ -71,12 +71,12 @@ body{margin:0}
 .app[data-theme=day]{color-scheme:light;
   --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
   --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
-  --text-1:oklch(.18 .006 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
+  --text-1:oklch(.18 .004 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
   --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 .002 265);
-  --caution:oklch(.60 .129 70);--danger:oklch(.54 .19 25);
+  --caution:oklch(.58 .12 80);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
   --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;
-  --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.955 .003 265);--pr-3:oklch(.925 .004 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
+  --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.995 .001 265);--pr-3:oklch(1 0 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
   --b1:oklch(.52 .17 350);--b2:oklch(.52 .10 100);--b3:oklch(.50 .14 140);--b4:oklch(.50 .09 180);
   --b5:oklch(.50 .105 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .17 315);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
 
@@ -124,7 +124,7 @@ body{margin:0}
 .cols2:has(>.card){gap:0}
 
 /* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
-.btn{min-height:var(--h-control);min-width:120px;padding:4px var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn{min-height:var(--h-control);min-width:120px;padding:4px var(--sp-panel);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.pri{border-color:transparent;background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
 .chooser{min-height:var(--h-control);padding:0 var(--sp-control-inset) 0 var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
 .chooser .ic{color:var(--text-3)}
@@ -132,7 +132,7 @@ body{margin:0}
 .chooser>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn[disabled]{color:var(--text-3)}
 .head>.btn{min-width:96px}
-.seg{display:inline-flex;gap:2px;padding:2px 4px;border-radius:var(--r-3);border:0;box-shadow:inset 0 0 0 1px var(--edge);background:var(--s2)}
+.seg{display:inline-flex;gap:2px;padding:2px 4px;border-radius:var(--r-4);border:0;box-shadow:inset 0 0 0 1px var(--edge);background:var(--s2)}
 .seg button{min-height:44px;min-width:48px;padding:2px 12px;border:1px solid transparent;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15}
 .seg button[aria-pressed=true]{background:var(--s3);border-color:var(--text-2);color:var(--text-1)}
 .seg button[disabled]{color:var(--text-3)}
@@ -497,6 +497,11 @@ body{margin:0}
 .drvline{padding:0 0 4px}
 .main.drive .prow{min-height:var(--h-drive)}
 .setcol{max-width:calc(var(--w-form)*var(--fsk))}
+/* LAYOUT-31: Display rows in labelled groups; the label is the gallery .dhead, aligned with the rows, the first row under it has no hairline */
+.setcol .grp{gap:0}
+.setcol .grp .dhead{margin:0;padding:var(--sp-panel) 0 var(--sp-related);border-top:0}
+.setcol .grp:first-child .dhead{padding-top:0}
+.setcol .dhead+.row,.setcol .dhead+.swrow{border-top:0}
 .pfwell{container-type:inline-size;font-size:var(--fs-cap)}
 .col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
 @container (width < 30em){.ax.minor{display:none}}

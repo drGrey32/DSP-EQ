@@ -45,6 +45,10 @@ import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Mark
 import com.soundstage.dsp.state.Screen
 import com.soundstage.dsp.state.UiState
+import com.soundstage.dsp.state.hz
+import com.soundstage.dsp.state.ms
+import com.soundstage.dsp.state.num
+import com.soundstage.dsp.state.signed
 import kotlin.math.pow
 
 /** Speaker places in the 600 × 300 top view (front to the left, driver low). Same data as the design. */
@@ -60,6 +64,8 @@ private val BODY = PathParser().parsePathString("M74 64C52 74 42 106 42 150C42 1
 private val CABIN = PathParser().parsePathString("M206 68 L436 66 C442 66 444 70 444 76 L444 224 C444 230 442 234 436 234 L206 232Z").toPath()
 private val WIND = PathParser().parsePathString("M262 58 L198 68 C186 106 186 194 198 232 L262 242Z").toPath()
 private val REARGLASS = PathParser().parsePathString("M410 60 L470 74 C478 110 478 190 470 226 L410 240Z").toPath()
+/** The 3 fixed widths of the car diagram (ICON-23): 1 unit of the 600-unit drawing is 0.8, 1.0 or 1.2 dp. */
+private val CAR_SIZES = listOf(480.dp, 600.dp, 720.dp)
 private val SCOOP = PathParser().parsePathString("M150 118 L184 114 L184 186 L150 182Z").toPath()
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -68,23 +74,25 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
     val tab = if (s.amp == "hk" && s.spkTab == 3) 0 else s.spkTab
     Row(Modifier.weight(1f).fillMaxWidth()) {
-        Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = S.s2)) {
-            Box(Modifier.weight(1f).fillMaxWidth().well(), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxWidth().aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
+        Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = S.related)) {
+            // the car is drawn at one of 3 fixed sizes, the largest that fits the well, with a fixed 1.75 dp stroke (ICON-23)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().well(), contentAlignment = Alignment.Center) {
+                val w = CAR_SIZES.lastOrNull { it <= maxWidth && it / 2 <= maxHeight } ?: CAR_SIZES.first()
+                Canvas(Modifier.width(w).aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
             // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
-            Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = S.s1))
+            Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = S.tight))
             // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8)
             // the items wrap whole at a large font size (A11Y-13)
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.s2), horizontalArrangement = Arrangement.spacedBy(S.s4), verticalArrangement = Arrangement.spacedBy(S.s1)) {
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.related), horizontalArrangement = Arrangement.spacedBy(S.group), verticalArrangement = Arrangement.spacedBy(S.tight)) {
                 listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || (s.amp == "hk" && s.hk.known) }.forEach { (k, l) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.s2)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
                         Canvas(Modifier.width(16.dp).aspectRatio(1f)) { keyMark(k, p) }; Txt(l, T.cap, p.text2) }
                 }
             }
         }
-        Box(Modifier.padding(horizontal = S.panelInset)) { Hairline(vertical = true) }
-        Column(Modifier.width(540.dp).fillMaxHeight().padding(vertical = S.s2), verticalArrangement = Arrangement.spacedBy(S.s3)) {
+        Box(Modifier.padding(horizontal = S.section)) { Hairline(vertical = true) }
+        Column(Modifier.width(W.wide * fsk()).fillMaxHeight().padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.inset)) {
             // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
             val tabs = listOf("Alignment", "High-pass", "HK amp") + if (s.amp == "hk") emptyList() else listOf("Sub")
             Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings", tabs = true)
@@ -117,25 +125,26 @@ private fun HighPassTab(c: Controller, s: UiState) {
     fun down(v: Int) = (v / 2.0.pow(1 / 6.0)).toInt()
     fun up(v: Int) = (v * 2.0.pow(1 / 6.0)).toInt() + 1
     val hk = s.amp == "hk"
-    StepperRow(if (hk) "Head-unit output" else "Front pair", if (sp.hpfFront < 0) "Not read" else "${sp.hpfFront}\u00A0Hz", first = true, enabled = sp.hpfFront >= 0,
+    StepperRow(if (hk) "Head-unit output" else "Front pair", if (sp.hpfFront < 0) "Not read" else hz(sp.hpfFront.toDouble()), first = true, enabled = sp.hpfFront >= 0,
         onDec = { c.setHpf(true, down(sp.hpfFront)) }, onInc = { c.setHpf(true, up(sp.hpfFront)) })
     // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
     if (hk) {
         sp.lowCutHz?.let { lc -> if (lc > sp.hpfFront) LowCutNote(c, lc) }
-        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = S.s2)) { Status(Mark.CAUTION, "Also removes the bass below ${sp.hpfFront}\u00A0Hz from the sub") }
+        if (sp.hpfFront > 30) Box(Modifier.padding(vertical = S.related)) { Status(Mark.CAUTION, "Also removes the bass below ${hz(sp.hpfFront.toDouble())} from the sub") }
         return
     }
-    StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else "${sp.hpfRear}\u00A0Hz", enabled = sp.hpfRear >= 0,
+    StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else hz(sp.hpfRear.toDouble()), enabled = sp.hpfRear >= 0,
         onDec = { c.setHpf(false, down(sp.hpfRear)) }, onInc = { c.setHpf(false, up(sp.hpfRear)) })
     sp.lowCutHz?.let { lc -> if (lc > maxOf(sp.hpfFront, sp.hpfRear)) LowCutNote(c, lc) }
-    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = S.s2)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${sp.hpfRear}\u00A0Hz from the rear pair") }
+    CountShown(c, "W17", sp.hpfRear > 60)
+    if (sp.hpfRear > 60) Box(Modifier.padding(vertical = S.related)) { Status(Mark.CAUTION, "The rear high-pass removes the bass below ${hz(sp.hpfRear.toDouble())} from the rear pair") }
 }
 
 /** A Low cut band in Tune sets the high-pass: said here, with a button to Tune (COPY-30). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun LowCutNote(c: Controller, lc: Int) = androidx.compose.foundation.layout.FlowRow(Modifier.padding(vertical = S.s2), horizontalArrangement = Arrangement.spacedBy(S.s3), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) {
-    Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to $lc\u00A0Hz") }
+private fun LowCutNote(c: Controller, lc: Int) = androidx.compose.foundation.layout.FlowRow(Modifier.padding(vertical = S.related), horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.related)) {
+    Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, "A Low cut band in Tune raises it to ${hz(lc.toDouble())}") }
     Pill("Open Tune") { c.go(Screen.TUNE) }
 }
 
@@ -145,9 +154,9 @@ private fun HkTab(c: Controller, s: UiState) {
     when {
         // "HK" in full once on the screen (COPY-02); paths with "then" (COPY-49)
         // a path in the text has a button to the place it names (COPY-30)
-        s.amp != "hk" -> Column(Modifier.padding(vertical = S.s2), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp chosen in System, then This car.")
+        s.amp != "hk" -> Column(Modifier.padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.related)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp chosen in Car setup, then This car.")
             Pill("Open This car", whileDriving = true) { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
-        !hk.present -> Column(Modifier.padding(vertical = S.s2), verticalArrangement = Arrangement.spacedBy(S.relatedGap)) { Status(Mark.NONE, if (s.carProtocol == 439) "The Harman Kardon (HK) amp has not answered yet." else "No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier.")
+        !hk.present -> Column(Modifier.padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.related)) { Status(Mark.NONE, if (s.carProtocol == 439) "The Harman Kardon (HK) amp has not answered yet." else "No factory Harman Kardon (HK) amp found. Check Car setup, then This car, then Amplifier.")
             if (s.carProtocol != 439) Pill("Open This car", whileDriving = true) { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
         else -> {
             fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
@@ -175,10 +184,10 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     // the distances set the delays only for the driver seat (audit P7)
     val seat = sp.seatDriver
     // the distinct word first (NAV-14); "Entered" only once the owner changed a distance, before that the defaults are
-    // examples (DATA-10, DATA-41)
-    val origin = if (sp.distEntered) "Entered" else "Example value"
+    // examples (DATA-10, DATA-41); "Used with Driver seat" once, under the first row of the pair (TELL-48)
+    val origin = if (sp.distEntered) "Entered" else "Example"
     StepperRow("Left distance", "${sp.distL}\u00A0cm", sub = if (seat) origin else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = if (seat) origin else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = origin, enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
@@ -187,15 +196,17 @@ private fun AlignmentTab(c: Controller, s: UiState) {
         // the unit smaller than the value, on its baseline (P16, DATA-02); the sub-value size, so the view keeps to 3 sizes
         // (LAYOUT-09); a held value (link lost) is muted (DATA-18)
         if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.muted)
-        else androidx.compose.foundation.layout.Row { Txt("%.2f".format(now * 0.08), T.sub.num(), if (LocalHold.current?.driving == false) p.muted else p.text1, modifier = Modifier.alignByBaseline())
-            androidx.compose.foundation.layout.Spacer(Modifier.width(S.s1)); Txt("ms", T.body, p.muted, modifier = Modifier.alignByBaseline()) }
-        if (now != null && now != target) Txt("Target %.2f\u00A0ms".format(target * 0.08), T.cap, p.text2)
+        else ValueUnit(num(now * 0.08, 2), "ms", T.sub, if (LocalHold.current?.driving == false) p.muted else p.text1)
+        // the target and its signed difference from the value now (DATA-49): "Target 1.20 ms (−0.16 ms)"
+        if (now != null && now != target) Txt("Target ${ms(target * 0.08)} (${signed((target - now) * 0.08, 2)}\u00A0ms)", T.cap.num(), p.text2)
     }
     ListRow {
         // with the HK amp each head-unit output feeds the whole side (audit P10)
         delay("Left delay", Syu.CH_FL, l, Modifier.weight(1f)); delay("Right delay", Syu.CH_FR, r, Modifier.weight(1f))
     }
-    if (sp.surround != true && (l > 0 || r > 0)) Status(Mark.CAUTION, "Not applied: the surround stage is off.")
+    val idle = sp.surround != true && (l > 0 || r > 0)
+    CountShown(c, "W28", idle)
+    if (idle) Status(Mark.CAUTION, "Not applied: the surround stage is off.")
 }
 
 private fun DrawScope.keyMark(k: Char, p: Pal) {
@@ -213,28 +224,30 @@ private fun DrawScope.keyMark(k: Char, p: Pal) {
 /** The car diagram follows the settings (DESIGN.md decision log, 2026-12-06). */
 private fun DrawScope.car(s: UiState, p: Pal) {
     val k = size.width / 600f
+    // every stroke is 1.75 dp on screen, whatever the size (ICON-23): its width in drawing units
+    val sw = 1.75.dp.toPx() / k
     scale(k, Offset.Zero) {
-        drawPath(BODY, p.control); drawPath(BODY, p.muted, style = Stroke(1.5f))
+        drawPath(BODY, p.control); drawPath(BODY, p.muted, style = Stroke(sw))
         drawRect(p.raised, Offset(212f, 36f), Size(16f, 13f)); drawRect(p.raised, Offset(212f, 251f), Size(16f, 13f))
-        drawPath(SCOOP, p.layer); drawPath(CABIN, p.layer); drawPath(CABIN, p.sep, style = Stroke(1f))
+        drawPath(SCOOP, p.layer); drawPath(CABIN, p.layer); drawPath(CABIN, p.sep, style = Stroke(sw))
         drawRect(p.raised, Offset(206f, 68f), Size(20f, 165f))
         drawPath(WIND, p.track.copy(alpha = 0.6f)); drawPath(REARGLASS, p.track.copy(alpha = 0.6f))
-        listOf(212f, 336f, 440f).forEach { x -> drawLine(p.sep, Offset(x, 48f), Offset(x, 64f), 1.5f); drawLine(p.sep, Offset(x, 236f), Offset(x, 252f), 1.5f) }
+        listOf(212f, 336f, 440f).forEach { x -> drawLine(p.sep, Offset(x, 48f), Offset(x, 64f), sw); drawLine(p.sep, Offset(x, 236f), Offset(x, 252f), sw) }
         drawRoundRect(p.raised, Offset(226f, 138f), Size(124f, 24f), CornerRadius(8f))
-        drawLine(p.text2, Offset(226f, 192f), Offset(246f, 192f), 3f)
-        drawOval(p.text2, Offset(246f, 171f), Size(12f, 42f), style = Stroke(3f))
+        drawLine(p.text2, Offset(226f, 192f), Offset(246f, 192f), sw)
+        drawOval(p.text2, Offset(246f, 171f), Size(12f, 42f), style = Stroke(sw))
         for (y in listOf(79f, 163f)) {
-            drawRoundRect(p.raised, Offset(291f, y), Size(57f, 59f), CornerRadius(10f)); drawRoundRect(p.muted, Offset(291f, y), Size(57f, 59f), CornerRadius(10f), style = Stroke(1f))
+            drawRoundRect(p.raised, Offset(291f, y), Size(57f, 59f), CornerRadius(10f)); drawRoundRect(p.muted, Offset(291f, y), Size(57f, 59f), CornerRadius(10f), style = Stroke(sw))
             drawRoundRect(p.raised, Offset(348f, y + 2), Size(14f, 55f), CornerRadius(6f)); drawRoundRect(p.raised, Offset(356f, y + 15), Size(11f, 28f), CornerRadius(4f))
         }
-        drawRoundRect(p.raised, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f)); drawRoundRect(p.muted, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f), style = Stroke(1f))
+        drawRoundRect(p.raised, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f)); drawRoundRect(p.muted, Offset(378f, 70f), Size(54f, 160f), CornerRadius(12f), style = Stroke(sw))
         drawRoundRect(p.raised, Offset(432f, 72f), Size(12f, 156f), CornerRadius(5f))
         // sound image: fade and balance point, size by HK volume
         val hk = s.hk
         val fadeR = if (hk.fade > 0) hk.fade - 10 else 0; val balR = if (hk.bal > 0) hk.bal - 10 else 0
         val ix = 300f + fadeR * 60f / 9f; val iy = 150f - balR * 93f / 9f
         val volK = 0.6f + (if (hk.vol >= 0) hk.vol else 38) / 63f * 0.8f
-        if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.text1.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(3f)) }
+        if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.text1.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(sw)) }
         drawCircle(p.text1, 5f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))
         // speakers: size by level (fade, balance, tone), delay rings
         // the rings show what the chip reports, as the list does (second review P2-2)
@@ -254,7 +267,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
             val ms = when { sp.pos == "front" && sp.side == 'L' -> dl * 0.08f; sp.pos == "front" && sp.side == 'R' -> dr * 0.08f
                 sp.pos == "rear" -> (s.speakers.delays[if (sp.side == 'L') Syu.CH_RL else Syu.CH_RR] ?: 0) * 0.08f; else -> 0f }
             if (ms > 0) drawCircle(p.text2.copy(alpha = if (s.speakers.surround == true) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
-                style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
+                style = Stroke(sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
         }
     }
 }

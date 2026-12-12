@@ -1,13 +1,18 @@
 package com.soundstage.dsp.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -23,7 +28,8 @@ import com.soundstage.dsp.R
  * scrim behind a dialog; grid / gridZero plot lines; text1 values and labels; text2 secondary text; muted captions and
  * units; accent selection, focus, data line; accentFill the one primary button;
  * onAccent text on it; caution / danger with a triangle / octagon; amb* cabin light; spec* spectrum; bands EQ bands only;
- * onBand text on a band colour; edge the outline of a control (3:1).
+ * onBand text on a band colour; edge the outline of a control (3:1); hover / press the next and the following solid step of
+ * the control ramp under a pointer and a press (COL-05).
  */
 data class Pal(
     val bg: Color, val layer: Color, val control: Color, val raised: Color, val well: Color, val track: Color, val knob: Color, val sep: Color,
@@ -33,87 +39,52 @@ data class Pal(
     val bands: List<Color>, val onBand: Color,
     /** Edge of a control: at least 3:1 on the page and on control (COMP-43). */
     val edge: Color,
+    /** Hover and pressed: solid ramp steps, the next and the following step after the control fill (COL-05). */
+    val hover: Color = Color.Unspecified, val press: Color = Color.Unspecified,
+    /** The same steps for a control on the page ([hoverPage]) and on the raised fill ([hoverRaised]). */
+    val hoverPage: Color = Color.Unspecified, val pressPage: Color = Color.Unspecified,
+    val hoverRaised: Color = Color.Unspecified, val pressRaised: Color = Color.Unspecified,
+    /** Hover and pressed of the one primary button: the next darker steps of the accent fill, white text stays above 4.5:1. */
+    val accentHover: Color = Color.Unspecified, val accentPress: Color = Color.Unspecified,
+    /** The 1 px ring of a floating layer (dialog, toast, plate; SURF-09, SURF-23): transparent in Day. */
+    val ring: Color = Color.Unspecified,
 )
 
+// The values come from design/nightdrive/style.css through design/tokens-to-kotlin.py (TokensGen.kt; COL-11): neutrals on
+// hue 265, Night page C 0.004, Day page L 0.95 (COL-07, COL-08, COL-39, COL-47). No colour is typed by hand here.
+private fun c(argb: Long) = Color(argb)
+
 val NightPal = Pal(
-    bg = Color(0xFF0A0B0D),          // oklch(0.149 0.005 264)
-    layer = Color(0xEB18191D),          // oklch(0.214 0.008 275 / 0.92)
-    control = Color(0xFF24262B),          // oklch(0.269 0.010 268)
-    raised = Color(0xFF33353B),          // oklch(0.329 0.011 271)
-    well = Color(0xFF14161A),        // oklch(0.200 0.008 265): one level above the page, ΔE2000 3.2 (2.2 with 1 % flare) and a sep edge (SURF-08, SURF-28)
-    track = Color(0xFF45484D),         // oklch(0.401 0.009 261)
-    knob = Color(0xFFF1F2F4),        // oklch(0.961 0.003 265)
-    sep = Color(0x1AFFFFFF),         // oklch(1.000 0.000 90 / 0.10): 1.2:1 on the page (COL-35)
-    scrim = Color(0x9E010203),       // oklch(0.082 0.008 241 / 0.62)
-    grid = Color(0xFF24262B),        // oklch(0.270 0.010 265): visible on the lighter well
-    gridZero = Color(0xFF404248),    // oklch(0.379 0.011 271)
-    text1 = Color(0xFFEAEBED),       // oklch(0.940 0.003 265): at most L 0.95 on dark (COL-36)
-    text2 = Color(0xFFBCBEC1),       // oklch(0.801 0.005 258)
-    muted = Color(0xFFA3A5A8),       // oklch(0.721 0.005 258)
-    accent = Color(0xFF51A2F8),      // oklch(0.700 0.150 252)
-    accentFill = Color(0xFF006AD9),  // oklch(0.540 0.189 257)
-    onAccent = Color(0xFFFCFCFC),    // oklch(0.991 0.000 90)
-    caution = Color(0xFFF0BA59),     // oklch(0.820 0.130 80): Night chroma not above Day (COL-15)
-    danger = Color(0xFFFA6863),      // oklch(0.699 0.180 25)
-    amb1 = Color(0x523186E9),        // oklch(0.620 0.170 255 / 0.32)
-    amb2 = Color(0x298F5FC0),        // oklch(0.579 0.150 305 / 0.16)
-    amb3 = Color(0x1A0D9298),        // oklch(0.601 0.100 200 / 0.10)
-    specTop = Color(0xB214BBC2),     // oklch(0.721 0.120 200 / 0.70)
-    specBottom = Color(0x0514BBC2),  // oklch(0.721 0.120 200 / 0.02)
-    specEdge = Color(0xFF85E3E8),    // oklch(0.859 0.090 200)
-    onBand = Color(0xFF0B0B0B),      // oklch(0.150 0.000 90)
-    bands = listOf(
-        Color(0xFFFE8B83),   // b1 oklch(0.760 0.141 25)
-        Color(0xFFF9B64F),   // b2 oklch(0.821 0.140 75)
-        Color(0xFF99D973),   // b3 oklch(0.819 0.149 135)
-        Color(0xFF52D0B3),   // b4 oklch(0.779 0.119 175)
-        Color(0xFF41BAE4),   // b5 oklch(0.740 0.121 225)
-        Color(0xFF9C96F8),   // b6 oklch(0.719 0.140 285)
-        Color(0xFFE282DA),   // b7 oklch(0.739 0.160 330)
-        Color(0xFFCBC07B),   // b8 oklch(0.801 0.090 100)
-    ),
-    edge = Color(0xFF72747B),        // oklch(0.560 0.011 273)
+    bg = c(Tok.Night.bg), layer = c(Tok.Night.s1), control = c(Tok.Night.s2), raised = c(Tok.Night.s3), well = c(Tok.Night.well),
+    track = c(Tok.Night.trk), knob = c(Tok.Night.knob), sep = c(Tok.Night.sep), scrim = c(Tok.Night.scrim), grid = c(Tok.Night.grid), gridZero = c(Tok.Night.gridZero),
+    text1 = c(Tok.Night.text1), text2 = c(Tok.Night.text2), muted = c(Tok.Night.text3),
+    accent = c(Tok.Night.accent), accentFill = c(Tok.Night.accentFill), onAccent = c(Tok.Night.onAccent), caution = c(Tok.Night.caution), danger = c(Tok.Night.danger),
+    amb1 = c(Tok.Night.amb1), amb2 = c(Tok.Night.amb2), amb3 = c(Tok.Night.amb3), specTop = c(Tok.Night.specTop), specBottom = c(Tok.Night.specBottom), specEdge = c(Tok.Night.specEdge),
+    bands = listOf(Tok.Night.b1, Tok.Night.b2, Tok.Night.b3, Tok.Night.b4, Tok.Night.b5, Tok.Night.b6, Tok.Night.b7, Tok.Night.b8).map(::c), onBand = c(Tok.Night.onBand),
+    edge = c(Tok.Night.edge),
+    hover = c(Tok.Night.hv2), press = c(Tok.Night.pr2), hoverPage = c(Tok.Night.hv0), pressPage = c(Tok.Night.pr0), hoverRaised = c(Tok.Night.hv3), pressRaised = c(Tok.Night.pr3),
+    accentHover = c(Tok.Night.aHv), accentPress = c(Tok.Night.aPr), ring = c(Tok.Night.dlgRing),
 )
 
 val DayPal = Pal(
-    bg = Color(0xFFEAEBEE),          // oklch(0.940 0.004 271)
-    layer = Color(0xF0FDFDFF),          // oklch(0.995 0.003 286 / 0.94)
-    control = Color(0xFFD9DBDF),          // oklch(0.891 0.006 265)
-    raised = Color(0xFFF8F9FB),          // oklch(0.982 0.003 265)
-    well = Color(0xFFF9FAFB),        // oklch(0.985 0.002 248)
-    track = Color(0xFFA8ABB0),         // oklch(0.740 0.008 261)
-    knob = Color(0xFFFFFFFF),        // oklch(1.000 0.000 90)
-    sep = Color(0x1A14161B),         // oklch(0.200 0.010 268 / 0.10)
-    scrim = Color(0x732B2E33),       // oklch(0.300 0.010 261 / 0.45)
-    grid = Color(0xFFE3E4E8),        // oklch(0.919 0.006 275)
-    gridZero = Color(0xFF9C9EA4),    // oklch(0.699 0.009 271)
-    text1 = Color(0xFF101214),       // oklch(0.181 0.005 248)
-    text2 = Color(0xFF3B3D41),       // oklch(0.360 0.007 264)
-    muted = Color(0xFF56585D),       // oklch(0.460 0.008 268)
-    accent = Color(0xFF006EDC),      // oklch(0.551 0.188 256)
-    accentFill = Color(0xFF0063D8),  // oklch(0.525 0.196 258)
-    onAccent = Color(0xFFFCFCFC),    // oklch(0.991 0.000 90)
-    caution = Color(0xFFB46E00),     // oklch(0.601 0.133 67)
-    danger = Color(0xFFC52B30),      // oklch(0.540 0.190 25)
-    amb1 = Color(0x598CC3FC),        // oklch(0.801 0.100 250 / 0.35)
-    amb2 = Color(0x40DEC0F5),        // oklch(0.850 0.079 310 / 0.25)
-    amb3 = Color(0x3399DFE3),        // oklch(0.859 0.070 200 / 0.20)
-    specTop = Color(0x73008E96),     // oklch(0.589 0.100 202 / 0.45)
-    specBottom = Color(0x05008E96),  // oklch(0.589 0.100 202 / 0.02)
-    specEdge = Color(0xFF006F76),    // oklch(0.493 0.084 202)
-    onBand = Color(0xFFFCFCFC),      // oklch(0.991 0.000 90)
-    bands = listOf(
-        Color(0xFFB63132),   // b1 oklch(0.519 0.170 25)
-        Color(0xFF975800),   // b2 oklch(0.521 0.118 64)
-        Color(0xFF2F751D),   // b3 oklch(0.499 0.140 140)
-        Color(0xFF007565),   // b4 oklch(0.503 0.092 179)
-        Color(0xFF006DA6),   // b5 oklch(0.513 0.122 242)
-        Color(0xFF5D4DBE),   // b6 oklch(0.499 0.170 285)
-        Color(0xFF9F268D),   // b7 oklch(0.500 0.191 335)
-        Color(0xFF6F641D),   // b8 oklch(0.500 0.090 100)
-    ),
-    edge = Color(0xFF777A80),        // oklch(0.579 0.010 264)
+    bg = c(Tok.Day.bg), layer = c(Tok.Day.s1), control = c(Tok.Day.s2), raised = c(Tok.Day.s3), well = c(Tok.Day.well),
+    track = c(Tok.Day.trk), knob = c(Tok.Day.knob), sep = c(Tok.Day.sep), scrim = c(Tok.Day.scrim), grid = c(Tok.Day.grid), gridZero = c(Tok.Day.gridZero),
+    text1 = c(Tok.Day.text1), text2 = c(Tok.Day.text2), muted = c(Tok.Day.text3),
+    accent = c(Tok.Day.accent), accentFill = c(Tok.Day.accentFill), onAccent = c(Tok.Day.onAccent), caution = c(Tok.Day.caution), danger = c(Tok.Day.danger),
+    amb1 = c(Tok.Day.amb1), amb2 = c(Tok.Day.amb2), amb3 = c(Tok.Day.amb3), specTop = c(Tok.Day.specTop), specBottom = c(Tok.Day.specBottom), specEdge = c(Tok.Day.specEdge),
+    bands = listOf(Tok.Day.b1, Tok.Day.b2, Tok.Day.b3, Tok.Day.b4, Tok.Day.b5, Tok.Day.b6, Tok.Day.b7, Tok.Day.b8).map(::c), onBand = c(Tok.Day.onBand),
+    edge = c(Tok.Day.edge),
+    hover = c(Tok.Day.hv2), press = c(Tok.Day.pr2), hoverPage = c(Tok.Day.hv0), pressPage = c(Tok.Day.pr0), hoverRaised = c(Tok.Day.hv3), pressRaised = c(Tok.Day.pr3),
+    accentHover = c(Tok.Day.aHv), accentPress = c(Tok.Day.aPr), ring = c(Tok.Day.dlgRing),
 )
+
+/**
+ * Contrast "More" (COL-19; Car setup, Display, or Android's contrast setting above 0.5 on API 34+): secondary text and captions
+ * move one step to text1, the control edge one step away from the page (Night lighter, Day darker), the floating layer is solid.
+ */
+fun Pal.more(night: Boolean): Pal = copy(text2 = text1, muted = text2, layer = layer.copy(alpha = 1f),
+    edge = if (night) Color(0xFF8F9299) else Color(0xFF5B5E63))     // oklch(0.66 0.010 265) / oklch(0.48 0.010 265)
+
 
 val LocalPal = staticCompositionLocalOf { NightPal }
 
@@ -125,46 +96,92 @@ private fun interDisplay(w: Int) = Font(R.font.inter, FontWeight(w), variationSe
 /** The same face at optical size 32, for 22 sp and larger (TYPE-24). */
 val InterDisplay = FontFamily(interDisplay(560), interDisplay(700))
 
-object W { val normal = FontWeight(450); val medium = FontWeight(560); val strong = FontWeight(700) }
+/**
+ * Weights 450 / 560 / 700 (`--fw-*`), and the content widths (LAYOUT-05): [narrow] a side column or a small dialog, [pane] a
+ * pane of two, [wide] a dialog or a wide pane, [form] a settings column. Times [fsk] where the text sets the width.
+ */
+object W { val normal = FontWeight(450); val medium = FontWeight(560); val strong = FontWeight(700)
+    val narrow = 360.dp; val pane = 440.dp; val wide = 540.dp; val form = 720.dp }
 
 /**
- * Type scale: caption 15, body 18, heading 22, sub-value 28, title 36, value 40; Inter cv05 cv08 ss03. Tabular figures only
- * on numbers ([num]): in prose, `tnum` gives the hyphen a figure width ("head - unit"; TYPE-15, TELL-47).
+ * Type scale: caption 15, body 18, heading 22, sub-value 28, value 40; Inter cv05 cv08 ss03. Tabular figures only on numbers
+ * ([num]): in prose, `tnum` gives the hyphen a figure width ("head - unit"; TYPE-15, TELL-47). No synthetic bold or italic:
+ * the face has the weights (TYPE-10). Text spacing "Wider" ([wide], A11Y-35): line height × 1.2 and letter spacing
+ * +0.02 em on every style (Compose has no word spacing).
  */
 object T {
+    /** Text spacing "Wider" (A11Y-35). Set by the app root from the stored setting; a snapshot state, so every text redraws. */
+    var wide by mutableStateOf(false)
+    private class Pair2(val std: TextStyle) { val wider: TextStyle = std.copy(lineHeight = std.lineHeight * 1.2f,
+        letterSpacing = ((if (std.letterSpacing == androidx.compose.ui.unit.TextUnit.Unspecified) 0f else std.letterSpacing.value) + 0.02f).toDouble().em()) }
+    private fun p(st: TextStyle) = Pair2(st)
+    private fun Pair2.get() = if (wide) wider else std
     // line heights in sp (TYPE-14): copy 1.45, labels 1.25 to 1.35, values 1.15 (TYPE-20); the display sizes use the optical
     // size of the large cut (TYPE-24, Inter opsz 14–32); headings break balanced, copy as paragraphs (TYPE-22)
-    private val base = TextStyle(fontFamily = Inter, fontFeatureSettings = "cv05, cv08, ss03", lineBreak = LineBreak.Paragraph)
+    private val base = TextStyle(fontFamily = Inter, fontFeatureSettings = "cv05, cv08, ss03", lineBreak = LineBreak.Paragraph, fontSynthesis = FontSynthesis.None)
     private val display = base.copy(fontFamily = InterDisplay, fontWeight = W.strong, lineBreak = LineBreak.Heading)
-    val cap = base.copy(fontSize = 15.sp, lineHeight = 20.sp)
+    private val cap0 = base.copy(fontSize = 15.sp, lineHeight = 20.sp)
+    private val body0 = base.copy(fontSize = 18.sp, lineHeight = 26.sp)
+    private val label0 = body0.copy(lineHeight = 22.5.sp, lineBreak = LineBreak.Heading)
+    private val pCap = p(cap0)
+    // a caption of more than one line: the copy line height 1.45 (TYPE-11)
+    private val pCapCopy = p(cap0.copy(lineHeight = 22.sp))
+    private val pBody = p(body0)
+    private val pLabel = p(label0)
+    private val pHead = p(display.copy(fontSize = 22.sp, lineHeight = 28.sp))
+    private val pSub = p(display.copy(fontSize = 28.sp, letterSpacing = (-0.02).em(), lineHeight = 36.sp))
+    private val pTitle = p(display.copy(fontSize = 36.sp, letterSpacing = (-0.02).em(), lineHeight = 42.sp))
+    private val pValue = p(display.copy(fontSize = 40.sp, letterSpacing = (-0.03).em(), lineHeight = 46.sp))
+    private val pCapStrong = p(cap0.copy(fontWeight = W.strong))
+    private val pBodyStrong = p(body0.copy(fontWeight = W.strong))
+    private val pCapMedium = p(cap0.copy(fontWeight = W.medium))
+    private val pBodyMedium = p(body0.copy(fontWeight = W.medium))
+    private val pLabelMedium = p(label0.copy(fontWeight = W.medium))
+    private val pCapCopyMedium = p(cap0.copy(lineHeight = 22.sp, fontWeight = W.medium))
+    val cap get() = pCap.get()
     /** A caption of more than one line: the copy line height 1.45 (TYPE-11). */
-    val capCopy = cap.copy(lineHeight = 22.sp)
-    val body = base.copy(fontSize = 18.sp, lineHeight = 26.sp)
-    val head = display.copy(fontSize = 22.sp, lineHeight = 28.sp)
-    val sub = display.copy(fontSize = 28.sp, letterSpacing = (-0.02).em(), lineHeight = 32.sp)
-    val title = display.copy(fontSize = 36.sp, letterSpacing = (-0.02).em(), lineHeight = 42.sp)
-    val value = display.copy(fontSize = 40.sp, letterSpacing = (-0.03).em(), lineHeight = 46.sp)
+    val capCopy get() = pCapCopy.get()
+    /** Sentences at body size: the copy line height 1.44 (TYPE-11, TYPE-20). */
+    val body get() = pBody.get()
+    /** A one-line label at body size: line height 1.25 (TYPE-11, TYPE-20). Use [body] for sentences. */
+    val label get() = pLabel.get()
+    val head get() = pHead.get()
+    /** The sub-value 28: line height 1.30 (TYPE-20). */
+    val sub get() = pSub.get()
+    @Deprecated("TYPE-33, TYPE-16: one display size only. Use T.value for a display value, T.head for a title.")
+    val title get() = pTitle.get()
+    val value get() = pValue.get()
     // the strong member of each pair (TYPE-40): the same size and line height, weight 700
-    val capStrong = cap.copy(fontWeight = W.strong)
-    val bodyStrong = body.copy(fontWeight = W.strong)
+    val capStrong get() = pCapStrong.get()
+    val bodyStrong get() = pBodyStrong.get()
     // the medium member of each pair: labels of controls, names in lists, values in text (weight 560)
-    val capMedium = cap.copy(fontWeight = W.medium)
-    val bodyMedium = body.copy(fontWeight = W.medium)
+    val capMedium get() = pCapMedium.get()
+    val bodyMedium get() = pBodyMedium.get()
+    /** A one-line label at body size, medium (names of controls and rows). */
+    val labelMedium get() = pLabelMedium.get()
     /** A status of more than one line: the copy line height, medium. */
-    val capCopyMedium = capCopy.copy(fontWeight = W.medium)
+    val capCopyMedium get() = pCapCopyMedium.get()
 }
 /** The same style with tabular figures, for values, counts and axis labels. */
 fun TextStyle.num() = copy(fontFeatureSettings = "tnum, cv05, cv08, ss03")
 /** A control label: the line box trimmed to the glyphs and centred, so the label sits in the middle of its control (LAYOUT-22). */
 fun TextStyle.trim() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
-private fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Em)
+internal fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Em)
 
-/** Motion tokens (MOT-18): 0 ms for frequent actions; dialogs 150 ms; the one signature moment 400 ms; app-made scrolls 250 ms. */
-object Motion { const val dialog = 150; const val sig = 400; const val scroll = 250
+/**
+ * Motion tokens, named by intent (MOT-18, MOT-46): 0 ms for frequent actions; a dialog 200 ms in and 150 ms out (75 %,
+ * MOT-33); the one signature moment 400 ms; app-made scrolls 250 ms. Curves (MOT-04): [easeOut] for what comes in,
+ * [easeInOut] for what moves or leaves. Each tween names its duration and its curve token.
+ */
+object Motion { const val dialog = 200; const val dialogOut = 150; const val sig = 400; const val scroll = 250
     /** A stale spectrum fades to 35 % over this time; at once with reduced motion (MOT-15). */
     const val fade = 200
     /** The signature reveal plays at full length this many times, then at the dialog length (MOT-51). */
-    const val sigPlays = 10 }
+    const val sigPlays = 10
+    /** cubic-bezier(0.2, 0, 0, 1), `--ease-out`: entering, decelerating to rest. */
+    val easeOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    /** cubic-bezier(0.4, 0, 0.2, 1), `--ease-io`: moving on screen and leaving. */
+    val easeInOut = CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
 
 /** An off band on its colour: 40 % of the band mixed into the page, solid (COL-33: no alpha on text or its ground). */
 fun Pal.bandMuted(i: Int): Color = androidx.compose.ui.graphics.lerp(bg, bands[i % bands.size], 0.4f)
@@ -172,23 +189,51 @@ fun Pal.bandMuted(i: Int): Color = androidx.compose.ui.graphics.lerp(bg, bands[i
 fun oklabStops(a: Color, b: Color): List<Color> = listOf(a, androidx.compose.ui.graphics.lerp(a, b, 0.5f), b)
 
 /**
- * Space 4 8 12 16 24 32; radii 12 18 24 28; targets 48. The role names say where each step is used (SPACE-02, SPACE-10):
- * [controlInset] inside a control (label to its edge); [relatedGap] between items of one group; [groupGap] between groups;
- * [panelInset] between the two regions of a pane and at the pane edge; [sectionGap] between the header and the work area.
- * Control heights come in 4 steps of 8 (SPACE-07): [h40] small, [h48] target, [h56] list row, [h64] large (driving); [hSeg]
- * is a segment inside a 48 dp track (the brief: "segments 44 inside a 48 track"), [segInset] the track's inset around it.
- * [axisGutter] holds the value labels at the left of a plot (56 dp labels and a 4 dp gap), times the font size.
+ * Space 4 8 12 16 24 32; radii 12 18 24 28; targets 48. UI code uses the role names only (SPACE-02, SPACE-10):
+ * [tight] 4 inside a small group (an icon and its word, a value and its unit); [related] 8 between items of one group;
+ * [inset] 12 inside a control or a list row; [group] 16 between groups (and from the header to the work area, SPACE-03);
+ * [section] 24 between the two regions of a pane and between sections of one region; [loose] 32 a large break;
+ * [window] the one window inset of every screen, the start view included (SPACE-06): 24 at the sides, 16 above and below.
+ * Control heights come in steps of 8 (SPACE-07): [h40] small, [h48] target, [h64] large (driving); list rows are [rowOne] 48
+ * (one line) and [rowTwo] 64 (two lines; COMP-19); [hSeg] is a segment inside a 48 dp track (the brief: "segments 44
+ * inside a 48 track"), [segInset] the track's inset around it. [axisGutter] holds the value labels at the left of a plot
+ * (56 dp labels and a 4 dp gap), times the font size.
  */
-object S { val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp; val target = 48.dp
-    val controlInset = s4; val relatedGap = s2; val groupGap = s4; val panelInset = s6; val sectionGap = s3
-    val h40 = 40.dp; val h48 = 48.dp; val h56 = 56.dp; val h64 = 64.dp
+object S {
+    val tight = 4.dp; val related = 8.dp; val inset = 12.dp; val group = 16.dp; val section = 24.dp; val loose = 32.dp
+    /** The window inset (SPACE-06): 24 dp at the sides, 16 dp above and below. */
+    object window { val side = 24.dp; val top = 16.dp; val bottom = 16.dp }
+    val target = 48.dp
+    val h40 = 40.dp; val h48 = 48.dp; val h64 = 64.dp
+    val rowOne = h48; val rowTwo = h64
     val hSeg = 44.dp; val segInset = (h48 - hSeg) / 2
-    val axisGutter = s8 * 2 }
+    val axisGutter = loose * 2
+    // the old names: S migrates to the role names; a test bans them outside Theme.kt once it has (SPACE-10)
+    @Deprecated("SPACE-10: use S.tight", ReplaceWith("S.tight")) val s1 = tight
+    @Deprecated("SPACE-10: use S.related", ReplaceWith("S.related")) val s2 = related
+    @Deprecated("SPACE-10: use S.inset", ReplaceWith("S.inset")) val s3 = inset
+    @Deprecated("SPACE-10: use S.group", ReplaceWith("S.group")) val s4 = group
+    @Deprecated("SPACE-10: use S.section", ReplaceWith("S.section")) val s6 = section
+    @Deprecated("SPACE-10: use S.loose", ReplaceWith("S.loose")) val s8 = loose
+    @Deprecated("SPACE-10: use S.group (pill and row padding) or S.inset (inside a control)") val controlInset = group
+    @Deprecated("SPACE-10: use S.related", ReplaceWith("S.related")) val relatedGap = related
+    @Deprecated("SPACE-10: use S.group", ReplaceWith("S.group")) val groupGap = group
+    @Deprecated("SPACE-10: use S.section", ReplaceWith("S.section")) val panelInset = section
+    @Deprecated("SPACE-03: the header-to-work gap is S.group; between sections S.section") val sectionGap = inset
+    @Deprecated("COMP-19: list rows are S.rowOne (48) or S.rowTwo (64)") val h56 = 56.dp
+}
 object Rad { val r1 = 12.dp; val r2 = 18.dp; val r3 = 24.dp; val r4 = 28.dp }
 
+/**
+ * The theme: Night or Day, with Contrast "More" ([more], COL-19) and Text spacing "Wider" ([wide], A11Y-35) as variants of
+ * the same tokens.
+ */
 @Composable
-fun NightDrive(night: Boolean, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalPal provides if (night) NightPal else DayPal, content = content)
+fun NightDrive(night: Boolean, more: Boolean = false, wide: Boolean = false, content: @Composable () -> Unit) {
+    androidx.compose.runtime.SideEffect { if (T.wide != wide) T.wide = wide }
+    val base = if (night) NightPal else DayPal
+    CompositionLocalProvider(LocalPal provides if (more) base.more(night) else base, content = content)
+}
 
 /**
  * The Android font size (Settings, Display), at least 1. The owner's head unit uses 1.25 (2026-12-06). The few boxes that

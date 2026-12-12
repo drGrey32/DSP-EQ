@@ -137,7 +137,10 @@ class Settings(context: Context) {
     var roadOn: Boolean get() = p.getBoolean("roadOn", false); set(v) = p.edit().putBoolean("roadOn", v).apply()
     var roadAmt: Int get() = p.getInt("roadAmt", 50); set(v) = p.edit().putInt("roadAmt", v).apply()
     var roadMax: Int get() = p.getInt("roadMax", 6); set(v) = p.edit().putInt("roadMax", v).apply()
-    var amp: String get() = p.getString("amp", "hk")!!; set(v) = p.edit().putString("amp", v).apply()
+    /** The amplifier as the logic uses it: the owner's choice, else HK (the linked EQ is the safe case). */
+    @Deprecated("Use ampChoice: null means not chosen (COMP-30)") val amp: String get() = ampChoice ?: "hk"
+    /** The amplifier the owner chose in This car; null until a choice (never a default in the radio group, COMP-30). */
+    var ampChoice: String? get() = p.getString("amp", null); set(v) = p.edit().apply { if (v == null) remove("amp") else putString("amp", v) }.apply()
     var hpfFront: Int get() = p.getInt("hpfFront", -1); set(v) = p.edit().putInt("hpfFront", v).apply()
     var hpfRear: Int get() = p.getInt("hpfRear", -1); set(v) = p.edit().putInt("hpfRear", v).apply()
     var pf: String? get() = p.getString("pf", null); set(v) = p.edit().putString("pf", v).apply()
@@ -145,7 +148,7 @@ class Settings(context: Context) {
     /** Build time of the system software seen last (0 = not stored: 0.1.2 and older). */
     var firmwareDate: Long get() = p.getLong("firmwareDate", 0L); set(v) = p.edit().putLong("firmwareDate", v).apply()
     var calibrationName: String? get() = p.getString("calibrationName", null); set(v) = p.edit().putString("calibrationName", v).apply()
-    /** "system" follows Android "Remove animations"; "reduced" always reduces motion (MOT-08). */
+    /** "system" follows Android "Remove animations"; "reduced" always reduces motion; "off": no animation (MOT-08, MOT-09). */
     var motion: String get() = p.getString("motion", "system")!!; set(v) = p.edit().putString("motion", v).apply()
     /** Editing is off while the car moves (PLAT-30); on by default. */
     var driveLock: Boolean get() = p.getBoolean("driveLock", true); set(v) = p.edit().putBoolean("driveLock", v).apply()
@@ -169,6 +172,18 @@ class Settings(context: Context) {
     var speakerModels: String? get() = p.getString("speakerModels", null); set(v) = p.edit().putString("speakerModels", v).apply()
     /** Calm: the cabin light still and the spectrum off (A11Y-34). */
     var calm: Boolean get() = p.getBoolean("calm", false); set(v) = p.edit().putBoolean("calm", v).apply()
+    /** Display, Contrast "More" (COL-19) and Text spacing "Wider" (A11Y-35). */
+    var contrastMore: Boolean get() = p.getBoolean("contrastMore", false); set(v) = p.edit().putBoolean("contrastMore", v).apply()
+    var textWide: Boolean get() = p.getBoolean("textWide", false); set(v) = p.edit().putBoolean("textWide", v).apply()
+    /** The places whose speaker model the owner entered (TELL-12, DATA-10); null: not stored yet (before 0.1.7). */
+    var modelsEntered: Set<String>? get() = p.getStringSet("modelsEntered", null); set(v) = p.edit().putStringSet("modelsEntered", v).apply()
+    /** Warning counts {"W01": [shown, accepted, overridden], …}, on this head unit only, never sent (STATE-50). */
+    var warnCounts: String? get() = p.getString("warnCounts", null); set(v) = p.edit().putString("warnCounts", v).apply()
+    /**
+     * Auto-tune in progress (A11Y-36): {"step", "usb", "target", "freqs", "sums": [[…]]}, written as each position is
+     * measured, so a restart resumes at the same step. Written with commit(): the process can end at ACC off.
+     */
+    var autoProgress: String? get() = p.getString("autoProgress", null); set(v) { p.edit().apply { if (v == null) remove("autoProgress") else putString("autoProgress", v) }.commit() }
     /** An auto-tune result that is not saved yet, kept over a restart (STATE-24). Written with commit(). */
     var autoResult: String? get() = p.getString("autoResult", null); set(v) { p.edit().apply { if (v == null) remove("autoResult") else putString("autoResult", v) }.commit() }
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }

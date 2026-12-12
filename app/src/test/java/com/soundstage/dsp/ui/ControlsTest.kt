@@ -73,6 +73,9 @@ class ControlsTest {
     private fun check(what: String, ok: Boolean) { if (!ok) fails += what }
     private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push \"$text\": ${e.message?.lineSequence()?.first()}"; false }
+    /** Add band is the last chip of the band grid: bring it into view first (a lazy grid composes only what is in view). */
+    private fun showAdd() { val g = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex))
+        for (i in g.fetchSemanticsNodes().indices) if (runCatching { g[i].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(s.editBands.size) } }.isSuccess) break; rule.waitForIdle() }
     private fun tapDesc(d: String) = try { rule.onNodeWithContentDescription(d, substring = true, useUnmergedTree = true).performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push [$d]: ${e.message?.lineSequence()?.first()}"; false }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -96,7 +99,7 @@ class ControlsTest {
         start()
         // ---------- Tune
         val n0 = s.bands.size
-        tapDesc("Add band"); check("Add band adds a band", s.bands.size == n0 + 1)
+        showAdd(); tapDesc("Add band"); check("Add band adds a band", s.bands.size == n0 + 1)
         tapDesc("Delete band"); check("Delete band removes a band", s.bands.size == n0)
         check("Delete band shows Undo", shows("Undo"))
         tap("Undo"); check("Undo restores the band", s.bands.size == n0 + 1)
@@ -130,7 +133,7 @@ class ControlsTest {
         tap("Rename"); check("Rename opens a dialog", s.dialog != null)
         try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
         tap("Rename", 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
-        tap("Delete “Renamed tune”"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
+        tapDesc("Delete “Renamed tune”"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
         tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
         tap("Discard"); check("Discard and load", s.activeId == "flat")
         tap("Save a copy of the preset in use"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
@@ -145,14 +148,17 @@ class ControlsTest {
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
         // ---------- Auto-tune
         tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
-        tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
         tap("Head-unit microphone"); check("Head-unit microphone", !s.auto.usbMic)
         check("Head-unit microphone shows its caution", shows("Not reliable: this microphone has noise reduction"))
         tap("Set the level"); check("Set the level", s.auto.step == 1)
         tap("Measure"); check("Measure", s.auto.step == 2)
         tap("Microphone"); check("Step tab back to 1", s.auto.step == 0)
+        // the target curve is on Review, once there is a result (A11Y-32)
+        val fq = DoubleArray(20) { 20 * Math.pow(1000.0, it / 19.0) }
+        c.setStateForTest(s.copy(auto = s.auto.copy(step = 3, freqs = fq, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))); rule.waitForIdle()
+        tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
         // ---------- Processing
-        tap("Processing"); check("Rail Processing", s.screen == Screen.FX)
+        tap("Loudness"); check("Rail Loudness", s.screen == Screen.FX)
         tap("App"); check("Loudness App", s.fx.loudMode == "app")
         val la = s.fx.loudAmt; tapDesc("Loudness amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
         tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn == true)
@@ -163,7 +169,7 @@ class ControlsTest {
         tap("Run the volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
         tap("Media effects"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
         // ---------- System
-        tap("System"); check("Rail System", s.screen == Screen.SYSTEM)
+        tap("Car setup"); check("Rail Car setup", s.screen == Screen.SYSTEM)
         tap("Other"); check("Amplifier choice", s.amp == "ext")
         tap("Front doors: JL Audio C1-650x"); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
@@ -285,9 +291,14 @@ class ControlsTest {
     @Test fun `PLAT-30 editing is off while the car moves`() {
         start(); c.setMovingForTest(true); rule.waitForIdle()
         assertTrue("driving panel", shows("Stop the car to edit bands"))
-        val n = s.bands.size; tapDesc("Add band"); assertTrue("no band added", s.bands.size == n)
+        val n = s.bands.size; showAdd(); tapDesc("Add band"); assertTrue("no band added", s.bands.size == n)
         c.dialog(Dialog.Rename("rec3", "x")); assertTrue("no text entry", s.dialog == null)
-        tap("Bypass"); assertTrue("A/B still works", s.ab == Ab.BYPASS)
+        // two Bypass segments while driving on Tune: the header one is off (NAV-43), the driving panel holds the large one
+        val on = hasText("Bypass") and androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.isEnabled()
+        assertTrue("two Bypass segments", rule.onAllNodes(hasText("Bypass") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().size == 2)
+        assertTrue("one enabled Bypass: the driving panel", rule.onAllNodes(on).fetchSemanticsNodes().size == 1)
+        rule.onAllNodes(on)[0].performClick(); rule.waitForIdle()
+        assertTrue("A/B still works", s.ab == Ab.BYPASS)
     }
 
     @Test fun `DATA-07 a lost link turns the chip controls off`() {
@@ -319,7 +330,7 @@ class ControlsTest {
 
     @Test fun `A11Y-18 the EQ curve is named with its content`() {
         start()
-        val d = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("EQ curve", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        val d = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Equalizer curve", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("summary with bands", d.isNotEmpty() && d[0].config[SemanticsProperties.ContentDescription][0].contains("Band 1"))
     }
 
@@ -357,8 +368,8 @@ class ControlsTest {
 
     @Test fun `STATE-51 the offset needs a second tap`() {
         start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 2, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38))); rule.waitForIdle()
-        tap("Apply offset 70\u00A0%"); assertTrue("not yet", !s.vcheck.sending && shows("Tap again"))
-        tap("Tap again to apply 70\u00A0%"); assertTrue("sent", s.vcheck.sending)
+        tap("Apply this offset"); assertTrue("not yet", !s.vcheck.sending && shows("Apply offset 70%?"))
+        tap("Apply offset 70%?"); assertTrue("sent", s.vcheck.sending)
     }
 
     // ---------- pack 3 (HighBar 13.4.2 audit, test-missing rows)
@@ -407,7 +418,7 @@ class ControlsTest {
 
     @Test fun `COMP-39 footer buttons share one width of 2,5 times their height or more`() {
         start(); c.dialog(Dialog.VolumeCheckWarning); rule.waitForIdle()
-        val cancel = button("Cancel"); val go = button("Start the check")
+        val cancel = button("Cancel"); val go = button("Start volume check")
         assertTrue("one width", kotlin.math.abs(cancel.width - go.width) < 1.5f)
         assertTrue("2.5 × height", cancel.width >= 2.5f * cancel.height - 1f)
     }
@@ -482,7 +493,7 @@ class ControlsTest {
     @Test fun `CALM-10 a check that is not to be asked again starts at once, with a caution chip`() {
         start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 2, volume = VolumeState(-1, 78))); rule.waitForIdle()
         tap("Run the volume check"); assertTrue("asked the first time", s.dialog == Dialog.VolumeCheckWarning)
-        tapDesc("Do not ask again for this check"); tap("Start the check")
+        tapDesc("Do not ask again for this check"); tap("Start volume check")
         assertTrue("started (refused here: the volume is not known)", s.dialog == null && s.vcheck.error != null)
         val c2 = Controller(ApplicationProvider.getApplicationContext())
         assertTrue("stored", c2.state.value.skipVolumeWarning)
@@ -524,13 +535,17 @@ class ControlsTest {
 
     @Test fun `COMP-30 a radio group is named by its heading`() {
         start(); c.setStateForTest(s.copy(screen = Screen.AUTO)); rule.waitForIdle()
-        listOf("Choose the microphone", "Choose the target curve").forEach { h ->
-            assertTrue(h, rule.onAllNodes(hasContentDescription(h) and SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup), useUnmergedTree = true).fetchSemanticsNodes().size == 1) }
+        fun group(h: String) = rule.onAllNodes(hasContentDescription(h) and SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup), useUnmergedTree = true).fetchSemanticsNodes().size == 1
+        assertTrue("Choose the microphone", group("Choose the microphone"))
+        // the target curve is chosen on Review (A11Y-32)
+        val f = DoubleArray(20) { 20 * Math.pow(1000.0, it / 19.0) }
+        c.setStateForTest(s.copy(auto = s.auto.copy(step = 3, freqs = f, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))); rule.waitForIdle()
+        assertTrue("Target curve", group("Target curve"))
     }
 
     @Test fun `COMP-06 the Chip segment says why it is off`() {
         start(); c.setStateForTest(s.copy(chipWritable = false)); rule.waitForIdle()
-        assertTrue(shows("Chip: needs exact filters"))
+        assertTrue(shows("Sound chip: needs exact filters"))
         c.setStateForTest(s.copy(chipWritable = true)); rule.waitForIdle()
         assertTrue("only while it is off", !shows("needs exact filters"))
     }
@@ -547,7 +562,7 @@ class ControlsTest {
 
     @Test fun `DATA-41 the default distances are examples until the owner changes one`() {
         start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, spkTab = 0, speakers = s.speakers.copy(seatDriver = true))); rule.waitForIdle()
-        assertTrue("example", shows("Example value") && !shows("Entered"))
+        assertTrue("example", shows("Example") && !shows("Entered"))
         c.setDistance(true, 100); rule.waitForIdle()
         assertTrue("entered", shows("Entered"))
         assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.speakers.distEntered)
@@ -563,13 +578,16 @@ class ControlsTest {
         assertTrue("gone once saved", Controller(ApplicationProvider.getApplicationContext()).state.value.auto.result == null)
     }
 
-    @Test fun `A11Y-34 Calm holds the cabin light and turns the spectrum off`() {
+    @Test fun `A11Y-34 Cabin light Still holds the light and leaves the spectrum as it is`() {
         start(); c.setStateForTest(s.copy(screen = Screen.SYSTEM, sysTab = 3)); rule.waitForIdle()
-        tapDesc("Calm")
-        assertTrue("on and spectrum off", s.calm && s.spectrum == com.soundstage.dsp.audio.SpectrumKind.OFF)
+        val spectrum = s.spectrum
+        assertTrue("the row", shows("Cabin light") && shows("Follow music"))
+        tap("Still")
+        // COPY-30: the row names the light only, so Still does not touch the spectrum
+        assertTrue("still, spectrum unchanged", s.cabinStill && s.calm && s.spectrum == spectrum)
         repeat(5) { c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -3f })) }
         assertTrue("light still", c.ambient.value == 0.6f)
-        assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.calm)
+        assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.cabinStill)
     }
 
     @Test fun `COPY-51 STATE-29 start titles start with the subject and the safe choice is Recommended`() {
@@ -583,7 +601,7 @@ class ControlsTest {
         tapDesc("Change the speaker in the dash")
         assertTrue("dialog", s.dialog is Dialog.SpeakerModel)
         rule.onNode(hasSetTextAction()).performTextReplacement("Focal PS 165"); rule.waitForIdle()
-        tap("Save")
+        tap("Save model")
         assertTrue("changed", s.speakerModels["dash"] == "Focal PS 165" && s.dialog == null && shows("Focal PS 165"))
         assertTrue("stored", Controller(ApplicationProvider.getApplicationContext()).state.value.speakerModels["dash"] == "Focal PS 165")
     }
