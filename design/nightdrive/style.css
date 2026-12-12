@@ -170,9 +170,8 @@ body{margin:0}
 .bchip.add{border-style:dashed;color:var(--text-2);justify-content:center;gap:8px}
 .bchip.add .ic{width:20px;height:20px}
 .cntline{display:flex;align-items:center;gap:var(--sp-group);min-height:24px}
-/* the band toolbar link: the hit area reaches 44 px without moving the line (A11Y-02) */
-.lnk{position:relative;padding:0 4px;border:0;background:transparent;color:var(--text-1);text-decoration:underline;text-underline-offset:3px;font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-.lnk::before{content:"";position:absolute;inset:-12px -8px}
+/* the band toolbar link: a 44 px box with negative margins, so the count line keeps its height (A11Y-02) */
+.lnk{position:relative;min-height:44px;min-width:48px;margin-block:-12px;padding:0 4px;border:0;background:transparent;color:var(--text-1);text-decoration:underline;text-underline-offset:3px;font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 .app .btn,.app .seg button{white-space:nowrap}
 .bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
@@ -183,7 +182,8 @@ body{margin:0}
 .vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
 .vt .round{width:48px;height:48px}
 .insp .head2{font-size:var(--fs-head);font-weight:var(--fw-strong);white-space:nowrap}
-.seg.compact button{padding:0 12px}
+/* the filter type in the band row: caption size, so the row fits at font scale 1.25 (the row holds type, Band on and Delete band) */
+.seg.compact button{padding:0 8px;font-size:var(--fs-cap)}
 .over.legend{max-width:60%}
 .vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:4px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;line-height:var(--lh-value);white-space:nowrap}
 .vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:0;white-space:nowrap}
