@@ -297,6 +297,23 @@ ADB over Wi-Fi: the unit advertises `_adb-tls-connect._tcp` as `Android.local`. 
 or reconnect, and the connection goes offline when the screen sleeps. Reconnect with `adb mdns services`, then
 `adb connect Android.local:PORT`.
 
+## 8.8 Microphones (ADB test, 2026-12-12) **[V]**
+
+Source: an ADB run on the owner's unit with OboeTester 2.8.19 (raw files are kept outside this repository).
+
+| Item | Value |
+|---|---|
+| Inputs that Android lists | Built-In Mic (bottom), Built-In Back Mic, Wired headset mic, USB Device / USB Headset In |
+| Owner's microphone | Only the kit microphone that came with the head unit, on the rear AUX/MIC harness, on the steering column. No USB microphone |
+| Can an app record the kit microphone | **No.** Silence (rms 0) with every source (default, unprocessed, voice recognition, game, voice communication), with the head-unit mic switch in both positions (internal and external) |
+| Where the kit microphone goes | Probably only to the Bluetooth hands-free module (`blink` AT commands in the log). Not proved |
+| Mic settings | Factory setting `extra_mic` (`sys.syu.extra_mic`, `com.syu.ms` command 172, GPIO 15 selects the internal or external mic); `persist.syu.showmicswitch=true`; `persist.lsec.cp.micLR=2` |
+| USB audio | The USB audio module is in the audio policy (`usb_audio_policy_configuration.xml`), so a class-compliant USB microphone is the path for Auto-tune and the system check |
+| Low latency | An app got no MMAP and no fast path (`perf=no`, bursts of 20–40 ms). Auto-tune plays pink noise and averages the power spectrum, so it does not depend on the delay |
+
+Effect on the app: Auto-tune, the microphone spectrum and the microphone steps of the system check need a USB
+microphone on this unit. The design shows the result of the level check under each microphone (DESIGN.md 10.24).
+
 ## 9. Open items
 
 1. ~~Confirm module id `6`~~ **Done** (§8.1).

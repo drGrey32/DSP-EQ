@@ -1,13 +1,14 @@
 # Soundstage DSP · design specification
 
-Design system: **Night drive** (approved by the owner on 2026-12-06), revision 11 (2026-12-12). Colour themes:
+Design system: **Night drive** (approved by the owner on 2026-12-06), revision 12 (2026-12-12). Colour themes:
 **Night** (dark, default when the head-unit lights are on) and **Day** (light). It replaces **Cockpit strip** (direction A, 2026-12-05), which the
 owner rejected as "outdated and cheap". Sections 4.1 to 4.6 keep the Cockpit strip record; the binding values are in
 the section "Night drive" below. Revision 10 (2026-12-09, HighBar 13.4.2 audit) replaces the Cockpit colour, type,
 icon and motion tables of sections 4.2 to 4.6 with Night drive tables, and records the plan, the reasons and the
 process deviations that the audit asked for. Revision 11 (2026-12-12, HighBar 17.2.0 audit, section 10.22) regenerates
 the colour table from `design/nightdrive/style.css`, and records the type, space, motion, data, word and platform
-decisions of that audit. Where revision 11 and an older row disagree, revision 11 wins.
+decisions of that audit. Revision 12 (2026-12-12, section 10.24) adds the Basic and Full views, the toggletip and the
+microphone facts of the head-unit test. Where a newer revision and an older row disagree, the newer revision wins.
 
 This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 17.2.0
 (https://github.com/drGrey32/HighBar, a git submodule in `highbar/`; `highbar/VERSION` names the version; the design
@@ -1022,7 +1023,7 @@ the short form. The glossary is the list of the terms and their first place.
 |---|---|---|
 | dBFS | "dB full scale (dBFS)" | Loudness > Media effects, the Limiter row |
 | CAN | "the car network (CAN)" | Loudness > Volume chain, stage 4 ("over the car network (CAN)") |
-| Q | "Q (width)" | The Q stepper label on Tune; later text says "Q" |
+| Q | "Width (Q)" (2026-12-12, COPY-02: the plain word first) | The Q stepper label on Tune (Full view); later text says "width (Q)" |
 | Equalizer | "equalizer" in labels and sentences ("Equalizer mode", "Head-unit equalizer"); "EQ" is not used in text | Everywhere |
 | HK | "Factory Harman Kardon (HK)" | Car setup > This car, Amplifier; later "HK amp" |
 | Sound chip | "sound chip" (the C32107); never "Chip" alone on a control | Start view |
@@ -1592,6 +1593,40 @@ measures the compiled hex.
   one Bypass while driving; PLAT-29 expects the preset name once; SURF-24 asserts no text inside the well at all.
 - Not done: the browser audit of the design pages, the device check, the APK.
 
+### 10.24 Intuitiveness pass: Basic and Full views (2026-12-12, HighBar 17.2.0)
+
+The owner asked to design the corrected version of three changes ("one sound state", "hide the chip detail", "plain
+help"), checked against HighBar 17.2.0, and to use the head-unit data of 2026-12-12 (docs/HEADUNIT_AUDIO.md 8.8).
+
+| Item | Decision | Rule |
+|---|---|---|
+| Views | Two layers, **Basic** and **Full**, as views, not modes. A new install starts in Basic. A layer never changes what a control does | NAV-11 |
+| What Basic hides (10 controls, by task) | Compare: A/B/Bypass, Load to B, Save to B. Band shape: filter type, width (Q), Fine. Spectrum: Microphone, Sound chip, Hold. Sound effects: Media effects tab | NAV-62 |
+| Where the controls are in Full | In the same places as before; nothing moved (the A/B/Bypass group keeps its header place) | NAV-43, PROC-47 |
+| Count and way back | Basic header: "Basic view, 10 controls hidden" and the link "Show all controls" (1 action to Full). Car setup > Display > View: "Controls: Basic / Full" and the list of the hidden controls by task | NAV-11, NAV-62 |
+| Change to Basic | Sets the sound to A and stops Hold, so Basic never plays B or Bypass with no control to see it | NAV-11 |
+| A Full band in Basic | A band that is not a bell shows its type as text ("High shelf") in place of the type segment | NAV-11 |
+| Spectrum in Basic | Off / Media; a source chosen in Full (Microphone, Sound chip) stays visible as a third option until the user changes it | NAV-11 |
+| Plain labels | "Q (width)" becomes "Width (Q)"; the number entry is "Width (Q)" too | COPY-02 |
+| Help | A **toggletip** (gallery): an info button after "Loudness" (both views) and after the filter type (Full). It opens on a tap or Enter and closes on Escape, a second tap or a tap outside. At most 2 sentences. No permanent help line | COMP-35, NAV-23, COPY-28 |
+| Chip detail | One plain caution, "Steps of 1 dB: the head unit limits the equalizer.", with a "Details" link that opens the technical cause in a toggletip. The dotted line key is "Rounded by the head unit" (was "What the sound chip runs"). "Needs exact filters" shows only in Full | CALM-12, NAV-10 |
+| Microphone step (Auto-tune) | Under each microphone the result of the level check: "Connected" / "Not connected" (USB) and "No sound: checked 12 Dec" (head unit). The lead says "You need a USB measurement microphone". With a silent or missing microphone, a caution names the fix ("Connect a USB microphone"), "Details" opens the test facts, and "Set the level" is off | TELL-67, CALM-12, A11Y-32 |
+| Head-unit microphone text | "No sound from the head-unit microphone. Connect a USB microphone." replaces "Not reliable: this microphone has noise reduction." and "Try again" (the 2026-12-12 test proved silence, not noise) | COPY-07 |
+| Design review control | Car setup > Display > Design review only: "USB microphone: Connected / Not connected" | STATE-15 |
+| Open toggletip over content | An open toggletip is a floating layer (shadow and ring) and may cover the graph's axis labels or a row until it closes. The page check reports this as an overlap only while it is open | SURF-32 |
+
+Checked: HighBar check 0 errors (7 known warnings); browser audit of Main in Night, Day and font scale 1.25 with
+Basic views (Tune, a shelf band, Loudness toggletip, microphone step with Details, Display) and the Full views; no page
+errors; no new overlap, target or weight finding. Screenshots seen, also in grayscale.
+
+Not done or open:
+- The app does not have these changes yet (design first; the owner decides).
+- A task test (PROC-12) and a five-second test (PROC-15) of Basic with 3–5 drivers; the tree test (NAV-52).
+- Speakers words ("Surround stage") and the drawing key (TELL-91) are not changed in this pass.
+- The Auto-tune target as its own first step (a possible change; the task test decides).
+- The gallery page was checked by the HighBar check only; the scripted browser run did not find its frame.
+- Old, not caused by this pass: at font scale 1.25 the chip "3500 −2.0" is cut in the chip grid.
+
 ## 11. Design record
 
 
@@ -1744,3 +1779,5 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-12 | COL-18 recorded as a deviation: text 2 (Night, 18 px) is under Lc 75 and text 3 (15 px, both themes) under Lc 90; floors Lc 60 and 45 are tested; owner to confirm or ask to lighten Night text 2 | COL-18 | Secondary and caption text are not running text (agent recommendation, 10.23) |
 | 2026-12-12 | HighBar 17 page check "empty-area": settings panes (66 to 81 % empty) and the start view (84 to 92 %) are a known finding, not fixed; owner to choose (10.23) | empty-area, STATE-15 | A settings list has few rows; the start view is not a working screen |
 | 2026-12-12 | Open items of the independent review listed in 10.23; a second meaning test after the key change is not done | TELL-59, TELL-91 | Layout or information-architecture changes the owner did not ask for |
+| 2026-12-12 | Basic and Full views (Basic first); Basic hides 10 controls in 4 task groups, says the count in the header with "Show all controls", lists them in Display > View; Full keeps every control in its place (10.24) | NAV-11, NAV-62, NAV-43 | Owner: "design the corrected version" of the intuitiveness changes |
+| 2026-12-12 | Toggletip component (info button and "Details" link); "Width (Q)"; chip limit as one plain caution with closed details; microphone step shows the level-check result and needs a USB microphone (head-unit microphone silent, test 2026-12-12) (10.24) | COMP-35, COPY-02, CALM-12, TELL-67 | Owner: "design the corrected version"; head-unit data of 2026-12-12 |

@@ -31,7 +31,9 @@ class Component extends DCLogic {
       // save and read states (STATE-02, STATE-03), reveal count (MOT-51)
       mWarn:false, mHi:false, vNoAsk:false, sNoAsk:false, hold:false, chipRow:0, saving:null, huReading:false, sigCount:0,
       // pack 4: Calm (A11Y-34), location requests (PLAT-26), distances are examples until changed (DATA-41)
-      calm:false, locPerm:'unasked', distEdited:false
+      calm:false, locPerm:'unasked', distEdited:false,
+      // 2026-12-12: Basic and Full views, Basic first (NAV-11); one open toggletip (COMP-35); a USB microphone is connected (design review)
+      layer:'basic', tip:null, usbIn:true
     };
     // Undo has no timer (A11Y-26): the toast stays until the next edit, a preset load or Close. A bank change keeps it (STATE-07).
     const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','surround','seat','pf','amp','exactChip'];
@@ -50,6 +52,11 @@ class Component extends DCLogic {
       return patch; }; return cb ? ss(w, cb) : ss(w); };
   }
   componentDidMount() {
+    // a toggletip closes on Escape (the focus goes back to its button) and on a tap outside it (COMP-35)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('keydown', this._tipKey = e => { if (e.key === 'Escape' && this.state.tip) { const b = document.querySelector('[aria-controls="tip-' + this.state.tip + '"]'); this.setState({ tip:null }); if (b) b.focus(); } });
+      document.addEventListener('click', this._tipOut = e => { if (this.state.tip && !(e.target.closest && e.target.closest('.tipw'))) this.setState({ tip:null }); });
+    }
     // the 400 ms reveal plays at most 10 times; the count is stored (MOT-51)
     try { const n = +(window.localStorage.getItem('ss-sig') || 0); if (n) this.setState({ sigCount:n }); } catch (e) {}
     // Android "Remove animations" or Motion: Reduced (System, Display) (MOT-08/09/35)
@@ -139,6 +146,9 @@ class Component extends DCLogic {
       - 3 * Math.exp(-Math.pow((L - Math.log10(3000)) / 0.1, 2)) + 3 * Math.exp(-Math.pow((L - Math.log10(6000)) / 0.08, 2)) - 8 / (1 + Math.pow(14000 / f, 4)) + 1.2 * Math.sin(L * 9); }
   target(f) { return 4 / (1 + Math.pow(f / 90, 2)) - 1.5 * Math.log10(f / 1000) * (f > 1000 ? 1 : 0); }
   renderVals() {
+    const full = this.state.layer === 'full', basic = !full;
+    // one toggletip at a time; a second tap closes it (COMP-35)
+    const tip = id => ({ open: this.state.tip === id, exp: this.state.tip === id ? 'true' : 'false', id:'tip-' + id, go:() => this.setState(st => ({ tip: st.tip === id ? null : id })) });
     const s = this.state, MINUS = '−', pr = b => b ? 'true' : 'false', PL = new Intl.PluralRules('en'), cnt = (k, one, other) => k + ' ' + (PL.select(k) === 'one' ? one : other);
     const sg = (v, d) => (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
     // one formatter per quantity (DATA-03): gain always with one decimal; a no-break space between a number and its unit (DATA-01)
@@ -214,10 +224,10 @@ class Component extends DCLogic {
     const params = bsel ? [
       { label:'Frequency', val: bsel.f >= 10000 ? (bsel.f / 1000).toFixed(2) : String(Math.round(bsel.f)), unit: bsel.f >= 10000 ? 'kHz' : 'Hz', dis:false, decDis: bsel.f <= 20, incDis: bsel.f >= 20000, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
       { label:'Gain', val: bsel.t === 'lc' || bsel.t === 'nt' ? '—' : fmtG(bsel.g), unit: bsel.t === 'lc' || bsel.t === 'nt' ? '' : 'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', decDis: bsel.g <= -12, incDis: bsel.g >= 12, dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
-      { label: bsel.t === 'lc' ? 'Slope (estimate)' : 'Q (width)', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(2).replace(/0$/, ''), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', decDis: bsel.q <= QR[bsel.t][0], incDis: bsel.q >= QR[bsel.t][1], dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), decA:'Wider', incA:'Narrower' }
+      { label: bsel.t === 'lc' ? 'Slope (estimate)' : 'Width (Q)', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(2).replace(/0$/, ''), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', decDis: bsel.q <= QR[bsel.t][0], incDis: bsel.q >= QR[bsel.t][1], dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), decA:'Wider', incA:'Narrower' }
     ] : [];
     // tapping the value opens the number entry (COMP-27); not while driving or with the link lost
-    const NUM = [['f', 'Enter frequency', 'Frequency in Hz', '20' + NB + 'Hz to 20' + NB + 'kHz'], ['g', 'Enter gain', 'Gain in dB', MINUS + '12' + NB + 'dB to +12' + NB + 'dB'], ['q', 'Enter Q', 'Q (width)', bsel ? String(QR[bsel.t][0]) + ' to ' + QR[bsel.t][1] : '']];
+    const NUM = [['f', 'Enter frequency', 'Frequency in Hz', '20' + NB + 'Hz to 20' + NB + 'kHz'], ['g', 'Enter gain', 'Gain in dB', MINUS + '12' + NB + 'dB to +12' + NB + 'dB'], ['q', 'Enter width (Q)', 'Width (Q)', bsel ? String(QR[bsel.t][0]) + ' to ' + QR[bsel.t][1] : '']];
     params.forEach((p, k) => { const N = NUM[k]; p.valA = p.label + ' ' + p.val + (p.unit ? NB + (p.unit === 'dB/oct' ? 'dB per octave, estimate' : p.unit) : '') + '. ' + N[1]; p.editOff = wOff || p.dis;
       p.edit = () => { if (p.editOff) return; this.setState({ dlg:{ kind:'num', p:N[0], value: N[0] === 'f' ? String(Math.round(bsel.f)) : N[0] === 'g' ? String(bsel.g).replace('-', MINUS) : String(bsel.q) } }); }; });
     // a stepper at its limit is off (audit T15)
@@ -255,7 +265,7 @@ class Component extends DCLogic {
     const specLegend = ({ post:'Media, with this equalizer', mic:'Microphone', chip:'Sound chip, after the DSP' }[specSrc] || '') + (s.hold && specOn ? ', held' : '');
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
-    const specModes = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
+    const specModes = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']].filter(o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec).map(o => ({ label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
     // strip content by screen
     let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
@@ -297,11 +307,15 @@ class Component extends DCLogic {
     // auto-tune
     const steps = ['Microphone','Level','Measure','Review'].map((l, i) => ({ label:l, num:String(i + 1), cur: s.step === i ? 'step' : 'false', done: s.step > i, todo: s.step <= i, cls: s.step > i ? 'done' : '', off: i === 3 && s.meas < 5, go:() => this.setState({ step:i, sigDone:false }) }));
     // a radio group is one tab stop: the checked radio takes the focus, arrows move it (COMP-30)
-    const mics = [['usb','USB measurement microphone'],['int','Head-unit microphone']].map(m => ({ name:m[1], on:pr(s.mic === m[0]), ti: s.mic === m[0] ? '0' : '-1', go:() => this.setState({ mic:m[0] }) }));
+    // the sub line is the result of a 1 s level check when the step opens (TELL-67). On this head unit Android gets
+    // silence from the head-unit microphone with every source and both mic-switch positions (test 2026-12-12)
+    const micSub = { usb: s.usbIn ? 'Connected' : 'Not connected', int:'No sound: checked 12 Dec' };
+    const mics = [['usb','USB measurement microphone'],['int','Head-unit microphone']].map(m => ({ name:m[1], sub:micSub[m[0]], on:pr(s.mic === m[0]), ti: s.mic === m[0] ? '0' : '-1', go:() => this.setState({ mic:m[0] }) }));
+    const micDead = s.mic === 'int' || !s.usbIn;
     const targets = [['ref','Reference car curve'],['flat','Flat'],['warm','Warm']].map(t => ({ name:t[1], on:pr(s.target === t[0]), ti: s.target === t[0] ? '0' : '-1', go:() => this.setState({ target:t[0] }) }));
     // level: empty with "—" before the first read; no microphone signal clears it (DATA-07)
     const noSig = s.fault === 'chkfail', mv = s.noise && !noSig ? s.meter : null, mOk = mv != null && mv >= 55 && mv <= 77;
-    const sigText = usbMic0 => usbMic0 ? 'No signal from the USB microphone. Check the cable.' : 'No signal from the head-unit microphone. Try again.';
+    const sigText = usbMic0 => usbMic0 ? 'No signal from the USB microphone. Check the cable.' : 'No sound from the head-unit microphone. Connect a USB microphone.';
     // a measured position has a tick as well as the fill (review 2026-12-12)
     const pos = [[50,22],[22,50],[78,50],[32,80],[68,80]].map((p, i) => { const done = s.meas > i, now = s.meas === i && this._running; return { n:String(i + 1), done, todo:!done, aria:'Position ' + (i + 1) + (done ? ', measured' : now ? ', next' : ''), x:p[0] + '%', y:p[1] + '%', cls:'pos' + (done ? ' done' : now ? ' now' : '') }; });
     // presets
@@ -376,7 +390,7 @@ class Component extends DCLogic {
         key:e => { if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; e.preventDefault(); pri && pri.go(); } }); }
     // processing
     const loudApp = s.loudMode === 'app';
-    const fxTabs = [['loud','Loudness and bass'],['road','Road noise'],['vol','Volume chain'],['media','Media effects']].map(t => ({ label:t[1], on:pr(s.fxTab === t[0]), ti: s.fxTab === t[0] ? '0' : '-1', id:'fx-' + t[0], go:() => this.setState({ fxTab:t[0] }) }));
+    const fxTabs = [['loud','Loudness and bass'],['road','Road noise'],['vol','Volume chain'],['media','Media effects']].filter(t => full || t[0] !== 'media').map(t => ({ label:t[1], on:pr(s.fxTab === t[0]), ti: s.fxTab === t[0] ? '0' : '-1', id:'fx-' + t[0], go:() => this.setState({ fxTab:t[0] }) }));
     const loudModes = [['off','Off'],['chip','Sound chip'],['app','App']].map(o => ({ label:o[1], on:pr(s.loudMode === o[0]), go:() => this.setState({ loudMode:o[0] }) }));
     const loudRows = [
       { label:'Loudness amount', val:s.loudAmt + '%', unit:'', dec:() => this.setState({ loudAmt:cl(s.loudAmt - 10, 0, 100) }), inc:() => this.setState({ loudAmt:cl(s.loudAmt + 10, 0, 100) }), decA:'Less loudness', incA:'More loudness' },
@@ -601,7 +615,7 @@ class Component extends DCLogic {
       toggleTheme:() => this.setState({ screen:'sys', sysTab:'disp' }),
       showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, faults,
       // no frame for 1 s: the trace is cleared and the well says so (audit T1)
-      capIdle: isTune && s.spec !== 'off' && s.cap === 'idle' && !callNow, specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff, idleText: specSrc === 'chip' ? 'The sound chip sends no data. Choose Media or Microphone.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound from the microphone'),
+      capIdle: isTune && s.spec !== 'off' && s.cap === 'idle' && !callNow, specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff && full, idleText: specSrc === 'chip' ? 'The sound chip sends no data. Choose Media or Microphone.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound from the microphone'),
       tuneWellCls:'well' + (specLive ? ' live' : ''), specHeld, specSmooth: specOn && specSrc !== 'chip', capCall: isTune && callNow && s.spec !== 'off',
       unconfOn: isTune && abA && s.fault === 'unconf' && B.length > 3, unconfText:'2 bands not confirmed by the head unit.', resend:() => this.setState({ fault:'none' }),
       saveErr: s.fault === 'save', lcOver: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
@@ -610,7 +624,12 @@ class Component extends DCLogic {
       chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
       hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
-      hasBand:!!bsel, noBand:!bsel, types, params,
+      hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls: full ? 'tiles' : 'tiles two',
+      // Basic shows the type of a band that Full made, as text (NAV-11: a layer never changes what a control does)
+      typeNote: basic && bsel && bsel.t !== 'pk' ? TN[bsel.t] : '', typeTip: tip('type'), exactTip: tip('exact'), loudTip: tip('loud'),
+      full, basic, hidnText:'Basic view, 10 controls hidden', showAll:() => this.setState({ layer:'full' }),
+      layers:[['basic','Basic'],['full','Full']].map(o => ({ label:o[1], on:pr(s.layer === o[0]), go:() => this.setState(o[0] === 'basic' ? { layer:'basic', ab:'A', hold:false } : { layer:'full' }) })),
+      usbStates:[[true,'Connected'],[false,'Not connected']].map(o => ({ label:o[1], on:pr(s.usbIn === o[0]), go:() => this.setState({ usbIn:o[0] }) })),
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'Band on' : 'Band off', onAria:'Band ' + (sel + 1) + ' on', delAria:'Delete band ' + (sel + 1) }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
       fineS:pr(s.fine), fineLabel:'Fine', toggleFine:() => this.setState({ fine:!s.fine }),
       gMove:e => { if (s.drag === null) return; const gr = this._grab || { x0:e.clientX, y0:e.clientY, dx:0, dy:0, go:true };
@@ -637,7 +656,7 @@ class Component extends DCLogic {
       steps, revNo:s.meas < 5, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
       loadCal:() => this.setState(s.fault === 'badcal' ? { calErr:true } : { cal:'UMIK-1 7023456.txt', calErr:false }), calName: s.cal || '', hasCal: !!s.cal, noCal: !s.cal, removeCal:() => this.setState({ cal:'' }),
       calErr: !!s.calErr && !s.cal, calErrText:'The file cannot be read or is larger than 1\u00a0MB. Choose a smaller text file.',
-      micWarn: s.mic === 'int', micWarnText:'Not reliable: this microphone has noise reduction.', calUsbOnly: !!s.cal && s.mic === 'int', next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
+      micWarn: micDead, micWarnText: s.mic === 'int' ? 'No sound from the head-unit microphone. Connect a USB microphone.' : 'No USB microphone. Connect one to a USB port.', micTip: tip('mic'), micTipOn: micDead && s.mic === 'int', nextDis: micDead, calUsbOnly: !!s.cal && s.mic === 'int', next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
       meter:String(mv || 0), meterPct:(mv || 0) + '%', meterNum: mv == null ? '—' : mv + '%', meterUnit:'', meterLive: mv != null && !s.levHold,
       // the caution shows after 2 s outside 55 to 77 % and ends after 1 s back inside 57 to 75 % (CALM-08)
       meterWarn: mv != null && s.mWarn, meterWarnText: s.mHi ? 'Too loud. Turn the volume down.' : 'Too quiet. Turn the volume up.',
@@ -662,8 +681,8 @@ class Component extends DCLogic {
         this._running = true; const g = this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false });
         setTimeout(() => { if (this._mGen !== g) return; this._running = false; this.setState(st => s.fault === 'mstop' ? { mErr:true } : { meas:Math.min(5, st.meas + 1) }); }, 900); },
       applyA:() => this.setState({ dlg:{ kind:'autoname', dest:'A', value:'Auto-tune 5 Dec' } }), applyB:() => this.setState({ dlg:{ kind:'autoname', dest:'B', value:'Auto-tune 5 Dec' } }),
-      autoLead:'5 positions, about 4\u00a0minutes. A USB measurement microphone is best.', autoDiff:'5.5' + NB + 'dB less error', autoLimits:'8 bands at most, boost at most +3' + NB + 'dB, scored 60' + NB + 'Hz to 12' + NB + 'kHz',
-      fxTabs, fxLoud:s.fxTab === 'loud', fxRoad:s.fxTab === 'road', fxVol:s.fxTab === 'vol', fxMedia:s.fxTab === 'media',
+      autoLead:'5 positions, about 4\u00a0minutes. You need a USB measurement microphone.', autoDiff:'5.5' + NB + 'dB less error', autoLimits:'8 bands at most, boost at most +3' + NB + 'dB, scored 60' + NB + 'Hz to 12' + NB + 'kHz',
+      fxTabs, fxLoud:s.fxTab === 'loud' || (basic && s.fxTab === 'media'), fxRoad:s.fxTab === 'road', fxVol:s.fxTab === 'vol', fxMedia:full && s.fxTab === 'media',
       loudModes, loudRows, loudDis: !loudApp || wOff,
       p2bS:pr(s.p2b.on), p2bLabel: s.p2b.on ? 'On' : 'Off', p2bDis: !s.p2b.on || wOff, toggleP2b:() => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { on:!st.p2b.on }) })), p2bRows,
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, spdLoc: locNo, spdLocOk: !locNo,
@@ -693,7 +712,7 @@ class Component extends DCLogic {
       // pack 1 (HighBar 13.4.2 audit)
       scrimCls: s.dlgOut ? 'scrim out' : 'scrim', motionAttr: rmNow ? 'reduced' : 'system', motions, contrasts, textSps, contrastAttr:s.contrast || 'standard', textAttr:s.textSp || 'standard', calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
       linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, drv, nodeOff,
-      mainCls:'main' + (linkLost ? ' stale' : '') + (drv ? ' drive' : ''), abHead: !(isTune && drv), abHeadCls: 'seg' + (isTune && drv ? ' slot-hidden' : ''), bandsOn: !drv, drvTune: isTune && drv, drvLine: drv && !isTune,
+      mainCls:'main' + (linkLost ? ' stale' : '') + (drv ? ' drive' : ''), abHead: full && !(isTune && drv), hidnHead: basic, abHeadCls: 'seg' + (isTune && drv ? ' slot-hidden' : ''), bandsOn: !drv, drvTune: isTune && drv, drvLine: drv && !isTune,
       vDis: wOff, applyADis: wOff, deleted, hasDeleted: deleted.length > 0 && s.screen === 'pre',
       lockS:pr(s.lockDrv && !locNo), lockLabel: s.lockDrv && !locNo ? 'On' : 'Off', lockDis: drv || locNo, toggleLock:() => this.setState({ lockDrv:!s.lockDrv }), locNo, locText, locAsk, allowLoc:() => { if (s.locPerm === 'unasked') this.setState({ fault:'none' }); else if (s.locPerm === 'refused') this.setState({ locPerm:'blocked' }); }, locPre, locPreText, locFixLabel,
       eqAria, autoAria, pfAria, meterVT: (mv == null ? 'No reading' : mv + '%') + ', target 55 to 77' + '%', measVT: s.meas + ' of 5 positions',

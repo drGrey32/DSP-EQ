@@ -551,6 +551,28 @@ body{margin:0}
 .more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .more button{min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:transparent;color:var(--text-1);font:inherit;font-weight:var(--fw-medium);text-decoration:underline}
 
+/* 2026-12-12 intuitiveness pass (HighBar 17.2.0) */
+/* COMP-35: a toggletip opens on a tap or Enter and closes on Escape, on a second tap or on a tap elsewhere; NAV-10: the detail is the second and last level */
+.tipw{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+.tip{min-width:44px;min-height:44px;margin-block:-10px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-1);background:transparent;color:var(--text-2)}
+.tip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.tip[aria-expanded=true]{color:var(--text-1);background:var(--s2)}
+/* SURF-04: a floating layer, so it has the small shadow and the ring; above the well labels (.over is 3) */
+.tipbox{position:absolute;z-index:5;top:calc(100% + 4px);left:0;width:max-content;max-width:min(42ch,70vw);padding:12px 16px;border-radius:var(--r-1);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);font-size:var(--fs-cap);font-weight:var(--fw-normal);line-height:var(--lh-copy);color:var(--text-1);white-space:normal;text-align:left;text-decoration:none}
+.tipbox.end{left:auto;right:0}
+.tipbox.up{top:auto;bottom:calc(100% + 4px)}
+.lnk[aria-expanded=true]{text-decoration-thickness:2px}
+/* NAV-11, NAV-62: Basic says how many controls it hides; Display lists them by task */
+.hidn{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-cap);color:var(--text-2);white-space:nowrap}
+.hlist{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:4px;padding:4px 0 12px;font-size:var(--fs-cap);color:var(--text-2)}
+.hlist dt{font-weight:var(--fw-medium);color:var(--text-1)}.hlist dd{margin:0}
+.radio .msub{display:block;font-size:var(--fs-cap);color:var(--text-2);font-weight:var(--fw-normal)}
+@media (hover:hover){.tip:hover{background:var(--hv-0);color:var(--text-1)}}
+.tip:active{background:var(--pr-0)}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* the info button's 44 px target reaches into the gaps beside it, never onto a neighbour (A11Y-02); the band toolbar keeps its width at font scale 1.25 */
+.insp .tipw{margin-inline:-8px}
+
 .gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:auto;align-content:start}
 .gc{padding:16px 0;display:flex;flex-direction:column;gap:12px;min-width:0;border-top:1px solid var(--sep)}
 .gal{column-gap:24px}
@@ -749,6 +771,18 @@ body{margin:0}
         <div class="cap">Busy button keeps its width (the longer label holds it); caution chip at a check that is not asked again, before the primary</div>
         <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn"><span class="stk"><span>Stop</span><span class="ghost" aria-hidden="true">Run volume check</span></span></button><button class="btn pri"><span class="stk"><span>Saving</span><span class="ghost" aria-hidden="true">Saving</span></span></button></div>
         <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button><button class="btn pri">Run the volume check</button></div>
+      </section>
+      <section class="card gc" style="grid-column:span 2">
+        <div class="cap">Toggletip (COMP-35): opens on a tap or Enter, closes on Escape, a second tap or a tap elsewhere. Info icon after a label in Full view; a “Details” link after a problem line (CALM-12: technical details below, closed). At most 2 sentences. Floating layer: small shadow and ring</div>
+        <div class="hstack" style="gap:16px;align-items:flex-start;min-height:150px">
+          <div class="hstack" style="gap:4px"><div class="seg compact" role="group" aria-label="Filter type"><button aria-pressed="true">Bell</button><button aria-pressed="false">Low shelf</button></div><span class="tipw"><button class="tip" aria-expanded="true" aria-controls="g-tip1" aria-label="About type and width"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5M12 7.6v.2"></path></svg></button><span class="tipbox" id="g-tip1" role="status">Bell changes the sound near one frequency; a shelf changes all the sound below (low) or above (high) it. A higher width number (Q) makes a narrower band.</span></span></div>
+          <div class="hstack" style="gap:8px;margin-left:auto"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Steps of 1&nbsp;dB: the head unit limits the equalizer.</span><span class="tipw"><button class="lnk" aria-expanded="false" aria-controls="g-tip2">Details</button></span></div>
+        </div>
+        <div class="cap">Basic view (NAV-11): the header says how many controls it hides; the link shows all of them in the same places (1 action). Display lists the hidden controls by task (NAV-62)</div>
+        <div class="hstack" style="gap:12px"><span class="hidn">Basic view, 10 controls hidden</span><button class="lnk">Show all controls</button></div>
+        <div class="rsub" id="g-hid">Basic hides these 10 controls</div><dl class="hlist" aria-labelledby="g-hid"><dt>Compare</dt><dd>A, B and Bypass; Load to B; Save to B</dd><dt>Band shape</dt><dd>Filter type, width (Q), fine steps</dd><dt>Spectrum</dt><dd>Microphone, sound chip, Hold</dd><dt>Sound effects</dt><dd>Media effects</dd></dl>
+        <div class="cap">Radio with the result of a real check under the name (TELL-67)</div>
+        <div role="radiogroup" aria-label="Microphone example"><button class="radio" role="radio" aria-checked="true" tabindex="0"><span class="mk"></span><span class="med">USB measurement microphone<span class="msub">Connected</span></span></button><button class="radio" role="radio" aria-checked="false" tabindex="-1"><span class="mk"></span><span class="med">Head-unit microphone<span class="msub">No sound: checked 12 Dec</span></span></button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Type: copy style for multi-line captions; a strong style per size (one weight step up); values in the sub-value size</div>

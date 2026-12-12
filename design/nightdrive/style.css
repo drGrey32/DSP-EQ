@@ -537,3 +537,25 @@ body{margin:0}
 .more{display:flex;align-items:center;gap:4px;min-height:24px;border-top:1px solid var(--sep);font-size:var(--fs-cap);color:var(--text-2)}
 .more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .more button{min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:transparent;color:var(--text-1);font:inherit;font-weight:var(--fw-medium);text-decoration:underline}
+
+/* 2026-12-12 intuitiveness pass (HighBar 17.2.0) */
+/* COMP-35: a toggletip opens on a tap or Enter and closes on Escape, on a second tap or on a tap elsewhere; NAV-10: the detail is the second and last level */
+.tipw{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+.tip{min-width:44px;min-height:44px;margin-block:-10px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-1);background:transparent;color:var(--text-2)}
+.tip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.tip[aria-expanded=true]{color:var(--text-1);background:var(--s2)}
+/* SURF-04: a floating layer, so it has the small shadow and the ring; above the well labels (.over is 3) */
+.tipbox{position:absolute;z-index:5;top:calc(100% + 4px);left:0;width:max-content;max-width:min(42ch,70vw);padding:12px 16px;border-radius:var(--r-1);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);font-size:var(--fs-cap);font-weight:var(--fw-normal);line-height:var(--lh-copy);color:var(--text-1);white-space:normal;text-align:left;text-decoration:none}
+.tipbox.end{left:auto;right:0}
+.tipbox.up{top:auto;bottom:calc(100% + 4px)}
+.lnk[aria-expanded=true]{text-decoration-thickness:2px}
+/* NAV-11, NAV-62: Basic says how many controls it hides; Display lists them by task */
+.hidn{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-cap);color:var(--text-2);white-space:nowrap}
+.hlist{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:4px;padding:4px 0 12px;font-size:var(--fs-cap);color:var(--text-2)}
+.hlist dt{font-weight:var(--fw-medium);color:var(--text-1)}.hlist dd{margin:0}
+.radio .msub{display:block;font-size:var(--fs-cap);color:var(--text-2);font-weight:var(--fw-normal)}
+@media (hover:hover){.tip:hover{background:var(--hv-0);color:var(--text-1)}}
+.tip:active{background:var(--pr-0)}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* the info button's 44 px target reaches into the gaps beside it, never onto a neighbour (A11Y-02); the band toolbar keeps its width at font scale 1.25 */
+.insp .tipw{margin-inline:-8px}
