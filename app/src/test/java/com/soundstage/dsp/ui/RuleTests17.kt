@@ -80,13 +80,15 @@ class RuleTests17 {
         PresetStore.defaults() + Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
     private fun base() = UiState(start = Start.Ready, presets = presets, activeId = "rec3", bands = presets[1].bands, savedBands = presets[1].bands,
         chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, checks = KNOWN_CHECKS, carProtocol = 439,
-        volume = VolumeState(14, 78), amp = "ext", captureAllowed = true)
+        volume = VolumeState(14, 78), amp = "ext", captureAllowed = true,
+        // these tests reach every control: the Full view, and a USB microphone (the head-unit microphone is silent, 2026-12-12)
+        full = true, auto = com.soundstage.dsp.state.AutoTune(usbPresent = true))
     private var inputMode: androidx.compose.ui.input.InputModeManager? = null
     /** A keyboard or a rotary knob: not in touch mode, so buttons take the focus. */
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     private fun keyboardMode() { rule.runOnIdle { inputMode?.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }; rule.waitForIdle() }
     private fun start(st: (UiState) -> UiState = { it }) {
-        c = Controller(ApplicationProvider.getApplicationContext())
+        c = Controller(ApplicationProvider.getApplicationContext()); c.usbForTest = true
         c.setStateForTest(st(base()))
         rule.setContent { val st2 by c.state.collectAsState(); inputMode = androidx.compose.ui.platform.LocalInputModeManager.current; Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st2, host) } }
         rule.waitForIdle()
@@ -274,7 +276,7 @@ class RuleTests17 {
         assertTrue("above", label.bottom <= field.top + 1f); assertTrue("left-aligned (the field's text sits 16 dp inside its edge)", label.left <= field.left + 1f && field.left - label.left <= dp(0f) + 17f * rule.density.density)
         c.dialog(null); c.dialog(Dialog.Number('f', 0)); rule.waitForIdle()
         val f2 = rule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
-        val l2 = textNodes("Value").first { textOf(it) == "Value" }.boundsInRoot
+        val l2 = textNodes("Frequency in Hz").first { textOf(it) == "Frequency in Hz" }.boundsInRoot
         assertTrue("number field: label above", l2.bottom <= f2.top + 1f)
         // the range is said before input, as the body above the field
         val range = textNodes("20 Hz to 20 kHz").first().boundsInRoot
@@ -616,7 +618,9 @@ class RuleTests17 {
         assertTrue("no timer", shows("Not saved: tap Save to try again"))
         // in the header next to Save, which is its cause and its retry
         val err = textNodes("Not saved").first().boundsInRoot; val save = rule.onNode(hasText("Save") and hasClickAction()).fetchSemanticsNode().boundsInRoot
-        assertTrue("same row", Math.abs(err.center.y - save.center.y) < 24f * rule.density.density)
+        // in the same row, or (Full view on Tune with Linked/Front/Rear, where the row has no room) right under Save
+        val under = err.top >= save.bottom - 1f && err.top - save.bottom < 24f * rule.density.density && err.right >= save.left
+        assertTrue("same row or under Save", Math.abs(err.center.y - save.center.y) < 24f * rule.density.density || under)
         set { it.copy(saveError = null) }
         assertTrue("gone when fixed", !shows("Not saved"))
         // the number dialog keeps the entry with its problem

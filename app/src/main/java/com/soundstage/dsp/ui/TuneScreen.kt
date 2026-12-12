@@ -173,7 +173,9 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
     // a call: the spectrum stops, said in words where the trace was (section 0)
     s.spectrumPaused?.let { why -> if (s.spectrum != SpectrumKind.OFF) notes += { Status(Mark.NONE, why) } }
     if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this equalizer by up to ${db(s.chipError, false)}") }
-    if (!s.chipWritable && s.exact) notes += { Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access to the sound chip. 1 dB steps.") }
+    // the limit in plain words; the technical cause closed in a toggletip (CALM-12, NAV-10)
+    if (!s.chipWritable && s.exact) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, CHIP_STEPS) }; Toggletip("exact", CHIP_DETAILS, link = "Details") } }
     if (s.dynamicDropped) notes += { Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band.") }
     // digital silence from the microphone is a state, not a fault (section 0); the others are cautions
     s.spectrumNote?.let { n -> notes += { Status(if (n == Msg.MIC_SILENT) Mark.NONE else Mark.CAUTION, n) } }
@@ -201,7 +203,7 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                 if (showDashed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
                     Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(p.text2, Offset(2.dp.toPx(), size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(),
                         cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx()))) }
-                    Txt("What the sound chip runs", T.cap, p.text2, maxLines = 1) }
+                    Txt("Rounded by the head unit", T.cap, p.text2, maxLines = 1) }
             }
             notes.take(2).forEach { it() }
             if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.muted)
@@ -212,16 +214,18 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
             Row(horizontalArrangement = Arrangement.spacedBy(S.related), verticalAlignment = Alignment.CenterVertically) {
                 LiveTag(c, s, Modifier)
                 // the words in full: "Microphone", "Sound chip" (COPY-12, COPY-44)
-                Seg(listOf("Off", "Media", "Microphone", "Sound chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
-                    { val k = listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)[it]
+                // Basic offers Off and Media; a source chosen in Full stays visible until it is changed (NAV-11)
+                val kinds = spectrumKinds(s)
+                Seg(kinds.map { SPEC_LABEL.getValue(it) }, kinds.indexOf(s.spectrum).coerceAtLeast(0),
+                    { val k = kinds[it]
                         // the microphone is asked for on this tap, never when the screen opens (NAV-26, A11Y-20)
                         if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
-                    disabled = if (s.chipWritable) emptySet() else setOf(3), name = "Spectrum", whileDriving = true)
-                if (s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true,
+                    disabled = if (s.chipWritable) emptySet() else setOf(kinds.indexOf(SpectrumKind.CHIP)).filter { it >= 0 }.toSet(), name = "Spectrum", whileDriving = true)
+                if (s.full && s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true,
                     modifier = Modifier.semantics { stateDescription = if (s.spectrumHold) "Held" else "Live" }) { c.setSpectrumHold(!s.spectrumHold) }
             }
             // the off segment says why, under the control (COMP-06)
-            if (!s.chipWritable) Txt("Sound chip: needs exact filters", T.cap, p.text2, maxLines = 1)
+            if (!s.chipWritable && SpectrumKind.CHIP in spectrumKinds(s)) Txt("Sound chip: needs exact filters", T.cap, p.text2, maxLines = 1)
         }
     }
     // ---- graph well
@@ -325,7 +329,7 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
         val k = fsk()
         listOf(12, 6, 0, -6, -12).forEach { db ->
             // the unit on the top label (DATA-24)
-            Txt(if (db == 12) "+12\u00A0dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
+            Txt(if (db == 12) "+12" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
                 modifier = Modifier.width((S.axisGutter - S.tight) * k).offset { IntOffset(with(d) { -(S.axisGutter * k).roundToPx() }, (yOf(db.toDouble()) * hPx + padPx).roundToInt() - with(d) { (10.dp * k).roundToPx() }) })
         }
         // centred on the grid line; the first starts at the well edge and the last ends at it, so no label is cut (audit T7)
@@ -415,9 +419,13 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
             val b = edit.getOrNull(s.sel)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
                 // the filter type in the caption size, so type, Band on and Delete band fit on one line at font scale 1.25 (design .seg.compact)
-                if (b != null) Seg(BandType.entries.map { it.label }, b.type.ordinal, { c.setType(s.sel, BandType.entries[it]) }, name = "Filter type of band ${s.sel + 1}", compact = true)
+                // Full: the filter type and its toggletip; Basic shows the type of a band that is not a bell as text (NAV-11)
+                if (b != null && s.full) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Seg(BandType.entries.map { it.label }, b.type.ordinal, { c.setType(s.sel, BandType.entries[it]) }, name = "Filter type of band ${s.sel + 1}", compact = true)
+                    Toggletip("type", TYPE_TIP, name = "About type and width", above = true) }
+                else if (b != null && b.type != BandType.BELL) Box(Modifier.heightIn(min = S.h48), contentAlignment = Alignment.CenterStart) { Txt(b.type.label, T.cap, p.text2, maxLines = 1) }
                 // no bands: the way out, with a labelled button (STATE-16)
-                else { Txt("No bands. Add the first band", T.head); Pill("Add band", primary = false, enabled = c.canAddBand(s)) { c.addBand() } }   // not primary: Save is the one primary on Tune (TELL-37)
+                else if (b == null) { Txt("No bands. Add the first band", T.head); Pill("Add band", primary = false, enabled = c.canAddBand(s)) { c.addBand() } }   // not primary: Save is the one primary on Tune (TELL-37)
                 Spacer(Modifier.weight(1f))
                 if (b != null) {
                     // the band switch says what it is, not only its state (audit T9); Fine sits with the steppers it changes
@@ -438,12 +446,12 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                 ValueTile("Gain", if (flat) "—" else signed(b.gain, 1), if (flat) "" else "dB", !flat, null, { c.step(s.sel, 'g', -1) }, { c.step(s.sel, 'g', 1) }, tileM,
                     "Less gain", "More gain", b.gain > -12.0, b.gain < 12.0, onEdit = if (flat) null else ({ c.dialog(com.soundstage.dsp.state.Dialog.Number('g', s.sel)) }))
                 // the slope is inferred from the service (C32107_DSP.md): the label says "estimate", not a symbol (DATA-09);
-                // "Q (width)" says the short name once (COPY-02, COPY-44)
+                // "Width (Q)": the plain word first, the short name once (COPY-02, COPY-44); Full view only (NAV-11)
                 val lowCut = b.type == BandType.LOW_CUT
-                ValueTile(if (lowCut) "Slope (estimate)" else "Q (width)", if (lowCut) "24" else num(b.q, 2).let { if (it.endsWith("0")) it.dropLast(1) else it },
+                if (s.full) ValueTile(if (lowCut) "Slope (estimate)" else WIDTH_Q, if (lowCut) "24" else num(b.q, 2).let { if (it.endsWith("0")) it.dropLast(1) else it },
                     if (lowCut) "dB/oct" else "", !lowCut, null, { c.step(s.sel, 'q', -1) }, { c.step(s.sel, 'q', 1) }, tileM,
                     "Wider", "Narrower", b.q > 0.7, b.q < 100.0, onEdit = if (lowCut) null else ({ c.dialog(com.soundstage.dsp.state.Dialog.Number('q', s.sel)) }))
-                Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) }
+                if (s.full) Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) }
             }
         }
     }
@@ -558,7 +566,7 @@ private fun DrivingPanel(c: Controller, s: UiState) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.section)) {
         // an instruction in the body size (TYPE-42)
         Box(Modifier.weight(1f)) { Status(Mark.CAUTION, "Stop the car to edit bands", instruction = true) }
-        Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(com.soundstage.dsp.state.Ab.entries[it]) }, Modifier.width(W.pane), fill = true,
+        if (s.full) Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(com.soundstage.dsp.state.Ab.entries[it]) }, Modifier.width(W.pane), fill = true,
             name = "Compare A, B or bypass", whileDriving = true, height = S.h64)
     }
 }
@@ -612,3 +620,14 @@ fun handleActions(b: Band): List<Triple<String, Char, Int>> {
         if (b.freq < 20_000.0) Triple("Higher frequency", 'f', 1) else null, if (b.freq > 20.0) Triple("Lower frequency", 'f', -1) else null,
         if (!flat && b.gain < 12.0) Triple("More gain", 'g', 1) else null, if (!flat && b.gain > -12.0) Triple("Less gain", 'g', -1) else null)
 }
+
+
+/** The spectrum sources of the view (NAV-11): Basic has Off and Media, and the source chosen in Full until it is changed. */
+fun spectrumKinds(s: UiState): List<SpectrumKind> = if (s.full) listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)
+    else listOf(SpectrumKind.OFF, SpectrumKind.MEDIA) + listOf(s.spectrum).filter { it == SpectrumKind.MIC || it == SpectrumKind.CHIP }
+val SPEC_LABEL = mapOf(SpectrumKind.OFF to "Off", SpectrumKind.MEDIA to "Media", SpectrumKind.MIC to "Microphone", SpectrumKind.CHIP to "Sound chip")
+const val WIDTH_Q = "Width (Q)"
+const val CHIP_STEPS = "Steps of 1\u00A0dB: the head unit limits the equalizer."
+const val CHIP_DETAILS = "The head unit refused direct access to the sound chip, so exact filters are off. Bands use the head-unit equalizer: bells only, a shelf as two bells."
+const val TYPE_TIP = "Bell changes the sound near one frequency; a shelf changes all the sound below (low) or above (high) it. A higher width number (Q) makes a narrower band."
+const val LOUD_TIP = "Loudness adds bass and treble at low volume. Sound chip: the head unit does it; App: this app does it, with the amount below."

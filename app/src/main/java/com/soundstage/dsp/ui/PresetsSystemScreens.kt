@@ -84,7 +84,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 // a normal result is plain text, no check mark (CALM-31)
                 s.imported != null -> StateText(Mark.OK, "Imported “${s.imported}”" + (if (s.importedDup) ", a second copy" else "") + ".")
                 // one instruction per sentence (COPY-01)
-                s.bHint && s.presetB == null -> Status(Mark.NONE, "B is empty. Choose a preset. Then tap Load to B.")
+                s.full && s.bHint && s.presetB == null -> Status(Mark.NONE, "B is empty. Choose a preset. Then tap Load to B.")
             } }
             LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(S.tight)) {
                 items(s.presets, key = { it.id }) { pr ->
@@ -134,7 +134,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 // Load is the primary; "In use" is said once, at the row (TELL-37, TELL-48); the preset in use has no Load button,
                 // only Revert to saved when it has changes: a state is not a button (review 2026-12-12: "Loaded")
                 if (!inUse || s.dirty) Pill(if (inUse) "Revert to saved" else "Load", primary = !inUse, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
-                Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
+                if (s.full) Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
                 Pill("Rename", enabled = !sel.readOnly, modifier = Modifier.weight(1f)) { c.dialog(Dialog.Rename(sel.id, sel.name)) }
@@ -259,7 +259,15 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
             // the rows in one 720 dp column, so a label and its control stay close (SPACE-13)
             else -> androidx.compose.runtime.CompositionLocalProvider(LocalHold provides null) { ScrollPane(Modifier.widthIn(max = W.form * fsk()).padding(vertical = S.related), LocalMemory.current.systemScroll[3]) {
                 // two labelled groups of 3 to 7 rows: how the screen looks, and the car (LAYOUT-31); the order is fixed (COMP-67)
-                SetGroup("Look", first = true)
+                // the layer setting first (NAV-11), with the controls that Basic hides, by task (NAV-62)
+                SetGroup("View", first = true)
+                ListRow(true) { Txt("Controls", T.label, modifier = Modifier.weight(1f)); Seg(listOf("Basic", "Full"), if (s.full) 1 else 0, { c.setFull(it == 1) }, name = "Controls") }
+                Column(Modifier.padding(top = S.tight, bottom = S.related), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+                    Txt(BASIC_HIDES, T.cap, p.muted, modifier = Modifier.semantics { heading() })
+                    BASIC_HIDDEN.forEach { (k, v) -> Row(horizontalArrangement = Arrangement.spacedBy(S.group)) {
+                        Txt(k, T.capMedium, p.text1, modifier = Modifier.width(140.dp * fsk())); Txt(v, T.cap, p.text2, modifier = Modifier.weight(1f)) } }
+                }
+                SetGroup("Look")
                 ListRow(true) { Txt("Theme", T.label, modifier = Modifier.weight(1f)); Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Theme") }
                 // more contrast: text 2 and the edges one step stronger (COL-19); Standard also follows Android's contrast
                 ListRow { Txt("Contrast", T.label, modifier = Modifier.weight(1f)); Seg(listOf("Standard", "More"), if (s.contrastMore) 1 else 0, { c.setContrast(it == 1) }, name = "Contrast") }
@@ -418,3 +426,9 @@ suspend fun androidx.compose.foundation.lazy.LazyListState.glideTo(i: Int, reduc
 private fun SetGroup(title: String, first: Boolean = false) {
     Txt(title, T.capMedium, LocalPal.current.muted, modifier = Modifier.padding(top = if (first) 0.dp else S.section, bottom = S.related).semantics { heading() })
 }
+
+
+/** What Basic hides, by task (NAV-62); the same words as the controls (review 2026-12-12). */
+const val BASIC_HIDES = "Basic hides these 10 controls"
+val BASIC_HIDDEN = listOf("Compare" to "A, B and Bypass; Load to B; Save to B", "Band shape" to "Filter type, Width (Q), Fine",
+    "Spectrum" to "Microphone, Sound chip, Hold", "Sound effects" to "Media effects")

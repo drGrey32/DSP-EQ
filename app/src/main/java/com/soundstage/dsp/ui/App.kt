@@ -1,5 +1,11 @@
 package com.soundstage.dsp.ui
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +122,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
         // read in the draw phase only: the cabin light redraws at the spectrum rate without recomposing the screens
         val amb = c.ambient.collectAsState()
         val memory = remember { UiMemory() }
+        val tip = remember { mutableStateOf<String?>(null) }
         // focus goes back to the control that opened a dialog when it closes (COMP-09, A11Y-21)
         var opener by remember { mutableStateOf<androidx.compose.ui.focus.FocusRequester?>(null) }
         androidx.compose.runtime.LaunchedEffect(s.dialog == null) {
@@ -130,7 +137,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
             // each gradient has a mid stop mixed in OKLab (COL-10)
             drawRect(Brush.radialGradient(oklabStops(p.amb1.copy(alpha = p.amb1.alpha * k), p.amb1.copy(alpha = 0f)), Offset(0f, 0f), size.maxDimension * 0.6f))
             drawRect(Brush.radialGradient(oklabStops(p.amb2.copy(alpha = p.amb2.alpha * k), p.amb2.copy(alpha = 0f)), Offset(size.width, size.height), size.maxDimension * 0.55f))
-        }.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) { CompositionLocalProvider(LocalMemory provides memory) {
+        }.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) { CompositionLocalProvider(LocalMemory provides memory, LocalTip provides tip) {
             if (s.start !is Start.Ready) StartView(c, s.start) { host.closeApp() }
             else {
                 // Back goes to Tune first, then leaves the app (audit N5); a dialog has its own Back
@@ -178,8 +185,8 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
 }
 
 /** The spoken name of a rail tile says what is inside (COPY-36, NAV-08, NAV-13). */
-fun railDescription(sc: Screen): String? = when (sc) {
-    Screen.FX -> "${sc.title}: loudness, road noise, volume chain, media effects"
+fun railDescription(sc: Screen, full: Boolean = true): String? = when (sc) {
+    Screen.FX -> "${sc.title}: loudness, road noise, volume chain" + if (full) ", media effects" else ""
     Screen.SYSTEM -> "${sc.title}: this car, head unit, system check, display"
     else -> null }
 
@@ -200,7 +207,7 @@ private fun Rail(c: Controller, s: UiState) {
     // the rail scrolls when a large font size makes it taller than the screen (A11Y-13)
     val compact = large()
     Column(Modifier.width(railW).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = if (compact) S.tight else S.inset), horizontalAlignment = Alignment.CenterHorizontally) {
-        screens.forEach { (sc, ic) -> Tile(sc.title, ic, s.screen == sc, railDescription(sc)) { c.go(sc) } }
+        screens.forEach { (sc, ic) -> Tile(sc.title, ic, s.screen == sc, railDescription(sc, s.full)) { c.go(sc) } }
         Spacer(Modifier.height(if (compact) S.tight else S.inset))
         // a hairline sets the theme apart from the screens (audit N14)
         Box(Modifier.width(56.dp).height(1.dp).background(p.sep))
@@ -239,7 +246,8 @@ private fun Header(c: Controller, s: UiState) {
     val active = s.active
     // at a very large font size the slot (a status or the Undo toast) takes its own line under the header, and the chooser
     // takes the room the other controls leave, so nothing in the header is cut (A11Y-13)
-    val big = large()
+    // also in Full view on Tune with Linked/Front/Rear: the header row has no room left for the slot (Undo toast)
+    val big = large() || (s.full && s.screen == Screen.TUNE && s.amp != "hk")
     Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
     Row(Modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
         Txt(s.screen.title, T.cap, Color.Transparent, maxLines = 1, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
@@ -258,8 +266,12 @@ private fun Header(c: Controller, s: UiState) {
         // the driving panel below holds the larger A/B/Bypass: here it keeps its room, unseen and out of the TalkBack order, so
         // Save does not move and A/B shows once (review 2026-12-12)
         val abHeld = s.moving && s.screen == Screen.TUNE
-        Box(if (abHeld) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier) {
+        // Basic shows how many controls it hides on this screen; Full shows A, B and Bypass in that place (NAV-11)
+        if (!s.full) { val n = s.hiddenCount(); Txt("$n ${if (n == 1) "control" else "controls"} hidden", T.cap, p.text2, maxLines = 1) }
+        else Box(if (abHeld) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier) {
             Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass", whileDriving = !abHeld) }
+        // the view switch stays in one place in both views, before Save (NAV-43); it changes no setting of the car
+        Seg(listOf("Basic", "Full"), if (s.full) 1 else 0, { c.setFull(it == 1) }, name = "Controls", whileDriving = true, compact = true)
         val saved = active != null && !active.readOnly && !s.dirty && s.saveError == null
         // Save stores the EQ, so it is the primary button only on Tune (the other screens apply their settings at once);
         // "Saving" until the write ends, then "Saved" (STATE-02)
@@ -268,58 +280,84 @@ private fun Header(c: Controller, s: UiState) {
         CompositionLocalProvider(LocalHold provides null) {
             Pill(when { s.saving -> "Saving"; saved -> "Saved"; else -> "Save" }, primary = primaryHere, enabled = !saved && !s.saving, alt = "Saving") { if (s.saveError != null && !s.dirty) c.retrySave() else c.save() } }
     }
-    if (big) HeaderSlot(c, s, Modifier.fillMaxWidth())
+    if (big) HeaderSlot(c, s, Modifier.fillMaxWidth(), ownLine = true)
     }
 }
 
 /**
- * The preset chooser: the name in one line, cut in the layout with an ellipsis, never in the string (LAYOUT-06); a long press
- * or the focus shows the full name on a plate under the chooser. It opens Presets (an arrow to a place, audit N15); on
- * Presets it goes nowhere: no arrow, no tap (second review N15).
+ * The preset chooser: a dropdown of the presets in place (owner 2026-12-12), with a check on the one in use and "Manage
+ * presets" at the end, which opens Presets. A pick loads through [Controller.requestLoad], so the unsaved-changes dialog
+ * stays. The name is cut in the layout with an ellipsis, never in the string (LAYOUT-06). With the link lost the presets
+ * cannot load: the items are off and the menu says why.
  */
 @Composable
 private fun PresetChooser(c: Controller, s: UiState, m: Modifier) {
     val p = LocalPal.current
     val active = s.active
     val name = active?.name ?: ""
-    var cut by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
-    var held by remember { mutableStateOf(false) }
-    val opens = s.screen != Screen.PRESETS
+    var open by remember { mutableStateOf(false) }
+    val stateWords = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null })
     Box(m) {
-        Row(Modifier.heightIn(min = S.h48).onFocusChanged { focused = it.isFocused; if (!it.isFocused) held = false }.focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(p.control)
-            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${name.ifBlank { "this preset" }}" + listOfNotNull(if (s.dirty) "changed" else null,
-                when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString("") { ", $it" } + if (opens) ". Open ${Screen.PRESETS.title}" else "" }
-            .then(if (opens) Modifier.tap(onLongClick = { held = true }) { c.go(Screen.PRESETS) } else Modifier)
+        Row(Modifier.heightIn(min = S.h48).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(if (open) p.raised else p.control)
+            .semantics(mergeDescendants = true) { contentDescription = "Preset: ${name.ifBlank { "this preset" }}" + stateWords.joinToString("") { ", $it" } + ". Choose a preset"
+                stateDescription = if (open) "Expanded" else "Collapsed" }
+            .tap(ground = Ground.CONTROL) { open = !open }
             .padding(start = S.group, end = S.inset), verticalAlignment = Alignment.CenterVertically) {
-            Txt(name, T.labelMedium, maxLines = 1, modifier = Modifier.weight(1f, false), onOverflow = { cut = it })
+            Txt(name, T.labelMedium, maxLines = 1, modifier = Modifier.weight(1f, false))
             // the state words stand apart from the name, which can hold commas (audit N19)
-            val state = listOfNotNull(if (s.dirty) "changed" else null, when (s.ab) { Ab.BYPASS -> "bypassed"; Ab.B -> "on B"; else -> null }).joinToString(", ")
-            if (state.isNotEmpty()) { Spacer(Modifier.width(S.inset)); Txt(state, T.label, p.muted, maxLines = 1) }
-            if (opens) { Spacer(Modifier.width(S.inset)); Icon(Ic.chevron, p.muted) }
+            if (stateWords.isNotEmpty()) { Spacer(Modifier.width(S.inset)); Txt(stateWords.joinToString(", "), T.label, p.muted, maxLines = 1) }
+            Spacer(Modifier.width(S.inset)); Icon(Ic.chevronDown, p.muted)
         }
-        // the full name, only when the chooser cut it: a floating plate with its ring and shadow (SURF-23)
-        if (cut && (focused || held)) {
-            val dy = with(androidx.compose.ui.platform.LocalDensity.current) { (S.h48 + S.tight).roundToPx() }
-            androidx.compose.ui.window.Popup(offset = androidx.compose.ui.unit.IntOffset(0, dy), onDismissRequest = { held = false },
-                properties = androidx.compose.ui.window.PopupProperties(focusable = false, dismissOnClickOutside = true)) {
-                Box(Modifier.widthIn(max = W.wide * fsk()).shadow(6.dp, RoundedCornerShape(Rad.r1), clip = false).background(p.raised, RoundedCornerShape(Rad.r1))
-                    .border(1.dp, p.ring, RoundedCornerShape(Rad.r1)).padding(horizontal = S.group, vertical = S.inset)) {
-                    Txt(name, T.bodyMedium)
-                }
-            }
-        }
+        if (open) PresetMenu(c, s) { open = false }
     }
 }
 
+/** The preset menu: a floating plate with its ring and shadow (SURF-23); Back, Escape or a tap outside closes it. */
+@Composable
+private fun PresetMenu(c: Controller, s: UiState, close: () -> Unit) {
+    val p = LocalPal.current
+    val dy = with(androidx.compose.ui.platform.LocalDensity.current) { (S.h48 + S.tight).roundToPx() }
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.ui.window.Popup(offset = androidx.compose.ui.unit.IntOffset(0, dy), onDismissRequest = close,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)) {
+        Column(Modifier.widthIn(min = 360.dp * fsk(), max = 560.dp * fsk()).heightIn(max = 480.dp).shadow(6.dp, RoundedCornerShape(Rad.r2), clip = false)
+            .background(p.raised, RoundedCornerShape(Rad.r2)).border(1.dp, p.ring, RoundedCornerShape(Rad.r2))
+            .onPreviewKeyEvent { e -> if (e.key == androidx.compose.ui.input.key.Key.Escape) { close(); true } else false }
+            .verticalScroll(rememberScrollState()).padding(S.tight).semantics { contentDescription = "Presets" }.selectableGroup()) {
+            if (s.linkLost) Box(Modifier.padding(horizontal = S.inset, vertical = S.tight)) { Status(Mark.CAUTION, PRESET_LINK_LOST, oneLine = true) }
+            s.presets.forEachIndexed { i, pr ->
+                val on = pr.id == s.activeId
+                Row(Modifier.fillMaxWidth().heightIn(min = S.h48).then(if (i == 0) Modifier.focusRequester(first) else Modifier).focusRing(Rad.r1).clip(RoundedCornerShape(Rad.r1))
+                    .semantics(mergeDescendants = true) { selected = on; role = Role.RadioButton; if (s.linkLost) disabled() }
+                    .tap(!s.linkLost, Role.RadioButton, ground = Ground.RAISED) { close(); c.requestLoad(pr.id) }
+                    .padding(horizontal = S.inset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (on) Icon(Ic.check, p.accent, 20.dp) }
+                    Txt(pr.name.ifBlank { "this preset" }, if (on) T.labelMedium else T.label, if (s.linkLost) p.muted else p.text1, maxLines = 1, modifier = Modifier.weight(1f, false))
+                    if (on) Txt(if (s.dirty) "In use, changed" else "In use", T.cap, p.text2, maxLines = 1)
+                }
+            }
+            Box(Modifier.padding(horizontal = S.inset, vertical = S.tight).fillMaxWidth().height(1.dp).background(p.sep))
+            Row(Modifier.fillMaxWidth().heightIn(min = S.h48).focusRing(Rad.r1).clip(RoundedCornerShape(Rad.r1)).semantics(mergeDescendants = true) {}
+                .tap(ground = Ground.RAISED) { close(); c.go(Screen.PRESETS) }.padding(horizontal = S.inset), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+                Spacer(Modifier.size(24.dp)); Txt("Manage presets", T.label, maxLines = 1)
+            }
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    }
+}
+
+const val PRESET_LINK_LOST = "Link lost: a preset cannot load now."
+
 /** The header slot: the Undo toast, a caution about the link or the save, or the B hint. Nothing when there is none. */
 @Composable
-private fun HeaderSlot(c: Controller, s: UiState, modifier: Modifier) {
+private fun HeaderSlot(c: Controller, s: UiState, modifier: Modifier, ownLine: Boolean = false) {
     val p = LocalPal.current
     val bHint = s.bHint && s.presetB == null && s.screen != Screen.PRESETS && s.toast == null
-    if (large() && s.saveError == null && !s.linkLost && !bHint && s.toast == null) return
+    if (ownLine && s.saveError == null && !s.linkLost && !bHint && s.toast == null) return
     // a polite live region: TalkBack says "Not saved", "Link lost" and the Undo toast when they come (A11Y-19)
-    Box(modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, contentAlignment = Alignment.CenterStart) {
+    // on its own line, the Save error sits under Save, its cause and its retry (STATE-12)
+    Box(modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, contentAlignment = if (ownLine && s.saveError != null && s.toast == null) Alignment.CenterEnd else Alignment.CenterStart) {
         // short texts so they fit next to Linked/Front/Rear at font size 1.25; a caution stays next to an Undo instead of
         // under it (second review T2-4, T14)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
@@ -399,6 +437,9 @@ private fun StartView(c: Controller, st: Start, closeApp: () -> Unit) {
 }
 
 /** The range of a number field, said in the dialog and in its message (DATA-03, COMP-26). */
+/** The label of the number field (COPY-02: "Width (Q)", the plain word first). */
+fun numberLabel(param: Char) = when (param) { 'f' -> "Frequency in Hz"; 'g' -> "Gain in dB"; else -> "Width (Q)" }
+
 private fun numberRange(param: Char): Pair<ClosedFloatingPointRange<Double>, String> = when (param) {
     'f' -> 20.0..20_000.0 to com.soundstage.dsp.state.hzRange(20.0, 20_000.0)
     'g' -> -12.0..12.0 to "${com.soundstage.dsp.state.db(-12.0)} to ${com.soundstage.dsp.state.db(12.0)}"
@@ -466,8 +507,8 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             "Noise and clicks play for about 3\u00A0minutes while 5 settings change, then go back.", false,
             listOf(B("Cancel", false, safe = true, go = close), B("Start system check", true) { if (dontAsk) c.setSkipWarning(volume = false); c.startAcousticCheck() }), "Do not ask again for this check")
         // an exact value for a band (COMP-27); one tolerant parser, and a value out of range is said, not clamped (COMP-26)
-        is Dialog.Number -> D(when (d.param) { 'f' -> "Enter frequency"; 'g' -> "Enter gain"; else -> "Enter Q" }, numberRange(d.param).second, true,
-            listOf(B("Cancel", false, go = close), B(when (d.param) { 'f' -> "Set frequency"; 'g' -> "Set gain"; else -> "Set Q" }, true) {
+        is Dialog.Number -> D(when (d.param) { 'f' -> "Enter frequency"; 'g' -> "Enter gain"; else -> "Enter width (Q)" }, numberRange(d.param).second, true,
+            listOf(B("Cancel", false, go = close), B(when (d.param) { 'f' -> "Set frequency"; 'g' -> "Set gain"; else -> "Set width" }, true) {
                 val v = parseNumber(text); if (v == null || numberProblem(text, d.param) != null) tried = true else c.setValue(d.i, d.param, v) }))
         // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
         is Dialog.Qr -> D(name(d.name), "Take a photo of this code with a phone. On the other head unit, use Presets, then Import QR image.", false,
@@ -493,7 +534,7 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host) {
             val primary = dd.buttons.lastOrNull { it.primary }?.go
             val input = dd.input && !askDiscard
             if (input) Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
-                Txt(if (number) "Value" else "Name", T.cap, p.muted)
+                Txt(if (number) numberLabel((d as Dialog.Number).param) else "Name", T.cap, p.muted)
                 // shorter text is always accepted (Backspace works even on a long name); longer only up to 40
                 // no autocorrect on a name, a capital first letter, and Done presses the main button (COMP-49)
                 BasicTextField(text, { if (it.length <= 40 || it.length < text.length) { text = it; tried = false; edited = true; left = false } }, singleLine = true,

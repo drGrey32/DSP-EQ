@@ -111,7 +111,16 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
                     val levelCaution: Int = 0,
                     /** The average measurement before the microphone calibration (dB per column of [freqs]). */
                     val raw: DoubleArray? = null,
-                    val measuredAt: Long = 0L, val levelHold: Boolean = false, val levelHeldAt: Long = 0L)
+                    val measuredAt: Long = 0L, val levelHold: Boolean = false, val levelHeldAt: Long = 0L,
+                    /** The 1 s level check of the head-unit microphone: null not checked; true silent (DESIGN.md 10.24). */
+                    val intSilent: Boolean? = null, val intCheckedAt: Long = 0L,
+                    /** The level has been inside 55–77 % once since the test sound started: Measure is on. */
+                    val levelOk: Boolean = false) {
+    /** No microphone that can measure: USB chosen and not connected, or the head-unit microphone chosen and silent. */
+    val micDead get() = if (usbMic) !usbPresent else intSilent == true
+    /** The USB microphone is chosen and connected. */
+    val usbReady get() = usbMic && usbPresent
+}
 
 /**
  * The level caution of the measurement level (CALM-08): it shows after 2 s outside 55–77 %, and ends after 1 s back inside
@@ -266,7 +275,11 @@ data class UiState(
     val skipVolumeWarning: Boolean = false,
     val skipSystemWarning: Boolean = false,
     val source: Int = -1,
+    /** Basic or Full view (NAV-11): Basic first; Full adds the expert controls in their own places (DESIGN.md 10.24). */
+    val full: Boolean = false,
 ) {
+    /** The controls that Basic hides on [sc] (NAV-11): A, B and Bypass are in the header on every screen. */
+    fun hiddenCount(sc: Screen = screen) = when (sc) { Screen.TUNE -> 7; Screen.AUTO, Screen.PRESETS, Screen.FX -> 2; else -> 1 }
     /** A phone call uses the head unit's audio (source 2). */
     val inCall get() = source == 2
     val ampShown get() = ampChoice ?: if (hk.present) "hk" else null

@@ -186,5 +186,7 @@ class Settings(context: Context) {
     var autoProgress: String? get() = p.getString("autoProgress", null); set(v) { p.edit().apply { if (v == null) remove("autoProgress") else putString("autoProgress", v) }.commit() }
     /** An auto-tune result that is not saved yet, kept over a restart (STATE-24). Written with commit(). */
     var autoResult: String? get() = p.getString("autoResult", null); set(v) { p.edit().apply { if (v == null) remove("autoResult") else putString("autoResult", v) }.commit() }
+    /** Basic or Full view (NAV-11); Basic by default. */
+    var full: Boolean get() = p.getBoolean("full", false); set(v) = p.edit().putBoolean("full", v).apply()
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
 }

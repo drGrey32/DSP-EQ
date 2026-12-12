@@ -1627,7 +1627,10 @@ Basic views (Tune, a shelf band, Loudness toggletip, microphone step with Detail
 errors; no new overlap, target or weight finding. Screenshots seen, also in grayscale.
 
 Not done or open:
-- App parity: in progress (owner 2026-12-12: "make the same changes in the app").
+- App parity: done 2026-12-12 (474 tests). Differences: in Full on Tune with an external amp (Linked/Front/Rear shown), the
+  header row has no room, so the header messages (Undo toast, save error) go to a line under the header; the preset menu
+  has no arrow-key movement yet (Tab, Escape and Back work); before the microphone permission, the head-unit radio says
+  "Not checked: the microphone is not allowed yet". The scripted screenshots show Basic only.
 - A task test (PROC-12) and a five-second test (PROC-15) of Basic with 3–5 drivers; the tree test (NAV-52).
 - Speakers words ("Surround stage") and the drawing key (TELL-91) are not changed in this pass.
 - The Auto-tune target as its own first step (a possible change; the task test decides).

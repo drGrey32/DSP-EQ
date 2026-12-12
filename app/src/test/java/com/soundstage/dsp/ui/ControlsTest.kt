@@ -73,7 +73,7 @@ class ControlsTest {
     private var located = true
 
     private fun check(what: String, ok: Boolean) { if (!ok) fails += what }
-    private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle(); true }
+    private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push \"$text\": ${e.message?.lineSequence()?.first()}"; false }
     /** Add band is the last chip of the band grid: bring it into view first (a lazy grid composes only what is in view). */
     private fun showAdd() { val g = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex))
@@ -88,11 +88,11 @@ class ControlsTest {
     private fun keyboardMode() { rule.runOnIdle { inputMode?.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }; rule.waitForIdle() }
 
     private fun start() {
-        c = Controller(ApplicationProvider.getApplicationContext())
+        c = Controller(ApplicationProvider.getApplicationContext()); c.usbForTest = true
         val presets = listOf(Preset("stock", "Current head-unit EQ", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) + PresetStore.defaults() +
             Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.BELL, 300.0, 2.0, 1.0)))
         c.setStateForTest(UiState(start = Start.Ready, presets = presets, activeId = "rec3", bands = presets[1].bands, savedBands = presets[1].bands,
-            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, carProtocol = 439, volume = VolumeState(14, 78), amp = "ext"))   // all controls; the HK amp mode is checked at the end
+            chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, carProtocol = 439, volume = VolumeState(14, 78), amp = "ext", full = true, auto = com.soundstage.dsp.state.AutoTune(usbPresent = true)))   // all controls (Full view); the HK amp mode is checked at the end
         rule.setContent { val st by c.state.collectAsState(); inputMode = androidx.compose.ui.platform.LocalInputModeManager.current; Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st, host) } }
         rule.waitForIdle()
     }
@@ -151,7 +151,11 @@ class ControlsTest {
         // ---------- Auto-tune
         tap("Auto-tune"); check("Rail Auto-tune", s.screen == Screen.AUTO)
         tap("Head-unit microphone"); check("Head-unit microphone", !s.auto.usbMic)
-        check("Head-unit microphone shows its caution", shows("Not reliable: this microphone has noise reduction"))
+        // the result of the level check under the radio; with no permission the check has not run (TELL-67)
+        check("Head-unit microphone shows its check result", shows("Not checked: the microphone is not allowed yet"))
+        c.setStateForTest(s.copy(auto = s.auto.copy(intSilent = true))); rule.waitForIdle()
+        check("a silent head-unit microphone shows its caution and the fix", shows(com.soundstage.dsp.state.Msg.MIC_INT_DEAD) && shows("Details"))
+        c.setStateForTest(s.copy(auto = s.auto.copy(intSilent = false))); rule.waitForIdle()
         tap("Set the level"); check("Set the level", s.auto.step == 1)
         tap("Measure"); check("Measure", s.auto.step == 2)
         tap("Microphone"); check("Step tab back to 1", s.auto.step == 0)

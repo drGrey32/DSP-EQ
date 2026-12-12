@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.selection.selectableGroup
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.material3.Text
@@ -111,6 +113,9 @@ object Ic {
     val trash = icon("trash", "M5 7h14M10 7V4.5h4V7", "M7 7L7.85 18Q8 20 10 20H14Q16 20 16.15 18L17 7")
     val chevron = icon("chevron", "M10 7l5 5-5 5")
     val check = icon("check", "M5 12.5l4.5 4.5L19 7")
+    /** The toggletip button (COMP-35): a ring with an "i". */
+    val info = icon("info", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M12 11v5.5M12 7.6v.2")
+    val chevronDown = icon("chevronDown", "M7 10l5 5 5-5")
     // the triangle and the octagon have 2 px corners (ICON-02)
     val caution = icon("caution", "M13.01 5.22L20.99 18.78Q22 20.5 20 20.5H4Q2 20.5 3.01 18.78L10.99 5.22Q12 3.5 13.01 5.22z", "M12 10v4.5M12 17.5v.2")
     // the design's octagon: eight straight sides with small rounded corners, so it reads as an octagon at 20 dp, not a
@@ -664,7 +669,7 @@ fun Hairline(vertical: Boolean = false) {
 
 /** Radio row (a filled ring for the chosen item). */
 @Composable
-fun RadioRow(label: String, checked: Boolean, first: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+fun RadioRow(label: String, checked: Boolean, first: Boolean, enabled: Boolean = true, sub: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
     // the whole row responds, circle included
@@ -674,7 +679,9 @@ fun RadioRow(label: String, checked: Boolean, first: Boolean, enabled: Boolean =
             Box(Modifier.size(28.dp).clip(CircleShape).border(2.dp, if (checked) p.accent else p.edge, CircleShape), contentAlignment = Alignment.Center) {
                 if (checked) Box(Modifier.size(12.dp).clip(CircleShape).background(p.accent))
             }
-            Txt(label, T.labelMedium, if (enabled) p.text1 else p.muted, Modifier.weight(1f))
+            // a sub line under the name: the result of a real check (TELL-67), e.g. "Connected"
+            if (sub == null) Txt(label, T.labelMedium, if (enabled) p.text1 else p.muted, Modifier.weight(1f))
+            else Column(Modifier.weight(1f)) { Txt(label, T.labelMedium, if (enabled) p.text1 else p.muted); Txt(sub, T.cap, p.text2) }
         }
     }
 }
@@ -753,3 +760,53 @@ fun LinkBtn(label: String, enabled: Boolean = true, lineHeight: Dp = S.section, 
         Txt(label, T.capMedium.trim().copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), if (on) p.text1 else p.muted, maxLines = 1)
     }
 }
+
+
+/** The one open toggletip (COMP-35): one at a time; provided by AppRoot. */
+val LocalTip = compositionLocalOf { androidx.compose.runtime.mutableStateOf<String?>(null) }
+
+/**
+ * A toggletip (COMP-35, NAV-10): an info button (48 dp target) or a "Details" link ([link]) that opens [text] (at most 2
+ * sentences) on a floating plate with its ring and shadow (SURF-23). A second tap, a tap outside, Back or Escape closes it;
+ * one is open at a time. [name] is the spoken name of the info button ("About loudness").
+ */
+@Composable
+fun Toggletip(id: String, text: String, name: String = "Details", link: String? = null, above: Boolean = false) {
+    val p = LocalPal.current
+    val tip = LocalTip.current
+    val open = tip.value == id
+    // a tap outside closes the popup first; the same tap on this button must not open it again at once
+    var closedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val toggle = { if (open) tip.value = null else if (System.currentTimeMillis() - closedAt > 300) tip.value = id }
+    var h by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    Box(Modifier.onSizeChanged { h = it.height }) {
+        if (link != null) LinkBtn(link, modifier = Modifier.semantics { stateDescription = if (open) "Open" else "Closed" }) { toggle() }
+        else Box(Modifier.size(S.h48).focusRing(Rad.r1).clip(RoundedCornerShape(Rad.r1)).background(if (open) p.control else Color.Transparent)
+            .semantics { contentDescription = name; stateDescription = if (open) "Open" else "Closed" }.tap(ground = Ground.PAGE) { toggle() },
+            contentAlignment = Alignment.Center) { Icon(Ic.info, if (open) p.text1 else p.text2, 20.dp) }
+        if (open) {
+            val gap = with(androidx.compose.ui.platform.LocalDensity.current) { S.tight.roundToPx() }
+            androidx.compose.ui.window.Popup(
+                popupPositionProvider = TipPosition(above, h + gap),
+                onDismissRequest = { tip.value = null; closedAt = System.currentTimeMillis() },
+                properties = androidx.compose.ui.window.PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)) {
+                Box(Modifier.widthIn(max = W.wide * fsk()).shadow(6.dp, RoundedCornerShape(Rad.r1), clip = false).background(p.raised, RoundedCornerShape(Rad.r1))
+                    .border(1.dp, p.ring, RoundedCornerShape(Rad.r1)).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                    .onPreviewKeyEvent { e -> if (e.key == androidx.compose.ui.input.key.Key.Escape) { tip.value = null; true } else false }
+                    .padding(horizontal = S.group, vertical = S.inset)) { Txt(text, T.capCopy) }
+            }
+        }
+    }
+}
+
+/** The toggletip plate under its button (or above it), kept inside the window. */
+private class TipPosition(val above: Boolean, val dy: Int) : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                                   layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize): androidx.compose.ui.unit.IntOffset {
+        val x = anchorBounds.left.coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val down = anchorBounds.top + dy
+        val y = if (above || down + popupContentSize.height > windowSize.height) anchorBounds.top - popupContentSize.height - (dy - anchorBounds.height).coerceAtLeast(0) else down
+        return androidx.compose.ui.unit.IntOffset(x, y.coerceAtLeast(0))
+    }
+}
+

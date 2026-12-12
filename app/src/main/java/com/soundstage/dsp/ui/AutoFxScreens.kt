@@ -54,6 +54,7 @@ import com.soundstage.dsp.dsp.Eq
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Dialog
 import com.soundstage.dsp.state.Mark
+import com.soundstage.dsp.state.Msg
 import com.soundstage.dsp.state.Screen
 import com.soundstage.dsp.state.UiState
 import com.soundstage.dsp.state.clock
@@ -79,7 +80,8 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
     Row(Modifier.fillMaxWidth().background(p.control, RoundedCornerShape(Rad.r3)).padding(horizontal = S.tight, vertical = S.segInset), horizontalArrangement = Arrangement.spacedBy(S.tight)) {
         listOf("Microphone", "Level", "Measure", "Review").forEachIndexed { i, l ->
             val cur = a.step == i; val done = a.step > i
-            val open = i <= 2 || a.result != null
+            // with no microphone that can measure, Level and Measure stay off from the first step (review 2026-12-12)
+            val open = (i <= 2 || a.result != null) && !(i in 1..2 && a.micDead && a.positionsDone == 0)
             Row(Modifier.weight(1f).heightIn(min = S.hSeg).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(if (cur) p.raised else androidx.compose.ui.graphics.Color.Transparent)
                 .semantics(mergeDescendants = true) { selected = cur; if (!open) { disabled(); stateDescription = REVIEW_WHY } }
                 // steps 2 and 3 use the microphone: ask for it here too, not only from the Next button
@@ -110,22 +112,25 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
             0 -> Column(Modifier.widthIn(max = W.form * fsk()).fillMaxHeight()) {
               val sc = rememberScrollState()
               Column(Modifier.weight(1f).verticalScroll(sc).padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
-                val usb = a.usbMic && a.usbPresent                  // a disabled radio is never shown chosen (audit P21)
-                // the group is named by its heading (COMP-30); what the run takes under the heading, before the first choice
-                // (A11Y-32; review 2026-12-12: the sentence came before the heading)
-                RadioGroup("Choose the microphone", lead = "5 positions, about 4\u00A0minutes. A USB measurement microphone is best.") {
-                RadioRow(if (a.usbPresent) "USB measurement microphone" else "USB measurement microphone: not connected", usb, true, a.usbPresent) { c.setMic(true) }
-                RadioRow("Head-unit microphone", !usb, false) { c.setMic(false) } }
+                // the result of a real check under each microphone (TELL-67): USB from the Android input devices, the head unit
+                // from a 1 s level check (silent on the owner's unit, test 2026-12-12)
+                androidx.compose.runtime.LaunchedEffect(s.micGranted) { c.refreshMics(); c.checkHeadUnitMic() }
+                // the group is named by its heading (COMP-30); what the run takes under the heading, before the first choice (A11Y-32)
+                RadioGroup("Choose the microphone", lead = AUTO_LEAD) {
+                RadioRow("USB measurement microphone", a.usbMic, true, sub = if (a.usbPresent) "Connected" else "Not connected") { c.setMic(true) }
+                RadioRow("Head-unit microphone", !a.usbMic, false, sub = intMicSub(a, s.micGranted)) { c.setMic(false) } }
                 // where the sound goes: a checkable fact at the choice (COPY-61)
                 Txt(ANALYSED_HERE, T.cap, p.text2)
-                // the head-unit microphone runs through noise reduction (AUDIT D7): said where it is chosen (audit P4)
-                if (!usb) Status(Mark.CAUTION, "Not reliable: this microphone has noise reduction.")
+                // no microphone that can measure: the cause and the fix; the test facts closed in a toggletip (CALM-12)
+                if (a.micDead) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+                    Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, micDeadText(a)) }
+                    if (!a.usbMic) Toggletip("mic", Msg.MIC_DETAILS, link = "Details") }
                 // one line before the Android request says why it comes (PLAT-26); the request comes with the button below
                 if (!s.micGranted && s.micRefusals == 0) Note(MIC_ASK)
               }
               MoreBelow(sc)
               // the primary at the left of its row (LAYOUT-24); the verb names the step (COPY-04)
-              Box(Modifier.padding(top = S.related)) { Pill("Set the level", primary = true) { host.askMicPermission { c.autoStep(1) } } }
+              Box(Modifier.padding(top = S.related)) { Pill("Set the level", primary = true, enabled = !a.micDead) { host.askMicPermission { c.micAllowed(); c.autoStep(1) } } }
             }
             1 -> Column(Modifier.fillMaxSize()) { val sc = rememberScrollState()
               Column(Modifier.weight(1f).verticalScroll(sc).padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.section)) {
@@ -163,7 +168,8 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                 // the primary first, at the left of the pane, under the region that scrolls (LAYOUT-24, TELL-83); the noise button
                 // keeps its width (COMP-41); Hold pauses the bar, Resume lets it follow again (DATA-54)
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.related), horizontalArrangement = Arrangement.spacedBy(S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
-                    Pill("Measure", primary = true) { host.askMicPermission { c.autoStep(2) } }
+                    // on once the level has been between the marks (review 2026-12-12); the sentence above says how
+                    Pill("Measure", primary = true, enabled = a.levelOk && !a.micDead) { host.askMicPermission { c.autoStep(2) } }
                     Pill(if (a.noise) "Stop the noise" else "Play pink noise", alt = "Play pink noise") { c.setNoise(!a.noise) }
                     if (a.noise) Pill(if (a.levelHold) "Resume" else "Hold", alt = "Resume", modifier = Modifier.semantics { stateDescription = if (a.levelHold) "Held" else "Live" }) { c.setLevelHold(!a.levelHold) }
                 }
@@ -201,7 +207,8 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                     if (a.measuring && a.waitingNext) Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
                         Pill("Measure position ${a.positionsDone + 1}", primary = true) { c.nextPosition() }; Pill("Stop") { c.stopRun() } }
                     else if (a.measuring) Pill("Stop", alt = "Start measurement") { c.stopRun() }
-                    else Pill(if (a.positionsDone in 1..4) "Measure position ${a.positionsDone + 1}" else "Start measurement", primary = true) { c.measurePositions() }
+                    else { if (a.micDead) Status(Mark.CAUTION, micDeadText(a))
+                        Pill(if (a.positionsDone in 1..4) "Measure position ${a.positionsDone + 1}" else "Start measurement", primary = true, enabled = !a.micDead) { c.measurePositions() } }
                 }
             }
             else -> {
@@ -224,7 +231,7 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
                     // the primary first, at the left of the pane (LAYOUT-24)
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
                         Pill("Save and use", primary = true) { c.dialog(Dialog.SaveAs("Auto-tune", a.result, false)) }
-                        Pill("Save to B") { c.dialog(Dialog.SaveAs("Auto-tune", a.result, true)) } }
+                        if (s.full) Pill("Save to B") { c.dialog(Dialog.SaveAs("Auto-tune", a.result, true)) } }
                     Hairline()
                     // the target curve and the calibration file: they change the result here, at once (A11Y-32)
                     RadioGroup("Target curve") { listOf("ref" to "Reference car curve", "flat" to "Flat", "warm" to "Warm").forEachIndexed { i, (k, l) -> RadioRow(l, a.target == k, i == 0) { c.setTarget(k) } } }
@@ -303,6 +310,15 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
 private const val REVIEW_WHY = "Measure first"
 
 /** Before the Android request for the microphone, at the button that brings it (PLAT-26). */
+const val AUTO_LEAD = "5 positions, about 4\u00A0minutes. You need a USB measurement microphone."
+/** The cause and the fix when no microphone can measure (DESIGN.md 10.24). */
+fun micDeadText(a: com.soundstage.dsp.state.AutoTune) = if (a.usbMic) Msg.MIC_USB_MISSING else Msg.MIC_INT_DEAD
+/** The result of the head-unit microphone level check, with its time (TELL-67). */
+fun intMicSub(a: com.soundstage.dsp.state.AutoTune, granted: Boolean): String {
+    val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ENGLISH).format(java.util.Date(a.intCheckedAt))
+    return when (a.intSilent) { true -> "No sound in the level check at $at"; false -> "Sound in the level check at $at"
+        null -> if (granted) "Checking the level" else "Not checked: the microphone is not allowed yet" }
+}
 const val MIC_ASK = "Set the level opens the Android request for the microphone. The app uses it to measure the sound in the car."
 
 /**
@@ -387,8 +403,9 @@ fun Modifier.changeHighlight(value: Any?): Modifier = this.composed {
 @Composable
 fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current; val fx = s.fx
-    val tab = s.fxTab
-    Seg(listOf("Loudness and bass", "Road noise", "Volume chain", "Media effects"), tab, { c.setTab(Screen.FX, it) }, name = "Loudness", tabs = true)
+    // Basic hides Media effects (NAV-11): a tab saved in Full shows as Loudness and bass
+    val tab = if (!s.full && s.fxTab == Controller.FX_MEDIA_TAB) 0 else s.fxTab
+    Seg(listOf("Loudness and bass", "Road noise", "Volume chain", "Media effects").let { if (s.full) it else it.dropLast(1) }, tab, { c.setTab(Screen.FX, it) }, name = "Loudness", tabs = true)
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -396,7 +413,7 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                 ScrollPane(Modifier.weight(1f).padding(vertical = S.related), rememberScrollState()) {
                     // the chip's own report decides Off or Chip (audit P1); App is the app's loudness with the chip loudness off
                     val loudIdx = when { fx.loudMode == "app" -> 2; fx.chipLoudness == null -> -1; fx.chipLoudness -> 1; else -> 0 }
-                    ListRow(true) { Column(Modifier.weight(1f)) { Txt("Loudness"); if (loudIdx < 0) Txt(NOT_READ_WHY, T.cap, p.muted) }
+                    ListRow(true) { Column(Modifier.weight(1f)) { Row(verticalAlignment = Alignment.CenterVertically) { Txt("Loudness"); Toggletip("loud", LOUD_TIP, name = "About loudness") }; if (loudIdx < 0) Txt(NOT_READ_WHY, T.cap, p.muted) }
                         Seg(listOf("Off", "Sound chip", "App"), loudIdx, { c.setLoudMode(listOf("off", "chip", "app")[it]) }, name = "Loudness") }
                     // the consequence first (COPY-60); counted per appearance (STATE-50)
                     val twice = fx.loudMode == "app" && fx.chipLoudness == true

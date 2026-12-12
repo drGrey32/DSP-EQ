@@ -98,7 +98,7 @@ class Controller(private val ctx: Context) {
         speakerModels = readModels(), modelEntered = readEntered(), warnings = readWarnings(),
         // the screen and tab come back after a restart (STATE-24)
         screen = runCatching { Screen.valueOf(settings.screen) }.getOrDefault(Screen.TUNE), spkTab = settings.spkTab, fxTab = settings.fxTab, sysTab = settings.sysTab,
-        skipVolumeWarning = settings.skipVolumeWarning, skipSystemWarning = settings.skipSystemWarning))
+        skipVolumeWarning = settings.skipVolumeWarning, skipSystemWarning = settings.skipSystemWarning, full = settings.full))
     val state: StateFlow<UiState> = _state
     private val _frame = MutableStateFlow<SpectrumFrame?>(null)
     val frame: StateFlow<SpectrumFrame?> = _frame
@@ -760,7 +760,23 @@ class Controller(private val ctx: Context) {
     /** Frames that came in while held; the count in the state changes at most once a second (DATA-54). */
     @Volatile private var hiddenFrames = 0
     @Volatile private var hiddenShownAt = 0L
-    fun setExact(on: Boolean) { if (!_state.value.chipWritable) return; settings.exact = on; set { it.copy(exact = on) }; schedulePush() }
+    fun setExact(on: Boolean) { if (!_state.value.chipWritable) return; settings.exact = on; set { it.copy(exact = on) }; schedulePush()
+        // the chip spectrum needs exact filters: it stops with them (review 2026-12-12)
+        if (!on && _state.value.spectrum == SpectrumKind.CHIP) setSpectrum(SpectrumKind.OFF) }
+
+    /**
+     * Basic or Full view (NAV-11). Basic has one sound state: it sets A, stops Hold and Fine, clears the B hint, and moves the
+     * Loudness tab off Media effects, so no hidden control keeps an effect the driver cannot see (review 2026-12-12).
+     */
+    fun setFull(full: Boolean) {
+        settings.full = full
+        if (full) { set { it.copy(full = true) }; return }
+        val s0 = _state.value
+        if (s0.fxTab == FX_MEDIA_TAB) settings.fxTab = 0
+        set { it.copy(full = false, ab = Ab.A, fine = false, bHint = false, spectrumHold = false, spectrumHeldAt = 0L, spectrumHidden = 0,
+            fxTab = if (it.fxTab == FX_MEDIA_TAB) 0 else it.fxTab) }
+        if (s0.ab != Ab.A) schedulePush()
+    }
 
     // ================= presets
     /** Writes the presets; [onFail] runs when the file cannot be written (audit T3: never "Saved" after a failed write). */
@@ -1094,6 +1110,7 @@ class Controller(private val ctx: Context) {
             s0.volume.huVol < 0 -> Msg.VOLUME_UNKNOWN
             s0.source == 2 -> Msg.CALL
             running -> Msg.BUSY
+            s0.auto.micDead || !s0.auto.usbReady -> Msg.VOLUME_NO_MIC
             else -> null
         }
         if (refuse != null) { set { it.copy(dialog = null, vcheck = VolumeCheck(error = refuse)) }; return }
@@ -1172,18 +1189,36 @@ class Controller(private val ctx: Context) {
     }
 
     // ================= auto-tune (J4)
+    /** Tests: a USB microphone is connected (Robolectric has no USB input). */
+    @androidx.annotation.VisibleForTesting internal var usbForTest: Boolean? = null
     fun refreshMics() {
         val am = ctx.getSystemService(AudioManager::class.java)
-        val usb = am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
-        set { s -> s.copy(auto = s.auto.copy(usbPresent = usb, usbMic = s.auto.usbMic && usb)) }
+        val usb = usbForTest ?: am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
+        set { s -> s.copy(auto = s.auto.copy(usbPresent = usb)) }
+    }
+    /**
+     * The 1 s level check of the head-unit microphone, when the Microphone step opens (TELL-67). On the owner's unit Android
+     * gets digital silence from it with every source (test 2026-12-12, docs/HEADUNIT_AUDIO.md 8.8). Needs the permission.
+     */
+    fun checkHeadUnitMic() {
+        if (!_state.value.micGranted || running) return
+        scope.launch(Dispatchers.IO) {
+            val keep = Mic.device
+            Mic.configure(ctx, false)
+            val x = Mic.record(48_000)
+            Mic.device = keep
+            set { it.copy(auto = it.auto.copy(intSilent = x == null || micSilent(x), intCheckedAt = System.currentTimeMillis())) }
+        }
     }
     fun autoStep(step: Int) {
+        // no microphone that can measure: Level and Measure stay off until one works (review 2026-12-12)
+        if (step in 1..2 && _state.value.auto.micDead && _state.value.auto.positionsDone == 0) return
         if (step != 1) setNoise(false)
         if (step in 1..2) { refreshMics(); Mic.configure(ctx, _state.value.auto.usbMic) }
         set { it.copy(auto = it.auto.copy(step = step.coerceIn(0, 3), error = null)) }
         writeAutoProgress()
     }
-    fun setMic(usb: Boolean) { set { it.copy(auto = it.auto.copy(usbMic = usb && it.auto.usbPresent)) }; writeAutoProgress() }
+    fun setMic(usb: Boolean) { set { it.copy(auto = it.auto.copy(usbMic = usb)) }; writeAutoProgress() }
     /** The target curve, chosen on the Review step (A11Y-32): a measured result is solved again for it. */
     fun setTarget(t: String) { set { it.copy(auto = it.auto.copy(target = t)) }; resolveAuto() }
 
@@ -1241,7 +1276,7 @@ class Controller(private val ctx: Context) {
         if (runJob?.isActive == true) return
         if (!signal.start(-12.0)) { set { it.copy(auto = it.auto.copy(error = Msg.SOUND_REFUSED)) }; return }
         onMicInUse?.invoke(true)
-        set { it.copy(auto = it.auto.copy(noise = true, error = null)) }
+        set { it.copy(auto = it.auto.copy(noise = true, error = null, levelOk = false)) }
         levelJob = scope.launch(Dispatchers.IO) {
             var fails = 0
             try {
@@ -1258,7 +1293,7 @@ class Controller(private val ctx: Context) {
                     val was = _state.value.auto.levelCaution
                     val now = levelWatch.feed(pct, System.currentTimeMillis())
                     if (was == 0 && now != 0) warningShown("W24") else if (was != 0 && now == 0) warningAccepted("W24")
-                    set { it.copy(auto = it.auto.copy(levelPct = pct, levelCaution = now)) }
+                    set { it.copy(auto = it.auto.copy(levelPct = pct, levelCaution = now, levelOk = it.auto.levelOk || pct in 55..77)) }
                 }
             } finally { withContext(NonCancellable) { signal.stop(); set { it.copy(auto = it.auto.copy(noise = false)) }; onMicInUse?.invoke(false) } }
         }
@@ -1268,7 +1303,7 @@ class Controller(private val ctx: Context) {
     fun setLevelHold(on: Boolean) = set { it.copy(auto = it.auto.copy(levelHold = on, levelHeldAt = if (on) System.currentTimeMillis() else 0L)) }
 
     fun measurePositions() {
-        if (running) return
+        if (running || _state.value.auto.micDead) return
         Mic.configure(ctx, _state.value.auto.usbMic)
         // a Stop keeps the positions measured so far: Start goes on from the next one (STATE-05)
         val from = if (_state.value.auto.positionsDone in 1..4 && partSums.size == _state.value.auto.positionsDone) partSums.size else 0
@@ -1369,7 +1404,7 @@ class Controller(private val ctx: Context) {
             // removed: 47 Hz steps, normalised to full height, before the chip; 2026-12-06)
             SpectrumKind.MEDIA -> projection?.let { MediaCaptureSource(it, chip, onBlocked = { b -> set { s -> s.copy(spectrumNote = if (b) "This app blocks capture: sound chip spectrum shown." else null) } }) }
             // digital silence for 1 s: Android gives the microphone to a call (or another app); say so, not an empty graph
-            SpectrumKind.MIC -> { Mic.configure(ctx, _state.value.auto.usbMic); MicSource(cal(), onSilent = { q -> set { s -> s.copy(spectrumNote = if (q) Msg.MIC_SILENT else if (s.spectrumNote == Msg.MIC_SILENT) null else s.spectrumNote) } }) }
+            SpectrumKind.MIC -> if (!_state.value.auto.usbPresent) { set { it.copy(spectrumNote = Msg.MIC_NO_USB) }; null } else { Mic.configure(ctx, true); MicSource(cal(), onSilent = { q -> set { s -> s.copy(spectrumNote = if (q) Msg.MIC_SILENT else if (s.spectrumNote == Msg.MIC_SILENT) null else s.spectrumNote) } }) }
             SpectrumKind.CHIP -> ChipSpectrumSource(chip)
         }
         if (src != null && !src.start { f -> onFrame(f) }) {
@@ -1618,6 +1653,10 @@ class Controller(private val ctx: Context) {
                 else -> "system $os" to "system $ns"
             }
         }
+        /** The Loudness tab that Basic hides (Media effects). */
+        const val FX_MEDIA_TAB = 3
+        /** A level check is silent when the samples are digital silence or below about −90 dBFS RMS (rms 0 on 2026-12-12). */
+        fun micSilent(x: FloatArray): Boolean { if (x.isEmpty()) return true; var e = 0.0; for (v in x) e += v * v; return Math.sqrt(e / x.size) < 3e-5 }
         /** Music level of a frame, 0..1: the power mean of the columns, −60 dB → 0, −10 dB → 1. */
         fun frameLevel(db: FloatArray): Float {
             if (db.isEmpty()) return 0f
@@ -1674,4 +1713,10 @@ object Msg {
     const val SOUND_REFUSED = "Android refused the test sound. Close other audio apps. Then try again."
     /** The Mic spectrum gets only digital silence for 1 s (Android silences the microphone during a call). */
     const val MIC_SILENT = "No sound from the microphone"
+    /** No USB microphone for the Mic spectrum: the head-unit microphone gives silence to apps (test 2026-12-12). */
+    const val MIC_NO_USB = "No sound from the microphone. Connect a USB microphone."
+    const val MIC_INT_DEAD = "No sound from the head-unit microphone. Connect a USB microphone."
+    const val MIC_USB_MISSING = "No USB microphone. Connect one to a USB port."
+    const val VOLUME_NO_MIC = "Needs the USB microphone. Connect one, then run the check again."
+    const val MIC_DETAILS = "On 12 Dec, Android recorded silence from this microphone with every source and with the head-unit mic switch in both positions. It probably goes only to the phone module."
 }
