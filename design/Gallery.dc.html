@@ -43,7 +43,7 @@ body{margin:0}
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
   --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
-  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .19 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 0 0);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
   --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);--hover:oklch(1 0 0 / .05);
@@ -54,12 +54,16 @@ body{margin:0}
   --bg:oklch(.94 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
   --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
   --text-1:oklch(.18 .006 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
-  --accent:oklch(.55 .19 255);--accent-fill:oklch(.52 .20 256);--on-accent:oklch(.99 0 0);
-  --caution:oklch(.60 .14 70);--danger:oklch(.54 .19 25);
+  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 0 0);
+  --caution:oklch(.60 .129 70);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
-  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .08 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);--hover:oklch(.2 .01 265 / .04);
+  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);--hover:oklch(.2 .01 265 / .04);
   --b1:oklch(.52 .17 25);--b2:oklch(.52 .12 65);--b3:oklch(.50 .14 140);--b4:oklch(.50 .10 180);
   --b5:oklch(.50 .14 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .19 335);--b8:oklch(.50 .09 100);--on-band:oklch(.99 0 0)}
+
+/* ---- COL-34: the tokens above are inside sRGB at their L and hue (chroma lowered to the sRGB edge). Only Day accent-fill
+   gains 10 % or more chroma in P3 (0.177 to 0.20, 13 %), so only it has a P3 value. */
+@media (color-gamut: p3){.app[data-theme=day]{--accent-fill:oklch(.52 .20 256)}}
 
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
 .app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);

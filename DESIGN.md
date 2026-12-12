@@ -482,16 +482,21 @@ peak chroma 0.010. Ratios are calculated from the OKLCH values (OKLCH to sRGB, g
 | `--text-1` | Values, labels, the sum curve | .96 .003 265 | 17.51 (13.42) | .18 .006 265 | 15.77 (13.52) | 99 / 93 | Text at the top of the ramp |
 | `--text-2` | Secondary text | .80 .005 265 | 10.53 (8.07) | .36 .008 265 | 9.11 (7.81) | 67 / 83 | ≥ 4.5:1 on every surface |
 | `--text-3` | Captions, units, held values | .72 .006 265 | 7.93 (6.07) | .46 .008 265 | 5.98 (5.12) | 53 / 73 | ≥ 4.5:1 on every surface (s3: 4.93 / 6.83) |
-| `--accent` | Selection bar, focus ring, accent lines | .70 .15 252 | 7.37 (5.65) | .55 .19 255 | 4.12 (3.53) | 50 / 61 | Blue: the one hue that has no warning meaning in car telltales (ISO 2575: red, amber, green carry status) |
-| `--accent-fill` | The one primary button | .54 .19 256 | 3.82 | .52 .20 256 | 4.68 | 27 / 65 | Fill at 3:1 on the page; white text on it 5.01 / 5.43 |
-| `--on-accent` | Text on the accent fill | .99 0 0 | 5.01 on fill | .99 0 0 | 5.43 on fill | — | ≥ 4.5:1 on the fill |
-| `--caution` | Triangle mark, always with a word | .82 .14 80 | 11.12 | .60 .14 70 | 3.40 | 70 / 56 | Amber: car telltale convention (ISO 2575); mark only, the word is in `--text-1` |
+| `--accent` | Selection bar, focus ring, accent lines | .70 .15 252 | 7.37 (5.65) | .55 .181 255 | 4.14 (3.55) | 50 / 61 | Blue: the one hue that has no warning meaning in car telltales (ISO 2575: red, amber, green carry status) |
+| `--accent-fill` | The one primary button | .54 .184 256 | 3.81 | .52 .177 256; P3 screens .52 .20 256 | 4.71 | 27 / 65 | Fill at 3:1 on the page; white text on it 5.02 / 5.46 |
+| `--on-accent` | Text on the accent fill | .99 0 0 | 5.02 on fill | .99 0 0 | 5.46 on fill | — | ≥ 4.5:1 on the fill |
+| `--caution` | Triangle mark, always with a word | .82 .14 80 | 11.12 | .60 .129 70 | 3.40 | 70 / 56 | Amber: car telltale convention (ISO 2575); mark only, the word is in `--text-1` |
 | `--danger` | Octagon mark, always with a word | .70 .18 25 | 6.79 | .54 .19 25 | 4.68 | 47 / 64 | Red: car telltale convention (ISO 2575) |
 | `--dlg-ring` | Night dialog edge | white 12 % | — | none | — | — | Night floating layer needs a ring (SURF-09) |
-| `--spec-top`, `--spec-bottom`, `--spec-edge` | Live spectrum fill (top, bottom) and line | .72 .11 200 / .70, / .02; .86 .09 200 | edge 13.90 on well | .60 .10 200 / .45, / .02; .46 .09 200 | edge 6.42 on well | — | Hue 200: 52° from the accent, so live data is not read as a selection (COL-26) |
+| `--spec-top`, `--spec-bottom`, `--spec-edge` | Live spectrum fill (top, bottom) and line | .72 .11 200 / .70, / .02; .86 .09 200 | edge 13.90 on well | .60 .10 200 / .45, / .02; .46 .078 200 | edge 6.58 on well | — | Hue 200: 52° from the accent, so live data is not read as a selection (COL-26) |
 | `--amb-1`, `--amb-2`, `--amb-3` | Cabin ambient light | .62 .17 255 / .32; .58 .15 305 / .16; .60 .10 200 / .10 | — | .80 .10 250 / .35; .85 .08 310 / .25; .86 .07 200 / .20 | — | — | Car ambient lighting (OEM cabin light, 2015 to now); owner deviation TELL-01/26 |
 | `--b1` to `--b8` | EQ band identity only (with the band number) | .76 .14 25; .82 .14 75; .82 .15 135; .78 .12 175; .74 .12 225; .72 .14 285; .74 .16 330; .80 .09 100 | 8.65; 11.07; 11.78; 10.36; 8.79; 7.65; 7.93; 10.60 | .52 .17 25; .52 .12 65; .50 .14 140; .50 .10 180; .50 .14 235; .50 .17 285; .50 .19 335; .50 .09 100 | 5.04; 4.77; 4.76; 4.70; 4.73; 5.37; 5.61; 5.00 | 52–73 / 66–70 | Pro-audio EQ convention: one colour per band; never status (status has a shape and a word) |
 | `--on-band` | Number on a band chip | .15 0 0 | 7.65–11.78 on the bands | .99 0 0 | 5.45–6.50 on the bands | — | ≥ 4.5:1 on each band colour |
+
+Gamut (COL-34, HighBar 17): every token is inside sRGB. Night `--accent-fill` (was .54 .19 256) and Day `--accent`
+(was .55 .19 255), `--accent-fill` (was .52 .20 256), `--caution` (was .60 .14 70) and `--spec-edge` (was .46 .08 200)
+keep their L and hue, with the chroma lowered to the sRGB edge. P3 adds 10 % or more chroma only to Day `--accent-fill`
+(13 %), so only that token has a P3 value, in `@media (color-gamut: p3)`. The contrast ratios changed by 0.03 or less.
 
 Not in the table: `--inset` is defined but not used (remove it). Band 1 shares the danger hue (25) and band 2 the
 caution hue (75 / 65): a band never carries status, and status never comes without its triangle or octagon and its

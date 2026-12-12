@@ -73,7 +73,7 @@ the screen, the worst-case data, and what the driver must see at a glance.
 
 - Colour (OKLCH): page Night 0.15 0.004 265 / Day 0.94 0.004 265; surfaces Night 0.215 / 0.27 / 0.33 (C ≤ 0.010);
   text Night 0.94 / 0.80 / 0.72; well Night 0.20 with a hairline edge; accent blue 0.70 0.15 252 for rings, lines, focus and the selected item, fill
-  0.54 0.19 256 for the one primary button; band colours `--b1` to `--b8` identify bands only; caution and danger each
+  0.54 0.184 256 (inside sRGB, COL-34) for the one primary button; band colours `--b1` to `--b8` identify bands only; caution and danger each
   only with a triangle or octagon and a word.
 - Type: Inter 4.1 with `cv05` `cv08` `ss03`, and `tnum` only on numbers; weights 450 / 560 / 700 (`--fw-*`). Sizes 15 caption, 18 body,
   22 heading, 28 sub-value, 36 title, 40 value.
