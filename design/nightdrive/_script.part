@@ -396,7 +396,7 @@ class Component extends DCLogic {
       { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:s.offUi + '%', unit:'', open:true },
       { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Vehicle app, over the car network (CAN), 0 to 63', val:s.hk.vol + ' of 63' } ];
     volRows.forEach(r => { r.unit = r.unit || ''; r.open = !!r.open; });
-    // volume check (J7): pink noise at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
+    // volume check (J7): a low tone (63 Hz) at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
     const SR = (k, src, v, m) => ({ k, src, v, ok:m === 'ok', cau:m === 'cau', dan:m === 'dan', wait:m === 'wait', none:m === 'none', stCls:'st ' + m });
     const VL = [12, 20, 28, 36], VD = ['0.3', '0.8', '1.9', '4'], vDone = s.vchk >= VL.length;
     const vRows = VL.map((v, i) => { const done = s.vchk > i, now = !done && this._vRun && s.vchk === i, clip = i === 3;
@@ -665,7 +665,7 @@ class Component extends DCLogic {
       p2bS:pr(s.p2b.on), p2bLabel: s.p2b.on ? 'On' : 'Off', p2bDis: !s.p2b.on || wOff, toggleP2b:() => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { on:!st.p2b.on }) })), p2bRows,
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, spdLoc: locNo, spdLocOk: !locNo,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: spdOn && s.speedVol > 0,
-      volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'The radio or Bluetooth source stops. The check plays pink noise at each volume below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run the volume check', vRunGhost:'Run the volume check', vRunCls: this._vRun ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
+      volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'The radio or Bluetooth source stops. The check plays a low tone at each volume below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run the volume check', vRunGhost:'Run the volume check', vRunCls: this._vRun ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
       vResult: s.vApplied ? 'Applied. Volume 36 stays below 3' + '% distortion (calculated).' : 'Distortion goes above 3' + '% after volume 30. Example result.',
       // a difference carries its sign (DATA-49)
       vSug:[{ k:'Volume offset', v:'78% to 70% (' + MINUS + '8%)' }],
