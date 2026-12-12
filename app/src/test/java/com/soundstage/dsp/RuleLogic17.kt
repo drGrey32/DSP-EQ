@@ -68,8 +68,12 @@ class RuleLogic17 {
     @Test fun `COL-08 the Night page is L 0,14 to 0,21 with C 0,004 or less, not pure black`() {
         val bg = cssTokens("night").getValue("bg")
         assertTrue("token L ${bg[0]}", bg[0] in 0.14..0.21); assertTrue("token C ${bg[1]}", bg[1] <= 0.004)
-        val (l, c, _) = oklch(NightPal.bg)
-        assertTrue("app L $l", l in 0.14 - q..0.21 + q); assertTrue("app C $c (8-bit)", c <= 0.004 + 0.002)
+        // the compiled 8-bit hex itself (TokensGen.kt), not the CSS token: design/tokens-to-kotlin.py picks the nearest code
+        // whose chroma is not above the token's
+        val hex = com.soundstage.dsp.ui.Tok.Night.bg
+        assertEquals("Theme reads the generated hex", Color(hex), NightPal.bg)
+        val (l, c, _) = oklch(Color(hex))
+        assertTrue("app L $l", l in 0.14 - q..0.21 + q); assertTrue("app C $c of 0x${java.lang.Long.toHexString(hex)} at most 0.004", c <= 0.004)
         assertTrue("not pure black", NightPal.bg != Color.Black)
     }
 
@@ -554,9 +558,11 @@ class RuleLogic17 {
 
     @Test fun `SURF-24 text over the spectrum sits on a solid plate`() {
         val tune = ui("TuneScreen.kt")
-        // the notes plate and the Live tag: background(p.well) under the text, and the well is opaque
-        assertTrue("notes plate", tune.contains(".clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.related, vertical = S.tight)"))
-        assertTrue("Live tag plate", Regex("""fun LiveTag[\s\S]{0,400}background\(p\.well\)""").containsMatchIn(tune))
+        // no text over the spectrum at all (review 2026-12-12): the source, its key, the cautions and Live sit in the line above
+        // the well; inside the well only the handle numbers, on their band colour
+        val well = tune.substring(tune.indexOf("// ---- graph well"), tune.indexOf("// axis labels"))
+        assertTrue("the line above the graph comes first", tune.indexOf("the line above the graph") in 0 until tune.indexOf("// ---- graph well"))
+        listOf("Status(", "notes", "LiveTag(", "legend").forEach { assertTrue("no $it inside the well", !well.contains(it)) }
         themes.forEach { (th, p) -> assertEquals("$th well opaque", 1f, p.well.alpha, 0f)
             assertTrue("$th captions on the plate", ratio(p.muted, p.well) >= 4.5 && ratio(p.text2, p.well) >= 4.5) }
     }

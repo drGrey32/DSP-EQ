@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity(), Host {
         runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
     }
     override fun pickQrImage() { hostBusy = true; openQr.launch(arrayOf("image/*")) }
+    override fun closeApp() { finish() }
 
     private fun readText(uri: Uri): String? = runCatching {
         contentResolver.openInputStream(uri)?.use { s -> s.readBytes().takeIf { it.size < 1_000_000 }?.toString(Charsets.UTF_8) }

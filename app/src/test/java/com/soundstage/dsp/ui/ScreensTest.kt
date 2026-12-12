@@ -59,8 +59,10 @@ open class ScreensTest {
         activeId = "rec3", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
         hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, checks = KNOWN_CHECKS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
 
-    private fun shot(name: String, s: UiState) {
+    private fun shot(name: String, s: UiState, frame: com.soundstage.dsp.audio.SpectrumFrame? = null) {
         val c = Controller(ApplicationProvider.getApplicationContext())
+        // a spectrum frame as the source sends it (the controller's flow is private: set for the picture only)
+        if (frame != null) (Controller::class.java.getDeclaredField("_frame").apply { isAccessible = true }.get(c) as kotlinx.coroutines.flow.MutableStateFlow<com.soundstage.dsp.audio.SpectrumFrame?>).value = frame
         rule.setContent { Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, s, host) } }
         rule.waitForIdle()
         val view = rule.activity.window.decorView
@@ -80,7 +82,12 @@ open class ScreensTest {
     @Test fun presetsTrash() = shot("presets-trash", base(true).copy(screen = Screen.PRESETS, trash = listOf(3 to Preset("x", "Old night drive", PresetKind.USER, emptyList()))))
     @Test fun tuneDay() = shot("tune-day", base(false))
     @Test fun tuneNoCapture() = shot("tune-nocapture", base(true).copy(captureAllowed = false))
-    @Test fun tuneCaptureBlocked() = shot("tune-blocked", base(true).copy(spectrumNote = "This app blocks capture: chip spectrum shown"))
+    /** CarPlay blocks capture: Media stays chosen and the sound chip's 16 bands are drawn, with their key (review 2026-12-12). */
+    @Test fun tuneCaptureBlocked() = shot("tune-blocked", base(true).copy(spectrumNote = "This app blocks capture: sound chip spectrum shown."),
+        com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.CHIP, DoubleArray(16) { Controller.DEFAULT_FC[it].toDouble() }, FloatArray(16) { -30f - 2f * it }))
+    /** Delays on, with the surround stage on (TELL-91: the delay rings must be seen). */
+    @Test fun speakersDelay() = shot("speakers-delay", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(surround = true, seatDriver = true,
+        delays = mapOf(com.soundstage.dsp.ipc.Syu.CH_FL to 12, com.soundstage.dsp.ipc.Syu.CH_FR to 0))))
     @Test fun tuneBypass() = shot("tune-bypass", base(true).copy(ab = Ab.BYPASS))
     @Test fun speakers() = shot("speakers", base(true).copy(screen = Screen.SPEAKERS))
     @Test fun auto() = shot("auto", base(true).copy(screen = Screen.AUTO))

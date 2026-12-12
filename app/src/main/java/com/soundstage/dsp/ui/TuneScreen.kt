@@ -45,7 +45,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -93,8 +92,6 @@ import kotlinx.coroutines.flow.map
 
 private fun xOf(f: Double) = (log10(f / 20) / 3).toFloat()          // 0..1 over 20 Hz–20 kHz
 private fun yOf(db: Double) = (0.5 - db / 30).toFloat()             // ±15 dB
-/** The width the spectrum controls (Hold, Off/Media/Microphone/Sound chip) take at the top right of the well: the cautions keep clear of it. */
-private val SPECTRUM_CONTROLS = W.wide
 private val PTS = DoubleArray(281) { 20 * 1000.0.pow(it / 280.0) }
 
 /** kHz with 3 significant figures, for the axis labels only ("1k", "2k", "10k"). */
@@ -125,9 +122,25 @@ fun sgn(v: Double, d: Int = 1) = signed(v, d)
 @Composable
 fun CountShown(c: Controller, id: String, on: Boolean) { LaunchedEffect(on) { if (on) c.warningShown(id) } }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/**
+ * Tune. At a very large font size the screen scrolls and the graph keeps a fixed, usable height; "More below" says that
+ * the bands follow (A11Y-13, review 2026-12-12). Otherwise the graph takes the room the bands area leaves.
+ */
 @Composable
 fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
+    if (large()) {
+        val st = LocalMemory.current.tuneScroll
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(st), verticalArrangement = Arrangement.spacedBy(S.group)) { TuneBody(c, s, host, Modifier.height(TUNE_WELL_LARGE)) }
+        MoreBelow(st)
+    } else TuneBody(c, s, host, Modifier.weight(1f))
+}
+
+/** The graph height at a very large font size, where the screen scrolls (A11Y-13). */
+private val TUNE_WELL_LARGE = 300.dp
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod: Modifier) {
     val p = LocalPal.current
     val bands = s.shownBands
     val editing = s.ab == Ab.A || (s.ab == Ab.B && s.presetB == null)
@@ -136,14 +149,95 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
     val showDashed = editing && chipBells != null && s.chipError > 0.05
     // no drag while the link is lost or the car moves (DATA-07, PLAT-30)
     val dragOk = editing && LocalHold.current == null
+    // ---- the line above the graph: the spectrum source and its key, every caution, Live or Held, the source and Hold. Nothing
+    // is drawn over the curve or a handle (SURF-24; review 2026-12-12: a plate covered band 1 at font size 1.25)
+    val notes = ArrayList<@Composable () -> Unit>()
+    // cautions only, in order of what the owner can act on; at most two, then "and N more" (second review T2-11)
+    val unconfHere = s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed }
+    // each caution is counted once per appearance (STATE-50; DESIGN.md 10.10)
+    val askCapture = s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed && s.spectrumPaused == null
+    val lc = Eq.lowCut(s.editBands); val hp = if (!s.linked && s.rear) s.speakers.hpfRear else s.speakers.hpfFront
+    val lcOver = editing && lc != null && hp > lc
+    CountShown(c, "W13", editing && unconfHere > 0); CountShown(c, "W14", s.chipError > 1); CountShown(c, "W15", !s.chipWritable && s.exact)
+    CountShown(c, "W18", lcOver); CountShown(c, "W21", s.dynamicDropped); CountShown(c, "W25", askCapture)
+    // a caution and its button: the button keeps its width, the caution wraps (A11Y-13)
+    // writes the head unit did not echo: one line with the way to send them again (audit T4)
+    if (editing && unconfHere > 0) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, if (unconfHere == 1) "1 band not confirmed by the head unit" else "$unconfHere bands not confirmed by the head unit") }
+        Pill("Send again") { c.warningAccepted("W13"); c.resendUnconfirmed() } } }
+    // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it, and where the sound goes (COPY-61)
+    if (askCapture) notes += { Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+            Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "Media spectrum needs the capture consent") }; Pill("Allow capture") { c.warningAccepted("W25"); host.askCapture() } }
+        Txt(ANALYSED_HERE, T.cap, p.text2) } }
+    // a call: the spectrum stops, said in words where the trace was (section 0)
+    s.spectrumPaused?.let { why -> if (s.spectrum != SpectrumKind.OFF) notes += { Status(Mark.NONE, why) } }
+    if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this equalizer by up to ${db(s.chipError, false)}") }
+    if (!s.chipWritable && s.exact) notes += { Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access to the sound chip. 1 dB steps.") }
+    if (s.dynamicDropped) notes += { Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band.") }
+    // digital silence from the microphone is a state, not a fault (section 0); the others are cautions
+    s.spectrumNote?.let { n -> notes += { Status(if (n == Msg.MIC_SILENT) Mark.NONE else Mark.CAUTION, n) } }
+    if (s.spectrum == SpectrumKind.MIC && s.micRefusals > 0) notes += { MicRefused(c, s, host) }
+    // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6); the bank's own high-pass
+    if (lcOver) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "The Speakers high-pass (${hz(hp.toDouble())}) is higher than the Low cut") }
+        Pill("Open Speakers") { c.warningAccepted("W18"); c.go(com.soundstage.dsp.state.Screen.SPEAKERS); c.setTab(com.soundstage.dsp.state.Screen.SPEAKERS, 1) } } }
+    // no frame for 1 s: the trace is cleared, never left frozen (audit T1); each source says what to do (COPY-07)
+    if (s.spectrumIdle && s.spectrumNote == null && s.spectrumPaused == null && s.spectrum != SpectrumKind.OFF)
+        notes += { Status(Mark.NONE, when (s.spectrum) { SpectrumKind.MEDIA -> "No sound, or the app that plays blocks capture."; SpectrumKind.CHIP -> Msg.CHIP_NO_DATA; else -> Msg.MIC_SILENT }) }
+    // the source and its smoothing are said once, at the spectrum (DATA-08, DATA-14, DATA-25); the key names what is drawn:
+    // when this app blocks capture, the frames come from the sound chip while Media stays chosen (review 2026-12-12)
+    val drawn = frameSource(c)
+    val legend = if (s.spectrum == SpectrumKind.OFF || s.spectrumPaused != null) null else when (drawn ?: s.spectrum) {
+        SpectrumKind.MEDIA -> "Media, with this equalizer"; SpectrumKind.MIC -> "Microphone"; else -> "Sound chip, after the DSP" }
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(start = S.axisGutter * fsk()), horizontalArrangement = Arrangement.spacedBy(S.group),
+        verticalArrangement = Arrangement.spacedBy(S.related)) {
+        Column(Modifier.weight(1f).widthIn(min = W.narrow * 0.75f).align(Alignment.CenterVertically), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+            if (legend != null || showDashed) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.group), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+                if (legend != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+                    Box(Modifier.size(16.dp, 12.dp).background(p.specTop)); Txt(legend + if (s.spectrumHold) ", held" else "", T.cap, p.text2, maxLines = 1) }
+                if (legend != null && (drawn ?: s.spectrum) != SpectrumKind.CHIP) Txt("Smoothed 1/24 octave", T.cap, p.muted, maxLines = 1)
+                // the chip curve is dotted, not dashed like a value line (DATA-29); its key names it in words
+                if (showDashed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+                    Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(p.text2, Offset(2.dp.toPx(), size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(),
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx()))) }
+                    Txt("What the sound chip runs", T.cap, p.text2, maxLines = 1) }
+            }
+            notes.take(2).forEach { it() }
+            if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.muted)
+        }
+        // live data has a steady dot and the word; held data says since when and how many changes it hides (DATA-17, DATA-54);
+        // then the source and Hold (pause); Off removes the trace (DATA-54); the order of the design
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(S.tight)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(S.related), verticalAlignment = Alignment.CenterVertically) {
+                LiveTag(c, s, Modifier)
+                // the words in full: "Microphone", "Sound chip" (COPY-12, COPY-44)
+                Seg(listOf("Off", "Media", "Microphone", "Sound chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
+                    { val k = listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)[it]
+                        // the microphone is asked for on this tap, never when the screen opens (NAV-26, A11Y-20)
+                        if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
+                    disabled = if (s.chipWritable) emptySet() else setOf(3), name = "Spectrum", whileDriving = true)
+                if (s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true,
+                    modifier = Modifier.semantics { stateDescription = if (s.spectrumHold) "Held" else "Live" }) { c.setSpectrumHold(!s.spectrumHold) }
+            }
+            // the off segment says why, under the control (COMP-06)
+            if (!s.chipWritable) Txt("Sound chip: needs exact filters", T.cap, p.text2, maxLines = 1)
+        }
+    }
     // ---- graph well
     // the value labels in a gutter at the left, the frequency labels in one caption line under the well
-    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(start = S.axisGutter * fsk(), bottom = S.section * fsk())) {
-        val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
+    BoxWithConstraints(wellMod.fillMaxWidth().padding(start = S.axisGutter * fsk(), bottom = S.section * fsk())) {
+        val dens = LocalDensity.current
+        // the selected handle is 40 dp (times the font size): when +12 dB sits nearer the well edge than its radius, the plot
+        // is inset by the difference, so no handle is cut at the top or the bottom (review 2026-12-12)
+        val pad = ((40.dp * fsk()) / 2 + S.tight - maxHeight * 0.1f).coerceAtLeast(0.dp)
+        val padPx = with(dens) { pad.toPx() }
+        val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat() - 2 * padPx
         val edit by rememberUpdatedState(s.editBands)
-        val grab = with(LocalDensity.current) { 32.dp.toPx() }
+        val grab = with(dens) { 32.dp.toPx() }
         fun shownY(b: Band) = yOf(if (b.type == BandType.LOW_CUT || b.type == BandType.NOTCH) 0.0 else b.gain) * hPx
-        Box(Modifier.fillMaxSize().well()
+        Box(Modifier.fillMaxSize().well()) {
+        Box(Modifier.fillMaxSize().padding(vertical = pad)
             // one handler for touch and drag: a touch on (or near) a band point selects it and drags it
             .pointerInput(dragOk, wPx, hPx) {
                 if (!dragOk) return@pointerInput
@@ -187,80 +281,6 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                 if (showDashed) chipBells?.let { (bells, lc) -> chipCurve(bells, lc, p.text2) }
                 curve(bands, p.text1)
             }
-            // cautions only, in order of what the owner can act on; at most two lines, then "and N more", so
-            // they never cover the graph (second review T2-11)
-            val notes = ArrayList<@Composable () -> Unit>()
-            val unconfHere = s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed }
-            // each caution is counted once per appearance (STATE-50; DESIGN.md 10.10)
-            val askCapture = s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed && s.spectrumPaused == null
-            val lc = Eq.lowCut(s.editBands); val hp = if (!s.linked && s.rear) s.speakers.hpfRear else s.speakers.hpfFront
-            val lcOver = editing && lc != null && hp > lc
-            CountShown(c, "W13", editing && unconfHere > 0); CountShown(c, "W14", s.chipError > 1); CountShown(c, "W15", !s.chipWritable && s.exact)
-            CountShown(c, "W18", lcOver); CountShown(c, "W21", s.dynamicDropped); CountShown(c, "W25", askCapture)
-            // a caution and its button: the button keeps its width, the caution wraps (A11Y-13)
-            // writes the head unit did not echo: one line with the way to send them again (audit T4)
-            if (editing && unconfHere > 0) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-                Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, if (unconfHere == 1) "1 band not confirmed by the head unit" else "$unconfHere bands not confirmed by the head unit") }
-                Pill("Send again") { c.warningAccepted("W13"); c.resendUnconfirmed() } } }
-            // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it, and where the sound goes (COPY-61)
-            if (askCapture) notes += { Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-                    Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "Media spectrum needs the capture consent") }; Pill("Allow capture") { c.warningAccepted("W25"); host.askCapture() } }
-                Txt(ANALYSED_HERE, T.cap, p.text2) } }
-            // a call: the spectrum stops, said in words where the trace was (section 0)
-            s.spectrumPaused?.let { why -> if (s.spectrum != SpectrumKind.OFF) notes += { Status(Mark.NONE, why) } }
-            if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this equalizer by up to ${db(s.chipError, false)}") }
-            if (!s.chipWritable && s.exact) notes += { Status(Mark.CAUTION, "Exact filters are off: the head unit refused direct access to the sound chip. 1\u00A0dB steps.") }
-            if (s.dynamicDropped) notes += { Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band.") }
-            // digital silence from the microphone is a state, not a fault (section 0); the others are cautions
-            s.spectrumNote?.let { n -> notes += { Status(if (n == Msg.MIC_SILENT) Mark.NONE else Mark.CAUTION, n) } }
-            if (s.spectrum == SpectrumKind.MIC && s.micRefusals > 0) notes += { MicRefused(c, s, host) }
-            // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6); the bank's own high-pass
-            if (lcOver) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-                Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "The Speakers high-pass (${hz(hp.toDouble())}) is higher than the Low cut") }
-                Pill("Open Speakers") { c.warningAccepted("W18"); c.go(com.soundstage.dsp.state.Screen.SPEAKERS); c.setTab(com.soundstage.dsp.state.Screen.SPEAKERS, 1) } } }
-            // no frame for 1 s: the trace is cleared, never left frozen (audit T1); each source says what to do (COPY-07)
-            if (s.spectrumIdle && s.spectrumNote == null && s.spectrumPaused == null && s.spectrum != SpectrumKind.OFF)
-                notes += { Status(Mark.NONE, when (s.spectrum) { SpectrumKind.MEDIA -> "No sound, or the app that plays blocks capture."; SpectrumKind.CHIP -> Msg.CHIP_NO_DATA; else -> Msg.MIC_SILENT }) }
-            // the cautions sit on an opaque plate, never on the spectrum or band fills (SURF-24)
-            // at a very large font size the plate goes under the spectrum controls, over the full width, and scrolls, so no
-            // word breaks inside itself (A11Y-13)
-            // above the band handles: a handle never hides a caution (SURF-24)
-            // the source and its smoothing are said once, at the spectrum (DATA-08, DATA-14, DATA-25)
-            val legend = if (s.spectrum == SpectrumKind.OFF || s.spectrumPaused != null) null else when (s.spectrum) {
-                SpectrumKind.MEDIA -> "Media, with this equalizer"; SpectrumKind.MIC -> "Microphone"; else -> "Sound chip, after the DSP" }
-            if (notes.isNotEmpty() || legend != null) Column(Modifier.zIndex(2f).then(if (large()) Modifier.padding(start = S.inset, top = S.h48 + S.group, end = S.inset).verticalScroll(rememberScrollState())
-                else Modifier.padding(start = S.inset, top = S.related, end = SPECTRUM_CONTROLS * fsk())).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.related, vertical = S.tight),
-                verticalArrangement = Arrangement.spacedBy(S.tight)) {
-                if (legend != null) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-                    Txt(legend + if (s.spectrumHold) ", held" else "", T.cap, p.text2, maxLines = 1)
-                    if (s.spectrum != SpectrumKind.CHIP) Txt("Smoothed 1/24 octave", T.cap, p.muted, maxLines = 1) }
-                notes.take(2).forEach { it() }
-                if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.muted)
-            }
-            // the chip curve is dotted, not dashed like a value line (DATA-29); its key names it in words
-            if (showDashed) Row(Modifier.align(Alignment.BottomEnd).padding(S.inset).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.related, vertical = S.tight),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-                Canvas(Modifier.width(24.dp).height(4.dp)) { drawLine(p.text2, Offset(2.dp.toPx(), size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(),
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx()))) }
-                Txt("What the sound chip runs", T.cap, p.text2, maxLines = 1) }
-            // live data has a steady dot and the word; held data says since when and how many changes it hides (DATA-17, DATA-54)
-            LiveTag(c, s, Modifier.align(Alignment.TopEnd).padding(top = (if (s.chipWritable) S.loose * 2 else S.loose * 3) * fsk(), end = S.inset))
-            // the source and Hold (pause) next to it; Off removes the trace (DATA-54)
-            Column(Modifier.align(Alignment.TopEnd).padding(S.related), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(S.tight)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(S.related), verticalAlignment = Alignment.CenterVertically) {
-                if (s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true,
-                    modifier = Modifier.semantics { stateDescription = if (s.spectrumHold) "Held" else "Live" }) { c.setSpectrumHold(!s.spectrumHold) }
-                // the words in full: "Microphone", "Sound chip" (COPY-12, COPY-44)
-                Seg(listOf("Off", "Media", "Microphone", "Sound chip"), when (s.spectrum) { SpectrumKind.OFF -> 0; SpectrumKind.MIC -> 2; SpectrumKind.CHIP -> 3; else -> 1 },
-                    { val k = listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP)[it]
-                        // the microphone is asked for on this tap, never when the screen opens (NAV-26, A11Y-20)
-                        if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
-                    disabled = if (s.chipWritable) emptySet() else setOf(3), name = "Spectrum", whileDriving = true)
-            }
-            // the off segment says why, under the control (COMP-06)
-            if (!s.chipWritable) Txt("Sound chip: needs exact filters", T.cap, p.text2, maxLines = 1, modifier = Modifier.zIndex(2f).clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.related, vertical = S.tight))
-            }
             // band points: drawn above the curve; touches go to the handler above (no pointer input here)
             if (editing) bands.forEachIndexed { i, b ->
                 val d = LocalDensity.current
@@ -293,9 +313,12 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                     Txt("${i + 1}", if (big) T.bodyStrong else T.capStrong, if (b.on) p.onBand else p.text1)
                 }
                 // an unconfirmed band has the caution triangle on its handle, not a colour alone (COL-24)
-                if (warn) Box(Modifier.offset { IntOffset(x.roundToInt() + half - with(d) { 10.dp.roundToPx() }, y.roundToInt() - half - with(d) { 10.dp.roundToPx() }) }
-                    .size(20.dp).clip(CircleShape).background(p.well), contentAlignment = Alignment.Center) { Icon(Ic.caution, p.caution, 20.dp) }
+                // above the handle, or under it near the top: it never covers the band number (review 2026-12-12)
+                if (warn) { val tri = with(d) { 20.dp.roundToPx() }; val gap = with(d) { 2.dp.roundToPx() }
+                    val ty = if (y.roundToInt() - half - gap - tri >= -with(d) { pad.roundToPx() }) y.roundToInt() - half - gap - tri else y.roundToInt() + half + gap
+                    Box(Modifier.offset { IntOffset(x.roundToInt() - tri / 2, ty) }.size(20.dp).clip(CircleShape).background(p.well), contentAlignment = Alignment.Center) { Icon(Ic.caution, p.caution, 20.dp) } }
             }
+        }
         }
         // axis labels
         val d = LocalDensity.current
@@ -303,7 +326,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
         listOf(12, 6, 0, -6, -12).forEach { db ->
             // the unit on the top label (DATA-24)
             Txt(if (db == 12) "+12\u00A0dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
-                modifier = Modifier.width((S.axisGutter - S.tight) * k).offset { IntOffset(with(d) { -(S.axisGutter * k).roundToPx() }, (yOf(db.toDouble()) * hPx).roundToInt() - with(d) { (10.dp * k).roundToPx() }) })
+                modifier = Modifier.width((S.axisGutter - S.tight) * k).offset { IntOffset(with(d) { -(S.axisGutter * k).roundToPx() }, (yOf(db.toDouble()) * hPx + padPx).roundToInt() - with(d) { (10.dp * k).roundToPx() }) })
         }
         // centred on the grid line; the first starts at the well edge and the last ends at it, so no label is cut (audit T7)
         val axis = listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0)
@@ -313,7 +336,7 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
             val left = when (i) { 0 -> x; axis.lastIndex -> x - lw; else -> x - lw / 2 }
             Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.num().copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; axis.lastIndex -> androidx.compose.ui.text.style.TextAlign.End
                 else -> androidx.compose.ui.text.style.TextAlign.Center }), p.muted, maxLines = 1,
-                modifier = Modifier.width(56.dp * fsk()).offset { IntOffset(left, hPx.roundToInt() + with(d) { 4.dp.roundToPx() }) })
+                modifier = Modifier.width(56.dp * fsk()).offset { IntOffset(left, (hPx + 2 * padPx).roundToInt() + with(d) { 4.dp.roundToPx() }) })
         }
     }
     Hairline()
@@ -354,11 +377,12 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                         // the number links the chip to its handle in the graph, not the colour alone (audit T10); an
                         // unconfirmed band keeps its number and adds the triangle (second review T2-3)
                         // the triangle sits on the number as a badge, so the gain keeps its room (COL-24, T2-3)
-                        Box {
+                        // the triangle goes under the number, never over it (review 2026-12-12)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             // the number in the caption size (TYPE-02); an off band on a solid muted colour (COL-33)
                             Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(if (b.on) p.bands[i % 8] else p.bandMuted(i)), contentAlignment = Alignment.Center) {
                                 Txt("${i + 1}", T.capStrong, if (b.on) p.onBand else p.text1, maxLines = 1) }
-                            if (warn) Box(Modifier.offset(x = 12.dp * fsk(), y = (-8).dp).size(20.dp).clip(CircleShape).background(p.control), contentAlignment = Alignment.Center) { Icon(Ic.caution, p.caution, 20.dp) }
+                            if (warn) Icon(Ic.caution, p.caution, 20.dp)
                         }
                         // whole Hz below 10 kHz, kHz with 2 decimals above (DATA-05); never cut (DATA-45); the gain always with one
                         // decimal at every font size (DATA-03); Notch and Low cut show no gain (the tile names the type)
@@ -370,9 +394,9 @@ fun ColumnScope.TuneScreen(c: Controller, s: UiState, host: Host) {
                     }
                 }
             }
-            // Add band ends the list, as the next chip (design .bchip.add); off when the chip is full, the count says why
-            // (COMP-06); not filled: Save is the one primary on Tune (TELL-37)
-            item(key = "add") { AddChip("Add band", canAdd, Modifier.height(S.h48 * fsk())) { c.addBand() } }
+            // Add band ends the list, as the next chip (design .bchip.add); not offered when the chip is full: the count says
+            // why (review 2026-12-12); not filled: Save is the one primary on Tune (TELL-37)
+            if (canAdd) item(key = "add") { AddChip("Add band", true, Modifier.height(S.h48 * fsk())) { c.addBand() } }
         }
         // the count says which bands are in view, in which order, and why Add is off when the chip is full (audit T11, T19,
         // DATA-44, COMP-67)
@@ -529,12 +553,11 @@ fun spectrumSummary(fr: com.soundstage.dsp.audio.SpectrumFrame, stale: Boolean):
 /** While the car moves: the preset, and A / B / Bypass at 64 dp; the graph stays, read only (PLAT-30, PLAT-29). */
 @Composable
 private fun DrivingPanel(c: Controller, s: UiState) {
+    // the preset name is in the header chooser only; A/B/Bypass is here only, at 64 dp (the header hides its own while driving
+    // on Tune): each shows once (review 2026-12-12)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.section)) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.related)) {
-            Txt(s.active?.name ?: "", T.sub, maxLines = 1)
-            // an instruction in the body size (TYPE-42)
-            Status(Mark.CAUTION, "Stop the car to edit bands", instruction = true)
-        }
+        // an instruction in the body size (TYPE-42)
+        Box(Modifier.weight(1f)) { Status(Mark.CAUTION, "Stop the car to edit bands", instruction = true) }
         Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(com.soundstage.dsp.state.Ab.entries[it]) }, Modifier.width(W.pane), fill = true,
             name = "Compare A, B or bypass", whileDriving = true, height = S.h64)
     }
@@ -546,6 +569,13 @@ private fun hasFrame(c: Controller): Boolean {
     val f = remember(c) { c.frame.map { it != null }.distinctUntilChanged() }
     // the first value comes from the flow itself: no StateFlow.value read during composition (lint StateFlowValueCalledInComposition)
     return f.collectAsState(false).value
+}
+
+/** The source of the frames drawn now, or null with none: Media shows the sound chip's frames when the app that plays blocks capture. */
+@Composable
+private fun frameSource(c: Controller): SpectrumKind? {
+    val f = remember(c) { c.frame.map { it?.source }.distinctUntilChanged() }
+    return f.collectAsState(null).value
 }
 
 /** The second cue of live data (DATA-17): a 1 px top edge of the well in text 2 while frames come in; none while held. */
@@ -563,7 +593,7 @@ private fun LiveEdge(c: Controller, s: UiState, modifier: Modifier) {
 private fun LiveTag(c: Controller, s: UiState, modifier: Modifier) {
     val p = LocalPal.current
     if (!hasFrame(c) || (s.spectrumIdle && !s.spectrumHold) || s.spectrumPaused != null) return
-    Column(modifier.clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.related, vertical = S.tight), horizontalAlignment = Alignment.End) {
+    Column(modifier, horizontalAlignment = Alignment.End) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
             if (!s.spectrumHold) Box(Modifier.size(8.dp).clip(CircleShape).background(p.specEdge))
             Txt(if (s.spectrumHold && s.spectrumHeldAt > 0) "Held at ${clock(s.spectrumHeldAt)}" else if (s.spectrumHold) "Held" else "Live", T.cap.num(), p.text2, maxLines = 1)

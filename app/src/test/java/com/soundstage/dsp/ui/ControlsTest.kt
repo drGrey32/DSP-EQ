@@ -10,11 +10,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.unit.dp
@@ -156,6 +158,8 @@ class ControlsTest {
         // the target curve is on Review, once there is a result (A11Y-32)
         val fq = DoubleArray(20) { 20 * Math.pow(1000.0, it / 19.0) }
         c.setStateForTest(s.copy(auto = s.auto.copy(step = 3, freqs = fq, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))); rule.waitForIdle()
+        // the Review pane scrolls (with "More below"): the row is scrolled into view first, as a driver does
+        rule.onAllNodesWithText("Flat", useUnmergedTree = true).let { it[it.fetchSemanticsNodes().size - 1] }.performScrollTo(); rule.waitForIdle()
         tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
         // ---------- Processing
         tap("Loudness"); check("Rail Loudness", s.screen == Screen.FX)
@@ -165,8 +169,8 @@ class ControlsTest {
         tap("Road noise"); tapDesc("Stock speed volume up"); check("Stock speed volume + (on Road noise)", s.fx.speedVol == 1)
         org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
         tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
-        tap("Volume chain"); check("Volume chain shows the check button", shows("Run the volume check"))
-        tap("Run the volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
+        tap("Volume chain"); check("Volume chain shows the check button", shows("Run volume check"))
+        tap("Run volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
         tap("Media effects"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
         // ---------- System
         tap("Car setup"); check("Rail Car setup", s.screen == Screen.SYSTEM)
@@ -174,7 +178,7 @@ class ControlsTest {
         tap("Front doors: JL Audio C1-650x"); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         tap("Head unit", 0); check("Head unit tab shows Exact filters", shows("Exact filters"))
-        tap("System check"); tap("Run the system check"); check("System check asks first", s.dialog != null); tap("Cancel")
+        tap("System check"); tap("Run system check"); check("System check asks first", s.dialog != null); tap("Cancel")
         tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
         tap("Night")
         // ---------- HK amp mode (owner test 2026-12-06): front/rear only on the HK amp; no rear EQ, rear high-pass or Sub tab
@@ -293,9 +297,10 @@ class ControlsTest {
         assertTrue("driving panel", shows("Stop the car to edit bands"))
         val n = s.bands.size; showAdd(); tapDesc("Add band"); assertTrue("no band added", s.bands.size == n)
         c.dialog(Dialog.Rename("rec3", "x")); assertTrue("no text entry", s.dialog == null)
-        // two Bypass segments while driving on Tune: the header one is off (NAV-43), the driving panel holds the large one
+        // one Bypass while driving on Tune: the header one keeps its room unseen and out of the TalkBack order, so Save does
+        // not move (NAV-43); the driving panel holds the large one (review 2026-12-12: A/B was shown twice)
         val on = hasText("Bypass") and androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.isEnabled()
-        assertTrue("two Bypass segments", rule.onAllNodes(hasText("Bypass") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().size == 2)
+        assertTrue("one Bypass segment", rule.onAllNodes(hasText("Bypass") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().size == 1)
         assertTrue("one enabled Bypass: the driving panel", rule.onAllNodes(on).fetchSemanticsNodes().size == 1)
         rule.onAllNodes(on)[0].performClick(); rule.waitForIdle()
         assertTrue("A/B still works", s.ab == Ab.BYPASS)
@@ -492,14 +497,14 @@ class ControlsTest {
 
     @Test fun `CALM-10 a check that is not to be asked again starts at once, with a caution chip`() {
         start(); c.setStateForTest(s.copy(screen = Screen.FX, fxTab = 2, volume = VolumeState(-1, 78))); rule.waitForIdle()
-        tap("Run the volume check"); assertTrue("asked the first time", s.dialog == Dialog.VolumeCheckWarning)
+        tap("Run volume check"); assertTrue("asked the first time", s.dialog == Dialog.VolumeCheckWarning)
         tapDesc("Do not ask again for this check"); tap("Start volume check")
         assertTrue("started (refused here: the volume is not known)", s.dialog == null && s.vcheck.error != null)
         val c2 = Controller(ApplicationProvider.getApplicationContext())
         assertTrue("stored", c2.state.value.skipVolumeWarning)
         c.setStateForTest(s.copy(vcheck = com.soundstage.dsp.state.VolumeCheck())); rule.waitForIdle()
         assertTrue("a chip at the button", shows("Sound source does not come back"))
-        tap("Run the volume check"); assertTrue("not asked again", s.dialog == null && s.vcheck.error != null)
+        tap("Run volume check"); assertTrue("not asked again", s.dialog == null && s.vcheck.error != null)
     }
 
     @Test fun `ETHIC-20 no sound or measurement starts without a user action`() {
@@ -593,7 +598,7 @@ class ControlsTest {
     @Test fun `COPY-51 STATE-29 start titles start with the subject and the safe choice is Recommended`() {
         start(); c.setStateForTest(s.copy(start = Start.Updated("a", "b", "Tune", false))); rule.waitForIdle()
         assertTrue("title", shows("Head-unit software changed"))
-        assertTrue("Recommended", shows("Recommended") && shows("Keep the head-unit EQ"))
+        assertTrue("Recommended", shows("Recommended") && shows("Keep the head-unit equalizer"))
     }
 
     @Test fun `DATA-10 TELL-12 a speaker model can be changed and is kept`() {

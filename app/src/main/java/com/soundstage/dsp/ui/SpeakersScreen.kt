@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,31 +75,44 @@ private val SCOOP = PathParser().parsePathString("M150 118 L184 114 L184 186 L15
 fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     val p = LocalPal.current
     val tab = if (s.amp == "hk" && s.spkTab == 3) 0 else s.spkTab
-    Row(Modifier.weight(1f).fillMaxWidth()) {
+    // the drawing keeps at least its smallest fixed size: the settings pane gives up width first, so the car never
+    // vanishes and the caption never breaks one letter a line at a large font size (review 2026-12-12)
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+    val paneW = (W.wide * fsk()).coerceAtMost(maxWidth - CAR_SIZES.first() - S.section * 2 - 1.dp).coerceAtLeast(W.narrow)
+    Row(Modifier.fillMaxSize()) {
+        val drawScroll = LocalMemory.current.speakerDrawScroll
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = S.related)) {
-            // the car is drawn at one of 3 fixed sizes, the largest that fits the well, with a fixed 1.75 dp stroke (ICON-23)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().well(), contentAlignment = Alignment.Center) {
+            // the car is drawn at one of 3 fixed sizes, the largest that fits the well, with a fixed 1.75 dp stroke (ICON-23);
+            // at a very large font size the well keeps the smallest size and the column scrolls to the key
+            val big = large()
+            Column(Modifier.weight(1f).then(if (big) Modifier.verticalScroll(drawScroll) else Modifier)) {
+            BoxWithConstraints((if (big) Modifier.height(CAR_SIZES.first() / 2 + S.group) else Modifier.weight(1f)).fillMaxWidth().well(), contentAlignment = Alignment.Center) {
                 val w = CAR_SIZES.lastOrNull { it <= maxWidth && it / 2 <= maxHeight } ?: CAR_SIZES.first()
                 Canvas(Modifier.width(w).aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
             // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
             Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = S.tight))
-            // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8)
-            // the items wrap whole at a large font size (A11Y-13)
+            // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8); it says what each size means, so
+            // a larger mark does not read as a larger speaker (TELL-91; review 2026-12-12); the items wrap whole (A11Y-13)
+            val image = s.amp == "hk" && s.hk.known
             androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.related), horizontalArrangement = Arrangement.spacedBy(S.group), verticalArrangement = Arrangement.spacedBy(S.tight)) {
-                listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || (s.amp == "hk" && s.hk.known) }.forEach { (k, l) ->
+                listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || image }.forEach { (k, l) ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
                         Canvas(Modifier.width(16.dp).aspectRatio(1f)) { keyMark(k, p) }; Txt(l, T.cap, p.text2) }
                 }
+                Txt(SIZE_KEY, T.cap, p.text2)
+                if (image) Txt(RING_KEY, T.cap, p.text2)
             }
+            }
+            if (big) MoreBelow(drawScroll)
         }
         Box(Modifier.padding(horizontal = S.section)) { Hairline(vertical = true) }
-        Column(Modifier.width(W.wide * fsk()).fillMaxHeight().padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.inset)) {
+        Column(Modifier.width(paneW).fillMaxHeight().padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.inset)) {
             // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
             val tabs = listOf("Alignment", "High-pass", "HK amp") + if (s.amp == "hk") emptyList() else listOf("Sub")
             Seg(tabs, tab, { c.setTab(Screen.SPEAKERS, it) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker settings", tabs = true)
             // one scroll position per tab, kept while the screen is left (NAV-04)
-            Column(Modifier.verticalScroll(LocalMemory.current.speakerScroll[tab.coerceIn(0, 3)])) {
+            ScrollPane(Modifier.weight(1f, fill = false), LocalMemory.current.speakerScroll[tab.coerceIn(0, 3)]) {
                 when (tab) {
                     0 -> AlignmentTab(c, s)
                     1 -> HighPassTab(c, s)
@@ -117,7 +132,19 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
             }
         }
     }
+    }
 }
+
+/** The key of the speaker mark size and of the ring size (TELL-91: a size says level or volume, not a speaker size). */
+const val SIZE_KEY = "Mark size: level"
+const val RING_KEY = "Ring size: HK volume"
+
+/**
+ * Where the sound image sits between two speaker lines [a] and [b] (drawing units) when [b] is [db] louder than [a]
+ * (fade or balance): the share of the power from [b], so Centre is the middle and each step moves it as a level
+ * difference does (review 2026-12-12: Rear 3 must move the rings visibly).
+ */
+fun imageAt(a: Float, b: Float, db: Double): Float { val share = 1.0 / (1.0 + 10.0.pow(-db / 10)); return (a + (b - a) * share).toFloat() }
 
 @Composable
 private fun HighPassTab(c: Controller, s: UiState) {
@@ -186,8 +213,10 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     // the distinct word first (NAV-14); "Entered" only once the owner changed a distance, before that the defaults are
     // examples (DATA-10, DATA-41); "Used with Driver seat" once, under the first row of the pair (TELL-48)
     val origin = if (sp.distEntered) "Entered" else "Example"
+    // one meaning per line: while the rows are off, only the reason, once; while they are on, only Example or Entered
+    // (review 2026-12-12)
     StepperRow("Left distance", "${sp.distL}\u00A0cm", sub = if (seat) origin else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = origin, enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = if (seat) origin else null, enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
@@ -200,7 +229,9 @@ private fun AlignmentTab(c: Controller, s: UiState) {
         // the target and its signed difference from the value now (DATA-49): "Target 1.20 ms (−0.16 ms)"
         if (now != null && now != target) Txt("Target ${ms(target * 0.08)} (${signed((target - now) * 0.08, 2)}\u00A0ms)", T.cap.num(), p.text2)
     }
-    ListRow {
+    // the two delays on one top line, so the right one does not drop when the left has its target line (review 2026-12-12)
+    Hairline()
+    Row(Modifier.fillMaxWidth().heightIn(min = S.rowOne).padding(vertical = S.tight), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(S.group)) {
         // with the HK amp each head-unit output feeds the whole side (audit P10)
         delay("Left delay", Syu.CH_FL, l, Modifier.weight(1f)); delay("Right delay", Syu.CH_FR, r, Modifier.weight(1f))
     }
@@ -245,7 +276,9 @@ private fun DrawScope.car(s: UiState, p: Pal) {
         // sound image: fade and balance point, size by HK volume
         val hk = s.hk
         val fadeR = if (hk.fade > 0) hk.fade - 10 else 0; val balR = if (hk.bal > 0) hk.bal - 10 else 0
-        val ix = 300f + fadeR * 60f / 9f; val iy = 150f - balR * 93f / 9f
+        // the image between the front doors (x 240) and the rear doors (x 360), the left (y 243) and the right side (y 57),
+        // by the level difference that fade and balance make (1.5 dB a step)
+        val ix = imageAt(240f, 360f, fadeR * 1.5); val iy = imageAt(243f, 57f, balR * 1.5)
         val volK = 0.6f + (if (hk.vol >= 0) hk.vol else 38) / 63f * 0.8f
         if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.text1.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(sw)) }
         drawCircle(p.text1, 5f, Offset(350f, if (s.speakers.seatDriver) 192f else 150f))

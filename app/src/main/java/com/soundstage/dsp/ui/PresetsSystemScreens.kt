@@ -53,6 +53,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
@@ -66,8 +67,14 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.inset)) {
             // both pane headings in a 48 dp line box, so they share one baseline (LAYOUT-17); the heading names the order (COMP-67)
-            Row(Modifier.heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-                Txt("${s.presets.size} ${if (s.presets.size == 1) "preset" else "presets"}" + if (s.presets.size > 1) ", in the order added" else "", T.head.num(), modifier = Modifier.weight(1f).semantics { heading() })
+            // at a very large font size the import buttons take their own line, so the heading keeps whole lines (review
+            // 2026-12-12: it wrapped to 5 lines)
+            val heading = "${s.presets.size} ${if (s.presets.size == 1) "preset" else "presets"}" + if (s.presets.size > 1) ", in the order added" else ""
+            if (large()) Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
+                Txt(heading, T.head.num(), modifier = Modifier.semantics { heading() })
+                Row(horizontalArrangement = Arrangement.spacedBy(S.related)) { Pill("Import file") { host.pickPresetFile() }; Pill("Import QR image") { host.pickQrImage() } }
+            } else Row(Modifier.heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+                Txt(heading, T.head.num(), modifier = Modifier.weight(1f).semantics { heading() })
                 Pill("Import file") { host.pickPresetFile() }
                 Pill("Import QR image") { host.pickQrImage() }
             }
@@ -124,8 +131,9 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             Box(Modifier.heightIn(min = S.h48), contentAlignment = Alignment.CenterStart) {
                 Txt(sel.name.ifBlank { "this preset" }, T.head, maxLines = 2, modifier = Modifier.semantics { heading() }) }
             Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
-                // Load is the primary; "In use" is said once, at the row (TELL-37, TELL-48)
-                Pill(if (inUse && s.dirty) "Revert to saved" else if (inUse) "Loaded" else "Load", primary = !inUse, enabled = !inUse || s.dirty, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
+                // Load is the primary; "In use" is said once, at the row (TELL-37, TELL-48); the preset in use has no Load button,
+                // only Revert to saved when it has changes: a state is not a button (review 2026-12-12: "Loaded")
+                if (!inUse || s.dirty) Pill(if (inUse) "Revert to saved" else "Load", primary = !inUse, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
                 Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
@@ -138,8 +146,13 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             // button says "Delete preset" and speaks the name (LAYOUT-13, STATE-43); the bordered tier, 16 dp apart from the
             // others (COMP-02, TELL-37)
             Spacer(Modifier.height(S.related))
-            Pill("Delete preset", enabled = !sel.readOnly && !inUse, modifier = Modifier.semantics { contentDescription = "Delete “${sel.name.ifBlank { "this preset" }}”" }) { c.delete(sel.id); selId = s.activeId }
-            if (sel.readOnly || inUse) Txt(if (sel.readOnly) "A read-only preset cannot be deleted" else "The preset in use cannot be deleted", T.cap, p.muted)
+            // off: the off look of every button (a quiet edge, a muted label) and the reason next to it, on the same line
+            // when it fits (COMP-06; review 2026-12-12)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+                Pill("Delete preset", enabled = !sel.readOnly && !inUse, modifier = Modifier.semantics { contentDescription = "Delete “${sel.name.ifBlank { "this preset" }}”" }) { c.delete(sel.id); selId = s.activeId }
+                if (sel.readOnly || inUse) Txt(if (sel.readOnly) "Off: a read-only preset cannot be deleted" else "Off: the preset in use cannot be deleted", T.cap, p.text2,
+                    modifier = Modifier.align(Alignment.CenterVertically))
+            }
             Spacer(Modifier.weight(1f))
             // one Save (in the header); the copy acts on the preset in use, and says so (audit N3, N4)
             Hairline()
@@ -158,7 +171,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
         when (tab) {
             0 -> {
                 // at a very large font size the two regions share the width equally, so a speaker name keeps whole words (A11Y-13)
-                Column(Modifier.weight(1f).padding(vertical = S.related).verticalScroll(LocalMemory.current.systemScroll[0])) {
+                ScrollPane(Modifier.weight(1f).padding(vertical = S.related), LocalMemory.current.systemScroll[0]) {
                     Txt("Speakers in this car", T.head, modifier = Modifier.padding(bottom = S.related).semantics { heading() })
                     // each model can be changed: Change opens a name field; a model is an example until it is changed, then it is
                     // entered, never read from the car (DATA-10, TELL-12)
@@ -184,16 +197,17 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
             // as the design: what the app found on the left, the ways it controls the sound on the right (audit N8)
             1 -> {
                 val paths = setOf("Head-unit service", "Direct chip access", "Media effects", "Media spectrum")
-                Column(Modifier.weight(1f).padding(vertical = S.related).verticalScroll(LocalMemory.current.systemScroll[1])) {
+                ScrollPane(Modifier.weight(1f).padding(vertical = S.related), LocalMemory.current.systemScroll[1]) {
                     // the loading line only after 500 ms (STATE-03); normal states are plain text (CALM-31)
                     if (delayedLoading(s.checks.isEmpty())) Status(Mark.WAIT, "Reading the head unit")
-                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> LabelRow(r.label, i == 0) { StateText(r.mark, r.value) } }
+                    // the value is what the driver reads: body size, full contrast; the label is quieter (review 2026-12-12)
+                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> LabelRow(r.label, i == 0, style = T.label, labelColor = p.text2) { StateText(r.mark, r.value, large = true) } }
                 }
                 Box(Modifier.padding(horizontal = S.section)) { Hairline(true) }
                 // at a very large font size the two regions share the width equally (A11Y-13)
                 Column((if (large()) Modifier.weight(1f) else Modifier.width(W.pane * fsk())).padding(vertical = S.related)) {
                     Txt("Control paths", T.head, modifier = Modifier.padding(bottom = S.related).semantics { heading() })
-                    s.checks.filter { it.label in paths }.forEach { r -> LabelRow(r.label) { StateText(r.mark, r.value) } }
+                    s.checks.filter { it.label in paths }.forEach { r -> LabelRow(r.label, style = T.label, labelColor = p.text2) { StateText(r.mark, r.value, large = true) } }
                     SwitchRow("Exact filters", s.exact && s.chipWritable, enabled = s.chipWritable) { c.setExact(it) }
                     Spacer(Modifier.weight(1f))
                     // "Read again": this tab reads; the System check tab measures (one word per action, audit N12)
@@ -201,7 +215,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                 }
             }
             2 -> {
-                Column(Modifier.weight(1f).padding(vertical = S.related).verticalScroll(LocalMemory.current.systemScroll[2])) {
+                ScrollPane(Modifier.weight(1f).padding(vertical = S.related), LocalMemory.current.systemScroll[2]) {
                     // the same names as the run uses (second review N2-9)
                     val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "Harman Kardon (HK) amp fade" else "Head-unit fade", "Head-unit sub output", "Step size of the HK amp", "Volume chain",
                         "Effects on CarPlay and Android Auto", "Delay calibration", "Equalizer model check").map { com.soundstage.dsp.state.CheckRow(it, "Not checked", Mark.NONE) } }
@@ -218,14 +232,14 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                     WarningCounts(s.warnings)
                 }
                 Box(Modifier.padding(horizontal = S.section)) { Hairline(true) }
-                Column(Modifier.width(W.pane).padding(vertical = S.related).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(S.inset)) {
+                ScrollPane(Modifier.width(W.pane).padding(vertical = S.related), LocalMemory.current.systemSide, Arrangement.spacedBy(S.inset)) {
                     // the end of a run: how many pass, and one next step (STATE-20)
                     if (!s.acousticRunning && s.acoustic.isNotEmpty() && s.acoustic.none { it.mark == Mark.WAIT } && s.acousticResult?.startsWith("Measured") == true) {
                         val (head, next) = Controller.checkSummary(s.acoustic)
                         Txt(head, T.head.num()); next?.let { Note(it) }
                     }
                     if (s.acousticRunning) Pill("Stop", modifier = Modifier.fillMaxWidth()) { c.stopRun() }
-                    else Pill(if (s.acoustic.isEmpty()) "Run the system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.requestSystemCheck() }
+                    else Pill(if (s.acoustic.isEmpty()) "Run system check" else "Check again", primary = true, modifier = Modifier.fillMaxWidth()) { c.requestSystemCheck() }
                     // while it runs: the step, a bar and the minutes left (STATE-05)
                     if (s.acousticRunning) CheckProgress(s.acousticProgress, "System check progress")
                     // without the question, the caution stays at the button (CALM-10)
@@ -243,7 +257,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
             }
             // the display settings change no sound: on when the link is lost or the car moves
             // the rows in one 720 dp column, so a label and its control stay close (SPACE-13)
-            else -> androidx.compose.runtime.CompositionLocalProvider(LocalHold provides null) { Column(Modifier.widthIn(max = W.form * fsk()).padding(vertical = S.related).verticalScroll(LocalMemory.current.systemScroll[3])) {
+            else -> androidx.compose.runtime.CompositionLocalProvider(LocalHold provides null) { ScrollPane(Modifier.widthIn(max = W.form * fsk()).padding(vertical = S.related), LocalMemory.current.systemScroll[3]) {
                 // two labelled groups of 3 to 7 rows: how the screen looks, and the car (LAYOUT-31); the order is fixed (COMP-67)
                 SetGroup("Look", first = true)
                 ListRow(true) { Txt("Theme", T.label, modifier = Modifier.weight(1f)); Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Theme") }
@@ -275,7 +289,7 @@ private fun PassiveFilterPanel(c: Controller, s: UiState, modifier: Modifier) {
     val p = LocalPal.current
     val m = s.pf[s.pfSel] ?: return
     // it scrolls, so the last row is never cut at a large font size (A11Y-13); the position is kept (NAV-04)
-    Column(modifier.padding(vertical = S.related).verticalScroll(LocalMemory.current.filterScroll), verticalArrangement = Arrangement.spacedBy(S.related)) {
+    ScrollPane(modifier.padding(vertical = S.related), LocalMemory.current.filterScroll, Arrangement.spacedBy(S.related)) {
         Txt("Passive filter", T.head)
         // the speakers entered in This car, not fixed names (TELL-12, DATA-10)
         Seg(PF_SPEAKERS.map { pfSpeakerLabel(it, s.speakerModels) }, if (s.pfSel == "dash") 0 else 1, { c.setPfSel(PF_SPEAKERS[it]) }, Modifier.fillMaxWidth(), fill = true, name = "Speaker")

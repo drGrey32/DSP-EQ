@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.soundstage.dsp.state.Mark
+import kotlinx.coroutines.launch
 
 // ---------- icons: 24 dp stroke icons from the design's SVG paths
 object Ic {
@@ -111,7 +113,9 @@ object Ic {
     val check = icon("check", "M5 12.5l4.5 4.5L19 7")
     // the triangle and the octagon have 2 px corners (ICON-02)
     val caution = icon("caution", "M13.01 5.22L20.99 18.78Q22 20.5 20 20.5H4Q2 20.5 3.01 18.78L10.99 5.22Q12 3.5 13.01 5.22z", "M12 10v4.5M12 17.5v.2")
-    val danger = icon("danger", "M10 2.5H14Q16 2.5 17.41 3.91L20.09 6.59Q21.5 8 21.5 10V14Q21.5 16 20.09 17.41L17.41 20.09Q16 21.5 14 21.5H10Q8 21.5 6.59 20.09L3.91 17.41Q2.5 16 2.5 14V10Q2.5 8 3.91 6.59L6.59 3.91Q8 2.5 10 2.5z", "M12 7.5v6M12 16.5v.2")
+    // the design's octagon: eight straight sides with small rounded corners, so it reads as an octagon at 20 dp, not a
+    // circle (review 2026-12-12; ICON-02)
+    val danger = icon("danger", "M8.83 2.5H15.17Q16 2.5 16.59 3.09L20.91 7.41Q21.5 8 21.5 8.83V15.17Q21.5 16 20.91 16.59L16.59 20.91Q16 21.5 15.17 21.5H8.83Q8 21.5 7.41 20.91L3.09 16.59Q2.5 16 2.5 15.17V8.83Q2.5 8 3.09 7.41L7.41 3.09Q8 2.5 8.83 2.5z", "M12 7.5v6M12 16.5v.2")
     val wait = icon("wait", "M12 3a9 9 0 1 0 9 9")
     /**
      * The rail icons: drawn at 20 dp beside the 15 sp label with a 1.75 dp stroke (ICON-03): 2.1 units of the 24 unit box.
@@ -137,10 +141,60 @@ fun Icon(v: ImageVector, tint: Color, size: Dp = 24.dp, modifier: Modifier = Mod
  */
 @Composable
 fun Txt(text: String, style: TextStyle = T.body, color: Color = LocalPal.current.text1, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE, cut: Boolean = true,
-        onOverflow: ((Boolean) -> Unit)? = null) =
-    Text(text, modifier, color = color, style = style, maxLines = if (cut) maxLines else Int.MAX_VALUE,
-        overflow = if (cut) TextOverflow.Ellipsis else TextOverflow.Visible, softWrap = cut,
+        onOverflow: ((Boolean) -> Unit)? = null) {
+    val (lines, overflow, wrap) = textPolicy(style.isNumeric(), cut, maxLines)
+    Text(text, modifier, color = color, style = style, maxLines = lines, overflow = overflow, softWrap = wrap,
         onTextLayout = if (onOverflow == null) ({}) else ({ r -> onOverflow(r.hasVisualOverflow) }))
+}
+
+/** A style with tabular figures ([num]): it sets numbers, so its text is never cut (DATA-45). */
+fun TextStyle.isNumeric(): Boolean = fontFeatureSettings?.contains("tnum") == true
+
+/**
+ * How [Txt] lays out a text: the line count, the overflow and the wrap (DATA-45). A text in a number style ([numeric]) never
+ * ends in an ellipsis and has no line limit: it wraps between words, so no digit is ever cut; with `cut = false` it does not
+ * wrap either, and the parent gives it its own line. Any other text keeps [maxLines] and ends in an ellipsis.
+ */
+fun textPolicy(numeric: Boolean, cut: Boolean, maxLines: Int): Triple<Int, TextOverflow, Boolean> = when {
+    !cut -> Triple(Int.MAX_VALUE, TextOverflow.Visible, false)
+    numeric -> Triple(Int.MAX_VALUE, TextOverflow.Visible, true)
+    else -> Triple(maxLines, TextOverflow.Ellipsis, true)
+}
+
+/**
+ * A region that scrolls, with its [MoreBelow] cue under it ([modifier] is the region's own: size and padding). The
+ * content is a column with [arrangement].
+ */
+@Composable
+fun ScrollPane(modifier: Modifier, st: androidx.compose.foundation.ScrollState, arrangement: Arrangement.Vertical = Arrangement.Top,
+               content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(modifier) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(st), verticalArrangement = arrangement, content = content)
+        MoreBelow(st)
+    }
+}
+
+/**
+ * The scroll cue under a region that scrolls (review 2026-12-12: rows were cut at the bottom with no cue): a hairline and
+ * "More below" with a down chevron while more content is below. A link-style action: a tap moves one view down, at once
+ * (MOT-03). The line is reserved while the content is taller than the region, so nothing moves when the cue goes.
+ */
+@Composable
+fun MoreBelow(st: androidx.compose.foundation.ScrollState, modifier: Modifier = Modifier) {
+    val p = LocalPal.current
+    if (st.maxValue <= 0) return
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(if (st.canScrollForward) p.sep else Color.Transparent))
+        Row(Modifier.fillMaxWidth().height(S.section), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.tight)) {
+            if (st.canScrollForward) {
+                Icon(Ic.chevron, p.text2, 20.dp, Modifier.graphicsLayer { rotationZ = 90f })
+                LinkBtn("More below", modifier = Modifier.semantics { contentDescription = "More below: scroll down" }) {
+                    scope.launch { st.scrollTo((st.value + st.viewportSize * 3 / 4).coerceAtMost(st.maxValue)) } }
+            }
+        }
+    }
+}
 
 /**
  * A value and its unit on one baseline (DATA-02, TYPE-13): the unit has the value's colour and weight and changes only its
@@ -263,7 +317,9 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
     // (COMP-39); side padding 24 dp, 0.5 × the 48 dp height (COMP-38); a secondary button has an edge at 3:1 (COMP-43); an off one keeps its edge and dims its label (COMP-02)
     Box(modifier.heightIn(min = S.h48).defaultMinSize(minWidth = 120.dp).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3))
         .background(when { primary && on -> p.accentFill; !on -> Color.Transparent; else -> p.control })
-        .then(if (primary && on) Modifier else Modifier.border(1.dp, p.edge, RoundedCornerShape(Rad.r3)))
+        // an off button keeps an edge, in the quiet hairline step, so it does not look like the buttons that act (COMP-02;
+        // review 2026-12-12: "Delete preset" looked on)
+        .then(if (primary && on) Modifier else Modifier.border(1.dp, if (on) p.edge else p.sep, RoundedCornerShape(Rad.r3)))
         .semantics { if (!on) disabled() }
         .tap(on, primary = primary && on, onClick = onClick).padding(horizontal = S.section, vertical = S.tight), contentAlignment = Alignment.Center) {
         // the primary's emphasis is the strong style of the pair, not an ad hoc weight (TYPE-40)
@@ -428,10 +484,12 @@ fun SwitchRow(label: String, on: Boolean, first: Boolean = false, name: String =
 }
 
 /**
- * A state in a list: a normal state is plain text, with no mark; only an exception has its mark (CALM-31).
+ * A state in a list: a normal state is plain text, with no mark; only an exception has its mark (CALM-31). [large]: the
+ * value is what the row is for (Car setup, Head unit): a normal state at the label size, above its quieter label.
  */
 @Composable
-fun StateText(mark: Mark, text: String) = if (mark == Mark.OK) Txt(text, T.capMedium.numIn(text), LocalPal.current.text1) else Status(mark, text)
+fun StateText(mark: Mark, text: String, large: Boolean = false) = if (mark == Mark.OK) Txt(text, (if (large) T.labelMedium else T.capMedium).numIn(text), LocalPal.current.text1)
+    else Status(mark, text)       // an exception keeps the caption size with its mark, so a long one never squeezes its label
 
 /**
  * Tabular figures for a text with a changing number in it ("Link lost 12 s ago", "Reading: 3 of 16 bands"; DATA-06). Not
@@ -477,13 +535,13 @@ fun ListRow(first: Boolean = false, minHeight: Dp = S.rowOne, gap: Dp = S.group,
  * size, the value under the label over the full width, so neither breaks inside a word (A11Y-13).
  */
 @Composable
-fun LabelRow(label: String, first: Boolean = false, labelWidth: Dp? = null, style: TextStyle = T.labelMedium, value: @Composable () -> Unit) {
+fun LabelRow(label: String, first: Boolean = false, labelWidth: Dp? = null, style: TextStyle = T.labelMedium, labelColor: Color = LocalPal.current.text1, value: @Composable () -> Unit) {
     if (large()) Column {
         if (!first) Hairline()
-        Column(Modifier.fillMaxWidth().heightIn(min = S.rowTwo).padding(vertical = S.tight), verticalArrangement = Arrangement.Center) { Txt(label, style); value() }
+        Column(Modifier.fillMaxWidth().heightIn(min = S.rowTwo).padding(vertical = S.tight), verticalArrangement = Arrangement.Center) { Txt(label, style, labelColor); value() }
     } else ListRow(first) {
-        if (labelWidth != null) { Txt(label, style, modifier = Modifier.width(labelWidth)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() } }
-        else { Txt(label, style, modifier = Modifier.weight(1f)); value() }
+        if (labelWidth != null) { Txt(label, style, labelColor, modifier = Modifier.width(labelWidth)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() } }
+        else { Txt(label, style, labelColor, modifier = Modifier.weight(1f)); value() }
     }
 }
 
@@ -623,8 +681,10 @@ fun RadioRow(label: String, checked: Boolean, first: Boolean, enabled: Boolean =
 
 /** A group of radio rows under its heading; the group is named by the heading (COMP-30). */
 @Composable
-fun RadioGroup(title: String, content: @Composable () -> Unit) {
+fun RadioGroup(title: String, lead: String? = null, content: @Composable () -> Unit) {
     Txt(title, T.head, modifier = Modifier.semantics { heading() })
+    // a sentence about the choice comes under its heading, not above it
+    if (lead != null) Txt(lead, T.body, LocalPal.current.text2)
     Column(Modifier.semantics { contentDescription = title }.selectableGroup()) { content() }
 }
 

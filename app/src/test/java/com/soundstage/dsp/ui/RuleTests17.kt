@@ -198,8 +198,10 @@ class RuleTests17 {
     @Test fun `PLAT-29 the driving view shows at most 4 large values`() {
         start(); c.setMovingForTest(true); rule.waitForIdle()
         val big = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).filter { (fontSp(it) ?: 0f) >= 28f }.map { textOf(it) }
-        assertTrue("large values: $big", big.size in 1..4)
-        assertTrue("the preset name at the sub-value size", big.any { it == s.active!!.name })
+        assertTrue("large values: $big", big.size <= 4)
+        // the preset name once, in the header chooser; A/B/Bypass once, large, in the driving panel (review 2026-12-12: both
+        // were shown twice)
+        assertEquals("the preset name once", 1, nodes(hasText(s.active!!.name)).size)
         // the A/B/Bypass of the driving panel is 64 dp high
         val bypass = nodes(hasText("Bypass") and androidx.compose.ui.test.isEnabled() and hasClickAction(), merged = true)
         assertTrue("64 dp", bypass.isNotEmpty() && dp(bypass[0].boundsInRoot.height) >= 63.5f)
@@ -647,9 +649,9 @@ class RuleTests17 {
 
     @Test fun `STATE-23 a running check takes no second start, and Stop wins`() {
         start { it.copy(screen = Screen.FX, fxTab = 2, skipVolumeWarning = true) }
-        tap("Run the volume check"); Thread.sleep(200); rule.waitForIdle()
+        tap("Run volume check"); Thread.sleep(200); rule.waitForIdle()
         assertTrue("running", c.running && s.vcheck.running)
-        assertTrue("the start button is now Stop", !shows("Run the volume check") || rule.onAllNodes(hasText("Run the volume check") and hasClickAction()).fetchSemanticsNodes().isEmpty())
+        assertTrue("the start button is now Stop", !shows("Run volume check") || rule.onAllNodes(hasText("Run volume check") and hasClickAction()).fetchSemanticsNodes().isEmpty())
         tap("Stop"); Thread.sleep(1200); rule.waitForIdle()
         assertTrue("stopped", !c.running && !s.vcheck.running)
         assertEquals("the volume put back", 14, queued().filter { it.first == Syu.SOUND && it.second == Syu.CMD_VOLUME }.map { it.third[0] }.last())

@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,6 +79,8 @@ interface Host {
     fun pickQrImage()
     /** Android's page for this app (permissions), after 2 refusals (PLAT-26). */
     fun openAppSettings() {}
+    /** Closes the app (the start view for another sound chip). */
+    fun closeApp() {}
     fun shareText(name: String, json: String) = sharePreset(name, json)
     /** Android's page for the app's notification channel (CALM-20). */
     fun openNotificationSettings() {}
@@ -93,7 +96,16 @@ class UiMemory { val speakerScroll = List(4) { androidx.compose.foundation.Scrol
     val systemScroll = List(4) { androidx.compose.foundation.ScrollState(0) }
     /** The passive-filter panel on System, This car. */
     val filterScroll = androidx.compose.foundation.ScrollState(0)
-    val presetList = androidx.compose.foundation.lazy.LazyListState() }
+    val presetList = androidx.compose.foundation.lazy.LazyListState()
+    /** Tune at a very large font size, where the screen scrolls (A11Y-13). */
+    val tuneScroll = androidx.compose.foundation.ScrollState(0)
+    /** The Speakers drawing column at a very large font size. */
+    val speakerDrawScroll = androidx.compose.foundation.ScrollState(0)
+    /** The Car setup panes that scroll: the right pane of System check. */
+    val systemSide = androidx.compose.foundation.ScrollState(0)
+    /** The Auto-tune Review panes. */
+    val reviewScroll = androidx.compose.foundation.ScrollState(0)
+    val reviewPlotScroll = androidx.compose.foundation.ScrollState(0) }
 val LocalMemory = androidx.compose.runtime.staticCompositionLocalOf { UiMemory() }
 
 @Composable
@@ -119,7 +131,7 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
             drawRect(Brush.radialGradient(oklabStops(p.amb1.copy(alpha = p.amb1.alpha * k), p.amb1.copy(alpha = 0f)), Offset(0f, 0f), size.maxDimension * 0.6f))
             drawRect(Brush.radialGradient(oklabStops(p.amb2.copy(alpha = p.amb2.alpha * k), p.amb2.copy(alpha = 0f)), Offset(size.width, size.height), size.maxDimension * 0.55f))
         }.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) { CompositionLocalProvider(LocalMemory provides memory) {
-            if (s.start !is Start.Ready) StartView(c, s.start)
+            if (s.start !is Start.Ready) StartView(c, s.start) { host.closeApp() }
             else {
                 // Back goes to Tune first, then leaves the app (audit N5); a dialog has its own Back
                 BackHandler(enabled = s.screen != Screen.TUNE && s.dialog == null) { c.go(Screen.TUNE) }
@@ -186,9 +198,10 @@ private fun Rail(c: Controller, s: UiState) {
     val longest = remember(style, screens.map { it.first.title }, theme) { (screens.map { it.first.title } + theme).maxOf { measurer.measure(it, style).size.width } }
     val railW = (with(androidx.compose.ui.platform.LocalDensity.current) { longest.toDp() } + S.inset * 2).coerceIn(72.dp, 160.dp)
     // the rail scrolls when a large font size makes it taller than the screen (A11Y-13)
-    Column(Modifier.width(railW).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = S.inset), horizontalAlignment = Alignment.CenterHorizontally) {
+    val compact = large()
+    Column(Modifier.width(railW).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = if (compact) S.tight else S.inset), horizontalAlignment = Alignment.CenterHorizontally) {
         screens.forEach { (sc, ic) -> Tile(sc.title, ic, s.screen == sc, railDescription(sc)) { c.go(sc) } }
-        Spacer(Modifier.height(S.inset))
+        Spacer(Modifier.height(if (compact) S.tight else S.inset))
         // a hairline sets the theme apart from the screens (audit N14)
         Box(Modifier.width(56.dp).height(1.dp).background(p.sep))
         // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display, where Automatic, Night and
@@ -202,16 +215,21 @@ private fun Rail(c: Controller, s: UiState) {
 @Composable
 private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, description: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
+    // at a very large font size the tile is compact (a 32 dp icon tile, no inner padding), so all 7 tiles fit the 640 dp
+    // height and the theme tile is never cut (review 2026-12-12); the tile stays at least 64 dp tall (A11Y-02)
+    val compact = large()
     // the label names the screen; a spoken name with what is inside replaces it only where one is given
-    Column(Modifier.fillMaxWidth().heightIn(min = S.h64).padding(vertical = S.tight).focusRing(Rad.r2).clip(RoundedCornerShape(Rad.r2))
-        .semantics(mergeDescendants = true) { selected = current; contentDescription = description ?: label }.tap(ground = Ground.PAGE, onClick = onClick).padding(horizontal = S.inset, vertical = S.tight),
+    Column(Modifier.fillMaxWidth().heightIn(min = S.h64).padding(vertical = if (compact) 1.dp else S.tight).focusRing(Rad.r2).clip(RoundedCornerShape(Rad.r2))
+        .semantics(mergeDescendants = true) { selected = current; contentDescription = description ?: label }.tap(ground = Ground.PAGE, onClick = onClick)
+        .padding(horizontal = if (compact) S.tight else S.inset, vertical = if (compact) 0.dp else S.tight),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (compact) 32.dp else 44.dp).clip(RoundedCornerShape(if (compact) Rad.r1 else Rad.r2)).background(if (current) p.accentFill else Color.Transparent), contentAlignment = Alignment.Center) {
             // 20 dp with a 1.75 dp stroke beside the 15 sp label (ICON-03)
             Icon(icon, if (current) p.onAccent else p.text2, RAIL_ICON)
         }
-        Spacer(Modifier.height(S.tight))
-        Txt(label, T.capMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), if (current) p.text1 else p.text2, maxLines = 2)
+        if (!compact) Spacer(Modifier.height(S.tight))
+        Txt(label, T.capMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = if (compact) T.capMedium.fontSize * 1.15f else T.capMedium.lineHeight),
+            if (current) p.text1 else p.text2, maxLines = 2)
     }
 }
 
@@ -237,9 +255,11 @@ private fun Header(c: Controller, s: UiState) {
         if (s.screen == Screen.TUNE && s.amp != "hk") Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
         // A/B/Bypass stays in its place on every screen, so Save never moves (NAV-43). On Tune while driving it is off, and
         // the driving panel below holds the larger A/B/Bypass; the spoken name gives the reason
+        // the driving panel below holds the larger A/B/Bypass: here it keeps its room, unseen and out of the TalkBack order, so
+        // Save does not move and A/B shows once (review 2026-12-12)
         val abHeld = s.moving && s.screen == Screen.TUNE
-        Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) },
-            name = if (abHeld) "Compare A, B or bypass. Off while driving: use the large A, B, Bypass below" else "Compare A, B or bypass", whileDriving = !abHeld)
+        Box(if (abHeld) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier) {
+            Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass", whileDriving = !abHeld) }
         val saved = active != null && !active.readOnly && !s.dirty && s.saveError == null
         // Save stores the EQ, so it is the primary button only on Tune (the other screens apply their settings at once);
         // "Saving" until the write ends, then "Saved" (STATE-02)
@@ -325,7 +345,7 @@ private fun HeaderSlot(c: Controller, s: UiState, modifier: Modifier) {
 }
 
 @Composable
-private fun StartView(c: Controller, st: Start) {
+private fun StartView(c: Controller, st: Start, closeApp: () -> Unit) {
     data class V(val title: String, val lead: String, val rows: List<Pair<String, Pair<Mark, String>>>, val buttons: List<Triple<String, Boolean, () -> Unit>>,
                  /** The button marked "Recommended": the safe choice (STATE-29). */
                  val safe: Int = -1)
@@ -333,33 +353,35 @@ private fun StartView(c: Controller, st: Start) {
     val svc = "Head-unit service" to (ok to "Connected"); val chip6 = "Sound chip" to (ok to "C32107")
     val v = when (st) {
         // the rows say what is known now, not what will be (DATA-12); titles and leads start with the meaning (COPY-47)
-        is Start.Reading -> V("Reading the sound chip", "Nothing changes before the head-unit EQ is read. This takes about 2\u00A0seconds.",
+        is Start.Reading -> V("Reading the sound chip", "Nothing changes before the head-unit equalizer is read. This takes about 2\u00A0seconds.",
             listOf("Head-unit service" to (if (st.service) ok to "Connected" else Mark.WAIT to "Connecting"),
                 "Sound chip" to (if (st.chip) ok to "C32107" else if (st.service) Mark.WAIT to "Reading" else none to "Not read yet"),
-                "Head-unit EQ" to (if (st.chip) Mark.WAIT to "Reading: ${st.bands} of ${st.of} bands" else none to "Not read yet")), emptyList())
-        // no button while reading (audit N21); one name for the chip's EQ: "head-unit EQ" (audit N12); the real count (DATA-15)
-        is Start.Read -> V("Head-unit EQ read", "Nothing was changed. Tune shows the head-unit EQ as it is now.",
-            listOf(svc, chip6, "Head-unit EQ" to (ok to "${st.bands} bands")), listOf(Triple("Show the head-unit EQ", true) { c.showCurrentEq() }))
+                "Head-unit equalizer" to (if (st.chip) Mark.WAIT to "Reading: ${st.bands} of ${st.of} bands" else none to "Not read yet")), emptyList())
+        // no button while reading (audit N21); one name for the chip's EQ: "head-unit equalizer" (audit N12); the real count (DATA-15)
+        is Start.Read -> V("Head-unit equalizer read", "Nothing was changed. Tune shows the head-unit equalizer as it is now.",
+            listOf(svc, chip6, "Head-unit equalizer" to (ok to "${st.bands} bands")), listOf(Triple("Show the head-unit equalizer", true) { c.showCurrentEq() }))
         // titles start with the subject, not "The" (COPY-51)
-        Start.NoService -> V("Head-unit service missing", "Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.",
-            listOf("Head-unit service" to (Mark.DANGER to "Not found"), "Sound chip" to (none to "Not checked"), "Head-unit EQ" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
-        // words first, and no action that cannot help (audit N13)
-        is Start.OtherChip -> V("Different sound chip in this head unit", "Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit EQ stays as it is. You can close the app.",
-            listOf(svc, "Sound chip" to (Mark.CAUTION to "Not the C32107 (reports ${st.id})"), "Head-unit EQ" to (none to "Not read")), emptyList())
-        Start.NoReply -> V("No reply from the sound chip", "The head-unit service is connected, but it did not send the head-unit EQ in 5\u00A0seconds. Nothing was changed. Try again.",
-            listOf(svc, "Head-unit EQ" to (Mark.CAUTION to "No reply in 5\u00A0seconds")), listOf(Triple("Try again", true) { c.retry() }))
-        is Start.Updated -> V("Head-unit software changed", "After the update, the head unit uses its own EQ, not your preset. Load your preset again, or keep the head-unit EQ.",
+        Start.NoService -> V("Head-unit service missing", "Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Check that the head unit has its stock FYT software. Then try again.",
+            listOf("Head-unit service" to (Mark.DANGER to "Not found"), "Sound chip" to (none to "Not checked"), "Head-unit equalizer" to (none to "Not checked")), listOf(Triple("Try again", true) { c.retry() }))
+        // words first, then the two ways out: read again (after a software change) or close (audit N13; review 2026-12-12:
+        // no dead end)
+        is Start.OtherChip -> V("Different sound chip in this head unit", "Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit equalizer stays as it is.",
+            listOf(svc, "Sound chip" to (Mark.CAUTION to "Not the C32107 (reports ${st.id})"), "Head-unit equalizer" to (none to "Not read")),
+            listOf(Triple("Try again", false) { c.retry() }, Triple("Close the app", true) { closeApp() }))
+        Start.NoReply -> V("No reply from the sound chip", "The head-unit service is connected, but it did not send the head-unit equalizer in 5\u00A0seconds. Nothing was changed. Try again.",
+            listOf(svc, "Head-unit equalizer" to (Mark.CAUTION to "No reply in 5\u00A0seconds")), listOf(Triple("Try again", true) { c.retry() }))
+        is Start.Updated -> V("Head-unit software changed", "After the update, the head unit uses its own equalizer, not your preset. Load your preset again, or keep the head-unit equalizer.",
             // the update is an event, not a good result: no OK mark (audit N20)
             listOf("Head-unit software" to (none to "Changed: ${st.from} to ${st.to}"), svc, chip6,
                 "Direct chip access" to (if (st.chipWritable) ok to "Writable" else Mark.CAUTION to "Not writable: exact filters off, 1\u00A0dB steps"),
                 "Your preset" to (Mark.CAUTION to "Not in the head unit")),
             // two equal choices: the app's own is not made louder (ETHIC-04); "Load" for presets (COPY-28)
-            // keeping the head-unit EQ changes nothing: it is the safe choice, marked "Recommended" (STATE-29)
-            listOf(Triple("Keep the head-unit EQ", false) { c.keepHeadUnitSettings() }, Triple("Load “${st.tuneName.ifBlank { "this preset" }}”", false) { c.applyTuneAfterUpdate() }), safe = 0)
+            // keeping the head-unit equalizer changes nothing: it is the safe choice, marked "Recommended" (STATE-29)
+            listOf(Triple("Keep the head-unit equalizer", false) { c.keepHeadUnitSettings() }, Triple("Load “${st.tuneName.ifBlank { "this preset" }}”", false) { c.applyTuneAfterUpdate() }), safe = 0)
         Start.Ready -> return
     }
-    // a quick read shows nothing for its first 500 ms (STATE-03)
-    if (st is Start.Reading && !delayedLoading(true)) return
+    // the view shows at once: the title, the lead and the rows are content, not a loading indicator, so nothing waits 500 ms
+    // and the first view is never an empty page (TELL-07, STATE-15; review 2026-12-12)
     // it scrolls, so the last row and the buttons are never cut at a large font size (A11Y-13)
     // the same window inset as the screens (SPACE-06); one settings-column width (LAYOUT-05)
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = S.window.side, end = S.window.side, top = S.window.top, bottom = S.window.bottom), contentAlignment = Alignment.Center) {

@@ -4,22 +4,22 @@ package com.soundstage.dsp.ui
 
 internal object Tok {
     object Night {
-        const val bg: Long = 0xFF0A0B0DL
+        const val bg: Long = 0xFF0A0B0CL
         const val s1: Long = 0xEB18191DL
-        const val s2: Long = 0xFF24262BL
-        const val s3: Long = 0xFF33353BL
-        const val well: Long = 0xFF14161AL
+        const val s2: Long = 0xFF24272BL
+        const val s3: Long = 0xFF33353AL
+        const val well: Long = 0xFF141619L
         const val trk: Long = 0xFF45484DL
         const val knob: Long = 0xFFF1F2F4L
         const val sep: Long = 0x1AF0F2F4L
-        const val edge: Long = 0xFF72747BL
+        const val edge: Long = 0xFF72747AL
         const val scrim: Long = 0x9E010203L
         const val grid: Long = 0xFF24262BL
-        const val gridZero: Long = 0xFF404248L
+        const val gridZero: Long = 0xFF404247L
         const val inset: Long = 0x59000000L
         const val text1: Long = 0xFFEAEBEDL
         const val text2: Long = 0xFFBCBEC1L
-        const val text3: Long = 0xFFA3A5A8L
+        const val text3: Long = 0xFFA3A4A8L
         const val accent: Long = 0xFF51A2F8L
         const val accentFill: Long = 0xFF016BD6L
         const val onAccent: Long = 0xFFFBFCFDL
@@ -33,10 +33,10 @@ internal object Tok {
         const val specEdge: Long = 0xFF85E3E8L
         const val dlgRing: Long = 0x1FF0F2F4L
         const val hv0: Long = 0xFF18191DL
-        const val pr0: Long = 0xFF24262BL
-        const val hv2: Long = 0xFF33353BL
-        const val pr2: Long = 0xFF404248L
-        const val hv3: Long = 0xFF404248L
+        const val pr0: Long = 0xFF24272BL
+        const val hv2: Long = 0xFF33353AL
+        const val pr2: Long = 0xFF404247L
+        const val hv3: Long = 0xFF404247L
         const val pr3: Long = 0xFF4D5055L
         const val aHv: Long = 0xFF0160C1L
         const val aPr: Long = 0xFF0355ACL
@@ -48,7 +48,7 @@ internal object Tok {
         const val b6: Long = 0xFF9C96F8L
         const val b7: Long = 0xFFD089EFL
         const val b8: Long = 0xFFEEAD89L
-        const val onBand: Long = 0xFF0A0B0DL
+        const val onBand: Long = 0xFF0A0B0CL
         const val b1Off: Long = 0xFF5C394CL
         const val b2Off: Long = 0xFF534D2AL
         const val b3Off: Long = 0xFF3D5434L
@@ -59,22 +59,22 @@ internal object Tok {
         const val b8Off: Long = 0xFF5A453AL
     }
     object Day {
-        const val bg: Long = 0xFFEDEEF1L
-        const val s1: Long = 0xF0FDFDFFL
+        const val bg: Long = 0xFFEEEEF1L
+        const val s1: Long = 0xF0FDFDFEL
         const val s2: Long = 0xFFD9DBDFL
         const val s3: Long = 0xFFF9FAFBL
         const val well: Long = 0xFFF9FAFBL
         const val trk: Long = 0xFFA8ABB0L
         const val knob: Long = 0xFFFFFFFFL
-        const val sep: Long = 0x1A14161BL
+        const val sep: Long = 0x1A14161AL
         const val edge: Long = 0xFF777A80L
         const val scrim: Long = 0x732B2E33L
-        const val grid: Long = 0xFFE3E4E8L
-        const val gridZero: Long = 0xFF9C9EA4L
+        const val grid: Long = 0xFFE3E5E8L
+        const val gridZero: Long = 0xFF9C9EA3L
         const val inset: Long = 0x1F292E38L
         const val text1: Long = 0xFF111213L
         const val text2: Long = 0xFF3B3D41L
-        const val text3: Long = 0xFF56585DL
+        const val text3: Long = 0xFF56585CL
         const val accent: Long = 0xFF006FD7L
         const val accentFill: Long = 0xFF0165CBL
         const val onAccent: Long = 0xFFFBFCFDL
@@ -87,11 +87,11 @@ internal object Tok {
         const val specBottom: Long = 0x050D9298L
         const val specEdge: Long = 0xFF016569L
         const val dlgRing: Long = 0x00000000L
-        const val hv0: Long = 0xFFE0E1E5L
+        const val hv0: Long = 0xFFE0E1E4L
         const val pr0: Long = 0xFFD2D4D8L
         const val hv2: Long = 0xFFCFD1D5L
-        const val pr2: Long = 0xFFC2C4C9L
-        const val hv3: Long = 0xFFFDFDFEL
+        const val pr2: Long = 0xFFC2C4C8L
+        const val hv3: Long = 0xFFFDFDFDL
         const val pr3: Long = 0xFFFFFFFFL
         const val aHv: Long = 0xFF005AB7L
         const val aPr: Long = 0xFF0050A2L

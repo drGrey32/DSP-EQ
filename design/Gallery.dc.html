@@ -520,6 +520,37 @@ body{margin:0}
 .wc .wr.hd{border-top:0;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
 .wc .wr>span:first-child{display:flex;flex-direction:column;min-width:0}
 
+/* ---- review 2026-12-12 */
+/* Tune: the source, its key, the cautions and the spectrum controls in a line above the well; nothing covers the curve */
+.gcard{display:flex;flex-direction:column;gap:var(--sp-related)}
+.gcard>.well{flex:1;height:auto;min-height:calc(160px*var(--fsk))}
+.gtools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sp-related) var(--sp-group)}
+.gtools .legend{flex:1;min-width:min(100%,270px);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.gtools .gtr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.gtools .plate{background:transparent;padding:0}
+/* a band chip: the caution triangle under the number, never over it; a handle: the triangle above it */
+.bchip:has(.cw){position:relative}
+.bchip .cw{position:absolute;left:calc(12px*var(--fsk));bottom:1px}
+.bchip:has(.cw) .cd{margin-bottom:16px}
+.node .nbadge{right:auto;left:50%;top:-22px;transform:translateX(-50%)}
+/* the header A/B keeps its room while the driving panel shows the large one: Save does not move */
+.slot-hidden{visibility:hidden}
+/* the reason of the off Review step sits under that step */
+.stepwhy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:24px;margin-top:-8px}
+.stepwhy>*{grid-column:4;text-align:center}
+/* an off button: a quiet edge and a muted label, so it does not look like the buttons that act */
+.btn[disabled]{border-color:var(--sep)}
+/* the car drawing at one of 3 fixed sizes, the largest that fits (ICON-23): 480, 600 or 720 px wide */
+.diag{container-type:size}
+.stage{left:50%;width:480px;transform:translate(-50%,-50%)}
+@container (min-width:600px) and (min-height:300px){.stage{width:600px}}
+@container (min-width:720px) and (min-height:360px){.stage{width:720px}}
+.pos svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* "More below": the cue under a region that scrolls */
+.more{display:flex;align-items:center;gap:4px;min-height:24px;border-top:1px solid var(--sep);font-size:var(--fs-cap);color:var(--text-2)}
+.more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.more button{min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:transparent;color:var(--text-1);font:inherit;font-weight:var(--fw-medium);text-decoration:underline}
+
 .gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:auto;align-content:start}
 .gc{padding:16px 0;display:flex;flex-direction:column;gap:12px;min-width:0;border-top:1px solid var(--sep)}
 .gal{column-gap:24px}
@@ -701,6 +732,11 @@ body{margin:0}
         <span class="why">Drawing, not a measurement</span>
       </section>
       <section class="card gc" style="grid-column:span 2">
+        <div class="cap">More below: the cue under a region that scrolls. A hairline, a down chevron and a link that moves one view down. At the end it goes, and its line stays.</div>
+        <div class="col" style="gap:0;max-height:120px;overflow:hidden"><div class="row"><div class="rlbl">Coil (L)</div><div class="vs">0.56<span class="u">mH</span></div></div><div class="row"><div class="rlbl">Coil inductance (Le)</div><div class="vs">0.40<span class="u">mH</span></div></div></div>
+        <div class="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg><button>More below</button></div>
+      </section>
+      <section class="card gc" style="grid-column:span 2">
         <div class="cap">Risk dialog: switch row “Do not ask again”, footer in one row, Recommended under the safe choice</div>
         <div class="dlg" role="group" aria-label="Example risk dialog" style="width:auto;box-shadow:none">
           <h2 class="t-head strong">Volume check: the sound source stops</h2>
@@ -711,7 +747,7 @@ body{margin:0}
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Busy button keeps its width (the longer label holds it); caution chip at a check that is not asked again, before the primary</div>
-        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn"><span class="stk"><span>Stop</span><span class="ghost" aria-hidden="true">Run the volume check</span></span></button><button class="btn pri"><span class="stk"><span>Saving</span><span class="ghost" aria-hidden="true">Saving</span></span></button></div>
+        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn"><span class="stk"><span>Stop</span><span class="ghost" aria-hidden="true">Run volume check</span></span></button><button class="btn pri"><span class="stk"><span>Saving</span><span class="ghost" aria-hidden="true">Saving</span></span></button></div>
         <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button><button class="btn pri">Run the volume check</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">

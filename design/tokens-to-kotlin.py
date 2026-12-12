@@ -82,9 +82,43 @@ def parse_color(v, env):
     raise SystemExit('cannot read colour: ' + v)
 
 
+def dec(v):
+    v /= 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def oklab8(r, g, b):
+    """OKLab of an 8-bit sRGB code (Ottosson)."""
+    r, g, b = dec(r), dec(g), dec(b)
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
 def to_argb(c):
     L, C, h, a = c
     r, g, b = (round(enc(x) * 255) for x in oklch_to_linear(L, C, h))
+    # COL-08, COL-32: 8-bit rounding can add chroma to a neutral (the Night page oklch(0.15 0.004 265) rounded to C 0.0046).
+    # For a neutral (C 0.020 or less) take the nearest 8-bit code, in OKLab, whose chroma is not above the token's.
+    if C <= 0.020:
+        ta, tb = C * math.cos(math.radians(h)), C * math.sin(math.radians(h))
+        best = None
+        for dr in range(-2, 3):
+            for dg in range(-2, 3):
+                for db in range(-2, 3):
+                    q = (r + dr, g + dg, b + db)
+                    if not all(0 <= v <= 255 for v in q):
+                        continue
+                    l2, a2, b2 = oklab8(*q)
+                    if math.hypot(a2, b2) > C + 1e-6:
+                        continue
+                    d = (l2 - L) ** 2 + (a2 - ta) ** 2 + (b2 - tb) ** 2
+                    if best is None or d < best[0]:
+                        best = (d, q)
+        if best:
+            r, g, b = best[1]
     return (round(a * 255) << 24) | (r << 16) | (g << 8) | b
 
 

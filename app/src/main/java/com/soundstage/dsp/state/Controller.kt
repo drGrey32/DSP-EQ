@@ -1513,7 +1513,7 @@ class Controller(private val ctx: Context) {
                 } else row(3, if (_state.value.amp != "hk") "No HK amp chosen" else "HK balance not read", Mark.NONE)
                 // 5 volume chain: the result of the volume check
                 val v = _state.value.vcheck
-                row(4, when { v.done && v.clipAbove != null -> "Clips above volume ${v.clipAbove}"; v.done -> "No clipping heard up to volume 36"; else -> "Run the volume check in Processing" },
+                row(4, when { v.done && v.clipAbove != null -> "Clips above volume ${v.clipAbove}"; v.done -> "No clipping heard up to volume 36"; else -> "Run volume check in Loudness" },
                     if (v.done && v.clipAbove != null) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
                 // 6 effects on the output mix
                 applyEffects()
