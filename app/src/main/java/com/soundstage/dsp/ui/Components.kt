@@ -73,6 +73,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.soundstage.dsp.state.Mark
 
@@ -152,9 +153,24 @@ fun ValueUnit(value: String, unit: String, style: TextStyle = T.sub, color: Colo
     // ("dB/oct") the caption size
     val w = style.fontWeight?.weight ?: 700; val big = style.fontSize.value >= 28f && unit.length <= 3
     val u = when { w >= 700 -> if (big) T.bodyStrong else T.capStrong; w >= 560 -> if (big) T.bodyMedium else T.capMedium; else -> if (big) T.body else T.cap }
-    Row(modifier.semantics(mergeDescendants = true) { contentDescription = "$value ${spokenUnit(unit)}" }) {
-        Txt(value, style.num(), color, cut = false, modifier = Modifier.alignByBaseline())
-        if (unit.isNotEmpty()) { Spacer(Modifier.width(S.tight)); Txt(unit, u, color, cut = false, modifier = Modifier.alignByBaseline()) }
+    // the value and its unit on one baseline; when both do not fit, the unit goes under the value, so the number is
+    // never cut or covered (DATA-45)
+    val gap = with(LocalDensity.current) { S.tight.roundToPx() }
+    androidx.compose.ui.layout.Layout({
+        Txt(value, style.num(), color, cut = false)
+        if (unit.isNotEmpty()) Txt(unit, u, color, cut = false)
+    }, modifier.semantics(mergeDescendants = true) { contentDescription = "$value ${spokenUnit(unit)}" }) { ms, c ->
+        val free = c.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity, minHeight = 0)
+        val v = ms[0].measure(free); val un = ms.getOrNull(1)?.measure(free)
+        if (un == null) return@Layout layout(v.width.coerceAtMost(c.maxWidth), v.height) { v.place(0, 0) }
+        val vb = v[androidx.compose.ui.layout.FirstBaseline]; val ub = un[androidx.compose.ui.layout.FirstBaseline]
+        if (v.width + gap + un.width <= c.maxWidth) {
+            val top = maxOf(vb, ub); val h = maxOf(top - vb + v.height, top - ub + un.height)
+            layout(v.width + gap + un.width, h) { v.place(0, top - vb); un.place(v.width + gap, top - ub) }
+        } else {
+            val w = maxOf(v.width, un.width).coerceAtMost(c.maxWidth)
+            layout(w, v.height + un.height) { v.place((w - v.width) / 2, 0); un.place((w - un.width) / 2, v.height) }
+        }
     }
 }
 
