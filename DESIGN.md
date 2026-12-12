@@ -1603,8 +1603,8 @@ help"), checked against HighBar 17.2.0, and to use the head-unit data of 2026-12
 | Views | Two layers, **Basic** and **Full**, as views, not modes. A new install starts in Basic. A layer never changes what a control does | NAV-11 |
 | What Basic hides (10 controls, by task) | Compare: A/B/Bypass, Load to B, Save to B. Band shape: filter type, width (Q), Fine. Spectrum: Microphone, Sound chip, Hold. Sound effects: Media effects tab | NAV-62 |
 | Where the controls are in Full | In the same places as before; nothing moved (the A/B/Bypass group keeps its header place) | NAV-43, PROC-47 |
-| Count and way back | Basic header: "Basic view, 10 controls hidden" and the link "Show all controls" (1 action to Full). Car setup > Display > View: "Controls: Basic / Full" and the list of the hidden controls by task | NAV-11, NAV-62 |
-| Change to Basic | Sets the sound to A and stops Hold, so Basic never plays B or Bypass with no control to see it | NAV-11 |
+| Count and way back | Header, before Save: a "Basic | Full" switch (label "Controls"), in the same place in both views, so the user can go both ways in 1 action from every screen. To its left, Basic shows the count for this screen ("7 controls hidden" on Tune; Auto-tune, Presets and Loudness 2; Speakers and Car setup 1, for A, B and Bypass) and Full shows A, B and Bypass. Car setup > Display > View has the same switch and the list of the 10 hidden controls by task (owner 2026-12-12: "unable to go back") | NAV-11, NAV-62, NAV-43 |
+| Change to Basic | Sets the sound to A, stops Hold, turns Fine off, clears the "B is empty" hint and moves Loudness from Media effects to "Loudness and bass", so Basic has no hidden state that changes what a visible control does | NAV-11 |
 | A Full band in Basic | A band that is not a bell shows its type as text ("High shelf") in place of the type segment | NAV-11 |
 | Spectrum in Basic | Off / Media; a source chosen in Full (Microphone, Sound chip) stays visible as a third option until the user changes it | NAV-11 |
 | Plain labels | "Q (width)" becomes "Width (Q)"; the number entry is "Width (Q)" too | COPY-02 |
@@ -1613,6 +1613,13 @@ help"), checked against HighBar 17.2.0, and to use the head-unit data of 2026-12
 | Microphone step (Auto-tune) | Under each microphone the result of the level check: "Connected" / "Not connected" (USB) and "No sound: checked 12 Dec" (head unit). The lead says "You need a USB measurement microphone". With a silent or missing microphone, a caution names the fix ("Connect a USB microphone"), "Details" opens the test facts, and "Set the level" is off | TELL-67, CALM-12, A11Y-32 |
 | Head-unit microphone text | "No sound from the head-unit microphone. Connect a USB microphone." replaces "Not reliable: this microphone has noise reduction." and "Try again" (the 2026-12-12 test proved silence, not noise) | COPY-07 |
 | Design review control | Car setup > Display > Design review only: "USB microphone: Connected / Not connected" | STATE-15 |
+| Preset chooser | A dropdown menu in place (owner 2026-12-12), not a jump to Presets: the presets with a check on the one in use ("In use" or "In use, changed"), a separator, "Manage presets" (opens Presets). A pick with unsaved changes opens the unsaved-changes dialog. With the link lost, the items are off and the menu says "Link lost: a preset cannot load now." Arrows, Home, End, Escape; a tap outside closes it | COMP-66, STATE-07, NAV-43 |
+| Y axis | "+12" with no "dB" (owner 2026-12-12). The unit stays in the Gain value and in the graph's spoken description | Owner decision (DATA-01 deviation for this one label) |
+| No microphone | With the head-unit microphone or no USB microphone: the Level and Measure steps are off from the microphone step, the Measure start button is off with the caution, the volume check says "Needs the USB microphone. Connect one, then run the check again.", the system check counts USB only when it is connected, and the microphone spectrum draws no trace and says "No sound from the microphone. Connect a USB microphone." | TELL-67, STATE-28 |
+| Level step | "Measure" is on only after the meter was inside 55–77 % once | STATE-28 |
+| Microphone result | "No sound in the level check at HH:MM": the time of the check when the step opens | TELL-67, DATA-41 |
+| Sound chip spectrum | Exact filters off (by the switch or the head unit) sets the spectrum to Off | COMP-06 |
+| Fixed in round 2 (independent review, 14 findings) | "Open This car" and "Open Speakers" did nothing (their handlers were in a comment); number entry "Enter width (Q)", "Set width"; the Display list uses the control labels ("Width (Q)", "Fine", "Sound chip") | review 2026-12-12 |
 | Open toggletip over content | An open toggletip is a floating layer (shadow and ring) and may cover the graph's axis labels or a row until it closes. The page check reports this as an overlap only while it is open | SURF-32 |
 
 Checked: HighBar check 0 errors (7 known warnings); browser audit of Main in Night, Day and font scale 1.25 with
@@ -1620,7 +1627,7 @@ Basic views (Tune, a shelf band, Loudness toggletip, microphone step with Detail
 errors; no new overlap, target or weight finding. Screenshots seen, also in grayscale.
 
 Not done or open:
-- The app does not have these changes yet (design first; the owner decides).
+- App parity: in progress (owner 2026-12-12: "make the same changes in the app").
 - A task test (PROC-12) and a five-second test (PROC-15) of Basic with 3–5 drivers; the tree test (NAV-52).
 - Speakers words ("Surround stage") and the drawing key (TELL-91) are not changed in this pass.
 - The Auto-tune target as its own first step (a possible change; the task test decides).

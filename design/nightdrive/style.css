@@ -559,3 +559,18 @@ body{margin:0}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* the info button's 44 px target reaches into the gaps beside it, never onto a neighbour (A11Y-02); the band toolbar keeps its width at font scale 1.25 */
 .insp .tipw{margin-inline:-8px}
+/* preset dropdown (owner 2026-12-12): a menu in place of the jump to Presets; a floating layer with the small shadow and the ring (SURF-04) */
+.menuw{position:relative;display:inline-flex;min-width:0}
+.head .menuw{flex:0 1 auto}
+.menuw .chooser{max-width:100%}
+.chooser[aria-expanded=true]{background:var(--s3)}
+.menu{position:absolute;z-index:6;top:calc(100% + 4px);left:0;min-width:max(100%,calc(360px*var(--fsk)));max-width:min(calc(560px*var(--fsk)),80vw);max-height:calc(100vh - 120px);overflow-y:auto;padding:8px;border-radius:var(--r-2);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);display:flex;flex-direction:column}
+.mitem{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:var(--h-row);padding:0 12px;border:0;border-radius:var(--r-1);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
+.mitem .mname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mitem .mk svg{width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.mitem[aria-checked=true] .mk svg{visibility:visible}
+.mitem[aria-checked=true] .mname{font-weight:var(--fw-medium)}
+.mitem:active{background:var(--pr-2)}
+.msep{height:1px;margin:4px 12px;background:var(--sep)}
+@media (hover:hover){.mitem:hover{background:var(--hv-2)}}
+.mitem[disabled]{color:var(--text-3)}.mitem[disabled]:active{background:transparent}
