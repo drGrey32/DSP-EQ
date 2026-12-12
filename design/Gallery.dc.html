@@ -14,24 +14,39 @@
 /* Night drive: CarPlay structure, car-OEM surfaces, pro-audio graph, cabin ambient light. Frame 1333 x 640 dp.
    Only custom properties hold literal values; every rule below uses var(--...). DESIGN.md, Night drive. */
 @font-face{font-family:"Inter";src:url(/_blob/821b77b05b01bc5e899d0f54e8219bb5) format("woff2");font-weight:100 900;font-display:swap}
-body{margin:0}
+/* PLAT-41: one cascade order; later layers win over earlier ones */
+@layer reset,tokens,base,components,screens;
 
-/* ---- tokens: type (ratio about 1.25), weight, shape, motion */
+@layer reset{
+/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
+body{margin:0}
+.app *{box-sizing:border-box}
+.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
+.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
+.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
+.app p,.app h1,.app h2{margin:0}
+}
+
+@layer tokens{
+/* ---- tokens: type (ratio about 1.25; sizes in rem, root 16 px, TYPE-31; one display size, TYPE-33), weight, shape, motion */
 /* --fsk is the Android font size (Settings, Display); the owner's head unit uses 1.25. Text and the few boxes that hold one line of text grow with it. */
-.app{--fsk:1;--fs-cap:calc(15px*var(--fsk));--fs-body:calc(18px*var(--fsk));--fs-head:calc(22px*var(--fsk));--fs-sub:calc(28px*var(--fsk));--fs-title:calc(36px*var(--fsk));--fs-value:calc(40px*var(--fsk));
+.app{--fsk:1;--fs-cap:calc(.9375rem*var(--fsk));--fs-body:calc(1.125rem*var(--fsk));--fs-head:calc(1.375rem*var(--fsk));--fs-sub:calc(1.75rem*var(--fsk));--fs-value:calc(2.5rem*var(--fsk));
   --fw-normal:450;--fw-medium:560;--fw-strong:700;
   --r-1:12px;--r-2:18px;--r-3:24px;--r-4:28px;
-  --shadow-1:0 8px 24px oklch(0 0 0 / .40),0 1px 3px oklch(0 0 0 / .35);
-  --shadow-2:0 24px 64px oklch(0 0 0 / .55),0 2px 8px oklch(0 0 0 / .40);
-  --dur-dialog:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
+  --shadow-1:0 8px 24px oklch(0 0 265 / .40),0 1px 3px oklch(0 0 265 / .35);
+  --shadow-2:0 24px 64px oklch(0 0 265 / .55),0 2px 8px oklch(0 0 265 / .40);
+  /* dialog in 200 ms, out 150 ms = 75 % (MOT-02, MOT-46); curves are tokens, each transition names one (MOT-04) */
+  --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:8px;--nudge:1px;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
   --b1-off:color-mix(in oklch,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklch,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklch,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklch,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklch,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklch,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklch,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklch,var(--b8) 40%,var(--bg));
   /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
-  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
+  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--inset-top:16px;--sel-bar:4px;
+  /* content widths (LAYOUT-05) */
+  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;
   /* copy line heights in sp: they scale with the font size (TYPE-14) */
-  --lh-cap-copy:calc(22px*var(--fsk));--lh-body-copy:calc(26px*var(--fsk));
+  --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
   /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 56 row, 64 driving row; segments 44 inside a 48 track */
@@ -41,64 +56,67 @@ body{margin:0}
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
-  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
-  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);--hover:oklch(1 0 0 / .05);
-  --b1:oklch(.76 .14 25);--b2:oklch(.82 .14 75);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
-  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 330);--b8:oklch(.80 .09 100);--on-band:oklch(.15 0 0)}
+  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);
+  /* hover and pressed are solid steps up the surface ramp (COL-05): hv-N and pr-N for a control on surface N (0 page, 2 control, 3 selected); a-hv and a-pr for the primary fill */
+  --hv-0:oklch(.215 .008 265);--pr-0:oklch(.27 .009 265);--hv-2:oklch(.33 .010 265);--pr-2:oklch(.38 .010 265);--hv-3:oklch(.38 .010 265);--pr-3:oklch(.43 .010 265);--a-hv:oklch(.50 .170 256);--a-pr:oklch(.46 .155 256);
+  /* band hues (DATA-28): 350, 100, 135, 175, 225, 285, 315, 50 = 30 to 65 degrees apart; b1 is 35 from danger (25), b2 is 20 from caution (80), b8 is 25 from danger and 30 from caution */
+  --b1:oklch(.76 .14 350);--b2:oklch(.82 .14 100);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
+  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 315);--b8:oklch(.80 .09 50);--on-band:oklch(.15 .004 265)}
 /* ---- tokens: colour, Day */
 .app[data-theme=day]{color-scheme:light;
-  --bg:oklch(.94 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
+  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
   --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
   --text-1:oklch(.18 .006 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
-  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.60 .129 70);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
-  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);--hover:oklch(.2 .01 265 / .04);
-  --b1:oklch(.52 .17 25);--b2:oklch(.52 .12 65);--b3:oklch(.50 .14 140);--b4:oklch(.50 .10 180);
-  --b5:oklch(.50 .14 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .19 335);--b8:oklch(.50 .09 100);--on-band:oklch(.99 0 0)}
+  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;
+  --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.955 .003 265);--pr-3:oklch(.925 .004 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
+  --b1:oklch(.52 .17 350);--b2:oklch(.52 .10 100);--b3:oklch(.50 .14 140);--b4:oklch(.50 .09 180);
+  --b5:oklch(.50 .105 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .17 315);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
 
 /* ---- COL-34: the tokens above are inside sRGB at their L and hue (chroma lowered to the sRGB edge). Only Day accent-fill
    gains 10 % or more chroma in P3 (0.177 to 0.20, 13 %), so only it has a P3 value. */
 @media (color-gamut: p3){.app[data-theme=day]{--accent-fill:oklch(.52 .20 256)}}
+}
 
+@layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
 .app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
   font-family:"Inter",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
 .app[data-side=right]{flex-direction:row-reverse}
-.app *{box-sizing:border-box}
-/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
-.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
-.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
-.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
 .app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg h2:focus{outline:2px solid var(--accent);outline-offset:2px}
 /* figures: tabular only on number styles (TYPE-15); body text keeps proportional figures */
 .num,.ax,.vnum,.vs,.big,.bchip,.ord,.svgt,.readout b{font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
-.app p,.app h1,.app h2{margin:0}
 .ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grow{flex:1}.muted{color:var(--text-3)}.sec{color:var(--text-2)}.med{font-weight:var(--fw-medium)}.strong{font-weight:var(--fw-strong)}
 .t-cap{font-size:var(--fs-cap)}.t-head{font-size:var(--fs-head)}
 .hstack{display:flex;align-items:center;gap:var(--sp-control-inset)}
+}
 
+@layer components{
 /* ---- rail: CarPlay app tiles on the driver's side */
-.rail{width:calc(96px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0;overflow-y:auto}
-.tile{width:calc(88px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
+/* LAYOUT-07: the rail is as wide as its longest label (a label may wrap to 2 lines) plus 12 dp each side */
+.rail{width:fit-content;max-width:calc(120px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px;overflow-y:auto}
+.tile{width:auto;min-width:calc(72px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
 .tile .ib{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
-.tile .ib .ic{width:24px;height:24px}
+.tile .ib .ic{width:20px;height:20px;stroke-width:1.75}
 .tile[aria-current=page]{color:var(--text-1)}
 .tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
 
 /* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-control-inset);padding:var(--inset-win)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-group);padding:var(--inset-top) var(--inset-win)}
 .head{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-related)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
+.head h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:0}
 .screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:var(--sp-panel)}
@@ -158,9 +176,10 @@ body{margin:0}
 .bcard{height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
 .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:var(--sp-related);overflow:auto;align-content:start}
-.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:1px solid var(--edge);border-radius:var(--r-1);background:transparent;display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
+/* COMP-43: a band chip has a 1 px edge and no fill at rest; only the selected chip is filled */
 .bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
 .insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
@@ -173,7 +192,7 @@ body{margin:0}
 .seg.compact button{padding:0 12px}
 .over.legend{max-width:60%}
 .vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:4px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;line-height:var(--lh-value);white-space:nowrap}
-.vt .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:0;letter-spacing:0;white-space:nowrap}
+.vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:0;white-space:nowrap}
 
 
 /* ---- tabs inside a screen: the segmented look, role tab */
@@ -195,13 +214,12 @@ body{margin:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
 .vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
-.vs .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.vs .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
 .kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
 .kv>span:first-child{color:var(--text-3)}
-.code{font-family:ui-monospace,monospace;font-size:var(--fs-cap);color:var(--text-3)}
 .note{font-size:var(--fs-cap);color:var(--text-2);max-width:72ch;line-height:var(--lh-copy)}
 .big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em}
-.big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.big .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
 
 /* ---- radio rows and presets */
 .radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
@@ -227,7 +245,7 @@ body{margin:0}
 .ord{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s2)}
 .ord svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s2);overflow:hidden}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--accent);z-index:1}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--text-2);z-index:1}
 /* level bar as a bullet graph: the target band drawn as a band, the measure a bar 1/3 of its height (DATA-43) */
 .bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--trk)}
 .bar.bullet .fill{top:7px;bottom:7px;border-radius:var(--r-1)}
@@ -235,40 +253,9 @@ body{margin:0}
 .pos.done{background:var(--text-1);color:var(--bg)}
 .pos.now{background:var(--s3);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
 
-/* ---- car diagram */
-.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
-.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
-.stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
-.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
-.car-wheel{fill:var(--trk)}
-.car-glass{fill:var(--trk);opacity:.6}
-.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
-.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
-.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
-.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
-.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
-.field{fill:none;stroke:var(--text-2);stroke-width:2}
-.field-dot{fill:var(--text-1)}
-.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
-.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
-.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
-.pin i{display:block;border-radius:50%;background:var(--text-2)}
-.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
-.pin.S i{border-radius:0;background:var(--text-1)}
-.pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
-.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
-.pin .dly.off{opacity:.35}
-.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
-.key span{display:inline-flex;align-items:center;gap:8px}
-.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
-.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
-.key i.H{background:transparent;border:2px solid var(--text-2)}
-.key i.D{background:transparent;border:2px dashed var(--text-1)}
-
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
-.dlg{width:calc(560px*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
+.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
 .inp{min-height:56px;padding:0 16px;border-radius:var(--r-1);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
 .l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
@@ -287,10 +274,6 @@ body{margin:0}
 .toast button.q{color:var(--text-2);font-weight:var(--fw-medium);text-decoration:none}
 .toast .tlive{margin-right:8px}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
-.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-win)}
-.start-in{width:760px;max-width:100%;display:flex;flex-direction:column;gap:12px}
-.start h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em}
-.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch;line-height:var(--lh-copy)}
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
 .app[data-motion=reduced] *{transition:none;animation:none}
@@ -312,11 +295,6 @@ body{margin:0}
 /* link lost: chip values are stale (DATA-07) */
 .main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
 /* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
-.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
-.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
-.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
-.drvline{padding:0 0 4px}
-.main.drive .prow{min-height:var(--h-drive)}
 /* recently deleted presets: one row each, with Restore */
 .drow{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 16px;color:var(--text-2)}
 .drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -354,6 +332,8 @@ body{margin:0}
 .plate,.over.legend>.st,.over.legend>.lg{background:var(--well);border-radius:var(--r-1);padding:4px 8px}
 /* LAYOUT-08: status lines in a reserved slot */
 .sline{min-height:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* TYPE-42: a status line that carries an instruction is body size */
+.sline .st,.drvline,.drvp .st{font-size:var(--fs-body)}
 /* NAV-43: a control and the reason it is off */
 .offr{display:flex;flex-direction:column;gap:4px}
 /* recently deleted as a heading (A11Y-16) */
@@ -362,10 +342,12 @@ body{margin:0}
 .fmsg{min-height:20px}
 
 /* 2026-12-09 pack 3 (HighBar 13.4.2 audit, S4 rows) */
-/* MOT-18: dialogs fade in at the dialog duration; reduced motion removes it */
-@keyframes dlg-in{from{opacity:0}to{opacity:1}}
-.scrim{animation:dlg-in var(--dur-dialog) var(--ease-out)}
-/* MOT-51: after 10 reveals the signature moment uses the dialog duration */
+/* MOT-18, MOT-29: dialogs fade in at the dialog duration with an opacity transition; reduced motion removes it */
+.scrim{opacity:1;transition:opacity var(--dur-dialog) var(--ease-out)}
+@starting-style{.scrim{opacity:0}}
+/* closing: the dialog leaves in --dur-dialog-out (75 % of the way in); the app removes it after that time */
+.scrim.out{opacity:0;transition-duration:var(--dur-dialog-out);transition-timing-function:var(--ease-io)}
+/* MOT-51: the reveal plays in full once per session (and until 10 reveals are stored); later ones use the dialog duration */
 .sig-short .sig-after{transition-duration:var(--dur-dialog)}
 /* SPACE-12: dialog title 32 dp from the top (24 + 8), 12 dp to the body */
 .dlg>h2{margin-top:8px;margin-bottom:-4px}
@@ -390,10 +372,13 @@ body{margin:0}
 .swrow[disabled] .sw{color:var(--text-3)}
 .swrow[disabled] .trk{opacity:.45}
 /* TELL-37: a quiet text button, set apart */
-.tbtn{min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
+.tbtn{text-decoration:underline;min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
 .tbtn[disabled]{color:var(--text-3)}
-/* SURF-30: pressed: an overlay and the content 1 dp lower */
-.btn:active,.tbtn:active,.cchip:active,.round:active,.seg button:active,.bchip:active,.chooser:active,.swrow:active,.radio:active,.prow:active,.steps button:active,.toast button:active{box-shadow:inset 0 0 0 100vmax var(--press)}
+/* SURF-30, COL-05: pressed: a solid fill two steps up the ramp and the content 1 dp lower */
+.btn:not(.pri):active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:not([aria-pressed=true]):not([aria-selected=true]):active,.steps button:not([aria-current=step]):active{background:var(--pr-2)}
+.btn.pri:active{background:var(--a-pr)}
+.tbtn:active,.cchip:active,.swrow:active,.radio:active,.bchip:not(.sel):active,.prow:not(.sel):active,.tile:not([aria-current=page]):active .ib{background:var(--pr-0)}
+.seg button[aria-pressed=true]:active,.seg button[aria-selected=true]:active,.steps button[aria-current=step]:active,.bchip.sel:active,.prow.sel:active{background:var(--pr-3)}
 .btn:active,.tbtn:active{padding-top:calc(4px + var(--nudge));padding-bottom:calc(4px - var(--nudge))}
 .seg button:active,.steps button:active{padding-top:calc(2px + var(--nudge));padding-bottom:calc(2px - var(--nudge))}
 .round:active,.bchip:active,.chooser:active,.toast button:active{padding-top:2px}
@@ -413,8 +398,8 @@ body{margin:0}
 .t-head-s{font-size:var(--fs-head);font-weight:var(--fw-strong)}
 /* LAYOUT-09: delay values in the sub-value size */
 .big.sv{font-size:var(--fs-sub)}
-/* DATA-02: value and unit on one baseline, the unit smaller */
-.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px}
+/* DATA-02, TYPE-13: value and unit on one baseline; the unit changes size only, not colour or weight */
+.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px}
 /* CALM-10: the caution chip at a check button when the question is not asked again */
 .cchip{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 12px;border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
 .cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -422,22 +407,18 @@ body{margin:0}
 .main.stale .meter .num,.main.stale .kv .num{color:var(--text-3)}
 
 /* 2026-12-09 pack 4 (HighBar 13.4.2 re-audit: Partly and Open rows) */
-/* COMP-40: hover fill where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
-@media (hover:hover){.btn:not([disabled]):hover,.tbtn:not([disabled]):hover,.cchip:hover,.round:not([disabled]):hover,.seg button:not([disabled]):hover,.bchip:hover,.chooser:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.prow:hover,.steps button:hover,.toast button:hover,.tile:hover .ib,.vt .vc:not([disabled]):hover{box-shadow:inset 0 0 0 100vmax var(--hover)}
-  .bchip.sel:hover,.prow.sel:hover{box-shadow:inset var(--sel-bar) 0 0 var(--accent),inset 0 0 0 100vmax var(--hover)}}
+/* COMP-40, COL-05: hover is a solid step up the ramp where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
+@media (hover:hover){.btn:not(.pri):not([disabled]):hover,.chooser:hover,.round:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover,.seg button:not([aria-pressed=true]):not([aria-selected=true]):not([disabled]):hover,.steps button:not([aria-current=step]):hover{background:var(--hv-2)}
+  .btn.pri:not([disabled]):hover{background:var(--a-hv)}
+  .tbtn:not([disabled]):hover,.cchip:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.bchip:not(.sel):hover,.prow:not(.sel):hover,.tile:not([aria-current=page]):hover .ib{background:var(--hv-0)}
+  .seg button[aria-pressed=true]:not([disabled]):hover,.seg button[aria-selected=true]:not([disabled]):hover,.steps button[aria-current=step]:hover,.bchip.sel:hover,.prow.sel:hover{background:var(--hv-3)}}
 /* LAYOUT-09: a value in a list (Volume chain, passive filter) in the heading size, so a pane keeps at most 3 text sizes */
 .vs.vs-list{font-size:var(--fs-head)}
 /* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
-.setcol{max-width:calc(720px*var(--fsk))}
 /* label above value: each stat takes the full width when 3 do not fit, so a label never breaks inside a word */
 /* two stepper columns while each has room; one column at a large font scale */
 /* the passive plot measures its width in caption sizes: under 30 of them, the minor frequency labels go (A11Y-13) */
-.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
 /* the plot gives up height first (to 44 × font scale), then the column scrolls */
-.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
-@container (width < 30em){.ax.minor{display:none}}
-.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
 
 /* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
 /* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
@@ -448,6 +429,67 @@ body{margin:0}
 .screen>.card.scroll:first-child{padding-left:4px;margin-left:-4px}
 .screen>.card.scroll:last-child{padding-right:4px;margin-right:-4px}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}
+
+/* 2026-12-12 HighBar 17.2.0 audit */
+/* DATA-29: a direct label at the right end of a line, on a well plate */
+.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 4px}
+/* DATA-17: the live spectrum has a second cue beside the word Live: a 1 px top edge line in text-2; held and off have none */
+.well.live{box-shadow:inset 0 1px 0 var(--text-2)}
+/* LAYOUT-17: pane headings sit on one baseline: one style, one 48 dp line box */
+/* MOT-08: with the system setting, nothing animates (stronger than any transition above) */
+@media (prefers-reduced-motion: reduce){.app[data-theme] *{transition:none;animation:none}}
+}
+
+@layer screens{
+/* car diagram (Speakers, Auto-tune step 3) */
+.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
+.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
+.stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
+.car-wheel{fill:var(--trk)}
+.car-glass{fill:var(--trk);opacity:.6}
+.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
+.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
+.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
+.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
+.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
+.field{fill:none;stroke:var(--text-2);stroke-width:2}
+.field-dot{fill:var(--text-1)}
+.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
+.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
+.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.pin i{display:block;border-radius:50%;background:var(--text-2)}
+.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
+.pin.S i{border-radius:0;background:var(--text-1)}
+.pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
+.pin .dly.off{opacity:.35}
+.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
+.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
+.key i.H{background:transparent;border:2px solid var(--text-2)}
+.key i.D{background:transparent;border:2px dashed var(--text-1)}
+
+/* start view, driving panel, Car setup */
+.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
+.start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:12px}
+.start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em}
+.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
+.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
+.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
+.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
+.drvline{padding:0 0 4px}
+.main.drive .prow{min-height:var(--h-drive)}
+.setcol{max-width:calc(var(--w-form)*var(--fsk))}
+.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
+.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
+@container (width < 30em){.ax.minor{display:none}}
+.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
+.phead{min-height:var(--h-control);display:flex;align-items:center}
+}
 
 .gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:auto;align-content:start}
 .gc{padding:16px 0;display:flex;flex-direction:column;gap:12px;min-width:0;border-top:1px solid var(--sep)}
@@ -460,7 +502,7 @@ body{margin:0}
   <nav class="rail" aria-label="Main (gallery example)">
     <button class="tile" aria-current="page"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg></span>Speakers</button>
-    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>System</button>
+    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.4"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>Car setup</button>
     <div class="grow"></div>
     <div class="railsep" aria-hidden="true"></div>
     <button class="tile" aria-label="Theme: Night. Switch to Day"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></span>Night</button>
@@ -474,7 +516,7 @@ body{margin:0}
     </header>
     <div class="gal">
       <section class="card gc">
-        <div class="cap">Buttons: secondary, then the primary last in its row (one per view). Accent fill only here and on the current rail tile. Off keeps its edge; pills at least 120 dp. Hover: a light overlay (pointer only). Pressed: overlay, content 1 dp lower. Focus: a 2 dp accent ring 2 dp outside the edge of every control. Scroll areas keep 4 dp of room for it</div>
+        <div class="cap">Buttons: secondary, then the primary last in its row (one per view). Accent fill only here and on the current rail tile. Off keeps its edge; pills at least 120 dp. Hover (pointer only): a solid step up the surface ramp. Pressed: two steps up, content 1 dp lower. Focus: a 2 dp accent ring 2 dp outside the edge of every control. Scroll areas keep 4 dp of room for it</div>
         <div class="hstack" style="flex-wrap:wrap;gap:8px"><button class="btn" disabled>Saved</button><button class="btn">Load to B</button><button class="btn pri">Load</button></div>
         <div class="hstack"><button class="round" aria-label="Add band"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button><button class="round" aria-label="Less" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button></div>
       </section>
@@ -491,8 +533,8 @@ body{margin:0}
       <section class="card gc">
         <div class="cap">Band chips: selected (edge bar), rest, off (solid muted band), not confirmed</div>
         <button class="bchip sel"><span class="cd" style="--bc:var(--b1);--bco:var(--b1-off)">1</span><span class="med">140</span><span class="gv">−3.0</span></button>
-        <button class="bchip off"><span class="cd" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><span class="med">1.06k</span><span class="gv">off</span></button>
-        <button class="bchip"><span class="cd" style="--bc:var(--b3);--bco:var(--b3-off)">3</span><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg><span class="med">3.5k</span><span class="gv">−2.0</span></button>
+        <button class="bchip off"><span class="cd" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><span class="med">1059</span><span class="gv">off</span></button>
+        <button class="bchip"><span class="cd" style="--bc:var(--b3);--bco:var(--b3-off)">3</span><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg><span class="med">3.5k</span><span class="gv">−2.0</span></button>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Value tile: label, value (tap to enter a number), 48 dp steppers</div>
@@ -503,8 +545,8 @@ body{margin:0}
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Rows with a stepper (56 dp; value and smaller unit on one baseline); label/value facts. A value in a list is in the heading size (at most 3 text sizes in a pane)</div>
-        <div class="row"><div class="rlbl">Loudness amount</div><button class="round" aria-label="Less loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60<span class="u">%</span></div><button class="round" aria-label="More loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="row"><div class="rlbl">Fade</div>
+        <div class="row"><div class="rlbl">Loudness amount</div><button class="round" aria-label="Less loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60%</div><button class="round" aria-label="More loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="row"><div class="rlbl">Head-unit fade</div>
           <button class="round" aria-label="Fade to the front"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">Rear 3</div><button class="round" aria-label="Fade to the rear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="kv"><span>Sound chip</span><span class="num">C32107, sound id 6</span></div>
         <div class="row"><span class="ord">2</span><div class="rlbl">Head-unit volume<div class="rsub">Steering wheel and quick settings, 0 to 36</div></div><div class="vs vs-list" style="text-align:right">14 of 36</div></div>
@@ -517,10 +559,10 @@ body{margin:0}
       </section>
       <section class="card gc">
         <div class="cap">Status: shape and word for exceptions; a normal state is plain text</div>
-        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Rear high-pass removes rear bass</span>
-        <span class="st dan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg>Clipping into the HK amp</span>
+        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Rear high-pass removes rear bass</span>
+        <span class="st dan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.83 2.5H15.17Q16 2.5 16.59 3.09L20.91 7.41Q21.5 8 21.5 8.83V15.17Q21.5 16 20.91 16.59L16.59 20.91Q16 21.5 15.17 21.5H8.83Q8 21.5 7.41 20.91L3.09 16.59Q2.5 16 2.5 15.17V8.83Q2.5 8 3.09 7.41L7.41 3.09Q8 2.5 8.83 2.5z"></path><path d="M12 7.5v6M12 16.5v.2"></path></svg>Clipping into the HK amp</span>
         <span class="st ok">Connected</span>
-        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Link lost <span class="num">12</span>&nbsp;s ago: reconnecting…</span>
+        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Link lost <span class="num">12</span>&nbsp;s ago: reconnecting…</span>
       </section>
       <section class="card gc">
         <div class="cap">Status: waiting, not checked; switch that cannot change</div>
@@ -535,15 +577,15 @@ body{margin:0}
         <div class="cap">Start view: title, lead, check rows, one action at the left (no rail). After an update: the choice pair in one style, Recommended under the safe choice</div>
         <div class="start-in" style="width:auto"><h1 class="t-head strong" style="font-size:var(--fs-head)">Sound chip did not reply</h1>
           <p class="lead">Nothing was changed. Try again in a moment.</p>
-          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit EQ</div><div class="code">sound update 1</div></div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>No reply in 5&nbsp;seconds</span></div>
-          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit EQ</div><div class="code">module 4, update 1</div></div><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Not read: other sound chip</span></div>
+          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit equalizer</div><div class="rsub">sound update 1</div></div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>No reply in 5&nbsp;seconds</span></div>
+          <div class="row" style="min-height:56px"><div class="rlbl"><div class="med">Head-unit equalizer</div><div class="rsub">module 4, update 1</div></div><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Not read: other sound chip</span></div>
           <div class="foot start"><div class="fgrid"><button class="btn pri">Try again</button></div></div>
-          <div class="foot start"><div class="fgrid"><span class="fcell"><button class="btn">Keep the head-unit EQ</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn">Load “Recommended v3, WRX HK”</button></span></div></div></div>
+          <div class="foot start"><div class="fgrid"><span class="fcell"><button class="btn">Keep the head-unit equalizer</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn">Load “Recommended v3, WRX HK”</button></span></div></div></div>
       </section>
       <section class="card gc">
-        <div class="cap">Level bar as a bullet graph: target band 55–77 %, the measure narrower; number and unit at the end, Live; empty before the first read</div>
+        <div class="cap">Level bar as a bullet graph: target band 55–77%, the measure narrower; number and unit at the end, Live; empty before the first read</div>
         <div class="col" style="gap:4px">
-          <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64" aria-valuetext="64&nbsp;%, target 55 to 77&nbsp;%"><div class="fill" style="width:64%"></div><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">64<span class="u">%</span></span></div>
+          <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64" aria-valuetext="64%, target 55 to 77%"><div class="fill" style="width:64%"></div><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">64%</span></div>
           <div class="hstack"><div class="marks grow" aria-hidden="true"><span style="left:55%">55</span><span style="left:77%">77</span></div><span class="live" style="min-width:64px;justify-content:flex-end"><i></i>Live</span></div>
         </div>
         <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level before the first read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No reading"><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">—</span></div>
@@ -554,21 +596,21 @@ body{margin:0}
         <div class="cap">Driving panel: replaces the bands area while the car moves</div>
         <div class="drvp" style="min-height:0;border-top:0;padding:0;flex-wrap:wrap">
           <div class="seg tall" role="group" aria-label="Compare A, B or bypass"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">Bypass</button></div>
-          <div class="col" style="gap:4px"><span class="dname">Recommended v3, WRX HK</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands.</span></div>
+          <div class="col" style="gap:4px"><span class="dname">Recommended v3, WRX HK</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands.</span></div>
         </div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Recently deleted preset, with Restore; inline caution with its action</div>
         <div class="dhead" style="margin-top:0;border-top:0;padding-left:0">Recently deleted</div>
         <div class="drow" style="padding-left:0"><span class="rlbl">Auto-tune 5 Dec</span><button class="btn">Restore</button></div>
-        <div class="hstack" style="flex-wrap:wrap"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn">Ask again</button></div>
+        <div class="hstack" style="flex-wrap:wrap"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn">Ask again</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Setting rows (System, Display: one 720 dp column). Motion; a switch row (the whole row is the target, label included). Calm with the caption that says what it does</div>
+        <div class="cap">Setting rows (Car setup, Display: one 720 dp column). Motion; a switch row (the whole row is the target, label included). Cabin light: a choice, Follow music or Still</div>
         <div class="row"><div class="rlbl">Motion</div><div class="seg" role="group" aria-label="Motion"><button aria-pressed="true">System</button><button aria-pressed="false">Reduced</button></div></div>
         <button class="swrow" role="switch" aria-checked="true"><span class="rlbl">Lock editing while driving</span><span class="sw"><span class="trk"><span class="knb"></span></span>On</span></button>
         <button class="swrow" role="switch" aria-checked="false"><span class="rlbl">Media gain correction</span><span class="sw"><span class="trk"><span class="knb"></span></span>Off</span></button>
-        <button class="swrow" role="switch" aria-checked="true"><span class="rlbl">Calm<span class="rsub" style="display:block">Cabin light still, spectrum off</span></span><span class="sw"><span class="trk"><span class="knb"></span></span>On</span></button>
+        <div class="row"><div class="rlbl">Cabin light</div><div class="seg" role="group" aria-label="Cabin light"><button aria-pressed="true">Follow music</button><button aria-pressed="false">Still</button></div></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Row without location: one line before the Android request, then the action; refused: Ask again; refused twice: Open app settings. The switch stays off and never asks</div>
@@ -577,7 +619,7 @@ body{margin:0}
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Off control with its reason; default values say Example until the owner changes one, then Entered; quiet text button (Delete with the name). Speaker row: the place above the model; Change opens the name dialog</div>
-        <div class="row"><div class="rlbl">Amount<div class="why">Used with Loudness: App</div></div><button class="round" aria-label="Less loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60&nbsp;%</div><button class="round" aria-label="More loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        <div class="row"><div class="rlbl">Amount<div class="why">Used with Loudness: App</div></div><button class="round" aria-label="Less loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60%</div><button class="round" aria-label="More loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="row"><div class="rlbl">Left distance<div class="rsub">Example</div></div><button class="round" aria-label="Closer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">95<span class="u">cm</span></div><button class="round" aria-label="Farther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
         <div class="row"><div class="rlbl"><div class="rsub">Dash</div><div class="med">Kicker KSC270</div><div class="why">Example</div></div><button class="btn" aria-label="Change the speaker in the dash">Change</button></div>
         <div class="offr"><button class="tbtn" disabled>Delete “Recommended v3, WRX HK”</button><span class="why">The preset in use cannot be deleted</span></div>
@@ -586,7 +628,7 @@ body{margin:0}
         <div class="cap">Dialog fields (radius 8). Name field (“Model” in “Speaker in the &lt;place&gt;”), with the caution under it and the count at 40. Number entry, range between label and field. Footer: one width, secondary left, primary right</div>
         <div class="dlg" role="group" aria-label="Example name dialog" style="width:auto;box-shadow:none">
           <div class="col" style="gap:4px"><label class="rsub" for="g-name">Name</label><input class="inp" id="g-name" type="text" value="" maxlength="40" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="true" aria-errormessage="g-name-m">
-            <div class="fmsg" id="g-name-m"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Name: 1 to 40 characters.</span></div></div>
+            <div class="fmsg" id="g-name-m"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Name: 1 to 40 characters.</span></div></div>
           <div class="col" style="gap:4px"><label class="rsub" for="g-num">Frequency in Hz</label><span class="fhint" id="g-num-h">20&nbsp;Hz to 20&nbsp;kHz</span><input class="inp num" id="g-num" type="text" inputmode="decimal" value="1060" autocomplete="off" enterkeyhint="done" aria-describedby="g-num-h"></div>
           <div class="foot"><div class="fgrid"><span class="fcell"><button class="btn">Cancel</button></span><span class="fcell"><button class="btn pri">Set</button></span></div></div>
         </div>
@@ -594,17 +636,27 @@ body{margin:0}
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Graph well: in Night a step lighter than the page, with a hairline edge. Legend and cautions on a well plate; Live; unconfirmed handle (badge). A handle is a slider: Left and Right change the frequency, Up and Down the gain</div>
         <div class="well" style="height:150px">
-          <div class="over legend" style="left:12px;flex-direction:column;align-items:flex-start;gap:4px"><span class="lg"><i class="spec"></i>Media, with this EQ</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span></div>
+          <div class="over legend" style="left:12px;flex-direction:column;align-items:flex-start;gap:4px"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span></div>
           <div class="over" style="right:12px;top:12px"><span class="live plate"><i></i>Live</span></div>
-          <button class="node" role="slider" aria-label="Band 2" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="140" aria-valuetext="140&nbsp;Hz, −3.0&nbsp;dB, not confirmed" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" style="left:70%;top:70%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></button>
+          <button class="node" role="slider" aria-label="Band 2" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="140" aria-valuetext="140&nbsp;Hz, −3.0&nbsp;dB, not confirmed" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" style="left:70%;top:70%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></button>
           <div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto"><span class="lg"><i class="chip"></i>What the sound chip runs</span></div>
         </div>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Volume check rows: the measured distortion at each step; above 3 % the caution mark and Clips. Passive-filter speaker choice: the models entered in System, This car</div>
+        <div class="cap">Live spectrum: the word Live and a 1 px top edge line of the well in text-2. Held: the word, no line. The smoothing is said once. Each line has a direct label at its right end. A paused spectrum says why, in place</div>
+        <div class="well live" style="height:120px">
+          <div class="over legend" style="left:12px;flex-direction:column;align-items:flex-start;gap:4px"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="why plate">Smoothed 1/24 octave</span></div>
+          <div class="over" style="right:12px;top:12px"><span class="live plate"><i></i>Live</span></div>
+          <div class="dl" style="top:62%" aria-hidden="true">Before</div><div class="dl" style="top:38%" aria-hidden="true">Target</div>
+        </div>
+        <div class="well" style="height:64px"><div class="over" style="left:12px;top:12px"><span class="live plate">Held</span></div></div>
+        <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span>
+      </section>
+      <section class="card gc" style="grid-column:span 2">
+        <div class="cap">Volume check rows: the measured distortion at each step; above 3% the caution mark and Clips. Passive-filter speaker choice: the models entered in Car setup, This car</div>
         <div class="col" style="gap:0">
-          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 20</div><span class="st ok">0.8&nbsp;% distortion</span></div>
-          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 36</div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Clips: 4&nbsp;% distortion</span></div>
+          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 20</div><span class="st ok">0.8% distortion</span></div>
+          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 36</div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Clips: 4% distortion</span></div>
         </div>
         <div class="seg" role="group" aria-label="Speaker" style="align-self:flex-start"><button aria-pressed="true">Dash: Kicker KSC270</button><button aria-pressed="false">Front doors: JL Audio C1-650x</button></div>
       </section>
@@ -626,7 +678,7 @@ body{margin:0}
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Busy button keeps its width (the longer label holds it); caution chip at a check that is not asked again, before the primary</div>
         <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn"><span class="stk"><span>Stop</span><span class="ghost" aria-hidden="true">Run the volume check</span></span></button><button class="btn pri"><span class="stk"><span>Saving</span><span class="ghost" aria-hidden="true">Saving</span></span></button></div>
-        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button><button class="btn pri">Run the volume check</button></div>
+        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Sound source does not come back</button><button class="btn pri">Run the volume check</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Type: copy style for multi-line captions; a strong style per size (one weight step up); values in the sub-value size</div>

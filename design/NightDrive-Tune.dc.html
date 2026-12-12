@@ -14,24 +14,39 @@
 /* Night drive: CarPlay structure, car-OEM surfaces, pro-audio graph, cabin ambient light. Frame 1333 x 640 dp.
    Only custom properties hold literal values; every rule below uses var(--...). DESIGN.md, Night drive. */
 @font-face{font-family:"Inter";src:url(/_blob/821b77b05b01bc5e899d0f54e8219bb5) format("woff2");font-weight:100 900;font-display:swap}
-body{margin:0}
+/* PLAT-41: one cascade order; later layers win over earlier ones */
+@layer reset,tokens,base,components,screens;
 
-/* ---- tokens: type (ratio about 1.25), weight, shape, motion */
+@layer reset{
+/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
+body{margin:0}
+.app *{box-sizing:border-box}
+.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
+.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
+.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
+.app p,.app h1,.app h2{margin:0}
+}
+
+@layer tokens{
+/* ---- tokens: type (ratio about 1.25; sizes in rem, root 16 px, TYPE-31; one display size, TYPE-33), weight, shape, motion */
 /* --fsk is the Android font size (Settings, Display); the owner's head unit uses 1.25. Text and the few boxes that hold one line of text grow with it. */
-.app{--fsk:1;--fs-cap:calc(15px*var(--fsk));--fs-body:calc(18px*var(--fsk));--fs-head:calc(22px*var(--fsk));--fs-sub:calc(28px*var(--fsk));--fs-title:calc(36px*var(--fsk));--fs-value:calc(40px*var(--fsk));
+.app{--fsk:1;--fs-cap:calc(.9375rem*var(--fsk));--fs-body:calc(1.125rem*var(--fsk));--fs-head:calc(1.375rem*var(--fsk));--fs-sub:calc(1.75rem*var(--fsk));--fs-value:calc(2.5rem*var(--fsk));
   --fw-normal:450;--fw-medium:560;--fw-strong:700;
   --r-1:12px;--r-2:18px;--r-3:24px;--r-4:28px;
-  --shadow-1:0 8px 24px oklch(0 0 0 / .40),0 1px 3px oklch(0 0 0 / .35);
-  --shadow-2:0 24px 64px oklch(0 0 0 / .55),0 2px 8px oklch(0 0 0 / .40);
-  --dur-dialog:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
+  --shadow-1:0 8px 24px oklch(0 0 265 / .40),0 1px 3px oklch(0 0 265 / .35);
+  --shadow-2:0 24px 64px oklch(0 0 265 / .55),0 2px 8px oklch(0 0 265 / .40);
+  /* dialog in 200 ms, out 150 ms = 75 % (MOT-02, MOT-46); curves are tokens, each transition names one (MOT-04) */
+  --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:8px;--nudge:1px;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
   --b1-off:color-mix(in oklch,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklch,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklch,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklch,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklch,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklch,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklch,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklch,var(--b8) 40%,var(--bg));
   /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
-  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
+  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--inset-top:16px;--sel-bar:4px;
+  /* content widths (LAYOUT-05) */
+  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;
   /* copy line heights in sp: they scale with the font size (TYPE-14) */
-  --lh-cap-copy:calc(22px*var(--fsk));--lh-body-copy:calc(26px*var(--fsk));
+  --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
   /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 56 row, 64 driving row; segments 44 inside a 48 track */
@@ -41,64 +56,67 @@ body{margin:0}
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
-  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
-  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);--hover:oklch(1 0 0 / .05);
-  --b1:oklch(.76 .14 25);--b2:oklch(.82 .14 75);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
-  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 330);--b8:oklch(.80 .09 100);--on-band:oklch(.15 0 0)}
+  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);
+  /* hover and pressed are solid steps up the surface ramp (COL-05): hv-N and pr-N for a control on surface N (0 page, 2 control, 3 selected); a-hv and a-pr for the primary fill */
+  --hv-0:oklch(.215 .008 265);--pr-0:oklch(.27 .009 265);--hv-2:oklch(.33 .010 265);--pr-2:oklch(.38 .010 265);--hv-3:oklch(.38 .010 265);--pr-3:oklch(.43 .010 265);--a-hv:oklch(.50 .170 256);--a-pr:oklch(.46 .155 256);
+  /* band hues (DATA-28): 350, 100, 135, 175, 225, 285, 315, 50 = 30 to 65 degrees apart; b1 is 35 from danger (25), b2 is 20 from caution (80), b8 is 25 from danger and 30 from caution */
+  --b1:oklch(.76 .14 350);--b2:oklch(.82 .14 100);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
+  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 315);--b8:oklch(.80 .09 50);--on-band:oklch(.15 .004 265)}
 /* ---- tokens: colour, Day */
 .app[data-theme=day]{color-scheme:light;
-  --bg:oklch(.94 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
+  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
   --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
   --text-1:oklch(.18 .006 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
-  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.60 .129 70);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
-  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);--hover:oklch(.2 .01 265 / .04);
-  --b1:oklch(.52 .17 25);--b2:oklch(.52 .12 65);--b3:oklch(.50 .14 140);--b4:oklch(.50 .10 180);
-  --b5:oklch(.50 .14 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .19 335);--b8:oklch(.50 .09 100);--on-band:oklch(.99 0 0)}
+  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;
+  --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.955 .003 265);--pr-3:oklch(.925 .004 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
+  --b1:oklch(.52 .17 350);--b2:oklch(.52 .10 100);--b3:oklch(.50 .14 140);--b4:oklch(.50 .09 180);
+  --b5:oklch(.50 .105 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .17 315);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
 
 /* ---- COL-34: the tokens above are inside sRGB at their L and hue (chroma lowered to the sRGB edge). Only Day accent-fill
    gains 10 % or more chroma in P3 (0.177 to 0.20, 13 %), so only it has a P3 value. */
 @media (color-gamut: p3){.app[data-theme=day]{--accent-fill:oklch(.52 .20 256)}}
+}
 
+@layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
 .app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
   font-family:"Inter",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
 .app[data-side=right]{flex-direction:row-reverse}
-.app *{box-sizing:border-box}
-/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
-.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
-.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
-.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
 .app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg h2:focus{outline:2px solid var(--accent);outline-offset:2px}
 /* figures: tabular only on number styles (TYPE-15); body text keeps proportional figures */
 .num,.ax,.vnum,.vs,.big,.bchip,.ord,.svgt,.readout b{font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
-.app p,.app h1,.app h2{margin:0}
 .ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grow{flex:1}.muted{color:var(--text-3)}.sec{color:var(--text-2)}.med{font-weight:var(--fw-medium)}.strong{font-weight:var(--fw-strong)}
 .t-cap{font-size:var(--fs-cap)}.t-head{font-size:var(--fs-head)}
 .hstack{display:flex;align-items:center;gap:var(--sp-control-inset)}
+}
 
+@layer components{
 /* ---- rail: CarPlay app tiles on the driver's side */
-.rail{width:calc(96px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0;overflow-y:auto}
-.tile{width:calc(88px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
+/* LAYOUT-07: the rail is as wide as its longest label (a label may wrap to 2 lines) plus 12 dp each side */
+.rail{width:fit-content;max-width:calc(120px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px;overflow-y:auto}
+.tile{width:auto;min-width:calc(72px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
 .tile .ib{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
-.tile .ib .ic{width:24px;height:24px}
+.tile .ib .ic{width:20px;height:20px;stroke-width:1.75}
 .tile[aria-current=page]{color:var(--text-1)}
 .tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
 
 /* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-control-inset);padding:var(--inset-win)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-group);padding:var(--inset-top) var(--inset-win)}
 .head{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-related)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
+.head h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:0}
 .screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:var(--sp-panel)}
@@ -158,9 +176,10 @@ body{margin:0}
 .bcard{height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
 .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:var(--sp-related);overflow:auto;align-content:start}
-.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:1px solid var(--edge);border-radius:var(--r-1);background:transparent;display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
+/* COMP-43: a band chip has a 1 px edge and no fill at rest; only the selected chip is filled */
 .bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
 .insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
@@ -173,7 +192,7 @@ body{margin:0}
 .seg.compact button{padding:0 12px}
 .over.legend{max-width:60%}
 .vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:4px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;line-height:var(--lh-value);white-space:nowrap}
-.vt .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:0;letter-spacing:0;white-space:nowrap}
+.vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:0;white-space:nowrap}
 
 
 /* ---- tabs inside a screen: the segmented look, role tab */
@@ -195,13 +214,12 @@ body{margin:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
 .vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
-.vs .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.vs .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
 .kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
 .kv>span:first-child{color:var(--text-3)}
-.code{font-family:ui-monospace,monospace;font-size:var(--fs-cap);color:var(--text-3)}
 .note{font-size:var(--fs-cap);color:var(--text-2);max-width:72ch;line-height:var(--lh-copy)}
 .big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em}
-.big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.big .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
 
 /* ---- radio rows and presets */
 .radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
@@ -227,7 +245,7 @@ body{margin:0}
 .ord{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s2)}
 .ord svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s2);overflow:hidden}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--accent);z-index:1}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--text-2);z-index:1}
 /* level bar as a bullet graph: the target band drawn as a band, the measure a bar 1/3 of its height (DATA-43) */
 .bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--trk)}
 .bar.bullet .fill{top:7px;bottom:7px;border-radius:var(--r-1)}
@@ -235,40 +253,9 @@ body{margin:0}
 .pos.done{background:var(--text-1);color:var(--bg)}
 .pos.now{background:var(--s3);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
 
-/* ---- car diagram */
-.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
-.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
-.stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
-.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
-.car-wheel{fill:var(--trk)}
-.car-glass{fill:var(--trk);opacity:.6}
-.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
-.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
-.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
-.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
-.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
-.field{fill:none;stroke:var(--text-2);stroke-width:2}
-.field-dot{fill:var(--text-1)}
-.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
-.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
-.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
-.pin i{display:block;border-radius:50%;background:var(--text-2)}
-.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
-.pin.S i{border-radius:0;background:var(--text-1)}
-.pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
-.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
-.pin .dly.off{opacity:.35}
-.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
-.key span{display:inline-flex;align-items:center;gap:8px}
-.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
-.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
-.key i.H{background:transparent;border:2px solid var(--text-2)}
-.key i.D{background:transparent;border:2px dashed var(--text-1)}
-
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
-.dlg{width:calc(560px*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
+.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
 .inp{min-height:56px;padding:0 16px;border-radius:var(--r-1);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
 .l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
@@ -287,10 +274,6 @@ body{margin:0}
 .toast button.q{color:var(--text-2);font-weight:var(--fw-medium);text-decoration:none}
 .toast .tlive{margin-right:8px}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
-.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-win)}
-.start-in{width:760px;max-width:100%;display:flex;flex-direction:column;gap:12px}
-.start h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em}
-.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch;line-height:var(--lh-copy)}
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
 .app[data-motion=reduced] *{transition:none;animation:none}
@@ -312,11 +295,6 @@ body{margin:0}
 /* link lost: chip values are stale (DATA-07) */
 .main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
 /* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
-.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
-.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
-.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
-.drvline{padding:0 0 4px}
-.main.drive .prow{min-height:var(--h-drive)}
 /* recently deleted presets: one row each, with Restore */
 .drow{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 16px;color:var(--text-2)}
 .drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -354,6 +332,8 @@ body{margin:0}
 .plate,.over.legend>.st,.over.legend>.lg{background:var(--well);border-radius:var(--r-1);padding:4px 8px}
 /* LAYOUT-08: status lines in a reserved slot */
 .sline{min-height:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* TYPE-42: a status line that carries an instruction is body size */
+.sline .st,.drvline,.drvp .st{font-size:var(--fs-body)}
 /* NAV-43: a control and the reason it is off */
 .offr{display:flex;flex-direction:column;gap:4px}
 /* recently deleted as a heading (A11Y-16) */
@@ -362,10 +342,12 @@ body{margin:0}
 .fmsg{min-height:20px}
 
 /* 2026-12-09 pack 3 (HighBar 13.4.2 audit, S4 rows) */
-/* MOT-18: dialogs fade in at the dialog duration; reduced motion removes it */
-@keyframes dlg-in{from{opacity:0}to{opacity:1}}
-.scrim{animation:dlg-in var(--dur-dialog) var(--ease-out)}
-/* MOT-51: after 10 reveals the signature moment uses the dialog duration */
+/* MOT-18, MOT-29: dialogs fade in at the dialog duration with an opacity transition; reduced motion removes it */
+.scrim{opacity:1;transition:opacity var(--dur-dialog) var(--ease-out)}
+@starting-style{.scrim{opacity:0}}
+/* closing: the dialog leaves in --dur-dialog-out (75 % of the way in); the app removes it after that time */
+.scrim.out{opacity:0;transition-duration:var(--dur-dialog-out);transition-timing-function:var(--ease-io)}
+/* MOT-51: the reveal plays in full once per session (and until 10 reveals are stored); later ones use the dialog duration */
 .sig-short .sig-after{transition-duration:var(--dur-dialog)}
 /* SPACE-12: dialog title 32 dp from the top (24 + 8), 12 dp to the body */
 .dlg>h2{margin-top:8px;margin-bottom:-4px}
@@ -390,10 +372,13 @@ body{margin:0}
 .swrow[disabled] .sw{color:var(--text-3)}
 .swrow[disabled] .trk{opacity:.45}
 /* TELL-37: a quiet text button, set apart */
-.tbtn{min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
+.tbtn{text-decoration:underline;min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
 .tbtn[disabled]{color:var(--text-3)}
-/* SURF-30: pressed: an overlay and the content 1 dp lower */
-.btn:active,.tbtn:active,.cchip:active,.round:active,.seg button:active,.bchip:active,.chooser:active,.swrow:active,.radio:active,.prow:active,.steps button:active,.toast button:active{box-shadow:inset 0 0 0 100vmax var(--press)}
+/* SURF-30, COL-05: pressed: a solid fill two steps up the ramp and the content 1 dp lower */
+.btn:not(.pri):active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:not([aria-pressed=true]):not([aria-selected=true]):active,.steps button:not([aria-current=step]):active{background:var(--pr-2)}
+.btn.pri:active{background:var(--a-pr)}
+.tbtn:active,.cchip:active,.swrow:active,.radio:active,.bchip:not(.sel):active,.prow:not(.sel):active,.tile:not([aria-current=page]):active .ib{background:var(--pr-0)}
+.seg button[aria-pressed=true]:active,.seg button[aria-selected=true]:active,.steps button[aria-current=step]:active,.bchip.sel:active,.prow.sel:active{background:var(--pr-3)}
 .btn:active,.tbtn:active{padding-top:calc(4px + var(--nudge));padding-bottom:calc(4px - var(--nudge))}
 .seg button:active,.steps button:active{padding-top:calc(2px + var(--nudge));padding-bottom:calc(2px - var(--nudge))}
 .round:active,.bchip:active,.chooser:active,.toast button:active{padding-top:2px}
@@ -413,8 +398,8 @@ body{margin:0}
 .t-head-s{font-size:var(--fs-head);font-weight:var(--fw-strong)}
 /* LAYOUT-09: delay values in the sub-value size */
 .big.sv{font-size:var(--fs-sub)}
-/* DATA-02: value and unit on one baseline, the unit smaller */
-.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px}
+/* DATA-02, TYPE-13: value and unit on one baseline; the unit changes size only, not colour or weight */
+.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px}
 /* CALM-10: the caution chip at a check button when the question is not asked again */
 .cchip{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 12px;border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
 .cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -422,22 +407,18 @@ body{margin:0}
 .main.stale .meter .num,.main.stale .kv .num{color:var(--text-3)}
 
 /* 2026-12-09 pack 4 (HighBar 13.4.2 re-audit: Partly and Open rows) */
-/* COMP-40: hover fill where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
-@media (hover:hover){.btn:not([disabled]):hover,.tbtn:not([disabled]):hover,.cchip:hover,.round:not([disabled]):hover,.seg button:not([disabled]):hover,.bchip:hover,.chooser:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.prow:hover,.steps button:hover,.toast button:hover,.tile:hover .ib,.vt .vc:not([disabled]):hover{box-shadow:inset 0 0 0 100vmax var(--hover)}
-  .bchip.sel:hover,.prow.sel:hover{box-shadow:inset var(--sel-bar) 0 0 var(--accent),inset 0 0 0 100vmax var(--hover)}}
+/* COMP-40, COL-05: hover is a solid step up the ramp where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
+@media (hover:hover){.btn:not(.pri):not([disabled]):hover,.chooser:hover,.round:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover,.seg button:not([aria-pressed=true]):not([aria-selected=true]):not([disabled]):hover,.steps button:not([aria-current=step]):hover{background:var(--hv-2)}
+  .btn.pri:not([disabled]):hover{background:var(--a-hv)}
+  .tbtn:not([disabled]):hover,.cchip:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.bchip:not(.sel):hover,.prow:not(.sel):hover,.tile:not([aria-current=page]):hover .ib{background:var(--hv-0)}
+  .seg button[aria-pressed=true]:not([disabled]):hover,.seg button[aria-selected=true]:not([disabled]):hover,.steps button[aria-current=step]:hover,.bchip.sel:hover,.prow.sel:hover{background:var(--hv-3)}}
 /* LAYOUT-09: a value in a list (Volume chain, passive filter) in the heading size, so a pane keeps at most 3 text sizes */
 .vs.vs-list{font-size:var(--fs-head)}
 /* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
-.setcol{max-width:calc(720px*var(--fsk))}
 /* label above value: each stat takes the full width when 3 do not fit, so a label never breaks inside a word */
 /* two stepper columns while each has room; one column at a large font scale */
 /* the passive plot measures its width in caption sizes: under 30 of them, the minor frequency labels go (A11Y-13) */
-.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
 /* the plot gives up height first (to 44 × font scale), then the column scrolls */
-.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
-@container (width < 30em){.ax.minor{display:none}}
-.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
 
 /* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
 /* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
@@ -449,6 +430,67 @@ body{margin:0}
 .screen>.card.scroll:last-child{padding-right:4px;margin-right:-4px}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}
 
+/* 2026-12-12 HighBar 17.2.0 audit */
+/* DATA-29: a direct label at the right end of a line, on a well plate */
+.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 4px}
+/* DATA-17: the live spectrum has a second cue beside the word Live: a 1 px top edge line in text-2; held and off have none */
+.well.live{box-shadow:inset 0 1px 0 var(--text-2)}
+/* LAYOUT-17: pane headings sit on one baseline: one style, one 48 dp line box */
+/* MOT-08: with the system setting, nothing animates (stronger than any transition above) */
+@media (prefers-reduced-motion: reduce){.app[data-theme] *{transition:none;animation:none}}
+}
+
+@layer screens{
+/* car diagram (Speakers, Auto-tune step 3) */
+.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
+.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
+.stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
+.car-wheel{fill:var(--trk)}
+.car-glass{fill:var(--trk);opacity:.6}
+.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
+.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
+.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
+.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
+.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
+.field{fill:none;stroke:var(--text-2);stroke-width:2}
+.field-dot{fill:var(--text-1)}
+.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
+.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
+.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.pin i{display:block;border-radius:50%;background:var(--text-2)}
+.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
+.pin.S i{border-radius:0;background:var(--text-1)}
+.pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
+.pin .dly.off{opacity:.35}
+.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
+.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
+.key i.H{background:transparent;border:2px solid var(--text-2)}
+.key i.D{background:transparent;border:2px dashed var(--text-1)}
+
+/* start view, driving panel, Car setup */
+.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
+.start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:12px}
+.start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em}
+.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
+.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
+.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
+.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
+.drvline{padding:0 0 4px}
+.main.drive .prow{min-height:var(--h-drive)}
+.setcol{max-width:calc(var(--w-form)*var(--fsk))}
+.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
+.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
+@container (width < 30em){.ax.minor{display:none}}
+.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
+.phead{min-height:var(--h-control);display:flex;align-items:center}
+}
+
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}">
@@ -458,9 +500,9 @@ body{margin:0}
     <button class="tile" aria-current="page"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg></span>Speakers</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path></svg></span>Auto-tune</button>
-    <button class="tile" aria-current="false" aria-label="Processing: loudness, road noise, volume"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Processing</button>
+    <button class="tile" aria-current="false" aria-label="Loudness: loudness, road noise, volume chain, media effects"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg></span>Loudness</button>
     <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg></span>Presets</button>
-    <button class="tile" aria-current="false" aria-label="System: this car, head unit, checks, display"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>System</button>
+    <button class="tile" aria-current="false" aria-label="Car setup: this car, head unit, system check, display"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.4"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>Car setup</button>
     <div class="grow"></div>
     <div class="railsep" aria-hidden="true"></div>
     <button class="tile" onClick="{{toggleTheme}}" aria-label="{{themeAria}}"><span class="ib"><sc-if value="{{isNight}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg></sc-if></span>{{themeLabel}}</button>
@@ -470,9 +512,9 @@ body{margin:0}
     <header class="head">
       <h1 class="vh">Tune</h1>
       <button class="chooser" aria-label="Preset: {{presetName}}{{presetState}}. Change preset"><span>{{presetShort}}<span class="muted">{{presetState}}</span></span><sc-if value="{{notPre}}" hint-placeholder-val="{{true}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></sc-if></button>
-      <div class="tslot"><div class="{{tCls}}"><span class="tlive" role="status" aria-live="polite"><sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{linkText}}</span></sc-if><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved: tap Save to try again.</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets.</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}">{{toastText}}</sc-if></span><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q" onClick="{{closeToast}}">Close</button></sc-if></div></div>
+      <div class="tslot"><div class="{{tCls}}"><span class="tlive" role="status" aria-live="polite"><sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{linkText}}</span></sc-if><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved. Tap Save to try again.</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets.</span></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}">{{toastText}}</sc-if></span><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q" onClick="{{closeToast}}">Close</button></sc-if></div></div>
       <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
-      <div class="seg" role="group" aria-label="EQ mode">
+      <div class="seg" role="group" aria-label="Equalizer mode">
         <sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for>
       </div>
       </sc-if>
@@ -485,7 +527,7 @@ body{margin:0}
     </header>
 
     <section class="card gcard" aria-label="Response at the driver’s seat">
-      <div class="well" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
+      <div class="{{tuneWellCls}}" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
         <svg viewBox="0 0 1000 400" preserveAspectRatio="none" role="img" aria-label="{{eqAria}}">
           <defs><linearGradient id="specfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--spec-top)"></stop><stop offset="1" style="stop-color:var(--spec-bottom)"></stop></linearGradient></defs>
           <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
@@ -497,18 +539,20 @@ body{margin:0}
         </svg>
         <div class="over legend" style="left:16px;flex-direction:column;align-items:flex-start;gap:4px">
           <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><span class="lg"><i class="spec"></i>{{specLegend}}</span></sc-if>
-          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The head unit rounds this EQ by up to {{readoutVal}}.</span></sc-if>
-          <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button></sc-if>
-          <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: sound chip spectrum shown.</span></sc-if>
-          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters are off: the head unit refused direct access. 1&nbsp;dB steps.</span></sc-if>
-          <sc-if value="{{unconfOn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{unconfText}}</span><button class="btn" onClick="{{resend}}">Send again</button></sc-if>
-          <sc-if value="{{lcOver}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{lcOverText}}</span><button class="btn" onClick="{{openHpf}}">Open Speakers</button></sc-if>
-          <sc-if value="{{micNoSpec}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn" onClick="{{micFix}}">{{micFixLabel}}</button></sc-if>
+          <sc-if value="{{specSmooth}}" hint-placeholder-val="{{true}}"><span class="why plate">Smoothed 1/24 octave</span></sc-if>
+          <sc-if value="{{capCall}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span></sc-if>
+          <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The head unit rounds this equalizer by up to {{readoutVal}}.</span></sc-if>
+          <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button><span class="why plate">The sound is analysed on this head unit. Nothing is recorded or sent.</span></sc-if>
+          <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: sound chip spectrum shown.</span></sc-if>
+          <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Exact filters are off: the head unit refused direct access. 1&nbsp;dB steps.</span></sc-if>
+          <sc-if value="{{unconfOn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{unconfText}}</span><button class="btn" onClick="{{resend}}">Send again</button></sc-if>
+          <sc-if value="{{lcOver}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{lcOverText}}</span><button class="btn" onClick="{{openHpf}}">Open Speakers</button></sc-if>
+          <sc-if value="{{micNoSpec}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn" onClick="{{micFix}}">{{micFixLabel}}</button></sc-if>
           <sc-if value="{{capIdle}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>{{idleText}}</span></sc-if>
         </div>
         <sc-if value="{{chipDashed}}" hint-placeholder-val="{{true}}"><div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto"><span class="lg"><i class="chip"></i>What the sound chip runs</span></div></sc-if>
         <div class="over" style="right:12px;top:8px;flex-direction:column;align-items:flex-end;gap:4px">
-          <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if>
+          <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if><sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live plate">Held</span></sc-if>
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
           <div class="seg"><button onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div></div>
           <sc-if value="{{chipSpecOff}}" hint-placeholder-val="{{false}}"><span class="why plate">Needs exact filters</span></sc-if>
@@ -516,7 +560,7 @@ body{margin:0}
         <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.cls}}" role="slider" onPointerDown="{{n.down}}" onClick="{{n.tap}}" onKeyDown="{{n.key}}" aria-label="{{n.hname}}" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="{{n.fnow}}" aria-valuetext="{{n.vt}}" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
+          <button class="{{n.cls}}" role="slider" onPointerDown="{{n.down}}" onClick="{{n.tap}}" onKeyDown="{{n.key}}" aria-label="{{n.hname}}" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="{{n.fnow}}" aria-valuetext="{{n.vt}}" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if></button>
         </sc-for>
       </div>
     </section>
@@ -529,7 +573,7 @@ body{margin:0}
       <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
       <div class="chipcol"><div class="chips" role="group" aria-label="Bands, from low to high frequency" onScroll="{{chipScroll}}">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
+          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg></sc-if><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span></button>
         </sc-for>
       </div><span class="t-cap sec num">{{bandCount}}</span></div>
       <div class="insp">
@@ -543,7 +587,7 @@ body{margin:0}
           <div class="grow"></div>
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
-            <button class="round" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"></path></svg></button>
+            <button class="round" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg></button>
           </sc-if>
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}"><button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
         </div>
@@ -566,7 +610,7 @@ body{margin:0}
     <sc-if value="{{drvTune}}" hint-placeholder-val="{{false}}">
       <section class="drvp" aria-label="Driving">
         <div class="seg tall" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
-        <div class="col" style="gap:4px"><span class="dname">{{presetName}}</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands.</span></div>
+        <div class="col" style="gap:4px"><span class="dname">{{presetName}}</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to edit bands.</span></div>
       </section>
     </sc-if>
   </div>
@@ -585,7 +629,7 @@ class Component extends DCLogic {
       screen:'tune', ab:'A', sel:0, activeId:'rec', preSel:'rec', dlg:null, nextId:5, undo:null,
       presets:[
         { id:'rec', name:'Recommended v3, WRX HK', meta:'6 bands, both seats', kind:'user', bands:rec },
-        { id:'stock', name:'Head-unit EQ', meta:'Read from the sound chip: 16 bands, all cut 1 to 4\u00a0dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
+        { id:'stock', name:'Head-unit equalizer', meta:'Read from the sound chip: 16 bands, all cut 1 to 4\u00a0dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3\u00a0dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0\u00a0dB', kind:'user', bands:[] },
         { id:'night', name:'Night drive, wider and deeper stage 3', meta:'4 bands, driver seat', kind:'user', bands:[{t:'pk',f:80,g:2,q:1,on:true},{t:'pk',f:400,g:-2,q:1.4,on:true},{t:'pk',f:2500,g:1,q:1,on:true},{t:'hs',f:9000,g:-2,q:0.7,on:true}] } ],
@@ -600,7 +644,7 @@ class Component extends DCLogic {
       spk:{ front:'JL Audio C1-650x', dash:'Kicker KSC270', rear:'JL Audio C1-650x', sub:'Harman Kardon, factory' },
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
       step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
-      conn:'ok', boot:16, i2cOk:true, vchk:0, vApplied:false, offUi:78,
+      conn:'ok', boot:16, i2cOk:true, spkEdited:{}, ampPicked:false, callStop:false, callBlock:false, vchk:0, vApplied:false, offUi:78,
       deleted:[], motion:'system', lockDrv:true, micPerm:'unasked', linkAt:0, now:0,
       // pack 3: meter caution (CALM-08), check questions not asked again (CALM-10), spectrum hold (DATA-54), first band row in view (DATA-44),
       // save and read states (STATE-02, STATE-03), reveal count (MOT-51)
@@ -718,12 +762,14 @@ class Component extends DCLogic {
     // kHz with 3 significant figures, so each stepper press shows a new number (audit T5)
     const kilo = f => { const k = f / 1000, t = k.toFixed(k < 10 ? 2 : k < 100 ? 1 : 0); return t.indexOf('.') >= 0 ? t.replace(/0+$/, '').replace(/\.$/, '') : t; };
     const fmtF = f => f >= 1000 ? kilo(f) + 'k' : String(Math.round(f));
-    const fmtHz = f => f >= 1000 ? (Math.abs(parseFloat(kilo(f)) * 1000 - f) >= 0.5 ? 'about ' : '') + kilo(f) + NB + 'kHz' : Math.round(f) + NB + 'Hz';
+    // whole Hz below 10 kHz, kHz with 2 decimals from 10 kHz (DATA-05, DATA-03)
+    const fmtHz = f => f >= 10000 ? (f / 1000).toFixed(2) + NB + 'kHz' : Math.round(f) + NB + 'Hz', fmtChip = f => f >= 10000 ? (f / 1000).toFixed(2) + 'k' : String(Math.round(f));
     // names never show "null": a missing name falls back to "this preset" (TELL-49)
     const nm = p => (p && typeof p.name === 'string' && p.name.trim()) ? p.name : 'this preset';
     const isTune = s.screen === 'tune', isAuto = s.screen === 'auto';
     const rmNow = this._rm || s.motion === 'reduced';
     // design review faults: link lost (DATA-07, STATE-18) and driving (PLAT-30); wOff = a control that writes to the chip or changes a setting is off
+    const callNow = s.fault === 'call'; // a phone call (head-unit source 2): live spectra and checks stop, nothing records the call
     const linkLost = s.fault === 'link', drv = s.fault === 'driving' && s.lockDrv, wOff = linkLost || drv, nodeOff = wOff;
     // the location note names the real reason (COPY-07); road noise needs the speed from the location (COMP-31)
     const locNo = s.fault === 'noloc' || s.fault === 'nogps', locAsk = s.fault === 'noloc', spdOn = s.spd && !locNo;
@@ -743,7 +789,7 @@ class Component extends DCLogic {
     const sel = Math.max(0, Math.min(s.sel, B.length - 1)), bsel = B[sel];
     const chip = this.chipOf(B), used = this.chipCount(B);
     let maxErr = 0; this.PTS.forEach(f => { if (f > 25 && f < 16000) maxErr = Math.max(maxErr, Math.abs(this.chipAt(chip, f) - this.eqAt(B, f))); });
-    // A edits; B shows the preset loaded to B; Bypass shows the flat response (the EQ is off)
+    // A edits; B shows the preset loaded to B; Bypass shows the flat response (the equalizer is off)
     const presB = s.presets.find(x => x.id === s.bId), abA = s.ab === 'A' || (s.ab === 'B' && !presB), shown = s.ab === 'off' ? [] : (abA ? B : presB.bands);
     const eqPath = this.path(f => this.eqAt(shown, f), 400), chipPath = this.path(f => this.chipAt(chip, f), 400);
     const TN = { pk:'Bell', ls:'Low shelf', hs:'High shelf', nt:'Notch', lc:'Low cut' };
@@ -758,7 +804,7 @@ class Component extends DCLogic {
           else if ((k === 'ArrowUp' || k === 'ArrowDown') && !flat) patch = { g:cl(Math.round((b.g + (k === 'ArrowUp' ? gStep : -gStep)) * 10) / 10, -12, 12) };
           else if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); return; }
           if (!patch) return; e.preventDefault(); if (sel !== i) this.setState({ sel:i }); this.upd(i, patch); },
-        freq:fmtF(b.f), gain: b.on ? (flat ? '' : fmtG(b.g)) : 'off',
+        freq:fmtChip(b.f), gain: b.on ? (flat ? '' : fmtG(b.g)) : 'off',
         cls:'node' + (on ? ' sel' : '') + (b.on ? '' : ' off'), bcls:'bchip' + (on ? ' sel' : '') + (b.on ? '' : ' off'),
         // design review: "Not confirmed" marks bands 2 and 4 (the head unit did not echo the write; audit T4)
         warn: s.fault === 'unconf' && (i === 1 || i === 3), ok: !(s.fault === 'unconf' && (i === 1 || i === 3)),
@@ -777,14 +823,14 @@ class Component extends DCLogic {
     const exact = s.exactChip || s.fx.exact;
     const gStep = s.fine && exact ? 0.1 : (exact ? 0.5 : 1);
     const params = bsel ? [
-      { label:'Frequency', val:fmtF(bsel.f).replace('k', ''), unit: bsel.f >= 1000 ? 'kHz' : 'Hz', dis:false, decDis: bsel.f <= 20, incDis: bsel.f >= 20000, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
+      { label:'Frequency', val: bsel.f >= 10000 ? (bsel.f / 1000).toFixed(2) : String(Math.round(bsel.f)), unit: bsel.f >= 10000 ? 'kHz' : 'Hz', dis:false, decDis: bsel.f <= 20, incDis: bsel.f >= 20000, dec:() => this.upd(sel, { f:cl(Math.round(bsel.f / Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), inc:() => this.upd(sel, { f:cl(Math.round(bsel.f * Math.pow(2, s.fine ? 1/48 : 1/12)), 20, 20000) }), decA:'Lower frequency', incA:'Higher frequency' },
       { label:'Gain', val: bsel.t === 'lc' || bsel.t === 'nt' ? '—' : fmtG(bsel.g), unit: bsel.t === 'lc' || bsel.t === 'nt' ? '' : 'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', decDis: bsel.g <= -12, incDis: bsel.g >= 12, dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
-      { label: bsel.t === 'lc' ? 'Slope' : 'Q', val: bsel.t === 'lc' ? '≈24' : bsel.q.toFixed(2).replace(/0$/, ''), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', decDis: bsel.q <= QR[bsel.t][0], incDis: bsel.q >= QR[bsel.t][1], dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), decA:'Wider', incA:'Narrower' }
+      { label: bsel.t === 'lc' ? 'Slope (estimate)' : 'Q (width)', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(2).replace(/0$/, ''), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', decDis: bsel.q <= QR[bsel.t][0], incDis: bsel.q >= QR[bsel.t][1], dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), decA:'Wider', incA:'Narrower' }
     ] : [];
     // tapping the value opens the number entry (COMP-27); not while driving or with the link lost
-    const NUM = [['f', 'Enter frequency', 'Frequency in Hz', '20' + NB + 'Hz to 20' + NB + 'kHz'], ['g', 'Enter gain', 'Gain in dB', MINUS + '12' + NB + 'dB to +12' + NB + 'dB'], ['q', 'Enter Q', 'Q', bsel ? String(QR[bsel.t][0]) + ' to ' + QR[bsel.t][1] : '']];
-    params.forEach((p, k) => { const N = NUM[k]; p.valA = p.label + ' ' + p.val + (p.unit ? NB + (p.unit === 'dB/oct' ? 'dB per octave' : p.unit) : '') + '. ' + N[1]; p.editOff = wOff || p.dis;
-      p.edit = () => { if (p.editOff) return; this.setState({ dlg:{ kind:'num', p:N[0], value: N[0] === 'f' ? String(Math.round(bsel.f)) : N[0] === 'g' ? String(bsel.g) : String(bsel.q) } }); }; });
+    const NUM = [['f', 'Enter frequency', 'Frequency in Hz', '20' + NB + 'Hz to 20' + NB + 'kHz'], ['g', 'Enter gain', 'Gain in dB', MINUS + '12' + NB + 'dB to +12' + NB + 'dB'], ['q', 'Enter Q', 'Q (width)', bsel ? String(QR[bsel.t][0]) + ' to ' + QR[bsel.t][1] : '']];
+    params.forEach((p, k) => { const N = NUM[k]; p.valA = p.label + ' ' + p.val + (p.unit ? NB + (p.unit === 'dB/oct' ? 'dB per octave, estimate' : p.unit) : '') + '. ' + N[1]; p.editOff = wOff || p.dis;
+      p.edit = () => { if (p.editOff) return; this.setState({ dlg:{ kind:'num', p:N[0], value: N[0] === 'f' ? String(Math.round(bsel.f)) : N[0] === 'g' ? String(bsel.g).replace('-', MINUS) : String(bsel.q) } }); }; });
     // a stepper at its limit is off (audit T15)
     params.forEach(p => { p.decOff = wOff || p.dis || !!p.decDis; p.incOff = wOff || p.dis || !!p.incDis; });
     // live spectrum (simulated music): chip = measured after the DSP, 16 bands; media = 1/24 octave; mic = whole system
@@ -794,7 +840,7 @@ class Component extends DCLogic {
     // the Mic source needs the Android microphone permission (PLAT-26)
     // the Mic segment asks on its own tap (NAV-26): no request on load
     const micOk = s.micPerm === 'ok', micNoSpec = isTune && s.spec === 'mic' && !micOk;
-    let specPath = '', specLine = '', specOn = isTune && s.spec !== 'off' && !capAsk && !(s.spec === 'mic' && !micOk);
+    let specPath = '', specLine = '', specOn = isTune && s.spec !== 'off' && !capAsk && !(s.spec === 'mic' && !micOk) && !callNow;
     if (specOn) { const T = s.specT * 0.36, beat = Math.pow(Math.max(0, Math.sin(T * 1.6)), 8), snare = Math.pow(Math.max(0, Math.sin(T * 1.6 + 1.6)), 10);
       const music = (f, i) => -26 - 2.6 * Math.abs(Math.log2(f / 1000)) - (f > 7000 ? 6 * Math.log2(f / 7000) : 0) + 12 * beat * Math.exp(-Math.pow(Math.log2(f / 55), 2) * 3) + 7 * snare * Math.exp(-Math.pow(Math.log2(f / 2500), 2) * 0.6) + 4 * Math.sin(T * 0.9 + i * 0.21) * Math.sin(T * 0.53 + i * 0.047) + 2.2 * Math.sin(T * 3.1 + i * 1.37);
       const yy = db => (40 + (-Math.max(-90, Math.min(0, db)) / 84) * 360).toFixed(1);
@@ -815,19 +861,21 @@ class Component extends DCLogic {
         const v = ease(s.spec, raw);
         specLine = 'M' + v.map((db, i) => (i / NPX * 1000).toFixed(1) + ' ' + yy(db)).join(' L'); specPath = specLine + ' L1000 400 L0 400 Z'; } }
     // no frame for 1 s: the last frame stays, fades to text-3 in 200 ms, and the well says "No sound" (MOT-15)
-    const specIdle = specOn && s.cap === 'idle', specLive = specOn && !specIdle && !s.hold;
-    // the legend names what the trace is; Media adds this EQ to the capture (DATA-08)
-    const specLegend = ({ post:'Media, with this EQ', mic:'Microphone', chip:'Chip, after the DSP' }[specSrc] || '') + (s.hold && specOn ? ', held' : '');
+    const specIdle = specOn && s.cap === 'idle', specLive = specOn && !specIdle && !s.hold, specHeld = specOn && s.hold;
+    // the legend names what the trace is; Media adds this equalizer to the capture (DATA-08)
+    const specLegend = ({ post:'Media, with this equalizer', mic:'Microphone', chip:'Sound chip, after the DSP' }[specSrc] || '') + (s.hold && specOn ? ', held' : '');
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
-    const specModes = [['off','Off'],['post','Media'],['mic','Mic'],['chip','Chip']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
+    const specModes = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']].map(o => ({ label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
     // strip content by screen
-    let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '';
+    let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
     if (isAuto && s.step === 3) {
       measPath = this.path(f => this.meas(f), 400); targetPath = this.path(f => this.target(f), 400);
+      { const yb = cl(this.Y(this.meas(20000)), -0.05, 1.05), yt = cl(this.Y(this.target(20000)), -0.05, 1.05), d = yb - yt, gap = 0.11; // labels at the right end of the lines, kept apart
+        const yb2 = Math.abs(d) < gap ? yt + (d >= 0 ? gap : -gap) : yb; dlBefore = (yb2 * 100).toFixed(1) + '%'; dlTarget = (yt * 100).toFixed(1) + '%'; }
       afterPath = this.path(f => this.target(f) + 0.35 * Math.sin(Math.log10(f) * 11) - 6 / (1 + Math.pow(15000 / f, 4)), 400);
-      if (!s.sigDone) { clearTimeout(this._sig); this._sig = setTimeout(() => this.setState(st => { const n = st.sigCount + 1; try { window.localStorage.setItem('ss-sig', String(n)); } catch (e) {} return { sigDone:true, sigCount:n }; }), rmNow ? 0 : 60); } }
+      if (!s.sigDone) { clearTimeout(this._sig); this._sig = setTimeout(() => this.setState(st => { const n = st.sigCount + 1; try { window.localStorage.setItem('ss-sig', String(n)); } catch (e) {} return { sigDone:true, sigCount:n, sigSeen:true }; }), rmNow ? 0 : 60); } }
     else if (isTune) { readoutVal = '±' + maxErr.toFixed(1) + NB + 'dB'; readoutBad = maxErr > 1; }
     // speakers
     const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
@@ -864,7 +912,7 @@ class Component extends DCLogic {
     const targets = [['ref','Reference car curve'],['flat','Flat'],['warm','Warm']].map(t => ({ name:t[1], on:pr(s.target === t[0]), ti: s.target === t[0] ? '0' : '-1', go:() => this.setState({ target:t[0] }) }));
     // level: empty with "—" before the first read; no microphone signal clears it (DATA-07)
     const noSig = s.fault === 'chkfail', mv = s.noise && !noSig ? s.meter : null, mOk = mv != null && mv >= 55 && mv <= 77;
-    const sigText = usbMic0 => usbMic0 ? 'No signal from the USB microphone: check the cable.' : 'No signal from the head-unit microphone: try again.';
+    const sigText = usbMic0 => usbMic0 ? 'No signal from the USB microphone. Check the cable.' : 'No signal from the head-unit microphone. Try again.';
     const pos = [[50,22],[22,50],[78,50],[32,80],[68,80]].map((p, i) => { const done = s.meas > i, now = s.meas === i && this._running; return { n:String(i + 1), x:p[0] + '%', y:p[1] + '%', cls:'pos' + (done ? ' done' : now ? ' now' : '') }; });
     // presets
     const cp = bb => bb.map(x => Object.assign({}, x)).sort((a, b) => a.f - b.f);
@@ -882,7 +930,7 @@ class Component extends DCLogic {
     const P0 = s.presets.find(x => x.id === s.preSel) || act, pOn = P0.id === s.activeId, nb = P0.bands.length;
     const pd = { name:nm(P0),
       info:(pOn && dirty ? 'Changes not saved. ' : '') + cnt(nb, 'band.', 'bands.') + ' Uses ' + this.chipCount(P0.bands) + ' of 16 sound chip bands. ' + P0.meta + '.',
-      loadLabel: pOn ? (dirty ? 'Revert to saved' : 'Loaded') : 'Load', loadDis: pOn && !dirty, delLabel:'Delete “' + midCut(nm(P0), 24) + '”', delAria:'Delete “' + nm(P0) + '”',
+      loadLabel: pOn ? (dirty ? 'Revert to saved' : 'Loaded') : 'Load', loadDis: pOn && !dirty, delLabel:'Delete preset', delAria:'Delete “' + nm(P0) + '”',
       load:() => pOn ? (dirty && loadP(P0.id)) : askLoad(P0.id),
       toB:() => this.setState({ bId:P0.id, bHint:false }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:nm(P0) === 'this preset' ? '' : P0.name } }), stock: P0.kind === 'stock',
@@ -907,22 +955,22 @@ class Component extends DCLogic {
       buttons:[B_('Cancel', backNamed), B_(label, () => { const v = (D.value || '').trim(); if (!v) { this.setState({ dlg:Object.assign({}, D, { err:field + ': 1 to 40 characters.' }) }); return; } done(v); }, true)] });
     if (D && D.kind === 'unsaved') { const t = s.presets.find(x => x.id === D.target);
       dlg = { title:'Unsaved changes', text:'Loading “' + nm(t) + '” loses the changes to “' + nm(act) + '” that are not saved.', hasInput:false, value:'',
-        buttons:[B_('Keep editing', close, false, true), B_('Discard', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My preset' } }), true) : B_('Save and load', () => { writeActive(); loadP(D.target); }, true)] }; }
+        buttons:[B_('Keep editing', close, false, true), B_('Discard changes', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My preset' } }), true) : B_('Save and load', () => { writeActive(); loadP(D.target); }, true)] }; }
     else if (D && D.kind === 'discard') dlg = { title:'Discard the name?', text:'', hasInput:false, value:'',
-        buttons:[B_('Keep editing', () => this.setState({ dlg:D.prev }), false, true), B_('Discard', close, true)] };
+        buttons:[B_('Keep editing', () => this.setState({ dlg:D.prev }), false, true), B_('Discard name', close, true)] };
     // the volume and system checks ask once; the owner can stop the question (CALM-10)
     else if (D && D.kind === 'chk') { const v = D.which === 'v';
       dlg = { title: v ? 'Volume check: the sound source stops' : 'System check: the sound source stops', text: v ? 'The radio or Bluetooth source stops and does not come back by itself. At the end the check sets the volume back to ' + s.vol + '.' : 'The radio or Bluetooth source stops and does not come back by itself. Start it again after the check.', hasInput:false, value:'',
         hasNoAsk:true, noAskS:pr(!!D.noAsk), noAskLabel: D.noAsk ? 'On' : 'Off', toggleNoAsk:() => this.setState({ dlg:Object.assign({}, D, { noAsk:!D.noAsk }) }),
-        buttons:[B_('Cancel', close, false, true), B_(v ? 'Run the volume check' : 'Run the system check', () => { this.setState(v ? { dlg:null, vNoAsk:!!D.noAsk } : { dlg:null, sNoAsk:!!D.noAsk }); (v ? runV : runCheck)(); }, true)] }; }
+        buttons:[B_('Cancel', close, false, true), B_(v ? 'Start volume check' : 'Start system check', () => { this.setState(v ? { dlg:null, vNoAsk:!!D.noAsk } : { dlg:null, sNoAsk:!!D.noAsk }); (v ? runV : runCheck)(); }, true)] }; }
     // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
-    else if (D && D.kind === 'qr') dlg = { title:D.name, text:'Take a photo of this code with a phone. On the other head unit, open Presets. Tap Import QR image and choose the photo.', hasInput:false, value:'', qr:true,
+    else if (D && D.kind === 'qr') dlg = { title:D.name, text:'Take a photo of this code with a phone. On the other head unit, open Presets. Tap Import QR image. Then choose the photo.', hasInput:false, value:'', qr:true,
         buttons:[B_('Close', close), B_('Share as file', close, true)] };
     // a speaker model is entered, not read (TELL-12, DATA-10): Change opens a name dialog; Save keeps it, and the passive-filter choice uses it
-    else if (D && D.kind === 'model') dlg = named('Speaker in the ' + D.place.toLowerCase(), '', 'Save', v => this.setState(st => ({ spk:Object.assign({}, st.spk, { [D.key]:v }), spkEdited:true, dlg:null })), 'Model');
-    else if (D && D.kind === 'rename') dlg = named('Rename preset', '', 'Rename', v => this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })));
-    else if (D && D.kind === 'saveas') dlg = named('Save as new preset', 'The preset in use is saved as a new preset and stays in use.', 'Save', v => newPreset(v, s.bands, 'Saved from Tune', true));
-    else if (D && D.kind === 'autoname') dlg = named('Save the auto-tune result', D.dest === 'B' ? 'The result goes on B as a new preset. The preset in use stays on A.' : 'The result becomes the preset in use, on A, as a new preset.', 'Save',
+    else if (D && D.kind === 'model') dlg = named('Speaker in the ' + D.place.toLowerCase(), '', 'Save speaker', v => this.setState(st => ({ spk:Object.assign({}, st.spk, { [D.key]:v }), spkEdited:Object.assign({}, st.spkEdited, { [D.key]:true }), dlg:null })), 'Model');
+    else if (D && D.kind === 'rename') dlg = named('Rename preset', '', 'Rename preset', v => this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })));
+    else if (D && D.kind === 'saveas') dlg = named('Save as new preset', 'The preset in use is saved as a new preset and stays in use.', 'Save as new', v => newPreset(v, s.bands, 'Saved from Tune', true));
+    else if (D && D.kind === 'autoname') dlg = named('Save the auto-tune result', D.dest === 'B' ? 'The result goes on B as a new preset. The preset in use stays on A.' : 'The result becomes the preset in use, on A, as a new preset.', 'Save result',
         v => { newPreset(v, AUTO, 'Measured at 5 microphone positions, ±1.3' + NB + 'dB', D.dest !== 'B'); if (D.dest !== 'B') this.setState({ screen:'tune' }); });
     // number entry for a value tile (COMP-27): digits keyboard, the range under the field, Cancel and Set
     else if (D && D.kind === 'num' && bsel) { const k = D.p, lo = k === 'f' ? 20 : k === 'g' ? -12 : QR[bsel.t][0], hi = k === 'f' ? 20000 : k === 'g' ? 12 : QR[bsel.t][1];
@@ -931,7 +979,7 @@ class Component extends DCLogic {
         if (!isFinite(v) || v < lo || v > hi) { this.setState({ dlg:Object.assign({}, D, { err:'Not in the range: enter ' + range + '.' }) }); return; }
         this.setState({ dlg:null }); this.upd(sel, k === 'f' ? { f:Math.round(v) } : k === 'g' ? { g:Math.round(v * 10) / 10 } : { q:Math.round(v * 100) / 100 }); };
       dlg = { title: k === 'f' ? 'Enter frequency' : k === 'g' ? 'Enter gain' : 'Enter Q', text:'', hasInput:false, hasNum:true, numLabel: k === 'f' ? 'Frequency in Hz' : k === 'g' ? 'Gain in dB' : 'Q', range, value:D.value, onInput:setV,
-        buttons:[B_('Cancel', close), B_('Set', set, true)] }; }
+        buttons:[B_('Cancel', close), B_('Set ' + (k === 'f' ? 'frequency' : k === 'g' ? 'gain' : 'Q'), set, true)] }; }
     if (D) { const v = String(D.value || ''), pri = dlg.buttons.find(x => x.cls === 'btn pri');
       Object.assign(dlg, { hasErr:!!D.err, errText:D.err || '', invalid: D.err ? 'true' : 'false', hasCount: dlg.hasInput && !D.err && v.length >= 40, countText:v.length + ' of 40 characters',
         // Done on the keyboard presses the primary button; Enter while an input method composes does nothing (COMP-49, COMP-51)
@@ -939,51 +987,53 @@ class Component extends DCLogic {
     // processing
     const loudApp = s.loudMode === 'app';
     const fxTabs = [['loud','Loudness and bass'],['road','Road noise'],['vol','Volume chain'],['media','Media effects']].map(t => ({ label:t[1], on:pr(s.fxTab === t[0]), ti: s.fxTab === t[0] ? '0' : '-1', id:'fx-' + t[0], go:() => this.setState({ fxTab:t[0] }) }));
-    const loudModes = [['off','Off'],['chip','Chip'],['app','App']].map(o => ({ label:o[1], on:pr(s.loudMode === o[0]), go:() => this.setState({ loudMode:o[0] }) }));
+    const loudModes = [['off','Off'],['chip','Sound chip'],['app','App']].map(o => ({ label:o[1], on:pr(s.loudMode === o[0]), go:() => this.setState({ loudMode:o[0] }) }));
     const loudRows = [
-      { label:'Loudness amount', val:String(s.loudAmt), unit:'%', dec:() => this.setState({ loudAmt:cl(s.loudAmt - 10, 0, 100) }), inc:() => this.setState({ loudAmt:cl(s.loudAmt + 10, 0, 100) }), decA:'Less loudness', incA:'More loudness' },
+      { label:'Loudness amount', val:s.loudAmt + '%', unit:'', dec:() => this.setState({ loudAmt:cl(s.loudAmt - 10, 0, 100) }), inc:() => this.setState({ loudAmt:cl(s.loudAmt + 10, 0, 100) }), decA:'Less loudness', incA:'More loudness' },
       { label:'Flat at head-unit volume', sub:'Louder than this: no loudness', hasSub:true, val:String(s.refVol), unit:'', dec:() => this.setState({ refVol:cl(s.refVol - 1, 10, 36) }), inc:() => this.setState({ refVol:cl(s.refVol + 1, 10, 36) }), decA:'Lower reference', incA:'Higher reference' } ];
     // an off stepper says why under its label (COMP-06)
-    loudRows.forEach(r => { r.hasWhy = !loudApp; r.why = 'Used with Loudness: App'; r.hasSub = !!r.hasSub; r.sub = r.sub || ''; });
+    loudRows.forEach((r, i) => { r.hasWhy = !loudApp && i === 0; r.why = 'Used with Loudness: App'; r.hasSub = !!r.hasSub; r.sub = r.sub || ''; });
     const P2F = [0,54,68,86,108,134,172,214];
     const setP2 = (k, d, lo, hi) => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { [k]:cl(st.p2b[k] + d, lo, hi) }) }));
     // with the HK amp only the front pair is heard: one gain, no rear row (audit P6)
-    const p2bRows = [['gf', s.amp === 'hk' ? 'Gain' : 'Front gain',v => '+' + v,0,12,'dB'],['gr','Rear gain',v => '+' + v,0,12,'dB'],['freq','Frequency',v => v ? String(P2F[v]) : 'Full range',0,7,'Hz']].filter(r => !(s.amp === 'hk' && r[0] === 'gr')).map(r => ({ label:r[1], val:r[2](s.p2b[r[0]]), unit: r[0] === 'freq' && !s.p2b[r[0]] ? '' : r[5], hasWhy:!s.p2b.on, why:'Used with Bass enhance on', dec:() => setP2(r[0], -1, r[3], r[4]), inc:() => setP2(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const p2bRows = [['gf', s.amp === 'hk' ? 'Gain' : 'Front gain',v => '+' + v,0,12,'dB'],['gr','Rear gain',v => '+' + v,0,12,'dB'],['freq','Frequency',v => v ? String(P2F[v]) : 'Full range',0,7,'Hz']].filter(r => !(s.amp === 'hk' && r[0] === 'gr')).map((r, i) => ({ label:r[1], val:r[2](s.p2b[r[0]]), unit: r[0] === 'freq' && !s.p2b[r[0]] ? '' : r[5], hasWhy:!s.p2b.on && i === 0, why:'Used with Bass enhance on', dec:() => setP2(r[0], -1, r[3], r[4]), inc:() => setP2(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const spdRows = [
-      { label:'Boost amount', val:String(s.spdAmt), unit:'%', hasWhy:!spdOn, why:'Used with Road noise on', dec:() => this.setState({ spdAmt:cl(s.spdAmt - 10, 0, 100) }), inc:() => this.setState({ spdAmt:cl(s.spdAmt + 10, 0, 100) }), decA:'Less', incA:'More' },
-      { label:'Maximum boost', val:'+' + s.spdMax, unit:'dB', hasWhy:!spdOn, why:'Used with Road noise on', dec:() => this.setState({ spdMax:cl(s.spdMax - 1, 0, 10) }), inc:() => this.setState({ spdMax:cl(s.spdMax + 1, 0, 10) }), decA:'Lower limit', incA:'Higher limit' } ];
+      { label:'Boost amount', val:s.spdAmt + '%', unit:'', hasWhy:!spdOn, why:'Used with Road noise on', dec:() => this.setState({ spdAmt:cl(s.spdAmt - 10, 0, 100) }), inc:() => this.setState({ spdAmt:cl(s.spdAmt + 10, 0, 100) }), decA:'Less', incA:'More' },
+      { label:'Maximum boost', val:'+' + s.spdMax, unit:'dB', hasWhy:false, why:'Used with Road noise on', dec:() => this.setState({ spdMax:cl(s.spdMax - 1, 0, 10) }), inc:() => this.setState({ spdMax:cl(s.spdMax + 1, 0, 10) }), decA:'Lower limit', incA:'Higher limit' } ];
     const volRows = [
       { n:'1', label:'Android media stream', sub:'Held at maximum by the head-unit service', val:'25 of 25' },
       // a text that names a place in Android Settings has a button that opens it (COPY-30)
       { n:'2', label:'Head-unit volume', sub:'Steering wheel and quick settings, 0 to 36', val:s.vol + ' of 36' },
-      { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:String(s.offUi), unit:'%', open:true },
-      { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Vehicle app, over CAN, 0 to 63', val:s.hk.vol + ' of 63' } ];
+      { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:s.offUi + '%', unit:'', open:true },
+      { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Vehicle app, over the car network (CAN), 0 to 63', val:s.hk.vol + ' of 63' } ];
     volRows.forEach(r => { r.unit = r.unit || ''; r.open = !!r.open; });
     // volume check (J7): pink noise at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
     const SR = (k, src, v, m) => ({ k, src, v, ok:m === 'ok', cau:m === 'cau', dan:m === 'dan', wait:m === 'wait', none:m === 'none', stCls:'st ' + m });
     const VL = [12, 20, 28, 36], VD = ['0.3', '0.8', '1.9', '4'], vDone = s.vchk >= VL.length;
     const vRows = VL.map((v, i) => { const done = s.vchk > i, now = !done && this._vRun && s.vchk === i, clip = i === 3;
-      return done ? (clip ? (s.vApplied ? SR('Volume ' + v, '', 'Calculated: no clipping', 'ok') : SR('Volume ' + v, '', 'Clips: ' + VD[i] + NB + '% distortion', 'cau')) : SR('Volume ' + v, '', VD[i] + NB + '% distortion', 'ok'))
+      return done ? (clip ? (s.vApplied ? SR('Volume ' + v, '', 'Calculated: no clipping', 'ok') : SR('Volume ' + v, '', 'Clips: ' + VD[i] + '% distortion', 'cau')) : SR('Volume ' + v, '', VD[i] + '% distortion', 'ok'))
         : SR('Volume ' + v, '', now ? 'Measuring' : 'Not measured', now ? 'wait' : 'none'); });
     const runV = () => { if (!this._vRun && s.fault === 'nosound') { this.setState({ sndErr:true }); return; } if (this._vRun) { this._vRun = false; this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 }); return; } this._vRun = true; const g = this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 });
       const tick = () => this._vGen === g && this.setState(st => { const n = st.vchk + 1; if (n >= VL.length) this._vRun = false; else setTimeout(tick, 700); return { vchk:n }; }); setTimeout(tick, 700); };
-    const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter at −1' + NB + 'dBFS']];
+    const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter at −1' + NB + 'dB full scale (dBFS)']];
     const fxList = FXD.map(f => ({ name:f[1], onS:pr(s.fx[f[0]]), label: s.fx[f[0]] ? 'On' : 'Off', go:() => this.setState(st => ({ fx:Object.assign({}, st.fx, { [f[0]]:!st.fx[f[0]] }) })) }));
     // system
     // tab rows are one tab list: the selected tab takes the focus, arrows move it (A11Y-21)
     const tabs = (list, cur, key, id) => list.map(t => ({ label:t[1], on:pr(cur === t[0]), ti: cur === t[0] ? '0' : '-1', id:id + '-' + t[0], go:() => this.setState({ [key]:t[0] }) }));
     const sysTabs = tabs([['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']], s.sysTab, 'sysTab', 'sys');
     // the speaker names and driver values are examples until the owner changes one (TELL-12, DATA-41)
-    const pfAny = Object.keys(s.pfEdited).length > 0, exTag = pfAny ? 'Entered' : 'Example';
+    const pfAny = Object.keys(s.pfEdited).length > 0;
     // a model name keeps its hyphen on one line (U+2011): "C1-650x" never splits at a large font scale (A11Y-13)
     const nbh = t => String(t).replace(/-/g, '\u2011');
-    const spkList = [['front','Front doors'],['dash','Dash'],['rear','Rear doors'],['sub','Sub']].map(([key, ch]) => ({ ch, model:nbh(s.spk[key]), tag: s.spkEdited ? 'Entered' : exTag,
+    const spkList = [['front','Front doors'],['dash','Dash'],['rear','Rear doors'],['sub','Sub']].map(([key, ch]) => ({ ch, model:nbh(s.spk[key]), tag: s.spkEdited[key] ? 'Entered, not read from the car' : 'Example',
       changeA:'Change the speaker in the ' + ch.toLowerCase(), change:() => this.setState({ dlg:{ kind:'model', key, place:ch, value:s.spk[key] } }) }));
     // 3 options with long names: a radio group, so each name has the full width at any font scale (COMP-66, A11Y-13)
-    const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map(a => ({ label:a[1], on:pr(s.amp === a[0]), ti: s.amp === a[0] ? '0' : '-1', go:() => this.setState(a[0] === 'hk' ? { amp:'hk', eqMode:'linked', bank:'front', sel:0 } : { amp:a[0] }) }));
+    // the radio is preselected only by the system check; with no result nothing is selected (COMP-30)
+    const ampSel = !s.ampPicked && noHk ? null : s.amp, ampCaption = s.ampPicked ? '' : (noHk ? 'Choose the amplifier' : 'Found by the system check');
+    const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map((a, i) => ({ label:a[1], on:pr(ampSel === a[0]), ti: ampSel === a[0] || (ampSel == null && i === 0) ? '0' : '-1', go:() => this.setState(a[0] === 'hk' ? { amp:'hk', ampPicked:true, eqMode:'linked', bank:'front', sel:0 } : { amp:a[0], ampPicked:true }) }));
     const detect = [
       { k:'Sound chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
-      { k:'EQ', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1\u00a0dB steps', src:'module 4: 9, 18, 20, 37' },
+      { k:'Equalizer', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1\u00a0dB steps', src:'module 4: 9, 18, 20, 37' },
       { k:'Delays', v:'4 speakers, 0 to 8\u00a0ms; only with surround on', src:'module 4, update 34' },
       { k:'High-pass', v:'Front and rear pairs, fixed slope', src:'module 4, update 31' },
       { k:'Spectrum', v:'16 bands after the DSP', src:'register 0xA000' },
@@ -995,20 +1045,20 @@ class Component extends DCLogic {
       { k:'Direct chip access', v: !s.i2cOk ? 'Not writable since the update' : (s.exactChip ? 'In use' : 'Available'), ok:s.i2cOk, cau:!s.i2cOk },
       { k:'Android effects', v:'Available', ok:true, cau:false } ];
     const usbMic = s.mic === 'usb', noUsb = 'Needs the USB microphone.';
-    const CH = [['Left and right routing','Left only, then right only','Both sides play, 1.5' + NB + 'dB apart.'], hkAmp ? ['Harman Kardon (HK) amp fade','Front, then rear','Fades 9.0' + NB + 'dB between front and rear.'] : ['Head-unit fader','Front, then rear','Fades 12.0' + NB + 'dB between front and rear.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['Step size of the HK amp','Balance, 3 steps', usbMic ? 'About 1.5' + NB + 'dB per step.' : noUsb],['Volume chain','Noise at 4 volume settings', s.vApplied ? 'No clipping heard up to volume 36.' : 'The head unit clips first above volume 30 with the HK amp at 38.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08' + NB + 'ms per step confirmed.'],['EQ model check','Flat, then +6' + NB + 'dB at 1' + NB + 'kHz', usbMic ? 'The model agrees with 1 measurement to ±0.4' + NB + 'dB.' : noUsb]];
+    const CH = [['Left and right routing','Left only, then right only','Both sides play, 1.5' + NB + 'dB apart.'], hkAmp ? ['Harman Kardon (HK) amp fade','Front, then rear','Fades 9.0' + NB + 'dB between front and rear.'] : ['Head-unit fade','Front, then rear','Fades 12.0' + NB + 'dB between front and rear.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['Step size of the HK amp','Balance, 3 steps', usbMic ? 'About 1.5' + NB + 'dB per step.' : noUsb],['Volume chain','Noise at 4 volume settings', s.vApplied ? 'No clipping heard up to volume 36.' : 'The head unit clips first above volume 30 with the HK amp at 38.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08' + NB + 'ms per step confirmed.'],['Equalizer model check','Flat, then +6' + NB + 'dB at 1' + NB + 'kHz', usbMic ? 'The model agrees with 1 measurement to ±0.4' + NB + 'dB.' : noUsb]];
     // a result that needs attention has the caution mark; a pass is plain (CALM-31); routing 1.5 dB apart and the volume chain clipping need attention
     const attn = i => i === 0 || (i === 4 && !s.vApplied) || CH[i][2] === noUsb;
     const checks = CH.map((c, i) => { const done = s.chk > i, now = s.chk === i && this._chkRun, bad = done && attn(i); return { n:String(i + 1), name:c[0], res: done ? c[2] : (now ? 'Measuring' : c[1]), done, bad, plain:!bad, todo:!done }; });
     // the end says the count and one next step (STATE-20)
     const nBad = CH.filter((c, i) => attn(i)).length, chkSum = (CH.length - nBad) + ' of ' + CH.length + ' pass, ' + nBad + (PL.select(nBad) === 'one' ? ' needs' : ' need') + ' attention';
-    const chkNext = !usbMic ? 'Next: connect the USB microphone, then check again.' : 'Next: run the volume check to find where the sound distorts.', chkNextGo = usbMic;
+    const chkNext = !usbMic ? 'Next: connect the USB microphone. Then check again.' : 'Next: run the volume check to find where the sound distorts.', chkNextGo = usbMic;
     // the owner's own Stop is not a fault: the list keeps the checks done and says so plainly (CALM-03)
-    const askCheck = () => { if (this._chkRun || s.sNoAsk) runCheck(); else this.setState({ dlg:{ kind:'chk', which:'s', noAsk:false } }); };
-    const askV = () => { if (this._vRun || s.vNoAsk) runV(); else this.setState({ dlg:{ kind:'chk', which:'v', noAsk:false } }); };
+    const askCheck = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._chkRun || s.sNoAsk) runCheck(); else this.setState({ dlg:{ kind:'chk', which:'s', noAsk:false } }); };
+    const askV = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._vRun || s.vNoAsk) runV(); else this.setState({ dlg:{ kind:'chk', which:'v', noAsk:false } }); };
     const runCheck = () => { if (this._chkRun) { this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this.setState({ chkStopped:true }); return; } this._chkRun = true; const g = this._cGen = (this._cGen || 0) + 1; this.setState({ chk:0, chkStopped:false });
       const tick = () => this._cGen === g && this.setState(st => { const n = st.chk + 1; if (n >= CH.length) { this._chkRun = false; return { chk:n, chkModel:'0.4' }; } setTimeout(tick, 700); return { chk:n }; }); setTimeout(tick, 700); };
     const micNote = usbMic ? 'Measured with the USB microphone at the driver’s head.' : 'Measured with the head-unit microphone.';
-    const topology = s.chk >= CH.length ? 'Stereo feed to the factory HK amp. The head-unit EQ, high-pass and left/right delays work. The head-unit fader, rear outputs and sub output have no use. Fade and balance go over CAN. Example result.' : 'Not checked yet. All controls are shown, but some might have no effect in this car.';
+    const topology = s.chk >= CH.length ? 'Stereo feed to the factory HK amp. The head-unit equalizer, high-pass and left/right delays work. The head-unit fader, rear outputs and sub output have no use. Fade and balance go over the car network. Example result.' : 'Not checked yet. All controls are shown, but some might have no effect in this car.';
     const themes = [['auto','Automatic'],['night','Night'],['day','Day']].map(o => ({ label:o[1], on:pr(s.theme === o[0]), go:() => this.setState({ theme:o[0] }) }));
     const sides = [['left','Left'],['right','Right']].map(o => ({ label:o[1], on:pr(s.side === o[0]), go:() => this.setState({ side:o[0] }) }));
     // passive filter model
@@ -1029,7 +1079,7 @@ class Component extends DCLogic {
       const fcLabel = P.C > 0 ? 1 / (2 * Math.PI * 4 * P.C * 1e-6) : 0; pfIdeal = P.C > 0 ? mk(f => -10 * Math.log10(1 + Math.pow(fcLabel / f, 2))) : '';
       let f3 = null; for (const f of this.PTS) { if (f3 === null && mag(f, true) > -3 && f > 60) f3 = f; }
       const ph = (() => { const a = resp(700, true).h, b = resp(700, false).h, q = dv(a, b); return Math.atan2(q.im, q.re) * 180 / Math.PI; })();
-      pfStats = [{ k:'Estimated −3' + NB + 'dB point', v: f3 ? Math.round(f3) + NB + 'Hz' : 'None from 20' + NB + 'Hz to 20' + NB + 'kHz' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + NB + 'Hz at 4' + NB + 'Ω' : 'None: the label shows no filter' }, { k:'Estimated phase at 700' + NB + 'Hz', v:sg(ph, 0) + '°' }]; }
+      pfStats = [{ k:'Estimated −3' + NB + 'dB point', v: f3 ? Math.round(f3) + NB + 'Hz' : 'No −3' + NB + 'dB point from 20' + NB + 'Hz to 20' + NB + 'kHz' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + NB + 'Hz at 4' + NB + 'Ω' : 'No label value: the label shows no filter' }, { k:'Estimated phase at 700' + NB + 'Hz', v:sg(ph, 0) + '°' }]; }
     const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Le','Coil inductance (Le)','mH',0.01,0,2,2],['Re','Coil resistance (Re)','Ω',0.1,1,10,1],['Fs','Resonance (Fs)','Hz',5,20,2000,0],['Qts','Total Q (Qts)','',0.1,0.2,4,1]];
     // the Thiele–Small short names come with their meaning (audit N17); the unit is set apart from the value (P16)
     const pfTag = s.pfEdited[s.pfSel] ? 'entered' : 'example';
@@ -1038,7 +1088,7 @@ class Component extends DCLogic {
     const pfSpk = [['dash','Dash: ' + nbh(s.spk.dash)],['door','Front doors: ' + nbh(s.spk.front)]].map(o => ({ label:o[1], on:pr(s.pfSel === o[0]), go:() => this.setState({ pfSel:o[0] }) }));
     // start states: first open (J1), its error paths, and the first start after a firmware update (J9)
     const stockB = s.presets.find(x => x.id === 'stock').bands, recP = s.presets.find(x => x.id === 'rec');
-    // boot below 0: connecting to the service (to -4), then reading the chip id (to 0); then the 16 EQ bands (DATA-12)
+    // boot below 0: connecting to the service (to -4), then reading the chip id (to 0); then the 16 equalizer bands (DATA-12)
     const startReading = () => { clearInterval(this._bt); this.setState({ conn:'reading', boot:-8 });
       this._bt = setInterval(() => this.setState(st => { const b = st.boot < 0 ? st.boot + 1 : Math.min(16, st.boot + 2); if (b >= 16) clearInterval(this._bt); return { boot:b }; }), 150); };
     const openStock = () => this.setState({ conn:'ok', screen:'tune', activeId:'stock', preSel:'stock', bands:cp(stockB), bandsR:cp(stockB), sel:0, eqMode:'linked', bank:'front' });
@@ -1048,31 +1098,35 @@ class Component extends DCLogic {
     // the count is the real one: 32 bands in front/rear mode (DATA-15)
     const NBk = s.eqMode === 'split' ? 32 : 16;
     const ST = {
-      reading: s.boot < 16 ? { title:'Reading the sound chip', lead:'Nothing changes until the head-unit EQ is read. This takes about 2\u00a0seconds.',
-          rows:[svcNow, chipNow, s.boot < 0 ? SR('Head-unit EQ', '', 'Not read yet', 'none') : SR('Head-unit EQ', 'module 4, update 1', 'Reading: ' + Math.round(s.boot * NBk / 16) + ' of ' + NBk + ' bands', 'wait'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none')],
+      reading: s.boot < 16 ? { title:'Reading the sound chip', lead:'Nothing changes until the head-unit equalizer is read. This takes about 2\u00a0seconds.',
+          rows:[svcNow, chipNow, s.boot < 0 ? SR('Head-unit equalizer', '', 'Not read yet', 'none') : SR('Head-unit equalizer', 'module 4, update 1', 'Reading: ' + Math.round(s.boot * NBk / 16) + ' of ' + NBk + ' bands', 'wait'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none')],
           note:'', buttons:[] }
-        : { title:'Head-unit EQ read', lead:'Nothing was changed. Tune shows the head-unit EQ as it is now: ' + NBk + ' bands, each cut 1 to 4\u00a0dB.',
-          rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', NBk + ' bands, loudness, high-pass, delays', 'ok'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Writable', 'ok')],
-          note:'These settings stay as the read-only preset “Head-unit EQ”, so you can always go back to them.', buttons:[B2('Show the head-unit EQ', openStock, true)] },
-      noms:{ title:'Head-unit service missing', lead:'Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Make sure the head unit has its stock FYT software, then try again.',
-          rows:[SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found', 'dan'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit EQ', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
+        : { title:'Head-unit equalizer read', lead:'Nothing was changed. Tune shows the head-unit equalizer as it is now: ' + NBk + ' bands, each cut 1 to 4\u00a0dB.',
+          rows:[svc, chip6, SR('Head-unit equalizer', 'module 4, update 1', NBk + ' bands, loudness, high-pass, delays', 'ok'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Writable', 'ok')],
+          note:'These settings stay as the read-only preset “Head-unit equalizer”, so you can always go back to them.', buttons:[B2('Show the head-unit equalizer', openStock, true)] },
+      noms:{ title:'Head-unit service missing', lead:'Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Make sure the head unit has its stock FYT software. Then try again.',
+          rows:[SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found', 'dan'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit equalizer', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
           note:'Looked for the service at 14:02. No other way to the sound chip is used, because only the service saves settings in the head unit.', buttons:[B2('Try again', startReading, true)] },
-      chip:{ title:'Different sound chip in this head unit', lead:'Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit EQ stays as it is. You can close the app.',
-          rows:[svc, SR('Sound chip', 'persist.sys.syu.audio', 'Not the C32107 (reports 3)', 'cau'), SR('Head-unit EQ', 'module 4, update 1', 'Not read: other sound chip', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not used: other sound chip', 'none')],
+      chip:{ title:'Different sound chip in this head unit', lead:'Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit equalizer stays as it is. You can close the app.',
+          rows:[svc, SR('Sound chip', 'persist.sys.syu.audio', 'Not the C32107 (reports 3)', 'cau'), SR('Head-unit equalizer', 'module 4, update 1', 'Not read: other sound chip', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not used: other sound chip', 'none')],
           note:'Each sound chip has its own registers. A setting for the C32107 can change a different setting on another sound chip.', buttons:[B2('Design review: back to the app', () => this.setState({ conn:'ok' }))] },
-      noupd:{ title:'Sound chip did not reply', lead:'Head-unit service connected, but the head-unit EQ did not come in 5\u00a0seconds. Nothing was changed. Try again in a moment.',
-          rows:[svc, chip6, SR('Head-unit EQ', 'module 4, update 1', 'No reply in 5\u00a0seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
+      noupd:{ title:'Sound chip did not reply', lead:'Head-unit service connected, but the head-unit equalizer did not come in 5\u00a0seconds. Nothing was changed. Try again in a moment.',
+          rows:[svc, chip6, SR('Head-unit equalizer', 'module 4, update 1', 'No reply in 5\u00a0seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
           note:'', buttons:[B2('Try again', startReading, true)] },
-      restore:{ title:'Head-unit software changed', lead:'After the update, the head unit uses its own EQ, not your preset. Load your preset again, or keep the head-unit EQ.',
+      restore:{ title:'Head-unit software changed', lead:'After the update, the head unit uses its own equalizer, not your preset. Load your preset again. Or keep the head-unit equalizer.',
           rows:[SR('Head-unit software', 'ro.build.date', 'Changed: built 20 Nov to built 4 Dec 2026', 'none'), SR('Head-unit service', 'com.syu.ms 3.1 to 3.2', 'Connected, same commands', 'ok'), chip6,
             SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not writable: exact filters off, 1\u00a0dB steps', 'cau'), SR('Your preset', nm(recP), 'Not in the head unit', 'cau')],
           note:'Each command in use was checked with the new service. Without direct chip access, shelves use two sound chip bands and gain uses 1\u00a0dB steps.',
           // both choices in the same secondary style: the app does not push one (ETHIC-04)
-          buttons:[B2('Keep the head-unit EQ', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }))] } };
+          buttons:[B2('Keep the head-unit equalizer', () => { openStock(); this.setState({ i2cOk:false, exactChip:false }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false }))] } };
     const su = ST[s.conn] || ST.reading;
     const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
-    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No mic signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
-      go:() => this.setState(o[0] === 'link' ? { fault:'link', linkAt:Date.now() - 12000, now:Date.now() } : { fault:o[0] }) }));
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
+      go:() => { if (o[0] === 'call') { // a call starts: stop a running check through the normal stop path (volume and tune are restored), keep the choice of spectrum
+          const was = !!(this._chkRun || this._vRun); this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this._vGen = (this._vGen || 0) + 1; const vWas = this._vRun; this._vRun = false;
+          this.setState(Object.assign({ fault:'call', callStop:was, callBlock:false }, vWas ? { vchk:0 } : {})); return; }
+        this.setState(o[0] === 'link' ? { fault:'link', linkAt:Date.now() - 12000, now:Date.now(), callStop:false, callBlock:false } : { fault:o[0], callStop:false, callBlock:false }); } }));
+    const calms = [[false,'Follow music'],[true,'Still']].map(o => ({ label:o[1], on:pr(!!s.calm === o[0]), go:() => this.setState(o[0] ? { calm:true, amb:0.6 } : { calm:false }) }));
     const calmS = pr(s.calm), calmLabel = s.calm ? 'On' : 'Off', toggleCalm = () => this.setState(s.calm ? { calm:false } : { calm:true, spec:'off', hold:false, amb:0.6 });
     const locStates = [['unasked','Not asked'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr(s.fault === 'noloc' && s.locPerm === o[0]), go:() => this.setState({ fault:'noloc', locPerm:o[0] }) }));
     const motions = [['system','System'],['reduced','Reduced']].map(o => ({ label:o[1], on:pr(s.motion === o[0]), go:() => this.setState({ motion:o[0] }) }));
@@ -1081,7 +1135,7 @@ class Component extends DCLogic {
     const micFix = () => { if (s.micPerm === 'refused') this.setState({ micPerm:'blocked' }); }, micFixLabel = s.micPerm === 'blocked' ? 'Open app settings' : 'Ask again';
     // chart names (A11Y-18, A11Y-30, DATA-32)
     let eqLo = 0, eqHi = 0; this.PTS.forEach(f => { const v = this.eqAt(shown, f); eqLo = Math.min(eqLo, v); eqHi = Math.max(eqHi, v); });
-    const eqAria = s.ab === 'off' ? 'EQ curve, bypass: flat at 0\u00a0dB.' : 'EQ curve, ' + cnt(shown.length, 'band', 'bands') + ', from ' + f05(eqLo) + ' to ' + f05(eqHi) + NB + 'dB. '
+    const eqAria = s.ab === 'off' ? 'Equalizer curve, bypass: flat at 0\u00a0dB.' : 'Equalizer curve, ' + cnt(shown.length, 'band', 'bands') + ', from ' + f05(eqLo) + ' to ' + f05(eqHi) + NB + 'dB. '
       + shown.map((b, i) => 'Band ' + (i + 1) + ' ' + TN[b.t] + ' ' + fmtHz(b.f) + (b.t === 'lc' || b.t === 'nt' ? '' : ' ' + fmtG(b.g) + NB + 'dB') + (b.on ? '' : ' off')).join(', ') + '.'
       + (specOn ? ' Live spectrum: ' + { post:'media', mic:'microphone', chip:'chip' }[specSrc] + '.' : '');
     let mLo = 0, mHi = 0; if (isAuto && s.step === 3) this.PTS.forEach(f => { const v = this.meas(f); mLo = Math.min(mLo, v); mHi = Math.max(mHi, v); });
@@ -1120,7 +1174,7 @@ class Component extends DCLogic {
     const rove = e => { const k = e.key, d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0, ends = k === 'Home' || k === 'End'; if (!d && !ends) return;
       const it = Array.from(e.currentTarget.querySelectorAll('[role=radio]:not([disabled]),[role=tab]:not([disabled])')); const i = it.indexOf(doc.activeElement); if (i < 0) return;
       e.preventDefault(); const nx = ends ? it[k === 'Home' ? 0 : it.length - 1] : it[(i + d + it.length) % it.length]; nx.click(); setTimeout(() => nx.focus(), 0); };
-    const n = s.presets.length, SC = { tune:'Tune', spk:'Speakers', auto:'Auto-tune', fx:'Processing', pre:'Presets', sys:'System' };
+    const n = s.presets.length, SC = { tune:'Tune', spk:'Speakers', auto:'Auto-tune', fx:'Loudness', pre:'Presets', sys:'Car setup' };
     return {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
@@ -1131,17 +1185,17 @@ class Component extends DCLogic {
         // B with nothing on it: said in the header, at the control (audit T23)
         go:() => { if (o[0] === 'B' && !presB) { this.setState({ bHint:true }); clearTimeout(this._bh); this._bh = setTimeout(() => this.setState(st => ({ bHint: st.bHint && st.screen === 'pre' })), 4000); } else this.setState({ ab:o[0] }); } })),
       bHint:!!s.bHint && !presB,
-      abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the EQ is off' : (presB ? 'B: ' + nm(presB) : ''), backToA:() => this.setState({ ab:'A' }),
+      abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the equalizer is off' : (presB ? 'B: ' + nm(presB) : ''), backToA:() => this.setState({ ab:'A' }),
       save:() => { if (s.saving) return; if (s.fault === 'save') this.setState({ fault:'none' }); if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; this.slow('saving', 900, writeActive, '_sv1', '_sv2'); },
       saveLabel: s.saving === 'show' ? 'Saving' : (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving ? 'Saved' : 'Save'), saveGhost:'Saving', saveDis: !!s.saving || (act.kind !== 'stock' && !dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
-      preSaveCls: s.dlg || (act.kind !== 'stock' && !dirty) ? 'btn' : 'btn pri', saveCls: act.kind !== 'stock' && !dirty && !s.saving ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 ? ' sig-short' : ''),
+      preSaveCls: s.dlg || (act.kind !== 'stock' && !dirty) ? 'btn' : 'btn pri', saveCls: act.kind !== 'stock' && !dirty && !s.saving ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 || s.sigSeen ? ' sig-short' : ''),
       isTune, isSpk:s.screen === 'spk', isAuto, isPre:s.screen === 'pre', isFx:s.screen === 'fx', isSys:s.screen === 'sys',
       vgrid, hgrid, ylabels, readoutVal, readoutBad,
       eqPath, chipPath, showChip:abA && !s.exactChip && maxErr > 0.05,
       exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk, exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState({ exactChip:!s.exactChip }); },
-      measPath, targetPath, afterPath,
+      measPath, targetPath, afterPath, dlBefore, dlTarget,
       nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       // the rail theme tile is a one-tap Night/Day switch; Automatic is set in System, Display (NAV-07, PLAT-31)
@@ -1149,7 +1203,8 @@ class Component extends DCLogic {
       toggleTheme:() => this.setState({ theme: s.theme === 'day' ? 'night' : 'day' }),
       showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, faults,
       // no frame for 1 s: the trace is cleared and the well says so (audit T1)
-      capIdle: isTune && s.spec !== 'off' && s.cap === 'idle', specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff, idleText: specSrc === 'chip' ? 'The sound chip sends no data.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound'),
+      capIdle: isTune && s.spec !== 'off' && s.cap === 'idle' && !callNow, specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff, idleText: specSrc === 'chip' ? 'The sound chip sends no data. Choose Media or Microphone.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound from the microphone'),
+      tuneWellCls:'well' + (specLive ? ' live' : ''), specHeld, specSmooth: specOn && specSrc !== 'chip', capCall: isTune && callNow && s.spec !== 'off',
       unconfOn: isTune && abA && s.fault === 'unconf' && B.length > 3, unconfText:'2 bands not confirmed by the head unit.', resend:() => this.setState({ fault:'none' }),
       saveErr: s.fault === 'save', lcOver: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
       bHintHdr: !!s.bHint && !presB && s.screen !== 'pre', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
@@ -1179,12 +1234,12 @@ class Component extends DCLogic {
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on || wOff, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
       steps, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
       loadCal:() => this.setState(s.fault === 'badcal' ? { calErr:true } : { cal:'UMIK-1 7023456.txt', calErr:false }), calName: s.cal || '', hasCal: !!s.cal, noCal: !s.cal, removeCal:() => this.setState({ cal:'' }),
-      calErr: !!s.calErr && !s.cal, calErrText:'Not a calibration file: choose a text file with frequency and dB columns.',
+      calErr: !!s.calErr && !s.cal, calErrText:'The file cannot be read or is larger than 1\u00a0MB. Choose a smaller text file.',
       micWarn: s.mic === 'int', micWarnText:'Not reliable: this microphone has noise reduction.', calUsbOnly: !!s.cal && s.mic === 'int', next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
-      meter:String(mv || 0), meterPct:(mv || 0) + '%', meterNum: mv == null ? '—' : String(mv), meterUnit: mv == null ? '' : '%', meterLive: mv != null,
+      meter:String(mv || 0), meterPct:(mv || 0) + '%', meterNum: mv == null ? '—' : mv + '%', meterUnit:'', meterLive: mv != null,
       // the caution shows after 2 s outside 55 to 77 % and ends after 1 s back inside 57 to 75 % (CALM-08)
       meterWarn: mv != null && s.mWarn, meterWarnText: s.mHi ? 'Too loud. Turn the volume down.' : 'Too quiet. Turn the volume up.',
-      noSigLevel: s.noise && noSig, noSigText: sigText(usbMic), sndRefused: !!s.sndErr && s.fault === 'nosound', sndText:'Android refused the test sound: close other audio apps, then try again.',
+      noSigLevel: s.noise && noSig, noSigText: sigText(usbMic), sndRefused: !!s.sndErr && s.fault === 'nosound', sndText:'Android refused the test sound. Close other audio apps. Then try again.',
       noiseLabel: s.noise ? 'Stop the noise' : 'Play pink noise', noiseGhost:'Play pink noise',
       noise:() => { if (s.noise) { clearInterval(this._ni); this.setState({ noise:false, meter:null, mWarn:false }); return; } if (s.fault === 'nosound') { this.setState({ sndErr:true }); return; }
         this.setState({ noise:true, meter:null, sndErr:false, mWarn:false }); clearInterval(this._ni); this._mOut = this._mIn = 0;
@@ -1196,9 +1251,9 @@ class Component extends DCLogic {
       // each position waits for the driver (STATE-39); the owner's Stop keeps the measured positions (STATE-05)
       pos, meas:String(s.meas), measText: s.meas >= 5 ? 'All 5 measured' : (this._running ? 'Measuring position ' + (s.meas + 1) + ' of 5' : s.meas + ' of 5 measured'), measPct:(s.meas / 5 * 100) + '%',
       measLabel: s.meas >= 5 ? 'Review the result' : (this._running ? 'Stop' : (s.micPerm === 'refused' || s.micPerm === 'blocked' ? micFixLabel : (s.meas === 0 ? 'Start measurement' : 'Measure position ' + (s.meas + 1)))), measGhost:'Measure position 5', measCls: this._running ? 'btn' : 'btn pri',
-      measDis: !this._running && s.meas < 5 && wOff,
+      measDis: !this._running && s.meas < 5 && (wOff || callNow),
       micAsk: s.micPerm === 'unasked' && s.meas < 5 && !this._running, micNo: (s.micPerm === 'refused' || s.micPerm === 'blocked') && s.meas < 5,
-      mStopped: !!s.mErr && !this._running && s.meas < 5, mStopText:'Measurement stopped: start it again.',
+      mStopped: !!s.mErr && !this._running && s.meas < 5, mStopText:'Measurement stopped. Start it again.',
       measure:() => { if (s.meas < 5 && !this._running && s.micPerm !== 'ok') { if (s.micPerm === 'unasked') this.setState({ micPerm:'ok' }); else micFix(); return; }
         if (s.meas >= 5) { this.setState({ step:3, sigDone:false }); return; } if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false }); return; }
         this._running = true; const g = this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false });
@@ -1211,36 +1266,37 @@ class Component extends DCLogic {
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, spdLoc: locNo, spdLocOk: !locNo,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: spdOn && s.speedVol > 0,
       volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'The radio or Bluetooth source stops. The check plays pink noise at each volume below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run the volume check', vRunGhost:'Run the volume check', vRunCls: this._vRun ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
-      vResult: s.vApplied ? 'Applied. Volume 36 stays below 3' + NB + '% distortion (calculated).' : 'Distortion goes above 3' + NB + '% after volume 30. Example result.',
-      vSug:[{ k:'Volume offset', v:'78' + NB + '% to 70' + NB + '%' }],
+      vResult: s.vApplied ? 'Applied. Volume 36 stays below 3' + '% distortion (calculated).' : 'Distortion goes above 3' + '% after volume 30. Example result.',
+      // a difference carries its sign (DATA-49)
+      vSug:[{ k:'Volume offset', v:'78% to 70% (' + MINUS + '8%)' }],
       // Apply asks a second time in the button for 5 s; the before values are kept with the date, so Restore stays (STATE-51)
-      applyVLabel: s.vConfirm ? 'Apply offset 70' + NB + '%?' : 'Apply this offset', applyVGhost:'Apply offset 70' + NB + '%?',
+      applyVLabel: s.vConfirm ? 'Apply offset 70' + '%?' : 'Apply this offset', applyVGhost:'Apply offset 70' + '%?',
       applyV:() => { clearTimeout(this._vc); if (!s.vConfirm) { this.setState({ vConfirm:true }); this._vc = setTimeout(() => this.setState({ vConfirm:false }), 5000); return; }
         this.setState(st => ({ vConfirm:false, vApplied:true, vBefore:{ off:st.offUi, hkVol:st.hk.vol, date:'9 Dec' }, offUi:70, hk:Object.assign({}, st.hk, { vol:42 }) })); },
-      restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + NB + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
+      restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })),
       presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => this.setState({ imported:'Recommended v3, WRX HK, a second copy' }), importedText:'Imported “' + (s.imported || '') + '”.', scanQr:() => {},
-      imported: !!s.imported && s.screen === 'pre', preSlot: (!!s.imported || (!!s.bHint && !presB)) && s.screen === 'pre', importedName: s.imported || '', huReading: s.huReading === 'show', readAgain:() => { if (!s.huReading) this.slow('huReading', 1200, () => {}, '_hr1', '_hr2'); }, readDis: !!s.huReading, chkFail: s.fault === 'chkfail', chkFailText: sigText(usbMic),
+      imported: !!s.imported && s.screen === 'pre', preSlot: (!!s.imported || (!!s.bHint && !presB)) && s.screen === 'pre', importedName: s.imported || '', huReading: s.huReading === 'show', readAgain:() => { if (!s.huReading) this.slow('huReading', 1200, () => {}, '_hr1', '_hr2'); }, readDis: !!s.huReading, chkFail: s.fault === 'chkfail', chkFailText: sigText(usbMic), chkCall: callNow && (s.callStop || s.callBlock), chkCallText: s.callStop ? 'Stopped: a call started. Run the check again after the call.' : 'Not during a call. Run the check after the call.', callOn: callNow, callAutoText:'Paused during the call',
       // the cause names the screens where the other measurement runs, and a button opens each (COPY-30)
-      chkBusy: s.fault === 'busy', chkBusyText:'Another measurement is running: stop it in Auto\u2011tune or Processing, then check again.',
+      chkBusy: s.fault === 'busy', chkBusyText:'Another measurement is running. Stop it first.',
       openSndSettings:() => {}, // on the car: Android Settings, Sound (outside this prototype) openThisCar:() => this.setState({ screen:'sys', sysTab:'car' }), openHpf:() => this.setState({ screen:'spk', spkTab:'hpf' }),
       chkStopped: s.chkStopped && !this._chkRun && s.chk < CH.length, chkStopText:'Stopped after ' + s.chk + ' of ' + CH.length + ' checks.',
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
-      spkList, amps, detect, paths, checks, runCheck:askCheck, sNoAsk: s.sNoAsk && !this._chkRun, sChip:() => this.setState({ dlg:{ kind:'chk', which:'s', noAsk:true } }), chkSum, chkNext, chkNextGo, openVol:() => this.setState({ screen:'fx', fxTab:'vol' }),
+      spkList, amps, ampCaption, detect, paths, checks, runCheck:askCheck, sNoAsk: s.sNoAsk && !this._chkRun, sChip:() => this.setState({ dlg:{ kind:'chk', which:'s', noAsk:true } }), chkSum, chkNext, chkNextGo, openVol:() => this.setState({ screen:'fx', fxTab:'vol' }),
       topology, chkDone: s.chk >= CH.length, checkGhost:'Run the system check', checkLabel: this._chkRun ? 'Stop' : (s.chk >= CH.length || s.chkStopped ? 'Check again' : 'Run the system check'), checkCls: this._chkRun ? 'btn' : 'btn pri',
       pfOut, pfDrv, pfIdeal, pfStats, pfRowsA:pfRows.slice(0, 3), pfRowsB:pfRows.slice(3), pfSpk,
       toast:!!s.toast, toastText:s.toast, toastUndo:s.toastUndo,
       appOn:s.conn === 'ok', startOn:s.conn !== 'ok', su, startStates,
       // pack 1 (HighBar 13.4.2 audit)
-      motionAttr: rmNow ? 'reduced' : 'system', motions, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
+      motionAttr: rmNow ? 'reduced' : 'system', motions, calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
       linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, drv, nodeOff,
       mainCls:'main' + (linkLost ? ' stale' : '') + (drv ? ' drive' : ''), abHead: !(isTune && drv), bandsOn: !drv, drvTune: isTune && drv, drvLine: drv && !isTune,
       vDis: wOff, applyADis: wOff, deleted, hasDeleted: deleted.length > 0 && s.screen === 'pre',
       lockS:pr(s.lockDrv && !locNo), lockLabel: s.lockDrv && !locNo ? 'On' : 'Off', lockDis: drv || locNo, toggleLock:() => this.setState({ lockDrv:!s.lockDrv }), locNo, locText, locAsk, allowLoc:() => { if (s.locPerm === 'unasked') this.setState({ fault:'none' }); else if (s.locPerm === 'refused') this.setState({ locPerm:'blocked' }); }, locPre, locPreText, locFixLabel,
-      eqAria, autoAria, pfAria, meterVT: (mv == null ? 'No reading' : mv + NB + '%') + ', target 55 to 77' + NB + '%', measVT: s.meas + ' of 5 positions',
+      eqAria, autoAria, pfAria, meterVT: (mv == null ? 'No reading' : mv + '%') + ', target 55 to 77' + '%', measVT: s.meas + ' of 5 positions',
       // pack 2 (HighBar 13.4.2 audit, S3 rows)
       dlgKey, rove, spkTabId:'spk-' + spkTab, fxTabId:'fx-' + s.fxTab, sysTabId:'sys-' + s.sysTab, pfNote: !pfAny, pfNoteText:'Example values: change them to your speakers',
-      noHk: noHk && spkTab === 'hk', noHkText:'No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier.', hkOk: !(noHk && spkTab === 'hk'),
+      noHk: noHk && spkTab === 'hk', noHkText:'No factory Harman Kardon (HK) amp found. Check Car setup, then This car, then Amplifier.', hkOk: !(noHk && spkTab === 'hk'),
       p2bOff: !s.p2b.on, spdOff: !spdOn || wOff, spdWhy: !spdOn
     };
   }

@@ -1,24 +1,39 @@
 /* Night drive: CarPlay structure, car-OEM surfaces, pro-audio graph, cabin ambient light. Frame 1333 x 640 dp.
    Only custom properties hold literal values; every rule below uses var(--...). DESIGN.md, Night drive. */
 @font-face{font-family:"Inter";src:url(/_blob/821b77b05b01bc5e899d0f54e8219bb5) format("woff2");font-weight:100 900;font-display:swap}
-body{margin:0}
+/* PLAT-41: one cascade order; later layers win over earlier ones */
+@layer reset,tokens,base,components,screens;
 
-/* ---- tokens: type (ratio about 1.25), weight, shape, motion */
+@layer reset{
+/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
+body{margin:0}
+.app *{box-sizing:border-box}
+.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
+.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
+.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
+.app p,.app h1,.app h2{margin:0}
+}
+
+@layer tokens{
+/* ---- tokens: type (ratio about 1.25; sizes in rem, root 16 px, TYPE-31; one display size, TYPE-33), weight, shape, motion */
 /* --fsk is the Android font size (Settings, Display); the owner's head unit uses 1.25. Text and the few boxes that hold one line of text grow with it. */
-.app{--fsk:1;--fs-cap:calc(15px*var(--fsk));--fs-body:calc(18px*var(--fsk));--fs-head:calc(22px*var(--fsk));--fs-sub:calc(28px*var(--fsk));--fs-title:calc(36px*var(--fsk));--fs-value:calc(40px*var(--fsk));
+.app{--fsk:1;--fs-cap:calc(.9375rem*var(--fsk));--fs-body:calc(1.125rem*var(--fsk));--fs-head:calc(1.375rem*var(--fsk));--fs-sub:calc(1.75rem*var(--fsk));--fs-value:calc(2.5rem*var(--fsk));
   --fw-normal:450;--fw-medium:560;--fw-strong:700;
   --r-1:12px;--r-2:18px;--r-3:24px;--r-4:28px;
-  --shadow-1:0 8px 24px oklch(0 0 0 / .40),0 1px 3px oklch(0 0 0 / .35);
-  --shadow-2:0 24px 64px oklch(0 0 0 / .55),0 2px 8px oklch(0 0 0 / .40);
-  --dur-dialog:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
+  --shadow-1:0 8px 24px oklch(0 0 265 / .40),0 1px 3px oklch(0 0 265 / .35);
+  --shadow-2:0 24px 64px oklch(0 0 265 / .55),0 2px 8px oklch(0 0 265 / .40);
+  /* dialog in 200 ms, out 150 ms = 75 % (MOT-02, MOT-46); curves are tokens, each transition names one (MOT-04) */
+  --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:8px;--nudge:1px;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
   --b1-off:color-mix(in oklch,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklch,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklch,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklch,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklch,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklch,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklch,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklch,var(--b8) 40%,var(--bg));
   /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
-  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
+  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--inset-top:16px;--sel-bar:4px;
+  /* content widths (LAYOUT-05) */
+  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;
   /* copy line heights in sp: they scale with the font size (TYPE-14) */
-  --lh-cap-copy:calc(22px*var(--fsk));--lh-body-copy:calc(26px*var(--fsk));
+  --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
   /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 56 row, 64 driving row; segments 44 inside a 48 track */
@@ -28,64 +43,67 @@ body{margin:0}
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(1 0 0 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 0 0 / .35);
+  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
-  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.82 .13 80);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
-  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(1 0 0 / .12);--press:oklch(1 0 0 / .10);--hover:oklch(1 0 0 / .05);
-  --b1:oklch(.76 .14 25);--b2:oklch(.82 .14 75);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
-  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 330);--b8:oklch(.80 .09 100);--on-band:oklch(.15 0 0)}
+  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);
+  /* hover and pressed are solid steps up the surface ramp (COL-05): hv-N and pr-N for a control on surface N (0 page, 2 control, 3 selected); a-hv and a-pr for the primary fill */
+  --hv-0:oklch(.215 .008 265);--pr-0:oklch(.27 .009 265);--hv-2:oklch(.33 .010 265);--pr-2:oklch(.38 .010 265);--hv-3:oklch(.38 .010 265);--pr-3:oklch(.43 .010 265);--a-hv:oklch(.50 .170 256);--a-pr:oklch(.46 .155 256);
+  /* band hues (DATA-28): 350, 100, 135, 175, 225, 285, 315, 50 = 30 to 65 degrees apart; b1 is 35 from danger (25), b2 is 20 from caution (80), b8 is 25 from danger and 30 from caution */
+  --b1:oklch(.76 .14 350);--b2:oklch(.82 .14 100);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
+  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 315);--b8:oklch(.80 .09 50);--on-band:oklch(.15 .004 265)}
 /* ---- tokens: colour, Day */
 .app[data-theme=day]{color-scheme:light;
-  --bg:oklch(.94 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
+  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
   --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
   --text-1:oklch(.18 .006 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
-  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 0 0);
+  --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.60 .129 70);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
-  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;--press:oklch(.2 .01 265 / .08);--hover:oklch(.2 .01 265 / .04);
-  --b1:oklch(.52 .17 25);--b2:oklch(.52 .12 65);--b3:oklch(.50 .14 140);--b4:oklch(.50 .10 180);
-  --b5:oklch(.50 .14 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .19 335);--b8:oklch(.50 .09 100);--on-band:oklch(.99 0 0)}
+  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;
+  --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.955 .003 265);--pr-3:oklch(.925 .004 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
+  --b1:oklch(.52 .17 350);--b2:oklch(.52 .10 100);--b3:oklch(.50 .14 140);--b4:oklch(.50 .09 180);
+  --b5:oklch(.50 .105 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .17 315);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
 
 /* ---- COL-34: the tokens above are inside sRGB at their L and hue (chroma lowered to the sRGB edge). Only Day accent-fill
    gains 10 % or more chroma in P3 (0.177 to 0.20, 13 %), so only it has a P3 value. */
 @media (color-gamut: p3){.app[data-theme=day]{--accent-fill:oklch(.52 .20 256)}}
+}
 
+@layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
 .app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
   font-family:"Inter",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
 .app[data-side=right]{flex-direction:row-reverse}
-.app *{box-sizing:border-box}
-/* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
-.app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
-.app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
-.app button{font-family:inherit;font-feature-settings:inherit;color:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
 .app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg h2:focus{outline:2px solid var(--accent);outline-offset:2px}
 /* figures: tabular only on number styles (TYPE-15); body text keeps proportional figures */
 .num,.ax,.vnum,.vs,.big,.bchip,.ord,.svgt,.readout b{font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
-.app p,.app h1,.app h2{margin:0}
 .ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grow{flex:1}.muted{color:var(--text-3)}.sec{color:var(--text-2)}.med{font-weight:var(--fw-medium)}.strong{font-weight:var(--fw-strong)}
 .t-cap{font-size:var(--fs-cap)}.t-head{font-size:var(--fs-head)}
 .hstack{display:flex;align-items:center;gap:var(--sp-control-inset)}
+}
 
+@layer components{
 /* ---- rail: CarPlay app tiles on the driver's side */
-.rail{width:calc(96px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 0;overflow-y:auto}
-.tile{width:calc(88px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
+/* LAYOUT-07: the rail is as wide as its longest label (a label may wrap to 2 lines) plus 12 dp each side */
+.rail{width:fit-content;max-width:calc(120px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px;overflow-y:auto}
+.tile{width:auto;min-width:calc(72px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
 .tile .ib{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
-.tile .ib .ic{width:24px;height:24px}
+.tile .ib .ic{width:20px;height:20px;stroke-width:1.75}
 .tile[aria-current=page]{color:var(--text-1)}
 .tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
 
 /* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-control-inset);padding:var(--inset-win)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-group);padding:var(--inset-top) var(--inset-win)}
 .head{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-related)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.head h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
+.head h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:0}
 .screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:var(--sp-panel)}
@@ -145,9 +163,10 @@ body{margin:0}
 .bcard{height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
 .blist{display:flex;flex-direction:column;gap:12px;min-width:0}
 .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:var(--sp-related);overflow:auto;align-content:start}
-.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:0;border-radius:var(--r-1);background:var(--s2);display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:1px solid var(--edge);border-radius:var(--r-1);background:transparent;display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
+/* COMP-43: a band chip has a 1 px edge and no fill at rest; only the selected chip is filled */
 .bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
 .insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
@@ -160,7 +179,7 @@ body{margin:0}
 .seg.compact button{padding:0 12px}
 .over.legend{max-width:60%}
 .vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:4px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;line-height:var(--lh-value);white-space:nowrap}
-.vt .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:0;letter-spacing:0;white-space:nowrap}
+.vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:0;white-space:nowrap}
 
 
 /* ---- tabs inside a screen: the segmented look, role tab */
@@ -182,13 +201,12 @@ body{margin:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
 .vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
-.vs .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.vs .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
 .kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
 .kv>span:first-child{color:var(--text-3)}
-.code{font-family:ui-monospace,monospace;font-size:var(--fs-cap);color:var(--text-3)}
 .note{font-size:var(--fs-cap);color:var(--text-2);max-width:72ch;line-height:var(--lh-copy)}
 .big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em}
-.big .u{font-size:var(--fs-body);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px;letter-spacing:0}
+.big .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
 
 /* ---- radio rows and presets */
 .radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
@@ -214,7 +232,7 @@ body{margin:0}
 .ord{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s2)}
 .ord svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s2);overflow:hidden}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--accent);z-index:1}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--text-2);z-index:1}
 /* level bar as a bullet graph: the target band drawn as a band, the measure a bar 1/3 of its height (DATA-43) */
 .bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--trk)}
 .bar.bullet .fill{top:7px;bottom:7px;border-radius:var(--r-1)}
@@ -222,40 +240,9 @@ body{margin:0}
 .pos.done{background:var(--text-1);color:var(--bg)}
 .pos.now{background:var(--s3);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
 
-/* ---- car diagram */
-.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
-.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
-.stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
-.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
-.car-wheel{fill:var(--trk)}
-.car-glass{fill:var(--trk);opacity:.6}
-.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
-.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
-.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
-.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
-.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
-.field{fill:none;stroke:var(--text-2);stroke-width:2}
-.field-dot{fill:var(--text-1)}
-.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
-.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
-.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
-.pin i{display:block;border-radius:50%;background:var(--text-2)}
-.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
-.pin.S i{border-radius:0;background:var(--text-1)}
-.pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
-.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
-.pin .dly.off{opacity:.35}
-.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
-.key span{display:inline-flex;align-items:center;gap:8px}
-.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
-.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
-.key i.H{background:transparent;border:2px solid var(--text-2)}
-.key i.D{background:transparent;border:2px dashed var(--text-1)}
-
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
-.dlg{width:calc(560px*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
+.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
 .inp{min-height:56px;padding:0 16px;border-radius:var(--r-1);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
 .l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
@@ -274,10 +261,6 @@ body{margin:0}
 .toast button.q{color:var(--text-2);font-weight:var(--fw-medium);text-decoration:none}
 .toast .tlive{margin-right:8px}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
-.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-win)}
-.start-in{width:760px;max-width:100%;display:flex;flex-direction:column;gap:12px}
-.start h1{font-size:var(--fs-title);font-weight:var(--fw-strong);letter-spacing:-.02em}
-.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch;line-height:var(--lh-copy)}
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
 @media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
 .app[data-motion=reduced] *{transition:none;animation:none}
@@ -299,11 +282,6 @@ body{margin:0}
 /* link lost: chip values are stale (DATA-07) */
 .main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
 /* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
-.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
-.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
-.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
-.drvline{padding:0 0 4px}
-.main.drive .prow{min-height:var(--h-drive)}
 /* recently deleted presets: one row each, with Restore */
 .drow{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 16px;color:var(--text-2)}
 .drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -341,6 +319,8 @@ body{margin:0}
 .plate,.over.legend>.st,.over.legend>.lg{background:var(--well);border-radius:var(--r-1);padding:4px 8px}
 /* LAYOUT-08: status lines in a reserved slot */
 .sline{min-height:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* TYPE-42: a status line that carries an instruction is body size */
+.sline .st,.drvline,.drvp .st{font-size:var(--fs-body)}
 /* NAV-43: a control and the reason it is off */
 .offr{display:flex;flex-direction:column;gap:4px}
 /* recently deleted as a heading (A11Y-16) */
@@ -349,10 +329,12 @@ body{margin:0}
 .fmsg{min-height:20px}
 
 /* 2026-12-09 pack 3 (HighBar 13.4.2 audit, S4 rows) */
-/* MOT-18: dialogs fade in at the dialog duration; reduced motion removes it */
-@keyframes dlg-in{from{opacity:0}to{opacity:1}}
-.scrim{animation:dlg-in var(--dur-dialog) var(--ease-out)}
-/* MOT-51: after 10 reveals the signature moment uses the dialog duration */
+/* MOT-18, MOT-29: dialogs fade in at the dialog duration with an opacity transition; reduced motion removes it */
+.scrim{opacity:1;transition:opacity var(--dur-dialog) var(--ease-out)}
+@starting-style{.scrim{opacity:0}}
+/* closing: the dialog leaves in --dur-dialog-out (75 % of the way in); the app removes it after that time */
+.scrim.out{opacity:0;transition-duration:var(--dur-dialog-out);transition-timing-function:var(--ease-io)}
+/* MOT-51: the reveal plays in full once per session (and until 10 reveals are stored); later ones use the dialog duration */
 .sig-short .sig-after{transition-duration:var(--dur-dialog)}
 /* SPACE-12: dialog title 32 dp from the top (24 + 8), 12 dp to the body */
 .dlg>h2{margin-top:8px;margin-bottom:-4px}
@@ -377,10 +359,13 @@ body{margin:0}
 .swrow[disabled] .sw{color:var(--text-3)}
 .swrow[disabled] .trk{opacity:.45}
 /* TELL-37: a quiet text button, set apart */
-.tbtn{min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
+.tbtn{text-decoration:underline;min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
 .tbtn[disabled]{color:var(--text-3)}
-/* SURF-30: pressed: an overlay and the content 1 dp lower */
-.btn:active,.tbtn:active,.cchip:active,.round:active,.seg button:active,.bchip:active,.chooser:active,.swrow:active,.radio:active,.prow:active,.steps button:active,.toast button:active{box-shadow:inset 0 0 0 100vmax var(--press)}
+/* SURF-30, COL-05: pressed: a solid fill two steps up the ramp and the content 1 dp lower */
+.btn:not(.pri):active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:not([aria-pressed=true]):not([aria-selected=true]):active,.steps button:not([aria-current=step]):active{background:var(--pr-2)}
+.btn.pri:active{background:var(--a-pr)}
+.tbtn:active,.cchip:active,.swrow:active,.radio:active,.bchip:not(.sel):active,.prow:not(.sel):active,.tile:not([aria-current=page]):active .ib{background:var(--pr-0)}
+.seg button[aria-pressed=true]:active,.seg button[aria-selected=true]:active,.steps button[aria-current=step]:active,.bchip.sel:active,.prow.sel:active{background:var(--pr-3)}
 .btn:active,.tbtn:active{padding-top:calc(4px + var(--nudge));padding-bottom:calc(4px - var(--nudge))}
 .seg button:active,.steps button:active{padding-top:calc(2px + var(--nudge));padding-bottom:calc(2px - var(--nudge))}
 .round:active,.bchip:active,.chooser:active,.toast button:active{padding-top:2px}
@@ -400,8 +385,8 @@ body{margin:0}
 .t-head-s{font-size:var(--fs-head);font-weight:var(--fw-strong)}
 /* LAYOUT-09: delay values in the sub-value size */
 .big.sv{font-size:var(--fs-sub)}
-/* DATA-02: value and unit on one baseline, the unit smaller */
-.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:var(--fw-normal);color:var(--text-3);margin-left:4px}
+/* DATA-02, TYPE-13: value and unit on one baseline; the unit changes size only, not colour or weight */
+.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px}
 /* CALM-10: the caution chip at a check button when the question is not asked again */
 .cchip{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 12px;border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
 .cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -409,22 +394,18 @@ body{margin:0}
 .main.stale .meter .num,.main.stale .kv .num{color:var(--text-3)}
 
 /* 2026-12-09 pack 4 (HighBar 13.4.2 re-audit: Partly and Open rows) */
-/* COMP-40: hover fill where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
-@media (hover:hover){.btn:not([disabled]):hover,.tbtn:not([disabled]):hover,.cchip:hover,.round:not([disabled]):hover,.seg button:not([disabled]):hover,.bchip:hover,.chooser:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.prow:hover,.steps button:hover,.toast button:hover,.tile:hover .ib,.vt .vc:not([disabled]):hover{box-shadow:inset 0 0 0 100vmax var(--hover)}
-  .bchip.sel:hover,.prow.sel:hover{box-shadow:inset var(--sel-bar) 0 0 var(--accent),inset 0 0 0 100vmax var(--hover)}}
+/* COMP-40, COL-05: hover is a solid step up the ramp where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
+@media (hover:hover){.btn:not(.pri):not([disabled]):hover,.chooser:hover,.round:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover,.seg button:not([aria-pressed=true]):not([aria-selected=true]):not([disabled]):hover,.steps button:not([aria-current=step]):hover{background:var(--hv-2)}
+  .btn.pri:not([disabled]):hover{background:var(--a-hv)}
+  .tbtn:not([disabled]):hover,.cchip:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.bchip:not(.sel):hover,.prow:not(.sel):hover,.tile:not([aria-current=page]):hover .ib{background:var(--hv-0)}
+  .seg button[aria-pressed=true]:not([disabled]):hover,.seg button[aria-selected=true]:not([disabled]):hover,.steps button[aria-current=step]:hover,.bchip.sel:hover,.prow.sel:hover{background:var(--hv-3)}}
 /* LAYOUT-09: a value in a list (Volume chain, passive filter) in the heading size, so a pane keeps at most 3 text sizes */
 .vs.vs-list{font-size:var(--fs-head)}
 /* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
-.setcol{max-width:calc(720px*var(--fsk))}
 /* label above value: each stat takes the full width when 3 do not fit, so a label never breaks inside a word */
 /* two stepper columns while each has room; one column at a large font scale */
 /* the passive plot measures its width in caption sizes: under 30 of them, the minor frequency labels go (A11Y-13) */
-.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
 /* the plot gives up height first (to 44 × font scale), then the column scrolls */
-.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
-@container (width < 30em){.ax.minor{display:none}}
-.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
 
 /* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
 /* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
@@ -435,3 +416,64 @@ body{margin:0}
 .screen>.card.scroll:first-child{padding-left:4px;margin-left:-4px}
 .screen>.card.scroll:last-child{padding-right:4px;margin-right:-4px}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}
+
+/* 2026-12-12 HighBar 17.2.0 audit */
+/* DATA-29: a direct label at the right end of a line, on a well plate */
+.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 4px}
+/* DATA-17: the live spectrum has a second cue beside the word Live: a 1 px top edge line in text-2; held and off have none */
+.well.live{box-shadow:inset 0 1px 0 var(--text-2)}
+/* LAYOUT-17: pane headings sit on one baseline: one style, one 48 dp line box */
+/* MOT-08: with the system setting, nothing animates (stronger than any transition above) */
+@media (prefers-reduced-motion: reduce){.app[data-theme] *{transition:none;animation:none}}
+}
+
+@layer screens{
+/* car diagram (Speakers, Auto-tune step 3) */
+.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
+.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
+.stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
+.car-wheel{fill:var(--trk)}
+.car-glass{fill:var(--trk);opacity:.6}
+.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
+.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
+.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
+.car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
+.car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
+.field{fill:none;stroke:var(--text-2);stroke-width:2}
+.field-dot{fill:var(--text-1)}
+.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
+.svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
+.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.pin i{display:block;border-radius:50%;background:var(--text-2)}
+.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
+.pin.S i{border-radius:0;background:var(--text-1)}
+.pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
+.pin .dly.off{opacity:.35}
+.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
+.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
+.key i.H{background:transparent;border:2px solid var(--text-2)}
+.key i.D{background:transparent;border:2px dashed var(--text-1)}
+
+/* start view, driving panel, Car setup */
+.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
+.start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:12px}
+.start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em}
+.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
+.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
+.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
+.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
+.drvline{padding:0 0 4px}
+.main.drive .prow{min-height:var(--h-drive)}
+.setcol{max-width:calc(var(--w-form)*var(--fsk))}
+.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
+.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
+@container (width < 30em){.ax.minor{display:none}}
+.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
+.phead{min-height:var(--h-control);display:flex;align-items:center}
+}
