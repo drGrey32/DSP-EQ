@@ -26,8 +26,8 @@ body{margin:0}
   --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:8px;--nudge:1px;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
-  --b1-off:color-mix(in oklch,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklch,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklch,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklch,var(--b4) 40%,var(--bg));
-  --b5-off:color-mix(in oklch,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklch,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklch,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklch,var(--b8) 40%,var(--bg));
+  --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
+  --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
   /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
   --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--inset-top:16px;--sel-bar:4px;
   /* content widths (LAYOUT-05) */
@@ -36,8 +36,8 @@ body{margin:0}
   --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
-  /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 56 row, 64 driving row; segments 44 inside a 48 track */
-  --h-compact:40px;--h-control:48px;--h-row:56px;--h-drive:64px}
+  /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 48 row (one line), 64 row2 (two lines), 64 driving row; segments 44 inside a 48 track */
+  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px;--h-drive:64px}
 /* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
@@ -283,7 +283,7 @@ body{margin:0}
 .main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
 /* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
 /* recently deleted presets: one row each, with Restore */
-.drow{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 16px;color:var(--text-2)}
+.drow{display:flex;align-items:center;gap:16px;min-height:var(--h-row);padding:4px 16px;color:var(--text-2)}
 .drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dhead{padding:12px 16px 4px;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-3);border-top:1px solid var(--sep);margin-top:8px}
 .prow[disabled]{color:var(--text-3)}
@@ -327,6 +327,10 @@ body{margin:0}
 .app h2.dhead{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 /* COMP-25: dialog field caution and count */
 .fmsg{min-height:20px}
+
+/* COMP-19: a row with a second line (sub or why) is 64 */
+.row:has(.rsub,.why),.radio:has(.rsub,.why),.swrow:has(.rsub,.why){min-height:var(--h-row2)}
+.prow{min-height:var(--h-row2)}
 
 /* 2026-12-09 pack 3 (HighBar 13.4.2 audit, S4 rows) */
 /* MOT-18, MOT-29: dialogs fade in at the dialog duration with an opacity transition; reduced motion removes it */
@@ -408,8 +412,9 @@ body{margin:0}
 /* the plot gives up height first (to 44 × font scale), then the column scrolls */
 
 /* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
-/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
-.app[data-theme=night] .well,.app[data-theme=night] .diag{border:1px solid var(--sep)}
+/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge */
+/* SURF-08: the well has a 1 px --sep edge in both themes (Day well is dE2000 2.48 from the page) */
+.app[data-theme] .well,.app[data-theme] .diag{border:1px solid var(--sep)}
 /* A11Y-03: the focus ring sits 2 dp outside the edge of every control; scroll areas keep 4 dp of room, so no ring is clipped */
 .chips,.scroll:not(.card){padding:4px;margin:-4px}
 .card.scroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
@@ -477,3 +482,13 @@ body{margin:0}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
 .phead{min-height:var(--h-control);display:flex;align-items:center}
 }
+
+/* Contrast "More" (COL-19): text 2 takes text 1, muted takes text 2, edges one step; Text spacing "Wider" (A11Y-35). Set under Car setup, Display. */
+.app[data-contrast=more][data-theme=night]{--text-2:var(--text-1);--text-3:oklch(.80 .005 265);--edge:oklch(.66 .010 265)}
+.app[data-contrast=more][data-theme=day]{--text-2:var(--text-1);--text-3:oklch(.36 .008 265);--edge:oklch(.48 .010 265)}
+.app[data-text=wider]{--lh-copy:1.74;--lh-label:1.5;--lh-cap-copy:calc(1.65rem*var(--fsk));--lh-body-copy:calc(1.95rem*var(--fsk));letter-spacing:.02em}
+.wc{display:flex;flex-direction:column}
+.wc .wr{display:grid;grid-template-columns:1fr repeat(3,112px);gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--sep)}
+.wc .wr>span:not(:first-child){text-align:end}
+.wc .wr.hd{border-top:0;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
+.wc .wr>span:first-child{display:flex;flex-direction:column;min-width:0}

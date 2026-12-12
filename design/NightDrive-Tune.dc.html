@@ -39,8 +39,8 @@ body{margin:0}
   --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:8px;--nudge:1px;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
-  --b1-off:color-mix(in oklch,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklch,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklch,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklch,var(--b4) 40%,var(--bg));
-  --b5-off:color-mix(in oklch,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklch,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklch,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklch,var(--b8) 40%,var(--bg));
+  --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
+  --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
   /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
   --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--inset-top:16px;--sel-bar:4px;
   /* content widths (LAYOUT-05) */
@@ -49,8 +49,8 @@ body{margin:0}
   --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
-  /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 56 row, 64 driving row; segments 44 inside a 48 track */
-  --h-compact:40px;--h-control:48px;--h-row:56px;--h-drive:64px}
+  /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 48 row (one line), 64 row2 (two lines), 64 driving row; segments 44 inside a 48 track */
+  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px;--h-drive:64px}
 /* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
@@ -296,7 +296,7 @@ body{margin:0}
 .main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
 /* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
 /* recently deleted presets: one row each, with Restore */
-.drow{display:flex;align-items:center;gap:16px;min-height:56px;padding:4px 16px;color:var(--text-2)}
+.drow{display:flex;align-items:center;gap:16px;min-height:var(--h-row);padding:4px 16px;color:var(--text-2)}
 .drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dhead{padding:12px 16px 4px;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-3);border-top:1px solid var(--sep);margin-top:8px}
 .prow[disabled]{color:var(--text-3)}
@@ -340,6 +340,10 @@ body{margin:0}
 .app h2.dhead{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 /* COMP-25: dialog field caution and count */
 .fmsg{min-height:20px}
+
+/* COMP-19: a row with a second line (sub or why) is 64 */
+.row:has(.rsub,.why),.radio:has(.rsub,.why),.swrow:has(.rsub,.why){min-height:var(--h-row2)}
+.prow{min-height:var(--h-row2)}
 
 /* 2026-12-09 pack 3 (HighBar 13.4.2 audit, S4 rows) */
 /* MOT-18, MOT-29: dialogs fade in at the dialog duration with an opacity transition; reduced motion removes it */
@@ -421,8 +425,9 @@ body{margin:0}
 /* the plot gives up height first (to 44 × font scale), then the column scrolls */
 
 /* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
-/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge; Day is unchanged */
-.app[data-theme=night] .well,.app[data-theme=night] .diag{border:1px solid var(--sep)}
+/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge */
+/* SURF-08: the well has a 1 px --sep edge in both themes (Day well is dE2000 2.48 from the page) */
+.app[data-theme] .well,.app[data-theme] .diag{border:1px solid var(--sep)}
 /* A11Y-03: the focus ring sits 2 dp outside the edge of every control; scroll areas keep 4 dp of room, so no ring is clipped */
 .chips,.scroll:not(.card){padding:4px;margin:-4px}
 .card.scroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
@@ -491,6 +496,16 @@ body{margin:0}
 .phead{min-height:var(--h-control);display:flex;align-items:center}
 }
 
+/* Contrast "More" (COL-19): text 2 takes text 1, muted takes text 2, edges one step; Text spacing "Wider" (A11Y-35). Set under Car setup, Display. */
+.app[data-contrast=more][data-theme=night]{--text-2:var(--text-1);--text-3:oklch(.80 .005 265);--edge:oklch(.66 .010 265)}
+.app[data-contrast=more][data-theme=day]{--text-2:var(--text-1);--text-3:oklch(.36 .008 265);--edge:oklch(.48 .010 265)}
+.app[data-text=wider]{--lh-copy:1.74;--lh-label:1.5;--lh-cap-copy:calc(1.65rem*var(--fsk));--lh-body-copy:calc(1.95rem*var(--fsk));letter-spacing:.02em}
+.wc{display:flex;flex-direction:column}
+.wc .wr{display:grid;grid-template-columns:1fr repeat(3,112px);gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--sep)}
+.wc .wr>span:not(:first-child){text-align:end}
+.wc .wr.hd{border-top:0;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
+.wc .wr>span:first-child{display:flex;flex-direction:column;min-width:0}
+
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}">
@@ -552,7 +567,7 @@ body{margin:0}
         </div>
         <sc-if value="{{chipDashed}}" hint-placeholder-val="{{true}}"><div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto"><span class="lg"><i class="chip"></i>What the sound chip runs</span></div></sc-if>
         <div class="over" style="right:12px;top:8px;flex-direction:column;align-items:flex-end;gap:4px">
-          <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if><sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live plate">Held</span></sc-if>
+          <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if><sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live plate num">Held at {{heldAt}}</span><span class="why plate num">{{heldCount}}</span></sc-if>
           <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
           <div class="seg"><button onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div></div>
           <sc-if value="{{chipSpecOff}}" hint-placeholder-val="{{false}}"><span class="why plate">Needs exact filters</span></sc-if>
@@ -587,9 +602,10 @@ body{margin:0}
           <div class="grow"></div>
           <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>{{sel.onLabel}}</button>
-            <button class="round" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg></button>
+            <button class="btn" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg>Delete band</button>
           </sc-if>
-          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}"><button class="round" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{addBand}}" disabled="{{addDis}}" style="margin-left:16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></sc-if>
+          <sc-if value="{{canUndoBand}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{undoBand}}" disabled="{{wOff}}">Undo</button></sc-if>
         </div>
         <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="tiles">
@@ -655,8 +671,15 @@ class Component extends DCLogic {
     // Undo has no timer (A11Y-26): the toast stays until the next edit, a preset load or Close. A bank change keeps it (STATE-07).
     const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','surround','seat','pf','amp','exactChip'];
     const ss = this.setState.bind(this);
-    this.setState = (u, cb) => { const w = st => { const patch = typeof u === 'function' ? u(st) : u;
+    this.setState = (u, cb) => { const w = st => { let patch = typeof u === 'function' ? u(st) : u;
+      // session undo of band edits, 20 steps; a drag is one step (STATE-07)
+      if (patch && !patch.noHist) { const hk = 'bands' in patch && patch.bands !== st.bands ? 'bands' : 'bandsR' in patch && patch.bandsR !== st.bandsR ? 'bandsR' : null;
+        if ('activeId' in patch) patch = Object.assign({}, patch, { bandHist:[] });
+        else if (hk) { const now = Date.now(), same = this._hT && now - this._hT < 500; this._hT = now; const h = st.bandHist || []; patch = Object.assign({}, patch, { bandHist: same && h.length ? h : h.concat([{ key:hk, bands:st[hk], sel:st.sel }]).slice(-20) }); } }
       if (patch && st.undo && !('undo' in patch) && EDIT.some(k => k in patch)) return Object.assign({}, patch, { undo:null, toast:'', toastUndo:false });
+      // a dialog leaves in --dur-dialog-out (150 ms) before it is removed; reduced motion removes it at once (MOT-29)
+      if (patch && st.dlg && patch.dlg === null) { if (!(this._rm || (patch.motion || st.motion) !== 'system')) { clearTimeout(this._dlgT); this._dlgT = setTimeout(() => ss({ dlg:null, dlgOut:false }), 150); return Object.assign({}, patch, { dlg:st.dlg, dlgOut:true }); } }
+      else if (patch && patch.dlg && st.dlgOut) { clearTimeout(this._dlgT); patch = Object.assign({}, patch, { dlgOut:false }); }
       // a dialog closes the toast first (SURF-15)
       if (patch && patch.dlg && !st.dlg && st.toast) return Object.assign({}, patch, { undo:null, toast:'', toastUndo:false });
       return patch; }; return cb ? ss(w, cb) : ss(w); };
@@ -667,8 +690,9 @@ class Component extends DCLogic {
     // Android "Remove animations" or Motion: Reduced (System, Display) (MOT-08/09/35)
     this._rm = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Live data only: the spectrum redraws at the source rate (chip 12.5/s, media 25/s), 4/s with reduced motion, and not at all when off or hidden.
-    const tick = () => { const s = this.state, rm = this._rm || s.motion === 'reduced', t = Date.now();
+    const tick = () => { const s = this.state, rm = this._rm || s.motion !== 'system', t = Date.now();
       if (rm && t - (this._last || 0) < 250) return; this._last = t;
+      if (s.screen === 'tune' && s.spec !== 'off' && s.cap !== 'idle' && s.hold && !(typeof document !== 'undefined' && document.hidden)) { this._hc = (this._hc || 0) + 1; if (this._hc % 25 === 0) this.setState(st => ({ heldN:(st.heldN || 0) + 1 })); }
       if (s.screen === 'tune' && s.spec !== 'off' && s.cap !== 'idle' && !s.hold && !(typeof document !== 'undefined' && document.hidden)) this.setState(st => {
       const T = (st.specT + 1) * 0.36, loud = 0.5 + 0.28 * Math.sin(T * 0.045) + 0.12 * Math.sin(T * 0.017 + 1);
       const k = loud > st.amb ? 0.08 : 0.02, amb = rm || st.calm ? 0.6 : st.amb + (loud - st.amb) * k;
@@ -679,7 +703,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearInterval(this._iv); clearInterval(this._li); clearInterval(this._ni); clearInterval(this._bt); clearTimeout(this._t); clearTimeout(this._sig); clearTimeout(this._vc); clearTimeout(this._sv1); clearTimeout(this._sv2); clearTimeout(this._hr1); clearTimeout(this._hr2); }
   // app-made scrolls animate 250 ms ease-in-out; instant with reduced motion (MOT-30)
-  scrollEl(el, top) { if (!el) return; const rm = this._rm || this.state.motion === 'reduced', from = el.scrollTop, d = top - from;
+  scrollEl(el, top) { if (!el) return; const rm = this._rm || this.state.motion !== 'system', from = el.scrollTop, d = top - from;
     if (rm || !d || typeof requestAnimationFrame === 'undefined') { el.scrollTop = top; return; } const t0 = Date.now();
     const step = () => { const k = Math.min(1, (Date.now() - t0) / 250), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el.scrollTop = from + d * e; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
   // the selected band's chip comes into view after an add or a pick on the graph
@@ -767,7 +791,7 @@ class Component extends DCLogic {
     // names never show "null": a missing name falls back to "this preset" (TELL-49)
     const nm = p => (p && typeof p.name === 'string' && p.name.trim()) ? p.name : 'this preset';
     const isTune = s.screen === 'tune', isAuto = s.screen === 'auto';
-    const rmNow = this._rm || s.motion === 'reduced';
+    const rmNow = this._rm || s.motion !== 'system';
     // design review faults: link lost (DATA-07, STATE-18) and driving (PLAT-30); wOff = a control that writes to the chip or changes a setting is off
     const callNow = s.fault === 'call'; // a phone call (head-unit source 2): live spectra and checks stop, nothing records the call
     const linkLost = s.fault === 'link', drv = s.fault === 'driving' && s.lockDrv, wOff = linkLost || drv, nodeOff = wOff;
@@ -906,7 +930,7 @@ class Component extends DCLogic {
     const setSub = (k, d, lo, hi) => this.setState(st => ({ sub:Object.assign({}, st.sub, { [k]:cl(st.sub[k] + d, lo, hi) }) }));
     const subRows = [['level','Level','0 to 10',v => String(v),0,10],['lpf','Low-pass step','Not yet measured in Hz',v => v + ' of 15',0,15],['hpf','High-pass step','Not yet measured in Hz',v => v + ' of 15',0,15]].map(r => ({ label:r[1], sub:r[2], val:r[3](s.sub[r[0]]), dec:() => setSub(r[0], -1, r[4], r[5]), inc:() => setSub(r[0], 1, r[4], r[5]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     // auto-tune
-    const steps = ['Microphone','Level','Measure','Review'].map((l, i) => ({ label:l, num:String(i + 1), cur: s.step === i ? 'step' : 'false', done: s.step > i, todo: s.step <= i, cls: s.step > i ? 'done' : '', go:() => this.setState({ step:i, sigDone:false }) }));
+    const steps = ['Microphone','Level','Measure','Review'].map((l, i) => ({ label:l, num:String(i + 1), cur: s.step === i ? 'step' : 'false', done: s.step > i, todo: s.step <= i, cls: s.step > i ? 'done' : '', off: i === 3 && s.meas < 5, go:() => this.setState({ step:i, sigDone:false }) }));
     // a radio group is one tab stop: the checked radio takes the focus, arrows move it (COMP-30)
     const mics = [['usb','USB measurement microphone'],['int','Head-unit microphone']].map(m => ({ name:m[1], on:pr(s.mic === m[0]), ti: s.mic === m[0] ? '0' : '-1', go:() => this.setState({ mic:m[0] }) }));
     const targets = [['ref','Reference car curve'],['flat','Flat'],['warm','Warm']].map(t => ({ name:t[1], on:pr(s.target === t[0]), ti: s.target === t[0] ? '0' : '-1', go:() => this.setState({ target:t[0] }) }));
@@ -967,7 +991,7 @@ class Component extends DCLogic {
     else if (D && D.kind === 'qr') dlg = { title:D.name, text:'Take a photo of this code with a phone. On the other head unit, open Presets. Tap Import QR image. Then choose the photo.', hasInput:false, value:'', qr:true,
         buttons:[B_('Close', close), B_('Share as file', close, true)] };
     // a speaker model is entered, not read (TELL-12, DATA-10): Change opens a name dialog; Save keeps it, and the passive-filter choice uses it
-    else if (D && D.kind === 'model') dlg = named('Speaker in the ' + D.place.toLowerCase(), '', 'Save speaker', v => this.setState(st => ({ spk:Object.assign({}, st.spk, { [D.key]:v }), spkEdited:Object.assign({}, st.spkEdited, { [D.key]:true }), dlg:null })), 'Model');
+    else if (D && D.kind === 'model') dlg = named('Speaker in the ' + D.place.toLowerCase(), '', 'Save model', v => this.setState(st => ({ spk:Object.assign({}, st.spk, { [D.key]:v }), spkEdited:Object.assign({}, st.spkEdited, { [D.key]:true }), dlg:null })), 'Model');
     else if (D && D.kind === 'rename') dlg = named('Rename preset', '', 'Rename preset', v => this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })));
     else if (D && D.kind === 'saveas') dlg = named('Save as new preset', 'The preset in use is saved as a new preset and stays in use.', 'Save as new', v => newPreset(v, s.bands, 'Saved from Tune', true));
     else if (D && D.kind === 'autoname') dlg = named('Save the auto-tune result', D.dest === 'B' ? 'The result goes on B as a new preset. The preset in use stays on A.' : 'The result becomes the preset in use, on A, as a new preset.', 'Save result',
@@ -1055,6 +1079,10 @@ class Component extends DCLogic {
     // the owner's own Stop is not a fault: the list keeps the checks done and says so plainly (CALM-03)
     const askCheck = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._chkRun || s.sNoAsk) runCheck(); else this.setState({ dlg:{ kind:'chk', which:'s', noAsk:false } }); };
     const askV = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._vRun || s.vNoAsk) runV(); else this.setState({ dlg:{ kind:'chk', which:'v', noAsk:false } }); };
+    // running checks: the step, a bar and the minutes left, in minutes only (STATE-05)
+    const mins = k => k < 1 ? 'Less than 1' + NB + 'minute left' : k === 1 ? 'About 1' + NB + 'minute left' : 'About ' + k + NB + 'minutes left';
+    const vpOn = !!this._vRun && s.vchk < VL.length, vpN = Math.min(VL.length, s.vchk + 1), cpOn = !!this._chkRun && s.chk < CH.length, cpN = Math.min(CH.length, s.chk + 1);
+    const wcRows = [['W13 Bands not confirmed', 3, 2, 1], ['W14 Head unit rounds', 5, 1, 4], ['W30 System check results', 2, 0, 2]].map(r => ({ name:r[0], shown:String(r[1]), acc:String(r[2]), ov:String(r[3]) }));
     const runCheck = () => { if (this._chkRun) { this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this.setState({ chkStopped:true }); return; } this._chkRun = true; const g = this._cGen = (this._cGen || 0) + 1; this.setState({ chk:0, chkStopped:false });
       const tick = () => this._cGen === g && this.setState(st => { const n = st.chk + 1; if (n >= CH.length) { this._chkRun = false; return { chk:n, chkModel:'0.4' }; } setTimeout(tick, 700); return { chk:n }; }); setTimeout(tick, 700); };
     const micNote = usbMic ? 'Measured with the USB microphone at the driver’s head.' : 'Measured with the head-unit microphone.';
@@ -1129,7 +1157,9 @@ class Component extends DCLogic {
     const calms = [[false,'Follow music'],[true,'Still']].map(o => ({ label:o[1], on:pr(!!s.calm === o[0]), go:() => this.setState(o[0] ? { calm:true, amb:0.6 } : { calm:false }) }));
     const calmS = pr(s.calm), calmLabel = s.calm ? 'On' : 'Off', toggleCalm = () => this.setState(s.calm ? { calm:false } : { calm:true, spec:'off', hold:false, amb:0.6 });
     const locStates = [['unasked','Not asked'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr(s.fault === 'noloc' && s.locPerm === o[0]), go:() => this.setState({ fault:'noloc', locPerm:o[0] }) }));
-    const motions = [['system','System'],['reduced','Reduced']].map(o => ({ label:o[1], on:pr(s.motion === o[0]), go:() => this.setState({ motion:o[0] }) }));
+    const contrasts = [['standard','Standard'],['more','More']].map(o => ({ label:o[1], on:pr((s.contrast || 'standard') === o[0]), go:() => this.setState({ contrast:o[0] }) }));
+    const textSps = [['standard','Standard'],['wider','Wider']].map(o => ({ label:o[1], on:pr((s.textSp || 'standard') === o[0]), go:() => this.setState({ textSp:o[0] }) }));
+    const motions = [['system','System'],['reduced','Reduced'],['off','Off']].map(o => ({ label:o[1], on:pr(s.motion === o[0]), go:() => this.setState({ motion:o[0] }) }));
     const micStates = [['unasked','Not asked'],['ok','Allowed'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr(s.micPerm === o[0]), go:() => this.setState({ micPerm:o[0] }) }));
     // microphone refused (PLAT-26): Ask again once; after 2 refusals Android does not ask, so the button opens the app details
     const micFix = () => { if (s.micPerm === 'refused') this.setState({ micPerm:'blocked' }); }, micFixLabel = s.micPerm === 'blocked' ? 'Open app settings' : 'Ask again';
@@ -1198,9 +1228,9 @@ class Component extends DCLogic {
       measPath, targetPath, afterPath, dlBefore, dlTarget,
       nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
-      // the rail theme tile is a one-tap Night/Day switch; Automatic is set in System, Display (NAV-07, PLAT-31)
-      themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'Day. Switch to Night' : 'Night. Switch to Day'),
-      toggleTheme:() => this.setState({ theme: s.theme === 'day' ? 'night' : 'day' }),
+      // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display (Automatic, Night, Day)
+      themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'day' : 'night') + (s.theme === 'auto' ? ', automatic' : '') + '. Open Car setup, Display',
+      toggleTheme:() => this.setState({ screen:'sys', sysTab:'disp' }),
       showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, faults,
       // no frame for 1 s: the trace is cleared and the well says so (audit T1)
       capIdle: isTune && s.spec !== 'off' && s.cap === 'idle' && !callNow, specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff, idleText: specSrc === 'chip' ? 'The sound chip sends no data. Choose Media or Microphone.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound from the microphone'),
@@ -1210,7 +1240,7 @@ class Component extends DCLogic {
       bHintHdr: !!s.bHint && !presB && s.screen !== 'pre', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
       bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + '–' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
       chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
-      hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, toggleHold:() => this.setState({ hold:!s.hold }), allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
+      hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params,
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'Band on' : 'Band off', onAria:'Band ' + (sel + 1) + ' on', delAria:'Delete band ' + (sel + 1) }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
@@ -1222,28 +1252,33 @@ class Component extends DCLogic {
         this.upd(s.drag, { f:cl(Math.round(20 * Math.pow(1000, fx)), 20, 20000), g:cl(Math.round((0.5 - fy) * 30 * (exact ? 10 : 1)) / (exact ? 10 : 1), -12, 12) }); },
       gUp:() => { this._grab = null; if (s.drag !== null) this.setState({ drag:null }); },
       addDis: used >= 16, addBand:() => { const nb2 = { t:'pk', f:500, g:0, q:1.4, on:true }; if (used + 1 > 16) return; const r = this.sortB(B.concat([nb2]), [nb2]); this.setState({ [bkey]:r.bands, sel:r.idx[0] }); this.showChip(r.idx[0]); },
+      canUndoBand: (s.bandHist || []).length > 0, undoBand:() => { const h = s.bandHist || [], u = h[h.length - 1]; if (!u) return; this.setState({ [u.key]:u.bands, sel:Math.min(u.sel, Math.max(0, u.bands.length - 1)), bandHist:h.slice(0, -1), noHist:true, undo:null, toast:'', toastUndo:false }); },
       delBand:() => { if (!B.length) return; this.setState(Object.assign({ [bkey]:B.filter((b, i) => i !== sel), sel:Math.max(0, sel - 1) }, this.flash('Deleted band ' + (sel + 1), { kind:'bands', key:bkey, bands:B, sel }))); },
       undo:() => { const u = s.undo; if (!u) return;
-        if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, undo:null, toast:'', toastUndo:false });
+        if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, noHist:true, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, deleted:st.deleted.filter(x => x.p.id !== u.p.id), undo:null, toast:'', toastUndo:false }; }); },
       closeToast:() => this.setState({ undo:null, toast:'', toastUndo:false }), tCls: s.toast ? 'toast' : 'tline',
       spkPins, pinInfo, spkScroll, keepScroll, fieldX:String(imgX), fieldY:String(imgY), seatX:'350', seatY:String(seatY), fieldRings, spkTabs, seats, distRows, tabAlign:spkTab === 'align', tabHpf:spkTab === 'hpf', tabHk:spkTab === 'hk', tabSub:spkTab === 'sub',
       surrS:pr(s.surround), surrLabel: s.surround ? 'On' : 'Off', toggleSurr:() => this.setState({ surround:!s.surround }),
-      dL:(dLr * 0.08).toFixed(2), dR:(dRr * 0.08).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0),
+      dL:(s.surround ? dLr * 0.08 : 0).toFixed(2), dR:(s.surround ? dRr * 0.08 : 0).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0), delayIdleL: !s.surround && dLr > 0, delayIdleR: !s.surround && dRr > 0,
+      dLTarget:'Target ' + (dLr * 0.08).toFixed(2) + NB + 'ms (+' + (dLr * 0.08).toFixed(2) + NB + 'ms)', dRTarget:'Target ' + (dRr * 0.08).toFixed(2) + NB + 'ms (+' + (dRr * 0.08).toFixed(2) + NB + 'ms)',
       hpfRows, rearHpfWarn: !hkAmp && s.hpf.rear > 60, subHpfWarn: hkAmp && s.hpf.front > 30, frontHpf:String(s.hpf.front), rearHpf:String(s.hpf.rear), hkRows,
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on || wOff, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
-      steps, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
+      vpOn, vpStep:'Step ' + vpN + ' of ' + VL.length, vpLeft:mins(Math.ceil((VL.length - s.vchk) / 2)), vpName:'Volume check progress', vpNow:String(Math.round(vpN / VL.length * 100)), vpPct:(vpN / VL.length * 100) + '%',
+      cpOn, cpStep:'Step ' + cpN + ' of ' + CH.length, cpLeft:mins(Math.ceil((CH.length - s.chk) / 3)), cpName:'System check progress', cpNow:String(Math.round(cpN / CH.length * 100)), cpPct:(cpN / CH.length * 100) + '%', wcRows,
+      steps, revNo:s.meas < 5, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
       loadCal:() => this.setState(s.fault === 'badcal' ? { calErr:true } : { cal:'UMIK-1 7023456.txt', calErr:false }), calName: s.cal || '', hasCal: !!s.cal, noCal: !s.cal, removeCal:() => this.setState({ cal:'' }),
       calErr: !!s.calErr && !s.cal, calErrText:'The file cannot be read or is larger than 1\u00a0MB. Choose a smaller text file.',
       micWarn: s.mic === 'int', micWarnText:'Not reliable: this microphone has noise reduction.', calUsbOnly: !!s.cal && s.mic === 'int', next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
-      meter:String(mv || 0), meterPct:(mv || 0) + '%', meterNum: mv == null ? '—' : mv + '%', meterUnit:'', meterLive: mv != null,
+      meter:String(mv || 0), meterPct:(mv || 0) + '%', meterNum: mv == null ? '—' : mv + '%', meterUnit:'', meterLive: mv != null && !s.levHold,
       // the caution shows after 2 s outside 55 to 77 % and ends after 1 s back inside 57 to 75 % (CALM-08)
       meterWarn: mv != null && s.mWarn, meterWarnText: s.mHi ? 'Too loud. Turn the volume down.' : 'Too quiet. Turn the volume up.',
       noSigLevel: s.noise && noSig, noSigText: sigText(usbMic), sndRefused: !!s.sndErr && s.fault === 'nosound', sndText:'Android refused the test sound. Close other audio apps. Then try again.',
       noiseLabel: s.noise ? 'Stop the noise' : 'Play pink noise', noiseGhost:'Play pink noise',
-      noise:() => { if (s.noise) { clearInterval(this._ni); this.setState({ noise:false, meter:null, mWarn:false }); return; } if (s.fault === 'nosound') { this.setState({ sndErr:true }); return; }
+      levHoldLabel: s.levHold ? 'Resume' : 'Hold', levHoldGhost:'Resume', levHeld: !!s.levHold, levHeldText:'Held at ' + (s.levHeldAt || ''), levHoldOn: !!s.noise, toggleLevHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this.setState({ levHold:!s.levHold, levHeldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) }); },
+      noise:() => { if (s.noise) { clearInterval(this._ni); this.setState({ noise:false, meter:null, mWarn:false, levHold:false }); return; } if (s.fault === 'nosound') { this.setState({ sndErr:true }); return; }
         this.setState({ noise:true, meter:null, sndErr:false, mWarn:false }); clearInterval(this._ni); this._mOut = this._mIn = 0;
-        this._ni = setInterval(() => this.setState(st => { const m = st.meter == null ? 24 : st.meter < 66 ? Math.min(66, st.meter + 5) : 64 + Math.round(Math.random() * 4), t = Date.now();
+        this._ni = setInterval(() => this.setState(st => { if (st.levHold) return null; const m = st.meter == null ? 24 : st.meter < 66 ? Math.min(66, st.meter + 5) : 64 + Math.round(Math.random() * 4), t = Date.now();
           const out = m < 55 || m > 77, inner = m >= 57 && m <= 75; let w = st.mWarn;
           if (!w) { this._mIn = 0; if (out) { this._mOut = this._mOut || t; if (t - this._mOut >= 2000) w = true; } else this._mOut = 0; }
           else { this._mOut = 0; if (inner) { this._mIn = this._mIn || t; if (t - this._mIn >= 1000) w = false; } else this._mIn = 0; }
@@ -1275,7 +1310,7 @@ class Component extends DCLogic {
         this.setState(st => ({ vConfirm:false, vApplied:true, vBefore:{ off:st.offUi, hkVol:st.hk.vol, date:'9 Dec' }, offUi:70, hk:Object.assign({}, st.hk, { vol:42 }) })); },
       restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })),
-      presets, pd, presetCount: cnt(n, 'preset', 'presets'), importF:() => this.setState({ imported:'Recommended v3, WRX HK, a second copy' }), importedText:'Imported “' + (s.imported || '') + '”.', scanQr:() => {},
+      presets, pd, presetCount: cnt(n, 'preset', 'presets') + ', in the order added', importF:() => this.setState({ imported:'Recommended v3, WRX HK, a second copy' }), importedText:'Imported “' + (s.imported || '') + '”.', scanQr:() => {},
       imported: !!s.imported && s.screen === 'pre', preSlot: (!!s.imported || (!!s.bHint && !presB)) && s.screen === 'pre', importedName: s.imported || '', huReading: s.huReading === 'show', readAgain:() => { if (!s.huReading) this.slow('huReading', 1200, () => {}, '_hr1', '_hr2'); }, readDis: !!s.huReading, chkFail: s.fault === 'chkfail', chkFailText: sigText(usbMic), chkCall: callNow && (s.callStop || s.callBlock), chkCallText: s.callStop ? 'Stopped: a call started. Run the check again after the call.' : 'Not during a call. Run the check after the call.', callOn: callNow, callAutoText:'Paused during the call',
       // the cause names the screens where the other measurement runs, and a button opens each (COPY-30)
       chkBusy: s.fault === 'busy', chkBusyText:'Another measurement is running. Stop it first.',
@@ -1288,7 +1323,7 @@ class Component extends DCLogic {
       toast:!!s.toast, toastText:s.toast, toastUndo:s.toastUndo,
       appOn:s.conn === 'ok', startOn:s.conn !== 'ok', su, startStates,
       // pack 1 (HighBar 13.4.2 audit)
-      motionAttr: rmNow ? 'reduced' : 'system', motions, calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
+      scrimCls: s.dlgOut ? 'scrim out' : 'scrim', motionAttr: rmNow ? 'reduced' : 'system', motions, contrasts, textSps, contrastAttr:s.contrast || 'standard', textAttr:s.textSp || 'standard', calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
       linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, drv, nodeOff,
       mainCls:'main' + (linkLost ? ' stale' : '') + (drv ? ' drive' : ''), abHead: !(isTune && drv), bandsOn: !drv, drvTune: isTune && drv, drvLine: drv && !isTune,
       vDis: wOff, applyADis: wOff, deleted, hasDeleted: deleted.length > 0 && s.screen === 'pre',

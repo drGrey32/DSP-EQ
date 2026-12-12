@@ -71,11 +71,14 @@ def parse_color(v, env):
     m = re.fullmatch(r'oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:/\s*([\d.]+))?\s*\)', v)
     if m:
         return (float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4) or 1))
-    m = re.fullmatch(r'color-mix\(in oklch,\s*var\(--([a-z0-9-]+)\)\s+([\d.]+)%,\s*var\(--([a-z0-9-]+)\)\)', v)
+    # b*-off: color-mix in oklab (oklch mixing from a near-grey page turns the hue the wrong way)
+    m = re.fullmatch(r'color-mix\(in oklab,\s*var\(--([a-z0-9-]+)\)\s+([\d.]+)%,\s*var\(--([a-z0-9-]+)\)\)', v)
     if m:
         c1, c2, w = env[m.group(1)], env[m.group(3)], float(m.group(2)) / 100
-        dh = ((c2[2] - c1[2] + 180) % 360) - 180
-        return (c1[0] * w + c2[0] * (1 - w), c1[1] * w + c2[1] * (1 - w), (c1[2] + (1 - w) * dh) % 360, c1[3] * w + c2[3] * (1 - w))
+        lab = lambda c: (c[0], c[1] * math.cos(math.radians(c[2])), c[1] * math.sin(math.radians(c[2])))
+        p, q = lab(c1), lab(c2)
+        L, a, b = (p[k] * w + q[k] * (1 - w) for k in range(3))
+        return (L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360, c1[3] * w + c2[3] * (1 - w))
     raise SystemExit('cannot read colour: ' + v)
 
 
@@ -96,7 +99,7 @@ def main():
     # the shared .app token block holds the band "off" mixes
     night = parse_block(css, '.app[data-theme=night]')
     day = parse_block(css, '.app[data-theme=day]')
-    offs = dict(re.findall(r'--(b\d-off):(color-mix\(in oklch,var\(--b\d\) 40%,var\(--bg\)\))', css))
+    offs = dict(re.findall(r'--(b\d-off):(color-mix\(in oklab,var\(--b\d\) 40%,var\(--bg\)\))', css))
     check = '--check' in sys.argv
     res = {}
     bad = []
@@ -131,4 +134,5 @@ def main():
         print('outside sRGB (clamped):\n' + '\n'.join(bad))
 
 
-main()
+if __name__ == "__main__":
+    main()
