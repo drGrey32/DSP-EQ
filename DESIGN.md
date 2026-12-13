@@ -86,18 +86,19 @@ the user must read without error is at least 25–28 dp font size, by face (sect
 
 | ID | Journey | Persona and goal | Error paths | Last score | Date |
 |---|---|---|---|---|---|
-| J1 | First open: connect, read the current settings from the chip, see them as a curve | Owner, wants to see what the car does now | `com.syu.ms` missing; chip id not 6; no update 1 | 4 | 2026-12-06 |
-| J2 | Change one EQ band and hear it | Owner, parked, music playing | Debounce drops a value; echo update does not arrive | 3 | 2026-12-06 |
-| J3 | Compare A and B while listening | Owner, parked or driving | B empty; source changes during compare | 3 | 2026-12-06 |
-| J4 | Auto-tune with a USB mic at 5 positions, save as a named preset | Owner with a UMIK-1 | No mic; call or nav prompt during a sweep; level too low | 3 | 2026-12-06 |
-| J5 | Time-align left and right for the driver seat | Owner with a tape measure | Surround off (delays not applied) | 4 | 2026-12-06 |
-| J6 | Set the HK amp fade, balance and tone | Owner | Amp page absent (update 112 = 0); CAN read-back late | 3 | 2026-12-06 |
-| J7 | Find the volume stage that clips | Owner hears distortion at high volume | Three stages out of step (head unit, offset, HK amp) | 4 | 2026-12-06 |
-| J8 | Share a preset with another car, open it there | Another FYT owner | Different chip; different speakers | 2 | 2026-12-06 |
-| J9 | Restore after a firmware update | Owner | IPC changes; I2C node not writable | 4 | 2026-12-06 |
+| J1 | First open: connect, read the current settings from the chip, see them as a curve | Owner, wants to see what the car does now | `com.syu.ms` missing; chip id not 6; no update 1 | 4 | 2026-12-13 |
+| J2 | Change one EQ band and hear it | Owner, parked, music playing | Debounce drops a value; echo update does not arrive | 4 | 2026-12-13 |
+| J3 | Compare A and B while listening | Owner, parked or driving | B empty; source changes during compare | 3 | 2026-12-13 |
+| J4 | Auto-tune with a USB mic at 5 positions, save as a named preset | Owner with a UMIK-1 | No mic; call or nav prompt during a sweep; level too low | 3 | 2026-12-13 |
+| J5 | Time-align left and right for the driver seat | Owner with a tape measure | Surround off (delays not applied) | 3 | 2026-12-13 |
+| J6 | Set the HK amp fade, balance and tone | Owner | Amp page absent (update 112 = 0); CAN read-back late | 4 | 2026-12-13 |
+| J7 | Find the volume stage that clips | Owner hears distortion at high volume | Three stages out of step (head unit, offset, HK amp) | 3 | 2026-12-13 |
+| J8 | Share a preset with another car, open it there | Another FYT owner | Different chip; different speakers | 2 | 2026-12-13 |
+| J9 | Restore after a firmware update | Owner | IPC changes; I2C node not writable | 3 | 2026-12-13 |
 
-Scores: builder walk of the interactive design, 2026-12-06 (not an independent review). Friction logs:
-`docs/JOURNEYS.md`. Five journeys are below the target of 4; the next work is J8, J2, J3, J6, J4.
+Scores: walk of the app by three model walkers who did not build the screens, 2026-12-13 (not a review by people).
+Friction logs: `highbar-audits/2026-12-13-ux-flow.md` (the 2026-12-06 walk of the design: `docs/JOURNEYS.md`). Six
+journeys are below the target of 4; the next work is J8, J9, J3, J4, J7, J5.
 
 ## 4. Foundations
 
