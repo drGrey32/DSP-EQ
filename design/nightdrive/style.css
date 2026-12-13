@@ -574,3 +574,11 @@ body{margin:0}
 .msep{height:1px;margin:4px 12px;background:var(--sep)}
 @media (hover:hover){.mitem:hover{background:var(--hv-2)}}
 .mitem[disabled]{color:var(--text-3)}.mitem[disabled]:active{background:transparent}
+
+/* header stability (owner 2026-12-13): the chooser has a fixed width and Save keeps the width of its widest label in the strong weight, so no control moves when the state changes (NAV-43, COMP-41) */
+.head .menuw{flex:0 0 auto;width:calc(var(--fsk) * 300px)}
+.head .menuw .chooser{width:100%}
+.chooser .cname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.chooser .muted{flex-shrink:0;margin-left:0}
+.stk>.ghost{font-weight:var(--fw-strong)}
+.why.hid,.rsub.hid{visibility:hidden}
