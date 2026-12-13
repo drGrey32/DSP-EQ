@@ -202,7 +202,8 @@ motion" is now done in the app and the design.
 |---|---|---|---|
 | Drag a band, step a value, switch A/B, change screen | ≥ 100 | touch | 0 ms |
 | Live spectrum and level meter | data | system | Redraw at the data rate (Chip 12.5/s, Media 25/s); 0 frames at rest (PLAT-39); 4/s with reduced motion |
-| Open a dialog, a sheet or a menu | 1–9 | touch | 200 ms in, 150 ms out, ease-out, opacity only (10.7) |
+| Open a dialog or a sheet | 1–9 | touch | 200 ms in, 150 ms out, ease-out, opacity only (10.7) |
+| Open a menu or a toggletip | 1–9 | touch | 150 ms fade in and 150 ms fade out on the curve tokens (`--ease-out` in, `--ease-io` out); 0 ms with reduced motion (10.7, MOT-05) |
 | Auto-tune result (signature moment, if chosen) | rare | system | ≤ 400 ms, off with reduced motion |
 
 ## 5. Signature moment
@@ -463,7 +464,7 @@ the header (design brief: the rail names the screen; the heading is for TalkBack
 drive look (owner choice of 2026-12-06; the domain reasons are in 10.16). A11Y-29 and A11Y-12 need the head unit
 (10.17).
 
-#### 10.2 Colour tokens (COL-39, COL-31, COL-01, COL-03)
+#### 10.2 Colour table (COL-39, COL-31, COL-01, COL-03)
 
 Regenerated on 2026-12-12 (revision 11) from `design/nightdrive/style.css`. The app reads the same values from
 `app/.../ui/TokensGen.kt`, which `python3 design/tokens-to-kotlin.py` writes from the style sheet (COL-11); Theme.kt has
@@ -472,37 +473,41 @@ no hand-typed colour left except the Contrast "More" edges. The ratios come from
 They are calculated, not measured on the panel. "Page" is `--bg`; "s2" is the control fill. Neutral hue 265 for every
 neutral token (COL-07); peak chroma 0.010; Night page C 0.004 (COL-08).
 
-| Token | Job (one) | Night OKLCH | Night: WCAG on page (on s2) | Day OKLCH | Day: WCAG on page (on s2) | APCA Lc on page N / D | Reason (COL-31) |
-|---|---|---|---|---|---|---|---|
-| `--bg` | Page | .15 .004 265 | — | .95 .004 265 | — | — | Night: dark band of COL-08 for a dimmed dash; Day: 10.3 (COL-47) |
-| `--s1` | First tone step: car-diagram cabin, floating panels | .215 .008 265 / .92 | 1.11 | .995 .002 265 / .94 | 1.13 | — | One tone step over the page (SURF-08) |
-| `--s2` | Control fill; dialog | .27 .009 265 | 1.31 | .89 .006 265 | 1.20 | — | Controls read as a step from the page; the edge gives 3:1 |
-| `--s3` | Selected fill; toast; Day round buttons | .33 .010 265 | 1.61 | .985 .002 265 | 1.11 | — | One step above s2 for "selected" |
-| `--well` | Plot and diagram ground | .20 .008 265 | 1.09 | .985 .002 265 | 1.11 | — | Night: one step above the page, with a 1 px `--sep` edge (SURF-08, SURF-28); Day: white plot paper (10.4) |
-| `--edge` | Outline of a control | .56 .010 265 | 4.23 (3.24) | .58 .010 265 | 3.70 (3.08) | 29 / 60 | Non-text 3:1 on page and s2 (WCAG 1.4.11) |
-| `--trk` | Switch track, off (with `--edge`) | .40 .010 265 | 2.14 | .74 .008 265 | 1.99 | — | The edge gives the 3:1 boundary; the knob gives the state (knob on track 8.20 / 2.31) |
-| `--knob` | Switch knob | .96 .003 265 | 17.51 | 1 0 0 | 1.16 | — | Lightest step; Day knob has a shadow (floating) |
-| `--sep` | Hairline between regions | .96 .004 265 / .10 | 2.65 | .2 .01 265 / .10 | 1.10 | — | Quiet split; not a control boundary |
-| `--scrim` | Behind a dialog | .08 .01 265 / .62 | — | .3 .01 265 / .45 | — | — | Dims the page under a dialog (SURF-14: Night alpha .62 is a baseline finding, owner decision 2026-12-09) |
-| `--grid` | Plot grid | .27 .010 265 | 1.20 on well | .92 .005 265 | 1.21 on well | — | Faint reference lines; data stays in front |
-| `--grid-zero` | 0 dB line | .38 .010 265 | 1.81 on well | .70 .008 265 | 2.56 on well | — | One stronger reference line |
-| `--text-1` | Values, labels, the sum curve | .94 .003 265 | 16.50 (12.64) | .18 .004 265 | 16.25 (13.52) | 95 / 95 | Text at the top of the ramp (L 0.90–0.95, COL-36) |
-| `--text-2` | Secondary text | .80 .005 265 | 10.53 (8.07) | .36 .008 265 | 9.39 (7.81) | 67 / 85 | ≥ 4.5:1 on every surface |
-| `--text-3` | Captions, units, held values | .72 .006 265 | 7.93 (6.07) | .46 .008 265 | 6.16 (5.12) | 53 / 75 | ≥ 4.5:1 on every surface (on s3: 4.93 / 6.83) |
-| `--accent` | Selection bar, focus ring, accent lines | .70 .15 252 | 7.37 (5.65) | .55 .181 255 | 4.26 (3.55) | 50 / 63 | Blue: the one hue that has no warning meaning in car telltales (ISO 2575: red, amber, green carry status) |
-| `--accent-fill` | The one primary button; the current rail tile | .54 .184 256 | 3.81 | .52 .177 256; P3 screens .52 .20 256 | 4.85 | 27 / 67 | Fill at 3:1 on the page; on-accent text on it 5.02 / 5.46 |
-| `--on-accent` | Text on the accent fill | .99 .002 265 | 5.02 on fill | .99 .002 265 | 5.46 on fill | — | ≥ 4.5:1 on the fill |
-| `--hv-0` `--pr-0` | Hover and pressed of a control on the page (COL-05) | .215 .008 265; .27 .009 265 | solid steps | .91 .005 265; .87 .006 265 | solid steps | — | The next and the following step of the ramp, not a text overlay |
-| `--hv-2` `--pr-2` | Hover and pressed of a control on s2 | .33 .010 265; .38 .010 265 | solid steps | .86 .006 265; .82 .007 265 | solid steps | — | The same rule, one step up |
-| `--hv-3` `--pr-3` | Hover and pressed of a selected item | .38 .010 265; .43 .010 265 | solid steps | .995 .001 265; 1.0 0 265 | solid steps | — | The same rule, on s3. Day: a selected control (raised, .985) moves away from the page on hover and press, as in Night; the steps are small (ΔL .01 and .015) because white ends the ramp, and the press keeps its second cue, a 1 dp shift (COMP-40) |
-| `--a-hv` `--a-pr` | Hover and pressed of the primary fill | .50 .170 256; .46 .155 256 | on-accent 5.94; 7.04 | .48 .164 256; .44 .15 256 | on-accent 6.47; 7.67 | — | Darker than rest: more contrast with the text (COMP-40) |
-| `--caution` | Triangle mark, always with a word | .80 .12 80 | 10.42 | .58 .12 80 | 3.76 (3.13 on the control fill s2) | 67 / 60 | Amber: car telltale convention (ISO 2575); mark only, the word is in `--text-1`. Hue 80 and chroma .12 in both themes; the values keep the COL-28 pair count as recorded (Night 6, Day 10) |
-| `--danger` | Octagon mark, always with a word | .70 .18 25 | 6.79 | .54 .19 25 | 4.82 | 47 / 66 | Red: car telltale convention (ISO 2575) |
-| `--dlg-ring` | Night dialog edge | .96 .004 265 / .12 | 2.98 | none | — | — | Night floating layer needs a ring (SURF-09) |
-| `--spec-top`, `--spec-bottom`, `--spec-edge` | Live spectrum fill (top, bottom) and line | .72 .11 200 / .70, / .02; .86 .09 200 | edge 13.28 | .60 .10 200 / .45, / .02; .46 .078 200 | edge 5.93 | — | Hue 200: 52° from the accent, so live data is not read as a selection (COL-26) |
-| `--amb-1`, `--amb-2`, `--amb-3` | Cabin ambient light | .62 .17 255 / .32; .58 .15 305 / .16; .60 .10 200 / .10 | — | .80 .10 250 / .35; .85 .08 310 / .25; .86 .07 200 / .20 | — | — | Car ambient lighting (OEM cabin light, 2015 to now); owner deviation TELL-01/26 |
-| `--b1` to `--b8` | EQ band identity only (with the band number) | .76 .14 350; .82 .14 100; .82 .15 135; .78 .12 175; .74 .12 225; .72 .14 285; .74 .16 315; .80 .09 50 | 8.58; 11.36; 11.78; 10.36; 8.79; 7.65; 7.98; 10.27 | .52 .17 350; .52 .10 100; .50 .14 140; .50 .09 180; .50 .105 235; .50 .17 285; .50 .17 315; .50 .09 50 | 5.24; 4.73; 4.91; 4.94; 5.08; 5.53; 5.67; 5.36 | 52–73 / 67–72 | Pro-audio EQ convention: one colour per band; never status (status has a shape and a word) |
-| `--on-band` | Number on a band chip | .15 .004 265 | 7.65–11.78 on the bands | .99 .002 265 | 5.32–6.38 on the bands | — | ≥ 4.5:1 on each band colour |
+Neutral lean: hue 265°, peak chroma 0.010
+
+**Neutrals against pure grey (COL-40, builder check).** The neutrals have hue 265° and chroma up to 0.010 (the page 0.004). Pure grey has chroma 0. Effect: the neutrals lean a little to blue, as the cool backlight of a head-unit panel does, and the Night page reads as a dimmed dash, not as flat grey. The lean has the hue of the accent family (252), so the accent looks like part of the page. The chroma stays under the limit of COL-32 (0.020), so no neutral shows as a colour. Status: a check by the builder from the token values; no people compared the two on the panel (not done).
+
+| Token | Role | Surface | Night OKLCH | Night: WCAG on page (on s2) | Day OKLCH | Day: WCAG on page (on s2) | APCA Lc on page N / D | Reason (COL-31) |
+|---|---|---|---|---|---|---|---|---|
+| `--bg` | Page | Page | .15 .004 265 | — | .95 .004 265 | — | — | Night: dark band of COL-08 for a dimmed dash; Day: 10.3 (COL-47) |
+| `--s1` | First tone step: car-diagram cabin, floating panels | Page | .215 .008 265 / .92 | 1.11 | .995 .002 265 / .94 | 1.13 | — | One tone step over the page (SURF-08) |
+| `--s2` | Control fill; dialog | Page | .27 .009 265 | 1.31 | .89 .006 265 | 1.20 | — | Controls read as a step from the page; the edge gives 3:1 |
+| `--s3` | Selected fill; toast; Day round buttons | Page | .33 .010 265 | 1.61 | .985 .002 265 | 1.11 | — | One step above s2 for "selected" |
+| `--well` | Plot and diagram ground | Page | .20 .008 265 | 1.09 | .985 .002 265 | 1.11 | — | Both themes: a 1 px `--sep` edge (SURF-08, SURF-28); Night: one step above the page; Day: white plot paper (10.4) |
+| `--edge` | Outline of a control | Page (s2) | .56 .010 265 | 4.23 (3.24) | .58 .010 265 | 3.70 (3.08) | 29 / 60 | Non-text 3:1 on page and s2 (WCAG 1.4.11) |
+| `--trk` | Switch track, off (with `--edge`) | Page | .40 .010 265 | 2.14 | .74 .008 265 | 1.99 | — | The edge gives the 3:1 boundary; the knob gives the state (knob on track 8.20 / 2.31) |
+| `--knob` | Switch knob | Page | .96 .003 265 | 17.51 | 1 0 0 | 1.16 | — | Lightest step; Day knob has a shadow (floating) |
+| `--sep` | Hairline between regions | Page | .96 .004 265 / .10 | 2.65 | .2 .01 265 / .10 | 1.10 | — | Quiet split; not a control boundary |
+| `--scrim` | Behind a dialog | Page | .08 .01 265 / .62 | — | .3 .01 265 / .45 | — | — | Dims the page under a dialog (SURF-14: Night alpha .62 is a baseline finding, owner decision 2026-12-09) |
+| `--grid` | Plot grid | Well | .27 .010 265 | 1.20 on well | .92 .005 265 | 1.21 on well | — | Faint reference lines; data stays in front |
+| `--grid-zero` | 0 dB line | Well | .38 .010 265 | 1.81 on well | .70 .008 265 | 2.56 on well | — | One stronger reference line |
+| `--text-1` | Values, labels, the sum curve | Page (s2) | .94 .003 265 | 16.50 (12.64) | .18 .004 265 | 16.25 (13.52) | 95 / 95 | Text at the top of the ramp (L 0.90–0.95, COL-36) |
+| `--text-2` | Secondary text | Page (s2) | .80 .005 265 | 10.53 (8.07) | .36 .008 265 | 9.39 (7.81) | 67 / 85 | ≥ 4.5:1 on every surface |
+| `--text-3` | Captions, units, held values | Page (s2) | .72 .006 265 | 7.93 (6.07) | .46 .008 265 | 6.16 (5.12) | 53 / 75 | ≥ 4.5:1 on every surface (on s3: 4.93 / 6.83) |
+| `--accent` | Selection bar, focus ring, accent lines | Page (s2) | .70 .15 252 | 7.37 (5.65) | .55 .181 255 | 4.26 (3.55) | 50 / 63 | Blue: the one hue that has no warning meaning in car telltales (ISO 2575: red, amber, green carry status) |
+| `--accent-fill` | The one primary button; the current rail tile | Page | .54 .184 256 | 3.81 | .52 .177 256; P3 screens .52 .20 256 | 4.85 | 27 / 67 | Fill at 3:1 on the page; on-accent text on it 5.02 / 5.46 |
+| `--on-accent` | Text on the accent fill | Accent fill | .99 .002 265 | 5.02 on fill | .99 .002 265 | 5.46 on fill | — | ≥ 4.5:1 on the fill |
+| `--hv-0` `--pr-0` | Hover and pressed of a control on the page (COL-05) | Page | .215 .008 265; .27 .009 265 | solid steps | .91 .005 265; .87 .006 265 | solid steps | — | The next and the following step of the ramp, not a text overlay |
+| `--hv-2` `--pr-2` | Hover and pressed of a control on s2 | Page | .33 .010 265; .38 .010 265 | solid steps | .86 .006 265; .82 .007 265 | solid steps | — | The same rule, one step up |
+| `--hv-3` `--pr-3` | Hover and pressed of a selected item | Page | .38 .010 265; .43 .010 265 | solid steps | .995 .001 265; 1.0 0 265 | solid steps | — | The same rule, on s3. Day: a selected control (raised, .985) moves away from the page on hover and press, as in Night; the steps are small (ΔL .01 and .015) because white ends the ramp, and the press keeps its second cue, a 1 dp shift (COMP-40) |
+| `--a-hv` `--a-pr` | Hover and pressed of the primary fill | Page | .50 .170 256; .46 .155 256 | on-accent 5.94; 7.04 | .48 .164 256; .44 .15 256 | on-accent 6.47; 7.67 | — | Darker than rest: more contrast with the text (COMP-40) |
+| `--caution` | Triangle mark, always with a word | Page | .80 .12 80 | 10.42 | .58 .12 80 | 3.76 (3.13 on the control fill s2) | 67 / 60 | Amber: car telltale convention (ISO 2575); mark only, the word is in `--text-1`. Hue 80 and chroma .12 in both themes; the values keep the COL-28 pair count as recorded (Night 6, Day 10) |
+| `--danger` | Octagon mark, always with a word | Page | .70 .18 25 | 6.79 | .54 .19 25 | 4.82 | 47 / 66 | Red: car telltale convention (ISO 2575) |
+| `--dlg-ring` | Night dialog edge | Page | .96 .004 265 / .12 | 2.98 | none | — | — | Night floating layer needs a ring (SURF-09) |
+| `--spec-top`, `--spec-bottom`, `--spec-edge` | Live spectrum fill (top, bottom) and line | Page | .72 .11 200 / .70, / .02; .86 .09 200 | edge 13.28 | .60 .10 200 / .45, / .02; .46 .078 200 | edge 5.93 | — | Hue 200: 52° from the accent, so live data is not read as a selection (COL-26) |
+| `--amb-1`, `--amb-2`, `--amb-3` | Cabin ambient light | Page | .62 .17 255 / .32; .58 .15 305 / .16; .60 .10 200 / .10 | — | .80 .10 250 / .35; .85 .08 310 / .25; .86 .07 200 / .20 | — | — | Car ambient lighting (OEM cabin light, 2015 to now); owner deviation TELL-01/26 |
+| `--b1` to `--b8` | EQ band identity only (with the band number) | Page | .76 .14 350; .82 .14 100; .82 .15 135; .78 .12 175; .74 .12 225; .72 .14 285; .74 .16 315; .80 .09 50 | 8.58; 11.36; 11.78; 10.36; 8.79; 7.65; 7.98; 10.27 | .52 .17 350; .52 .10 100; .50 .14 140; .50 .09 180; .50 .105 235; .50 .17 285; .50 .17 315; .50 .09 50 | 5.24; 4.73; 4.91; 4.94; 5.08; 5.53; 5.67; 5.36 | 52–73 / 67–72 | Pro-audio EQ convention: one colour per band; never status (status has a shape and a word) |
+| `--on-band` | Number on a band chip | Page | .15 .004 265 | 7.65–11.78 on the bands | .99 .002 265 | 5.32–6.38 on the bands | — | ≥ 4.5:1 on each band colour |
 
 Changes in revision 11 against the table of revision 10: Night `--text-1` .94 (the old table said .96; the code had .94);
 Night `--caution` .80 .12 80 and Day `--caution` .58 .12 80 (final fixes below; the old table said .82 .14 and .60 .14 70); every neutral has hue 265 (the app had 275 on `--s1`; `--on-accent`,
@@ -531,7 +536,7 @@ stay. Minimum distances, in degrees of hue, from `design/check-colours.py`:
 Two limits are not met: Day band 5 is 20° from the Day accent (the limit is 22°), and the chroma of some bands is under
 0.12 (Day bands 2, 4 and 5 are at the sRGB edge for their lightness; Night band 8 is a pale orange). Reason to keep
 them: a band always shows its number and sits at its place on the curve, and the accent marks a selection with a bar or
-a ring (a shape), so hue is not the only cue (COL-24). Owner to confirm. Each band and each status mark has at least 3:1
+a ring (a shape), so hue is not the only cue (COL-24). Owner decision 2026-12-13 (COL-26, COL-28): change the colours (below). Each band and each status mark has at least 3:1
 on the well in both themes (non-text, DATA-28): the lowest is Day `--caution` at 4.17:1 and, in Night, `--danger` at
 6.25:1.
 
@@ -556,14 +561,13 @@ under 10 in at least one of the four visions; in Day, 10 of 15. The weakest are 
 2 with band 3, and band 3 with band 4. The contrast of lightness between two of the 10 colours is at most 1.73:1 (Night)
 and 1.62:1 (Day), so lightness does not separate them. What keeps the data readable: a band always carries its number
 (chip, handle and axis), and status always carries a triangle or an octagon and a word, so colour is never the only cue
-(COL-24). This is a known deviation, not a fix. A fix would move band 2 and band 3 apart in lightness, and caution away
-from band 2; the owner can decide that in a later revision. There is no test in `app/src/test` for this check yet.
+(COL-24). This was a known deviation. Owner decision 2026-12-13: change the colours. Band 2 and band 3 move apart in lightness (ΔE_OK of 10 or more under deutan and protan simulation where the gamut allows it), and caution moves away from band 2. Bands 5 and 6 move at least 40° away from the accent hue 252. The band order and the family look stay. The new values come in a later change and replace the numbers in this section; until then the values above are the ones in the code. There is no test in `app/src/test` for this check yet.
 
 The full list of pairs under 10 and the all-pairs contrast are the output of the script (`--short` prints the summary).
 
 Hue distances from the accent (252) (COL-26): spectrum 200: 52°; band 5 (225): 27°; band 6 (285): 33°; band 4 (175):
-77°; caution (80): 172°; danger (25): 133°. Bands 5 and 6 stay near the accent: they mark a band with its number, and
-the accent marks a selection with a bar or a ring (a shape).
+77°; caution (80): 172°; danger (25): 133°. Bands 5 and 6 are near the accent now: they mark a band with its number, and
+the accent marks a selection with a bar or a ring (a shape). Owner decision 2026-12-13 (COL-26): move them at least 40° away; the new hues come in a later change.
 
 **Dynamic colour (PLAT-22):** off. Every colour role comes from these tokens. Reason: colour carries status (caution,
 danger) and band identity; a wallpaper colour would change them. This is a deliberate departure from the Android
@@ -576,21 +580,21 @@ default.
 | 1. Where and when | A car, parked, 60 cm from a 9" head unit; often at night with the dash lights on, also in sun. Long sessions with a measurement microphone; short glances while driving. Content: data (the curve, values, a live spectrum) |
 | 2. System scheme | "Automatic" follows the head-unit lights (the car's own day/night signal). The rail tile switches Night and Day in one tap |
 | 3. Page values from the table | Row "Night use, cars": dark page in the COL-08 band (L 0.14–0.21), C ≤ 0.004: Night L 0.15, C 0.004. Light page: row "Data, tools", L 0.95–1.00: Day L 0.95 (revision 11: raised to the COL-47 band, step 4) |
-| 4. White or off-white | Day off-white L 0.95 (was 0.94, which was 0.01 under COL-47 and was a deviation that the owner did not confirm; the fix of 2026-12-12 raises it), C 0.004, hue 265 (no CAT16 test: C ≤ 0.004). Reason (contrast, COL-31): there are no card fills, so the white wells, selected fill and round buttons (L 0.985) are separated from the page by tone only. ΔE2000 (1 % flare, `design/check-colours.py`) from the page to the white well: 2.48 at L 0.95 (3.15 at the old L 0.94). Text-1 on the page: 16.25:1. **Open (SURF-08):** the Day well has no edge, and 2.48 is under the 3.0 that SURF-08 asks without a line (10.4); a 1 px `--sep` edge on the Day well would make the 2.0 limit apply |
+| 4. White or off-white | Day off-white L 0.95 (was 0.94, which was 0.01 under COL-47 and was a deviation that the owner did not confirm; the fix of 2026-12-12 raises it), C 0.004, hue 265 (no CAT16 test: C ≤ 0.004). Reason (contrast, COL-31): there are no card fills, so the white wells, selected fill and round buttons (L 0.985) are separated from the page by tone only. ΔE2000 (1 % flare, `design/check-colours.py`) from the page to the white well: 2.48 at L 0.95 (3.15 at the old L 0.94). Text-1 on the page: 16.25:1. **Closed (SURF-08):** the Day well has a 1 px `--sep` edge (`style.css` sets it on `.well` in both themes). SURF-08 asks 2.0 with a line, and 2.48 passes (10.4) |
 | 5. Behind text | No texture or image behind text. The cabin ambient light (a gradient behind the page) and the spectrum fill are owner deviations (TELL-01, TELL-26); text in the graph sits on a plate (SURF-24) |
 | 6. Tests | Page L and C per theme (COL-07, COL-08, COL-47): `design/tokens-to-kotlin.py` writes the app values from the style sheet (COL-11); a test in `app/src/test` that cites COL-07, COL-08, COL-11 and COL-47 is not in this file's scope. CAT16: not needed. Live scheme switch: not tested. Idle CPU of the ambient light (PLAT-39): not measured. Text over media (SURF-24): plates in the design and the app. `dynamic-range-limit`: web only, not applicable |
 
 **Room check (COL-29): Not checked.** It needs the head unit in the car, in sun and at night (13–62 lx). Not done in
 this revision.
 
-#### 10.4 Layer plan (SURF-34) and radii (SURF-03)
+#### 10.4 Layer plan (SURF-34)
 
-ΔE2000 with 1 % flare, calculated from the tokens (not measured on the panel).
+ΔE2000 with 1 % flare, calculated from the tokens (not measured on the panel). The Day ΔE cells of this table were calculated for the page L .94. The page is L .95 now, and the colour change of 2026-12-13 (10.2) moves more tokens. The Day cells will be calculated again with the new colours; the figures for L .95 are in the text below the table.
 
 | Level | Night token | Night cue | Night ΔE to the level below | Day token | Day cue | Day ΔE to the level below |
 |---|---|---|---|---|---|---|
-| Well | `--well` L .20 | Tone, 1 px `--sep` edge, grid, plot | 2.17 to the page (3.21 without flare); with the edge it passes the 2.0 line limit | `--well` L .985 | Tone, grid | 3.15 to the page |
-| Base: page | `--bg` L .15 | — | — | `--bg` L .94 | — | — |
+| Base: page | `--bg` L .15 | Tone (the base) | — | `--bg` L .95 | Tone (the base) | — |
+| Well | `--well` L .20 | Tone, 1 px `--sep` edge, grid, plot | 2.17 to the page (3.21 without flare); with the edge it passes the 2.0 line limit | `--well` L .985 | Tone, 1 px `--sep` edge, grid | 3.15 to the page |
 | s1 | `--s1` L .215 / .92 | Tone | 2.55 | `--s1` L .995 / .94 | Tone | 3.58 |
 | s2: controls | `--s2` L .27 | Tone and `--edge` | 5.81 to the page | `--s2` L .89 | Tone and `--edge` | 3.65 to the page |
 | s3: selected, toast | `--s3` L .33 | Tone (+ selection bar) | 4.02 to s2 | `--s3` L .985 | Tone, ring for raised (SURF-28) | 6.79 to s2 |
@@ -601,26 +605,27 @@ decision 2026-12-09 (10.19): the well is a step above the page, L 0.20 C 0.008, 
 well (Tune graph, Speakers diagram, Auto-tune measure and review, passive filter; the preset thumbnails have no well).
 ΔE2000 2.17 with 1 % flare, 3.21 without; SURF-08 asks 2.0 with a line, so it passes; SURF-28 (ring and tone step in a
 dark theme) is met. The well sits between the page (.15) and s2 (.27), so controls on the page still read above it.
-Day is unchanged (L .985, ΔE 3.15, no edge).
+Day: L .985 with the same 1 px `--sep` edge (ΔE 3.15 at the old page L .94; 2.48 at L .95, which passes the 2.0 limit with a line).
 
 Revision 11 (2026-12-12): `python3 design/check-colours.py` calculates the same steps with CIEDE2000 and a 1 % white flare
 (a slightly different implementation: Night well 2.16, s1 2.63, s2 5.85, s3 4.04 to s2), so the Night numbers above can
 differ in the second figure. Day, with the page at L 0.95: well 2.48 to the page (2.51 without flare), s1 2.95, s2 4.33,
 s3 2.48, s3 to s2 6.79. The Day well (L .985), s1 and s3 are separated from the page by tone only, and 2.48 is under the
-3.0 that SURF-08 asks without a line. Not fixed in this revision (a token change in the design first): recommend a 1 px
-`--sep` edge on the Day well, as in Night. Page-to-well and the other table cells for Day above are the values at the old
+3.0 that SURF-08 asks without a line. Fixed later on 2026-12-12: the Day well has a 1 px `--sep` edge, as in Night, so the 2.0 limit applies and passes. Page-to-well and the other table cells for Day above are the values at the old
 page L 0.94.
 
-Translucent layers:
+##### Translucent layers (SURF-34)
 
-| Layer | Job (what stays visible behind it) | Alpha | Blur | Share of the viewport | Fallback |
+| Layer | Job (what stays visible behind it) | Alpha | Blur | Share of the viewport area | Fallback |
 |---|---|---|---|---|---|
 | `--s1` | The cabin light behind the car diagram | .92 / .94 | 0 | under 10 % (car cabin) | Solid s1 |
 | Scrim | The page, dimmed, so the place stays known | .62 / .45 (Night above 0.30–0.50: baseline finding SURF-14, owner decision 2026-12-09) | 0 | 100 % while a dialog is open | Solid scrim |
 | Cabin ambient light | Behind the page, follows the music level | .10–.35 per layer | 0 (radial gradients) | 100 % (behind content) | Holds still with reduced motion and with no music; idle CPU not measured |
 | Spectrum fill | In the well under the curve | .70 to .02 | 0 | the graph well only | Line only when "Off" |
 
-**Radii (SURF-03).** 12 (band chips, value tiles, preset rows, text field, plates), 18 (wells, the car diagram, the
+##### Radii (SURF-03)
+
+12 (band chips, value tiles, preset rows, text field, plates), 18 (wells, the car diagram, the
 rail tile), 24 (buttons, segments, steppers, toast: a capsule at 48 dp height), 28 (dialog and the segment track: 24
 segments inside it with 4 dp padding, SURF-21; the field in a dialog has radius 4 = 28 − 24, token `--r-field`), round (round buttons,
 switch knob, radio). The role limits of SURF-03 are smaller (chips and tiles 4–8, panels 6–12, dialogs 8–16). The
@@ -665,6 +670,8 @@ Five sizes: 15, 18, 22, 28 and 40.
 | Heading `T.head` | 22 | 700 | 28 sp (1.27) | 0 | 32 | `tnum` on counts | Section and band titles; the start view title (TYPE-16) |
 | Sub-value `T.sub` | 28 | 700 | 36 sp (1.29) | −0.02 | 32 | `tnum` | Value tiles, the preset name in the driving panel |
 | Value `T.value` | 40 | 700 | 46 sp (1.15) | −0.03 | 32 | `tnum` | Values read without error (TYPE-36) |
+
+**Heading weight 700 (TELL-81).** The heading `T.head` (22 sp) has weight 700 and the labels have 560. Reason: glance distance in the car. The driver reads the screen at arm's length in a moving car, and a heading must separate from the 560 labels under it at that distance. A step of 140 weight units gives the separation; the size step alone (18 to 22 sp, ratio 1.22) is not enough on a 9" panel (TYPE-33). Only the heading, the sub-value and the value have 700; body text and labels have 450 and 560, so 700 is not a default for every headline.
 
 There is no `T.title` (36 sp) any more: after TYPE-16 nothing used it for a data number, and sizes 36 and 40 were
 1.11 apart (TYPE-33). `T.title` stays in the code as `@Deprecated` until the last call is gone; the design has no
@@ -750,6 +757,7 @@ Revision 11 changes the dialog times and adds the curve tokens. The app holds th
 | Instant | 0 ms | Every frequent action: band drag, steppers, A/B, screen change, press (a solid ramp step, COL-05) |
 | `--dur-dialog` `Motion.dialog` | 200 ms in, `--ease-out` | Dialog open (opacity only; the scrim fades with it, an opacity transition and no keyframes, MOT-29) |
 | `--dur-dialog-out` `Motion.dialogOut` | 150 ms (75 % of the 200 ms), `--ease-io` | Dialog close |
+| `--dur-menu` | 150 ms in (`--ease-out`) and 150 ms out (`--ease-io`), opacity only | Menu (preset chooser) and toggletip open and close (MOT-05); 0 ms with reduced motion |
 | `--dur-fade` | 200 ms, ease-out | Spectrum to the held style after 1 s with no frame |
 | Spectrum ease | Critically damped, about 80 ms per frame, retargeted on each frame | Spectrum bars and line between frames |
 | `--dur-scroll` | 250 ms, `--ease-io` | Scroll of a tab or list to its place |
@@ -789,6 +797,7 @@ cabin-light drift and every tween.
   inset 16, header 48, gap 16, tab row 48, gap 16). Calculated from the tokens in revision 11; the earlier limits 72 and
   132 dp were for the inset 12 and the gap 12. Not re-measured in the running app. Folding the tab row into the header:
   not done.
+- **Reserved message line (LAYOUT-14).** At font scale 1.2 or more, and on Tune without the HK amp, the message slot has its own reserved line under the header. This line adds 56 dp to the chrome, so the chrome limits above are exceeded there. Reason: a message is never cut and nothing moves when it comes (STATE-12, STATE-26); the line is reserved, so the graph stays where it is. Deviation, recorded 2026-12-13.
 - **Role space tokens (SPACE-10, revision 11).** App code uses role tokens only: `S.tight` 4, `S.related` 8, `S.inset`
   12, `S.group` 16, `S.section` 24, `S.loose` 32, `S.window` (24, 16, 16), `S.rowOne` 48, `S.rowTwo` 64. The raw scale
   names `S.s1` to `S.s8` and the old role names (`controlInset`, `relatedGap`, `groupGap`, `panelInset`, `sectionGap`,
@@ -948,12 +957,14 @@ owner can hide it in the Android channel settings (the system owns the channel);
 
 #### 10.12 Copy: voice chart and action labels (COPY-38, COPY-46)
 
-**Voice chart (COPY-38).** ASD-STE100 Simplified Technical English, like a judge's score sheet.
+##### Voice chart (COPY-38)
+
+ASD-STE100 Simplified Technical English, like a judge's score sheet.
 
 | | Exact, not more exact than the data | Plain, not chatty | Calm, not alarmed |
 |---|---|---|---|
 | Concepts | Every value has a unit and a quality: read, calculated, measured, entered, example, estimate, not read | One word for one thing; one task per screen | A normal state is quiet; a caution only for a real risk, with its next step |
-| Vocabulary (use; avoid → replacement) | "Estimate"; "Predicted error after"; "Not read"; "No clipping heard in 0.3 s". Avoid "Real" → "Estimate"; "None" / "No filter" for a missing value → "Not read"; "Clean" → "No clipping heard in 0.3 s" | "sound chip", "preset", "head-unit equalizer", "band", "HK amp", "fade", "microphone position", "microphone". Avoid "DSP chip" → "sound chip"; "tune" (noun) → "preset"; "fader" → "fade"; "Mic" → "microphone"; "Chip" for the sound chip → "sound chip"; "EQ" in a sentence → "equalizer" | "caution". Avoid "Error!", "Failed" alone → the cause and the next step; "pro", "studio-grade", "AI tune" → no replacement (not used) |
+| Vocabulary (use; avoid → replacement) | Use: "Estimate"; "Predicted error after"; "Not read"; "No clipping heard in 0.3 s". Avoid: "Real" → "Estimate"; "None" / "No filter" for a missing value → "Not read"; "Clean" → "No clipping heard in 0.3 s" | Use: "sound chip", "preset", "head-unit equalizer", "band", "HK amp", "fade", "microphone position", "microphone". Avoid: "DSP chip" → "sound chip"; "tune" (noun) → "preset"; "fader" → "fade"; "Mic" → "microphone"; "Chip" for the sound chip → "sound chip"; "EQ" in a sentence → "equalizer" | Use: "caution". Avoid: "Error!", "Failed" alone → the cause and the next step; "pro", "studio-grade", "AI tune" → no replacement (not used) |
 | Verbosity | A number with its unit and range; no extra decimals | Buttons 1–4 words (a quoted name can add more); a status line is one clause; a message has at most 3 sentences of at most 20 words | A dialog body puts the consequence first |
 | Grammar | Present tense; say what was seen, not a guessed cause | Active voice; imperative for an instruction ("Turn the volume up"); "your" for the owner's things; no "we" | Say what to do next, not what went wrong only |
 | Punctuation | U+2212 minus for negative values; a non-breaking space between a number and its unit | A colon joins a state to its cause or next step ("Not saved: tap Save to try again"); curly quotes around a name | No "!"; "?" only in a question to confirm |
@@ -966,8 +977,9 @@ owner can hide it in the Android channel settings (the system owns the channel);
 | Dash style (TELL-47) | No dash in sentences; a colon or a new sentence instead. "—" alone marks an empty value. "to" in ranges ("55 to 77 %") |
 | Contractions (COPY-21) | None |
 | End punctuation (COPY-05) | No end mark on labels, buttons, headings, tabs, status words and one-clause status lines. A full stop after each sentence when a text has two or more sentences |
-| "please" (COPY-09) | Never |
-| "we" (COPY-17) | Never; the app is "the app" |
+| Please (COPY-09) | Never |
+| We (COPY-17) | Never; the app is "the app" |
+| Time and language (COPY-27) | A time shows in the device format (12 or 24 hours, as the head unit sets it). The text of the app is English only; there is no translation |
 
 **Action labels (COPY-46).** Taken from the button labels in `app/src/main` (`Pill("…")`, the dialog `Triple("…")`
 buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
@@ -1110,7 +1122,7 @@ field with a domain value, its reason and its era.
 | Faces | Inter 4.1, `cv05` `cv08` `ss03`, `tnum` on numbers, `opsz` 32 for large sizes | Measured properties for text read at a glance (10.5) | 2017 to now (a generator default: configured, TELL-05) |
 | Alignment | Rail on the driver side (switches with the driver side); one open work area; Tune: graph on top, bands below | The driver reaches the near side; head-unit projection UIs put the persistent navigation there; the response at the seat is the subject | Car head-unit projection 2014 to now; parametric EQ graph 1990s to now |
 | Radius set | 12, 18, 24, 28, round | Large radii on touch keys of car-OEM screens; capsule for 48 dp touch controls (10.4) | 2018 to now (recent trend: owner choice) |
-| Space scale | 4, 8, 12, 16, 24, 32 | 48 dp targets and a 133 dp bands area inside a 640 dp frame | — |
+| Space scale | 4, 8, 12, 16, 24, 32 | 48 dp targets and a 133 dp bands area inside a 640 dp frame | A 4 dp base grid with 48 dp touch targets: Android and Material Design, 2014 to now |
 | Signature | The auto-tune result: the measured curve dims in 400 ms and the predicted error shows | A judge's before-and-after score | Competition judging (EMMA, MECA), 1980s to now |
 
 **Traits shared with the twins (TELL-65, TELL-76), dated 2026-12-09.** Each shared trait of Night drive with its
@@ -1132,16 +1144,44 @@ DSP apps). Processing and System: settings tabs. Presets: list and detail.
 **One brand (TELL-87).** The face (an SF Pro-like face), the accent (an iOS-like blue), capsule buttons and the rail
 match Apple CarPlay: 4 matches, over the limit of 2. Kept: owner choice of 2026-12-06 ("CarPlay style mixed with
 modern car OEM"); changing it is a redesign. No Apple design file was used. Each value has its own domain reason in
-the plan above. Deviation, owner to confirm.
+the plan above. Owner decision 2026-12-13: keep. The car screen sits next to CarPlay, and the rail and the capsule
+buttons follow the car convention.
 
 **Portfolio (TELL-75).** Night drive is added to the register in section 11.1. It differs from Pitwall in 5 fields,
 from DASHLENS in 6, and from OBD Inject "Apex" in 3 (faces, alignment, signature). It shares the palette with Apex
 (blue on blue-black): reason above (ISO 2575 blue; dash dimming). Radius and space of Apex are not in the register, so
 they are not compared.
 
-**Identity carriers (TELL-79).** (1) The car diagram: a top view of the owner's car with the seat dot and the
-sound-image rings (not colour, not type). (2) The numbered band colours on the curve. (3) The cabin ambient light that
-follows the music. Logo-off test with 3 reviewers: **Not done** (it needs reviewers outside this repository).
+##### Current platform and year check (TELL-95)
+
+Current platform: Android 16 (June 2025) and Material 3 Expressive (May 2025); checked 2026-12-13
+
+The app's own components share the radius family (12 to 28 and round), the type roles (Inter 4.1, 5 sizes) and the one accent use of the current platform (10.4, 10.5). Native system components keep their own look (PLAT-33). No period purpose is recorded: the app is not about a past period, so no dated look is allowed. A gauge or a dial is an old object of the domain and is not a period purpose.
+
+Year check of the key screens. Each row is a model pre-check, not people. It reads the design record (10.16: era of each plan field), not rendered screens. The review by people is the blind comparison of TELL-96, which is not done (10.17).
+
+| Screen | Checked | Look that reviewers could date more than 5 years back | Result | Who |
+|---|---|---|---|---|
+| Tune | 2026-12-13 | None listed: graph well, rail, capsule controls, Inter 4.1 | Pass (pre-check) | Model pre-check, not people |
+| Speakers | 2026-12-13 | None listed: top-view car diagram with stroke icons | Pass (pre-check) | Model pre-check, not people |
+| Auto-tune | 2026-12-13 | None listed: step wizard, result graph | Pass (pre-check) | Model pre-check, not people |
+| Loudness | 2026-12-13 | None listed: tab row, labelled rows, steppers | Pass (pre-check) | Model pre-check, not people |
+| Presets | 2026-12-13 | None listed: list and detail on hairlines | Pass (pre-check) | Model pre-check, not people |
+| Car setup | 2026-12-13 | None listed: tab row, labelled rows, radios | Pass (pre-check) | Model pre-check, not people |
+
+##### Identity carriers (TELL-79)
+
+| Carrier | Kind |
+|---|---|
+| The car diagram: a top view of the owner's car with the seat dot and the sound-image rings | Diagram style |
+| The numbered band colours on the curve | Colour |
+| The cabin ambient light that follows the music | Motion signature |
+
+##### Logo-off test (TELL-79)
+
+| Date | Release | Reviewers | Picks | Result |
+|---|---|---|---|---|
+| Not done yet | — | — | — | Not done yet. It needs 3 reviewers outside this repository |
 
 **One action per screen (TELL-83, revision 11).** The check of "first and largest" for every screen, made on 2026-12-12
 from the template order and the style sheet of `design/Main.dc.html` (`design/nightdrive/Main.tpl.html`, `style.css`).
@@ -1394,7 +1434,7 @@ lint rule in this revision): custom properties, `@layer`, `:has()`, `oklch()`, `
 A test run at the floor: not done. `@layer reset, tokens, base, components, screens;` fixes one cascade order (PLAT-41);
 all rules of `style.css` sit in these layers.
 
-**Owner decisions (TELL-58, TELL-62, TELL-63, NAV-52, NAV-53, TELL-92, PROC-57, MOT-14, COL-47).**
+**Owner decisions (TELL-58, TELL-62, TELL-63, NAV-52, NAV-53, TELL-92, PROC-57, MOT-14, COL-47; 2026-12-13: TELL-87, COL-18, COL-26, COL-28, COMP-66, SPACE-13, STATE-15).**
 
 | Rule | Decision |
 |---|---|
@@ -1408,9 +1448,12 @@ all rules of `style.css` sit in these layers.
 | COMP-32 | Band chip radius 12 (10.4) |
 | SURF-21 | Pill buttons in dialogs are not nested surfaces (10.4) |
 | DATA-29 | Dashed target, dotted before, with direct labels (above) |
-| COL-28, DATA-28 | Known and not met; recorded in 10.2. Owner to confirm the band colours in a later revision |
-| COL-18 | Deviation on the agent's recommendation, owner to confirm: secondary and caption text are under the APCA level of body text (10.23) |
-| empty-area (HighBar 17 page check) | Known finding, not fixed: settings panes and the start view are mostly empty (10.23). Owner to choose |
+| COL-28, DATA-28 | Decided 2026-12-13: change the colours. Bands 2 and 3 move apart in lightness (ΔE_OK 10 or more under deutan and protan simulation where possible), caution moves away from band 2, the band order and the family look stay (10.2). The new values come later |
+| COL-26 | Decided 2026-12-13: change the colours. Bands 5 and 6 move at least 40° away from the accent hue 252 (10.2). The new values come later |
+| COL-18 | Decided 2026-12-13: change the colours. Night `--text-2` and `--text-3` become lighter, to APCA Lc 75 and Lc 60 on the page, or as near as the token set allows; the values are recorded when they are set (10.23) |
+| TELL-87 | Decided 2026-12-13: keep. The car screen sits next to CarPlay; the rail and the capsule buttons follow the car convention (10.16) |
+| COMP-66 | Decided 2026-12-13: keep the segmented control for 3 options. One tap, all options visible, 48 dp targets, the same control as A/B/Bypass |
+| SPACE-13, STATE-15 (empty-area, HighBar 17 page check) | Decided 2026-12-13: keep. The settings lists are short, and extra content would have no use (10.23) |
 
 The baseline file `highbar.baseline.json` is not changed by these records. NAV-52 and NAV-53 are not in it; the owner can add them.
 
@@ -1534,25 +1577,26 @@ test `COL-18 APCA by size` (`RuleTestsY`) measures the compiled tokens on page, 
 | `--on-accent` | The label on the primary fill, 18 px, 700 | 60 or more | 60 or more | 60: met |
 
 The test holds the list of the pairs that fall short, so it cannot grow, and holds floors: text 2 at Lc 60 and text 3 at
-Lc 45. WCAG 2.2 (COL-17) is met for every text token on every surface at 4.5:1 or more (test `COL-17`). **Deviation, on
-the agent's recommendation:** keep text 2 and text 3 as they are. Reason: they are secondary and caption text, not
-running text; every driving value is in text 1; a lighter Night text 2 (L .80 to about .88) would be near text 1 (.94) and
-remove the level step between the roles (TYPE-33). The owner can ask to lighten Night text 2 instead; the test then
-moves its list and floors.
+Lc 45. WCAG 2.2 (COL-17) is met for every text token on every surface at 4.5:1 or more (test `COL-17`). **Owner decision
+2026-12-13: change the colours.** Night text 2 and text 3 become lighter, to APCA Lc 75 and Lc 60 on the page, or as near
+as the token set allows; the values are recorded when they are set. The agent's earlier recommendation was to keep them
+(they are secondary and caption text, and a lighter Night text 2 would come near text 1 (.94) and shrink the level step
+between the roles, TYPE-33); the owner decided against it. The test moves its list and floors when the values change.
 
 **HighBar 17 page check "empty-area" (new in 17.x): known finding, not fixed.** The check measures the share of the work
 area with no content. The settings panes (Loudness, Road noise, Volume chain, the Car setup tabs and Auto-tune Level) are
 66 to 81 % empty, and the start view 84 to 92 %. Reason not to fix: a settings pane has a few rows (1 to 4), and
 stretching or adding rows to fill the space would add content that is not needed (TELL-13, TELL-91); the start view is a
-wait or an error state, not a working screen, and one word and one action are all it needs (STATE-15). Open choice for
-the owner: (a) record the finding in `highbar.baseline.json` as a known deviation; (b) join settings panes that have few
-rows into one pane with labelled groups (NAV-54, LAYOUT-31), which removes the tab rows of Loudness; (c) give the start
-view the car diagram or the last preset as context. The agent recommends (a) for the start view and (b) for Loudness.
+wait or an error state, not a working screen, and one word and one action are all it needs (STATE-15). Owner decision
+2026-12-13 (SPACE-13, STATE-15): keep. The settings lists are short, and extra content would have no use. The choices that
+were open: (a) record the finding in `highbar.baseline.json` as a known deviation; (b) join settings panes that have few
+rows into one pane with labelled groups (NAV-54, LAYOUT-31); (c) give the start view the car diagram or the last preset
+as context. None of them is made. `highbar.baseline.json` is not changed.
 
 **Open items from the review (not fixed).** They are layout or information-architecture changes that the owner has not
 asked for.
 
-- Half-empty panes: Loudness and bass, Road noise, Speakers High-pass (see empty-area above).
+- Half-empty panes: Loudness and bass, Road noise, Speakers High-pass (kept, owner decision 2026-12-13; see empty-area above).
 - "+0 dB" on the loudness row: the reviewer asks for "0 dB" or no sign for zero.
 - "Stock speed volume" as a stepper with Off and a level: the reviewer asks for a switch and a stepper.
 - The rail label "Loudness" covers four tabs (Loudness, Road noise, Volume chain, Media effects).
@@ -1749,6 +1793,14 @@ and 5 reviewers who have not seen the brief. Pass: 4 of 5 pick the app.
 None yet. Open: one-second test, five-second test, task test (J2, J4, J7). The scripts and the result table are in
 `docs/TESTS_WITH_PEOPLE.md`.
 
+##### Tree test (NAV-52)
+
+Not done yet. The owner accepted this on 2026-12-12: the project has one user, and about 50 responses per task are not available (10.22).
+
+##### Lostness (PROC-48)
+
+Not done yet. The journey walks of section 3 give scores, not the counts S, N and R. No measured lostness exists.
+
 ## 12. Design brief for the agent instructions
 
 Copied into `CLAUDE.md` (TELL-64). See that file.
@@ -1796,8 +1848,8 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-09 | Round 4: buttons to the places a text names; space and height tokens in the app; text weight only from style tokens; Presets pane room kept; This car and plot axes at font scale 2.0 (place above the model, Amplifier as radios, stats grid, wrapping stepper columns, fewer axis labels on a narrow plot); stale records fixed (10.8, 10.9, 10.13, 10.17, 10.18, 10.19) (10.21) | COPY-30, SPACE-02, SPACE-07, SPACE-10, TYPE-40, SPACE-13, A11Y-13, A11Y-14, A11Y-15, COMP-66 | Rows still "Partly" after round 3 |
 | 2026-12-12 | Revision 11: colour table regenerated from `style.css` (`design/tokens-to-kotlin.py` writes `TokensGen.kt`); neutral hue 265 for every neutral; Night page C .004; Night text-1 .94; Day page L .95; solid hover and pressed steps | COL-39, COL-07, COL-08, COL-11, COL-47, COL-05 | Table was stale and hand-typed; Day page was 0.01 under the rule (owner: fix with the agent's recommendations) |
 | 2026-12-12 | Band hues: band 1 at 350 (35° from danger), band 2 at 100 (20° from caution), band 7 at 315, band 8 at 50; Day bands 4 and 5 chroma at the sRGB edge. Minimum distances recorded; Day band 5 is 20° from the accent and some chroma is under .12 (known) | DATA-28 | Band 1 had the danger hue and band 2 the caution hue (owner: fix with the agent's recommendations) |
-| 2026-12-12 | `design/check-colours.py`: contrast, APCA, layer steps, hue distances and the Machado (2009) colour-vision check of 10 colours. Result: COL-28 is not met (6 of 15 covered pairs in Night, 10 of 15 in Day under 10 in one vision); recorded as a known deviation; the number is the cue | COL-28, COL-17, COL-18, COL-24 | The check was recorded as "not done" (owner: fix with the agent's recommendations) |
-| 2026-12-12 | Day well ΔE 2.48 to the page at L .95 is under 3.0 with no line: open; a 1 px edge on the Day well is the recommendation, not yet made | SURF-08 | Raising the page to .95 lowered the step (owner: fix with the agent's recommendations) |
+| 2026-12-12 | `design/check-colours.py`: contrast, APCA, layer steps, hue distances and the Machado (2009) colour-vision check of 10 colours. Result: COL-28 is not met (6 of 15 covered pairs in Night, 10 of 15 in Day under 10 in one vision); recorded as a known deviation (changed by the owner decision of 2026-12-13); the number is the cue | COL-28, COL-17, COL-18, COL-24 | The check was recorded as "not done" (owner: fix with the agent's recommendations) |
+| 2026-12-12 | Day well ΔE 2.48 to the page at L .95 is under 3.0 with no line: a 1 px `--sep` edge on the Day well closes it (the well has the edge in both themes) | SURF-08 | Raising the page to .95 lowered the step (owner: fix with the agent's recommendations) |
 | 2026-12-12 | Type roles: `T.label` 18 sp at 1.25; `T.sub` line 1.29; no `T.title` (one display size, 40); a unit keeps the weight and colour of its value; `fontSynthesis` none; sizes in rem; Inter tracking source and per-token values; no monospace face; face comparison "not measured" (only Inter is in the repository) | TYPE-11, TYPE-20, TYPE-33, TYPE-16, TYPE-13, TYPE-10, TYPE-31, TYPE-18, TYPE-35, TYPE-01 | Audit of 2026-12-12 (owner: fix with the agent's recommendations) |
 | 2026-12-12 | Space and layout: one window inset `S.window` (24 sides, 16 top and bottom); header to work 16, header inner 8; role tokens only in ui code; content widths 360, 440, 540, 720; rail width from the longest label; pane headings on one baseline; list rows 48 and 64; chrome limits 80 and 144 dp | SPACE-03, SPACE-06, SPACE-10, LAYOUT-05, LAYOUT-07, LAYOUT-17, COMP-19, LAYOUT-14 | Audit of 2026-12-12 (owner: fix with the agent's recommendations) |
 | 2026-12-12 | Motion: dialog 200 ms in and 150 ms out; curve tokens `--ease-out` and `--ease-io`; the scrim is an opacity transition; the signature reveal plays in full once per session; Motion setting "System", "Reduced", "Off" | MOT-02, MOT-04, MOT-29, MOT-33, MOT-46, MOT-51, MOT-09 | The dialog was 150 ms and tweens had no curve (owner: fix with the agent's recommendations) |
@@ -1824,10 +1876,13 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-12 | Start views show at once (no 500 ms delay); the other-chip view has "Try again" and "Close the app"; the danger mark is an octagon with straight sides; "Equalizer" replaces "EQ" on the start view | STATE-03, STATE-15, COL-24 | Independent review (10.23) |
 | 2026-12-12 | Auto-tune: "N of 5 measured" while waiting, "Measuring position N of 5" only while measuring, ticks on measured positions, the primary row under the scrolling region, review key with dotted and dashed strokes, "2.1 dB less error", level marks with a unit | COPY-04, TELL-83, LAYOUT-24, DATA-29 | Independent review (10.23) |
 | 2026-12-12 | An off button has the `--sep` edge and a muted label, with the reason next to it; no Load button for the preset in use; head-unit values at the medium label size in text 1; driving panel holds the caution and a large A/B only | COMP-02, COMP-06, TYPE-33 | Independent review (10.23) |
-| 2026-12-12 | COL-18 recorded as a deviation: text 2 (Night, 18 px) is under Lc 75 and text 3 (15 px, both themes) under Lc 90; floors Lc 60 and 45 are tested; owner to confirm or ask to lighten Night text 2 | COL-18 | Secondary and caption text are not running text (agent recommendation, 10.23) |
-| 2026-12-12 | HighBar 17 page check "empty-area": settings panes (66 to 81 % empty) and the start view (84 to 92 %) are a known finding, not fixed; owner to choose (10.23) | empty-area, STATE-15 | A settings list has few rows; the start view is not a working screen |
+| 2026-12-12 | COL-18 recorded as a deviation: text 2 (Night, 18 px) is under Lc 75 and text 3 (15 px, both themes) under Lc 90; floors Lc 60 and 45 are tested; owner decided 2026-12-13: change the colours (lighter Night text 2 and text 3) | COL-18 | Secondary and caption text are not running text (agent recommendation, 10.23) |
+| 2026-12-12 | HighBar 17 page check "empty-area": settings panes (66 to 81 % empty) and the start view (84 to 92 %) are a known finding; owner decided 2026-12-13: keep (10.23) | empty-area, STATE-15 | A settings list has few rows; the start view is not a working screen |
 | 2026-12-12 | Open items of the independent review listed in 10.23; a second meaning test after the key change is not done | TELL-59, TELL-91 | Layout or information-architecture changes the owner did not ask for |
 | 2026-12-12 | Basic and Full views (Basic first); Basic hides 10 controls in 4 task groups, says the count in the header with "Show all controls", lists them in Display > View; Full keeps every control in its place (10.24) | NAV-11, NAV-62, NAV-43 | Owner: "design the corrected version" of the intuitiveness changes |
 | 2026-12-12 | Toggletip component (info button and "Details" link); "Width (Q)"; chip limit as one plain caution with closed details; microphone step shows the level-check result and needs a USB microphone (head-unit microphone silent, test 2026-12-12) (10.24) | COMP-35, COPY-02, CALM-12, TELL-67 | Owner: "design the corrected version"; head-unit data of 2026-12-12 |
 | 2026-12-13 | Header: fixed-width chooser and Save, "Revert" while changed, revert from the preset menu; review fixes of 10.25 | NAV-43, COMP-41, STATE-07 | Owner: layout moves and many Undo presses to reset a preset |
 | 2026-12-13 | "Save preset" / "Preset saved"; "Centre" on the HK amp rows; band selection per bank; unseen twins keep Basic and Full in place; the reserved slot line on Tune with Linked/Front/Rear; the capture consent in one line (10.26) | COPY-04, STATE-07, NAV-43 | Owner: "fix the not-done items too" |
+| 2026-12-13 | Owner decisions: TELL-87 keep (the car screen sits next to CarPlay; rail and capsule buttons follow the car convention); COMP-66 keep the segmented control for 3 options; SPACE-13 and STATE-15 keep the short settings lists (10.22, 10.23) | TELL-87, COMP-66, SPACE-13, STATE-15 | Owner: "keep"; one tap, 48 dp targets, the same control as A/B/Bypass; extra content would have no use |
+| 2026-12-13 | Owner decision: change the colours. Night text 2 and text 3 lighter (APCA Lc 75 and Lc 60 on the page, or as near as the tokens allow); bands 5 and 6 at least 40° from the accent hue 252; bands 2 and 3 apart in lightness (ΔE_OK 10 or more under deutan and protan where possible); caution away from band 2; band order and family look stay. The new values come in a later change | COL-18, COL-26, COL-28 | Owner: "change the colours" (10.2, 10.23) |
+| 2026-12-13 | Records: space-scale era, identity carriers and logo-off test (not done), heading weight 700 reason, current platform (Android 16, Material 3 Expressive) with a year check as a model pre-check, headings "Colour table", "Layer plan", "Radii", "Voice chart", "Tree test", "Lostness"; Neutral lean line; comparison with pure grey; Day well edge made consistent (closed); reserved message line adds 56 dp; time in the device format; menu and toggletip motion 150 ms | TELL-61, TELL-79, TELL-81, TELL-95, COL-39, COL-40, SURF-34, LAYOUT-14, COPY-27, MOT-05 | Fix specification of 2026-12-13 (records only) |
