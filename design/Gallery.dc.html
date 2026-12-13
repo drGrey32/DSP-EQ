@@ -596,6 +596,31 @@ body{margin:0}
 .stk>.ghost{font-weight:var(--fw-strong)}
 .why.hid,.rsub.hid{visibility:hidden}
 
+/* 10.26: places kept by invisible twins (NAV-43) */
+.sw.ghost,.btn.ghost{visibility:hidden}
+.seg>button.ghost,.seg.ghost{visibility:hidden}
+.tiles>.sw.ghost{grid-column:4}
+/* Tune with Linked/Front/Rear (both views): the chooser takes the room left, Revert keeps its room, and the slot has its own
+   reserved line (as the app; 10.26) */
+.head.big{flex-wrap:wrap;row-gap:var(--sp-related)}
+.head.big .menuw{flex:1 1 0;min-width:0;width:auto}
+.head.big .tslot{order:99;flex:1 0 100%;min-height:var(--h-control)}
+/* Basic: the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26) */
+.hidw{flex-shrink:0}
+.hidw>.hidn{align-self:center;justify-self:end}
+.spg{padding:0;box-shadow:none;margin-left:calc(2px - var(--sp-control-inset))}
+/* a larger font size takes the chip inset and gap down one step, so frequency and gain both fit (DATA-45, as the app) */
+.bchip{padding:0 calc(var(--sp-control-inset) - 16px*(var(--fsk) - 1));gap:calc(var(--sp-related) - 16px*(var(--fsk) - 1))}
+/* 10.26: 4 px side padding, so type, Band on and Delete band fit in one row in Full at font scale 1.25 */
+.seg.compact button{padding:0 4px;min-width:44px}
+/* one value column for the HK amp rows: "Rear 9", "Centre" and "38 of 63" keep the steppers in place (NAV-43) */
+.vs.vs-hk{min-width:calc(144px*var(--fsk))}
+.insp>.hstack{gap:var(--sp-related)}
+.insp .tipw{margin-inline:0 -24px}
+/* the key wraps by item, never inside one ("Mark size: level" on one line), as the app (A11Y-13) */
+.key{flex-wrap:wrap;row-gap:4px}.key span{white-space:nowrap}
+.insp .btn{gap:4px}
+
 .gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:auto;align-content:start}
 .gc{padding:16px 0;display:flex;flex-direction:column;gap:12px;min-width:0;border-top:1px solid var(--sep)}
 .gal{column-gap:24px}

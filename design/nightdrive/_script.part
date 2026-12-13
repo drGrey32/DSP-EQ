@@ -268,7 +268,8 @@ class Component extends DCLogic {
     const specLegend = ({ post:'Media, with this equalizer', mic:'Microphone', chip:'Sound chip, after the DSP' }[specSrc] || '') + (s.hold && specOn ? ', held' : '');
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
-    const specModes = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']].filter(o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec).map(o => ({ label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
+    const specShown = o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec, SPM = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']], specGhost = SPM.filter(o => !specShown(o)).map(o => o[1]);
+    const specModes = SPM.filter(specShown).map(o => ({ cls:'', label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
     // strip content by screen
     let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
@@ -283,7 +284,10 @@ class Component extends DCLogic {
     const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
+    // the header slot takes its own reserved line on Tune with Linked/Front/Rear, and from font size 1.25 on every screen (10.26)
+    const fsBig = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.2; } catch (e) { return false; } })();
     const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
+    const hBig = fsBig || (isTune && !hkAmp);
     // each scroll area keeps its place per screen and tab (NAV-04): Speakers tabs, the Presets list, the System tabs
     this._sc = this._sc || {}; const scKey = s.screen + '/' + (s.screen === 'spk' ? spkTab : s.screen === 'sys' ? s.sysTab : s.screen === 'fx' ? s.fxTab : '');
     if (scKey !== this._scLast) setTimeout(() => { if (typeof document === 'undefined') return; document.querySelectorAll('.app .scroll[id]').forEach(el => { el.scrollTop = this._sc[scKey + '#' + el.id] || 0; }); }, 0);
@@ -304,7 +308,7 @@ class Component extends DCLogic {
     const tone = v => v === 10 ? '0' : sg(v - 10, 0);
     const setHk = (k, d, lo, hi) => this.setState(st => ({ hk:Object.assign({}, st.hk, { [k]:cl(st.hk[k] + d, lo, hi) }) }));
     const HKR = [['vol','Volume',v => v + ' of 63',0,63],['fade','Fade',v => sgn(v, 'Front', 'Rear'),1,19],['bal','Balance',v => sgn(v, 'Left', 'Right'),1,19],['bass','Bass',tone,1,19],['mid','Mid',tone,1,19],['treb','Treble',tone,1,19]];
-    const hkRows = HKR.map(r => ({ label:r[1], val: noRead ? 'Not read' : r[2](s.hk[r[0]]), off: wOff || noRead, hasWhy: noRead, why:'The head unit has not sent it yet', dec:() => setHk(r[0], -1, r[3], r[4]), inc:() => setHk(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const hkRows = HKR.map(r => ({ cen: r[0] !== 'vol', noCen: r[0] === 'vol', cenDis: wOff || noRead || s.hk[r[0]] === 10, cenA:'Centre ' + r[1].toLowerCase(), centre:() => { if (s.hk[r[0]] === 10) return; this.setState(Object.assign({ hk:Object.assign({}, s.hk, { [r[0]]:10 }) }, this.flash(r[1] + ' centred', { kind:'hk', hk:s.hk }))); }, label:r[1], val: noRead ? 'Not read' : r[2](s.hk[r[0]]), off: wOff || noRead, hasWhy: noRead, why:'The head unit has not sent it yet', dec:() => setHk(r[0], -1, r[3], r[4]), inc:() => setHk(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const setSub = (k, d, lo, hi) => this.setState(st => ({ sub:Object.assign({}, st.sub, { [k]:cl(st.sub[k] + d, lo, hi) }) }));
     const subRows = [['level','Level','0 to 10',v => String(v),0,10],['lpf','Low-pass step','Not yet measured in Hz',v => v + ' of 15',0,15],['hpf','High-pass step','Not yet measured in Hz',v => v + ' of 15',0,15]].map(r => ({ label:r[1], sub:r[2], val:r[3](s.sub[r[0]]), dec:() => setSub(r[0], -1, r[4], r[5]), inc:() => setSub(r[0], 1, r[4], r[5]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     // auto-tune
@@ -623,7 +627,7 @@ class Component extends DCLogic {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
-      title:SC[s.screen], presetName:nm(act), presetShort:midCut(nm(act), 24), presetState: dirty ? 'changed' : '', revertOn: dirty, revertDis: !dirty || linkLost, revert, presetStateA: (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
+      title:SC[s.screen], presetName:nm(act), presetShort:midCut(nm(act), 24), presetState: dirty ? 'changed' : '', revertOn: dirty, revertHold: hBig && !dirty, headCls: 'head' + (hBig ? ' big' : ''), revertDis: !dirty || linkLost, revert, presetStateA: (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
       ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis:linkLost,
         // B with nothing on it opens Presets and says what to do (no disabled button without a reason)
         // B with nothing on it: said in the header, at the control (audit T23)
@@ -631,7 +635,7 @@ class Component extends DCLogic {
       bHint:!!s.bHint && !presB, openPreB:() => this.setState({ screen:'pre' }), closeBHint:() => this.setState({ bHint:false }),
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the equalizer is off' : (presB ? 'B: ' + nm(presB) : ''), backToA:() => this.setState({ ab:'A' }),
       save:() => { if (s.saving) return; if (s.fault === 'save') this.setState({ fault:'none' }); if (act.kind === 'stock' && !dirty) return; if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; this.slow('saving', 900, writeActive, '_sv1', '_sv2'); },
-      saveLabel: s.saving === 'show' ? 'Saving' : (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving ? 'Saved' : 'Save'), saveGhost:'Saving', saveDis: !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
+      saveLabel: s.saving === 'show' ? 'Saving' : (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving ? 'Preset saved' : 'Save preset'), saveDis: !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
       preSaveCls: s.dlg || !dirty ? 'btn' : 'btn pri', saveCls: !dirty && !s.saving ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 || s.sigSeen ? ' sig-short' : ''),
@@ -640,7 +644,7 @@ class Component extends DCLogic {
       eqPath, chipPath, showChip:abA && !s.exactChip && maxErr > 0.05,
       exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk, exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState(s.exactChip && s.spec === 'chip' ? { exactChip:false, spec:'off', hold:false } : { exactChip:!s.exactChip }); },
       measPath, targetPath, afterPath, dlBefore, dlTarget,
-      nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
+      nodes, specOn, specPath, specLine, specModes, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display (Automatic, Night, Day)
       themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'day' : 'night') + (s.theme === 'auto' ? ', automatic' : '') + '. Open Car setup, Display',
@@ -655,10 +659,10 @@ class Component extends DCLogic {
       bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + '–' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
       chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
       hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
-        go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
-      hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls: full ? 'tiles' : 'tiles two',
+        go:() => { const from = split ? s.bank : 'front', to = o[0] === 'linked' ? 'front' : o[0], mem = Object.assign({ front:s.sel, rear:s.sel }, s.selBk, { [from]:s.sel }), n = (to === 'rear' ? s.bandsR : s.bands).length, ns = Math.max(0, Math.min(mem[to], n - 1)); this.setState({ eqMode: o[0] === 'linked' ? 'linked' : 'split', bank:to, sel:ns, selBk:mem }); } })),
+      hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls:'tiles',
       // Basic shows the type of a band that Full made, as text (NAV-11: a layer never changes what a control does)
-      typeNote: basic && bsel && bsel.t !== 'pk' ? TN[bsel.t] : '', typeTip: tip('type'), exactTip: tip('exact'), loudTip: tip('loud'),
+      typeNote: basic && bsel && bsel.t !== 'pk' ? TN[bsel.t] : '', typeTip: tip('type'), exactTip: tip('exact'), capTip: tip('cap'), loudTip: tip('loud'),
       ...menuVals, full, basic, micSpecDead, vNoMic: !!s.vNoMic && micDead, vNoMicText:'Needs the USB microphone. Connect one, then run the check again.',
       // 13: the count of the controls that Basic hides on this screen; A, B and Bypass are in the header on every screen
       hidnText: (n => n + (n === 1 ? ' control hidden' : ' controls hidden'))({ tune:7, auto:2, pre:2, fx:2, spk:1, sys:1 }[s.screen] || 1),
@@ -679,6 +683,7 @@ class Component extends DCLogic {
       delBand:() => { if (!B.length) return; this.setState(Object.assign({ [bkey]:B.filter((b, i) => i !== sel), sel:Math.max(0, sel - 1) }, this.flash('Deleted band ' + (sel + 1), { kind:'bands', key:bkey, bands:B, sel }))); },
       undo:() => { const u = s.undo; if (!u) return;
         if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, noHist:true, undo:null, toast:'', toastUndo:false });
+        else if (u.kind === 'hk') this.setState({ hk:u.hk, undo:null, toast:'', toastUndo:false });
         else if (u.kind === 'revert') this.setState({ bands:u.bands, bandsR:u.bandsR, eqMode:u.eqMode, bank:u.bank, sel:u.sel, noHist:true, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, deleted:st.deleted.filter(x => x.p.id !== u.p.id), undo:null, toast:'', toastUndo:false }; }); },
       closeToast:() => this.setState({ undo:null, toast:'', toastUndo:false }), tCls: s.toast || (!!s.bHint && !presB && s.screen !== 'pre') ? 'toast' : 'tline',

@@ -982,6 +982,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Change | Open the name field of an entered value (a speaker model) | Rename (a preset) |
 | Check again | Run the system check again | Read again (read the head unit) |
 | Close | Dismiss a toast or a done dialog | Cancel |
+| Centre | Set an HK amp row (Fade, Balance, Bass, Mid, Treble) back to its centre, with Undo ("Centre fade") | Reset, Restore |
 | Delete | Remove a stored band or preset (Undo, "Recently deleted") | Remove (a reference), Discard (unsaved edits) |
 | Discard | Drop unsaved edits ("Discard" in the Unsaved dialog; "Discard the name?") | Delete |
 | Import | Add a preset from a file or a QR image | Load |
@@ -996,7 +997,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Revert | The short form of "Revert to saved" in the header, next to the word "changed" (spoken "Revert to saved") | Restore, Undo |
 | Revert to saved | Go back to the saved preset | Restore, Undo |
 | Run | Start a check from the screen ("Run the system check", "Run the volume check") | Check again |
-| Save | Write the preset in use; "Save as new" makes a new preset; "Save to B", "Save and use", "Save result" keep the auto-tune result; "Save speaker" keeps a model name | Apply |
+| Save | Write the preset in use ("Save preset" in the header; its state "Preset saved"); "Save as new" makes a new preset; "Save to B", "Save and use", "Save result" keep the auto-tune result; "Save speaker" keeps a model name | Apply |
 | Send again | Write unconfirmed bands to the head unit again | Try again |
 | Set | Use the entered number ("Set frequency", "Set gain", "Set Q"); "Set the level" goes to the level step of auto-tune | Apply |
 | Share | Give a preset to another app or as a QR code ("Share as file") | Import |
@@ -1652,7 +1653,26 @@ the rest.
 | Revert | "Revert" in the header right of the chooser, only while the preset in use has changes; it takes room from the slot, so nothing else moves. One step back to the saved curve with Undo "Reverted to saved". Also "Revert to saved" in the preset menu, and a pick of the preset in use with changes reverts it (no dialog: Undo is the friction) | STATE-07, STATE-09 |
 | Presets pane | The first button always holds its place: Load, or Revert to saved (off when nothing changed) | NAV-43 |
 | Review fixes | Stale Undo cleared on edit; slot line reserved when it has its own line; cautions above the graph frozen during a drag; Save off for an unchanged read-only preset; "Set to 0 dB" in the gain entry; a new band in the widest free gap; Basic sets the spectrum to Media; rear bank and Linked state count as changes; Auto-tune "Save and use" asks about unsaved edits; reserved sub lines; a Basic line for media effects that are on; Flat read-only; Share says it shares the saved version; "B is empty" stays until the next action; "Check again" after Apply; Band on/off one width; app dialog words as the design; Notch width 2 to 20 in the app | NAV-43, STATE-07, STATE-26, COMP-41, TELL-67 |
-| Not changed | Basic → Full re-flows the band inspector (2 tiles become 3): a view change, not a state change. Save stays in the header on every screen (10.24) although only Tune edits the preset; one-step centre for the HK amp rows is open | NAV-43 |
+| Not changed then | Basic → Full re-flowed the band inspector; Save on every screen; no one-step centre for the HK amp rows. All closed in 10.26 | NAV-43 |
+
+### 10.26 Open items closed: nothing moves between views, one-tap centre (2026-12-13)
+
+Owner: "fix the not-done items too" (the open list of 10.25). Each fix was measured in the design with the layout probe
+(the box of each control before and after each action and view change, font scale 1 and 1.25, HK amp and Linked/Front/Rear)
+and in the app with tests that compare the bounds.
+
+| Topic | Decision | Rule |
+|---|---|---|
+| Save on every screen | The header button names its object: "Save preset", busy "Saving", state "Preset saved". On Speakers or Loudness it can no longer read as their settings (they apply at once and are not part of a preset). It keeps the width of its widest label | COPY-04, COMP-41, NAV-43 |
+| HK amp rows | "Centre" after Fade, Balance, Bass, Mid and Treble: one tap to 10, with Undo "Fade centred" in the header slot. Off at the centre, never hidden. Volume has no centre; an unseen twin keeps its steppers in line | STATE-07, NAV-43 |
+| Bank switch | Front and Rear each keep their own selected band; Linked uses the front one | NAV-43 |
+| Basic and Full | Every control that shows in both views keeps its place and size. Basic keeps the room of the controls it hides with unseen twins: the width tile and Fine in the band row, Microphone, Sound chip and Hold next to Off and Media, and A/B/Bypass behind "7 controls hidden". A twin takes no tap, no focus and no screen-reader stop | NAV-43, NAV-11 |
+| Header with Linked/Front/Rear | On Tune with Linked/Front/Rear (not the HK amp), in both views: the chooser takes the room left, "Revert" keeps its room unseen while there is nothing to revert, and the slot (Undo, cautions) has its own reserved line. Before, Basic at font size 1.25 cut Save to "S…" in the app | NAV-43, A11Y-13 |
+| Header slot from font size 1.25 | The slot has its own reserved line on every screen from font size 1.25 (the owner's setting). Before, the Undo toast on Speakers wrapped "Undo" to two lines. The toast text gives way first (ellipsis), so Undo and Close always show | NAV-43, A11Y-13, STATE-07 |
+| Band row in Full at font size 1.25 | Type, its toggletip, Band on and Delete band fit in one row: compact segments with 4 dp side padding, 44 dp minimum and no gap; the toggletip target hangs into the free room after it; 4 dp from the trash icon to its word; Band on and Delete band are one group. Before, Delete band went to a second row | A11Y-13, COMP-38 |
+| HK amp values | One value column for the rows, so "Rear 9", "Centre" and "38 of 63" keep the steppers in place (design) | NAV-43 |
+| Kept as is | With Linked/Front/Rear at font size 1.25 the chooser shows only the start of a long name ("Night dri…"); the full name is in the menu and is spoken | — |
+| Capture consent | One line: the caution, "Allow capture" and "Details" (a toggletip with "The sound is analysed on this head unit. Nothing is recorded or sent."). The graph no longer moves when the consent comes | NAV-43, COPY-61 |
 
 ## 11. Design record
 
@@ -1809,3 +1829,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-12 | Basic and Full views (Basic first); Basic hides 10 controls in 4 task groups, says the count in the header with "Show all controls", lists them in Display > View; Full keeps every control in its place (10.24) | NAV-11, NAV-62, NAV-43 | Owner: "design the corrected version" of the intuitiveness changes |
 | 2026-12-12 | Toggletip component (info button and "Details" link); "Width (Q)"; chip limit as one plain caution with closed details; microphone step shows the level-check result and needs a USB microphone (head-unit microphone silent, test 2026-12-12) (10.24) | COMP-35, COPY-02, CALM-12, TELL-67 | Owner: "design the corrected version"; head-unit data of 2026-12-12 |
 | 2026-12-13 | Header: fixed-width chooser and Save, "Revert" while changed, revert from the preset menu; review fixes of 10.25 | NAV-43, COMP-41, STATE-07 | Owner: layout moves and many Undo presses to reset a preset |
+| 2026-12-13 | "Save preset" / "Preset saved"; "Centre" on the HK amp rows; band selection per bank; unseen twins keep Basic and Full in place; the reserved slot line on Tune with Linked/Front/Rear; the capture consent in one line (10.26) | COPY-04, STATE-07, NAV-43 | Owner: "fix the not-done items too" |

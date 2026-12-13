@@ -596,6 +596,31 @@ body{margin:0}
 .stk>.ghost{font-weight:var(--fw-strong)}
 .why.hid,.rsub.hid{visibility:hidden}
 
+/* 10.26: places kept by invisible twins (NAV-43) */
+.sw.ghost,.btn.ghost{visibility:hidden}
+.seg>button.ghost,.seg.ghost{visibility:hidden}
+.tiles>.sw.ghost{grid-column:4}
+/* Tune with Linked/Front/Rear (both views): the chooser takes the room left, Revert keeps its room, and the slot has its own
+   reserved line (as the app; 10.26) */
+.head.big{flex-wrap:wrap;row-gap:var(--sp-related)}
+.head.big .menuw{flex:1 1 0;min-width:0;width:auto}
+.head.big .tslot{order:99;flex:1 0 100%;min-height:var(--h-control)}
+/* Basic: the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26) */
+.hidw{flex-shrink:0}
+.hidw>.hidn{align-self:center;justify-self:end}
+.spg{padding:0;box-shadow:none;margin-left:calc(2px - var(--sp-control-inset))}
+/* a larger font size takes the chip inset and gap down one step, so frequency and gain both fit (DATA-45, as the app) */
+.bchip{padding:0 calc(var(--sp-control-inset) - 16px*(var(--fsk) - 1));gap:calc(var(--sp-related) - 16px*(var(--fsk) - 1))}
+/* 10.26: 4 px side padding, so type, Band on and Delete band fit in one row in Full at font scale 1.25 */
+.seg.compact button{padding:0 4px;min-width:44px}
+/* one value column for the HK amp rows: "Rear 9", "Centre" and "38 of 63" keep the steppers in place (NAV-43) */
+.vs.vs-hk{min-width:calc(144px*var(--fsk))}
+.insp>.hstack{gap:var(--sp-related)}
+.insp .tipw{margin-inline:0 -24px}
+/* the key wraps by item, never inside one ("Mark size: level" on one line), as the app (A11Y-13) */
+.key{flex-wrap:wrap;row-gap:4px}.key span{white-space:nowrap}
+.insp .btn{gap:4px}
+
 </style>
 </helmet>
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}" data-contrast="{{contrastAttr}}" data-text="{{textAttr}}">
@@ -631,17 +656,17 @@ body{margin:0}
   </nav>
 
   <div class="{{mainCls}}">
-    <header class="head">
+    <header class="{{headCls}}">
       <h1 class="vh">{{title}}</h1>
-      <span class="menuw"><button class="chooser" onClick="{{menuGo}}" aria-haspopup="menu" aria-expanded="{{menuExp}}" aria-controls="pmenu" aria-label="Preset: {{presetName}}{{presetStateA}}. Choose a preset" onKeyDown="{{menuBtnKey}}"><span class="cname">{{presetShort}}</span><span class="muted">{{presetState}}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button><sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}"><div class="menu" id="pmenu" role="menu" aria-label="Presets" onKeyDown="{{menuKey}}"><sc-if value="{{menuLink}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Link lost: a preset cannot load now.</span></sc-if><sc-for list="{{menuItems}}" as="m" hint-placeholder-count="4"><button class="mitem" role="menuitemradio" aria-checked="{{m.on}}" tabindex="-1" onClick="{{m.go}}" disabled="{{m.dis}}"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">{{m.name}}</span><span class="why">{{m.meta}}</span></button></sc-for><div class="msep" role="separator"></div><button class="mitem" role="menuitem" tabindex="-1" onClick="{{revert}}" disabled="{{revertDis}}"><span class="mk"></span><span class="mname">Revert to saved</span></button><button class="mitem" role="menuitem" tabindex="-1" onClick="{{menuManage}}"><span class="mk"></span><span class="mname">Manage presets</span></button></div></sc-if></span><sc-if value="{{revertOn}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{revert}}" disabled="{{linkLost}}" aria-label="Revert to saved">Revert</button></sc-if>
+      <span class="menuw"><button class="chooser" onClick="{{menuGo}}" aria-haspopup="menu" aria-expanded="{{menuExp}}" aria-controls="pmenu" aria-label="Preset: {{presetName}}{{presetStateA}}. Choose a preset" onKeyDown="{{menuBtnKey}}"><span class="cname">{{presetShort}}</span><span class="muted">{{presetState}}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button><sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}"><div class="menu" id="pmenu" role="menu" aria-label="Presets" onKeyDown="{{menuKey}}"><sc-if value="{{menuLink}}" hint-placeholder-val="{{false}}"><span class="st cau" style="padding:8px 12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Link lost: a preset cannot load now.</span></sc-if><sc-for list="{{menuItems}}" as="m" hint-placeholder-count="4"><button class="mitem" role="menuitemradio" aria-checked="{{m.on}}" tabindex="-1" onClick="{{m.go}}" disabled="{{m.dis}}"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">{{m.name}}</span><span class="why">{{m.meta}}</span></button></sc-for><div class="msep" role="separator"></div><button class="mitem" role="menuitem" tabindex="-1" onClick="{{revert}}" disabled="{{revertDis}}"><span class="mk"></span><span class="mname">Revert to saved</span></button><button class="mitem" role="menuitem" tabindex="-1" onClick="{{menuManage}}"><span class="mk"></span><span class="mname">Manage presets</span></button></div></sc-if></span><sc-if value="{{revertOn}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{revert}}" disabled="{{linkLost}}" aria-label="Revert to saved">Revert</button></sc-if><sc-if value="{{revertHold}}" hint-placeholder-val="{{false}}"><button class="btn ghost" tabindex="-1" aria-hidden="true">Revert</button></sc-if>
       <div class="tslot"><div class="{{tCls}}"><span class="tlive" role="status" aria-live="polite"><sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{linkText}}</span></sc-if><sc-if value="{{saveErr}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Not saved. Tap Save to try again.</span></sc-if><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}">B is empty: no preset is on B.</sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}">{{toastText}}</sc-if></span><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><button onClick="{{openPreB}}">Open Presets</button><button class="q" onClick="{{closeBHint}}">Close</button></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q" onClick="{{closeToast}}">Close</button></sc-if></div></div>
       <sc-if value="{{showBanksHere}}" hint-placeholder-val="{{true}}">
         <div class="seg" role="group" aria-label="Equalizer mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div>
       </sc-if>
-      <sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><span class="hidn">{{hidnText}}</span></sc-if>
+      <sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><span class="stk hidw"><span class="hidn">{{hidnText}}</span><span class="seg ghost" aria-hidden="true"><button tabindex="-1">A</button><button tabindex="-1">B</button><button tabindex="-1">Bypass</button></span></span></sc-if>
       <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><div class="{{abHeadCls}}" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div></sc-if>
       <div class="seg" role="group" aria-label="Controls"><sc-for list="{{layers}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
-      <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}"><span class="stk"><span>{{saveLabel}}</span><span class="ghost" aria-hidden="true">{{saveGhost}}</span></span></button>
+      <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}"><span class="stk"><span>{{saveLabel}}</span><span class="ghost" aria-hidden="true">Save preset</span><span class="ghost" aria-hidden="true">Preset saved</span></span></button>
     </header>
     <sc-if value="{{drvLine}}" hint-placeholder-val="{{false}}"><span class="st cau drvline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Stop the car to change settings.</span></sc-if>
 
@@ -655,7 +680,7 @@ body{margin:0}
             <sc-if value="{{specSmooth}}" hint-placeholder-val="{{true}}"><span class="why plate">Smoothed 1/24 octave</span></sc-if>
             <sc-if value="{{capCall}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span></sc-if>
             <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>The head unit rounds this equalizer by up to {{readoutVal}}.</span></sc-if>
-            <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><div class="hstack" style="flex-wrap:wrap;column-gap:var(--sp-group)"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button></div><span class="why plate">The sound is analysed on this head unit. Nothing is recorded or sent.</span></sc-if>
+            <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><div class="hstack" style="flex-wrap:wrap;column-gap:var(--sp-group)"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button><span class="tipw"><button class="lnk" onClick="{{capTip.go}}" aria-expanded="{{capTip.exp}}" aria-controls="{{capTip.id}}">Details</button><sc-if value="{{capTip.open}}" hint-placeholder-val="{{false}}"><span class="tipbox" id="{{capTip.id}}" role="status">The sound is analysed on this head unit. Nothing is recorded or sent.</span></sc-if></span></div></sc-if>
             <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>This app blocks capture: sound chip spectrum shown.</span></sc-if>
             <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="hstack" style="gap:8px"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>Steps of 1&nbsp;dB: the head unit limits the equalizer.</span><span class="tipw"><button class="lnk" onClick="{{exactTip.go}}" aria-expanded="{{exactTip.exp}}" aria-controls="{{exactTip.id}}">Details</button><sc-if value="{{exactTip.open}}" hint-placeholder-val="{{false}}"><span class="tipbox" id="{{exactTip.id}}" role="status">The head unit refused direct access to the sound chip, so exact filters are off. Bands use the head-unit equalizer: bells only, a shelf as two bells.</span></sc-if></span></span></sc-if>
             <sc-if value="{{unconfOn}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 10v4.5M12 17.5v.2"></path></svg>{{unconfText}}</span><button class="btn" onClick="{{resend}}">Send again</button></sc-if>
@@ -666,8 +691,8 @@ body{margin:0}
         </div>
         <div class="gtr">
           <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if><sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live plate num">Held at {{heldAt}}</span><span class="why plate num">{{heldCount}}</span></sc-if>
-          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div>
-          <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><div class="seg"><button onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div></sc-if></div>
+          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div><sc-if value="{{specGhostOn}}" hint-placeholder-val="{{false}}"><span class="seg ghost spg" aria-hidden="true"><sc-for list="{{specGhost}}" as="g" hint-placeholder-count="2"><button tabindex="-1">{{g}}</button></sc-for></span></sc-if>
+          <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><div class="seg"><button onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div></sc-if><sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><div class="seg ghost" aria-hidden="true"><button tabindex="-1">Hold</button></div></sc-if></div>
           <sc-if value="{{chipSpecOff}}" hint-placeholder-val="{{false}}"><span class="why plate">Needs exact filters</span></sc-if>
         </div>
       </div>
@@ -728,7 +753,7 @@ body{margin:0}
                 <button class="round" onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.incOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
               </div>
             </sc-for>
-            <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>Fine</button></sc-if>
+            <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span>Fine</button></sc-if><sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><span class="sw ghost" aria-hidden="true"><span class="trk"><span class="knb"></span></span>Fine</span></sc-if>
           </div>
         </sc-if>
       </div>
@@ -811,7 +836,7 @@ body{margin:0}
               <sc-if value="{{hkOk}}" hint-placeholder-val="{{true}}">
               <sc-for list="{{hkRows}}" as="r" hint-placeholder-count="6">
                 <div class="row"><div class="rlbl">{{r.label}}<sc-if value="{{r.hasWhy}}" hint-placeholder-val="{{false}}"><div class="why">{{r.why}}</div></sc-if></div>
-                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+                  <button class="round" onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs vs-hk">{{r.val}}</div><button class="round" onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.off}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button><sc-if value="{{r.cen}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{r.centre}}" disabled="{{r.cenDis}}" aria-label="{{r.cenA}}">Centre</button></sc-if><sc-if value="{{r.noCen}}" hint-placeholder-val="{{false}}"><button class="btn ghost" tabindex="-1" aria-hidden="true">Centre</button></sc-if></div>
               </sc-for>
               </sc-if>
             </sc-if>
@@ -1462,7 +1487,8 @@ class Component extends DCLogic {
     const specLegend = ({ post:'Media, with this equalizer', mic:'Microphone', chip:'Sound chip, after the DSP' }[specSrc] || '') + (s.hold && specOn ? ', held' : '');
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
-    const specModes = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']].filter(o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec).map(o => ({ label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
+    const specShown = o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec, SPM = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']], specGhost = SPM.filter(o => !specShown(o)).map(o => o[1]);
+    const specModes = SPM.filter(specShown).map(o => ({ cls:'', label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
     // strip content by screen
     let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
@@ -1477,7 +1503,10 @@ class Component extends DCLogic {
     const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
+    // the header slot takes its own reserved line on Tune with Linked/Front/Rear, and from font size 1.25 on every screen (10.26)
+    const fsBig = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.2; } catch (e) { return false; } })();
     const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
+    const hBig = fsBig || (isTune && !hkAmp);
     // each scroll area keeps its place per screen and tab (NAV-04): Speakers tabs, the Presets list, the System tabs
     this._sc = this._sc || {}; const scKey = s.screen + '/' + (s.screen === 'spk' ? spkTab : s.screen === 'sys' ? s.sysTab : s.screen === 'fx' ? s.fxTab : '');
     if (scKey !== this._scLast) setTimeout(() => { if (typeof document === 'undefined') return; document.querySelectorAll('.app .scroll[id]').forEach(el => { el.scrollTop = this._sc[scKey + '#' + el.id] || 0; }); }, 0);
@@ -1498,7 +1527,7 @@ class Component extends DCLogic {
     const tone = v => v === 10 ? '0' : sg(v - 10, 0);
     const setHk = (k, d, lo, hi) => this.setState(st => ({ hk:Object.assign({}, st.hk, { [k]:cl(st.hk[k] + d, lo, hi) }) }));
     const HKR = [['vol','Volume',v => v + ' of 63',0,63],['fade','Fade',v => sgn(v, 'Front', 'Rear'),1,19],['bal','Balance',v => sgn(v, 'Left', 'Right'),1,19],['bass','Bass',tone,1,19],['mid','Mid',tone,1,19],['treb','Treble',tone,1,19]];
-    const hkRows = HKR.map(r => ({ label:r[1], val: noRead ? 'Not read' : r[2](s.hk[r[0]]), off: wOff || noRead, hasWhy: noRead, why:'The head unit has not sent it yet', dec:() => setHk(r[0], -1, r[3], r[4]), inc:() => setHk(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    const hkRows = HKR.map(r => ({ cen: r[0] !== 'vol', noCen: r[0] === 'vol', cenDis: wOff || noRead || s.hk[r[0]] === 10, cenA:'Centre ' + r[1].toLowerCase(), centre:() => { if (s.hk[r[0]] === 10) return; this.setState(Object.assign({ hk:Object.assign({}, s.hk, { [r[0]]:10 }) }, this.flash(r[1] + ' centred', { kind:'hk', hk:s.hk }))); }, label:r[1], val: noRead ? 'Not read' : r[2](s.hk[r[0]]), off: wOff || noRead, hasWhy: noRead, why:'The head unit has not sent it yet', dec:() => setHk(r[0], -1, r[3], r[4]), inc:() => setHk(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const setSub = (k, d, lo, hi) => this.setState(st => ({ sub:Object.assign({}, st.sub, { [k]:cl(st.sub[k] + d, lo, hi) }) }));
     const subRows = [['level','Level','0 to 10',v => String(v),0,10],['lpf','Low-pass step','Not yet measured in Hz',v => v + ' of 15',0,15],['hpf','High-pass step','Not yet measured in Hz',v => v + ' of 15',0,15]].map(r => ({ label:r[1], sub:r[2], val:r[3](s.sub[r[0]]), dec:() => setSub(r[0], -1, r[4], r[5]), inc:() => setSub(r[0], 1, r[4], r[5]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     // auto-tune
@@ -1817,7 +1846,7 @@ class Component extends DCLogic {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
-      title:SC[s.screen], presetName:nm(act), presetShort:midCut(nm(act), 24), presetState: dirty ? 'changed' : '', revertOn: dirty, revertDis: !dirty || linkLost, revert, presetStateA: (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
+      title:SC[s.screen], presetName:nm(act), presetShort:midCut(nm(act), 24), presetState: dirty ? 'changed' : '', revertOn: dirty, revertHold: hBig && !dirty, headCls: 'head' + (hBig ? ' big' : ''), revertDis: !dirty || linkLost, revert, presetStateA: (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
       ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis:linkLost,
         // B with nothing on it opens Presets and says what to do (no disabled button without a reason)
         // B with nothing on it: said in the header, at the control (audit T23)
@@ -1825,7 +1854,7 @@ class Component extends DCLogic {
       bHint:!!s.bHint && !presB, openPreB:() => this.setState({ screen:'pre' }), closeBHint:() => this.setState({ bHint:false }),
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the equalizer is off' : (presB ? 'B: ' + nm(presB) : ''), backToA:() => this.setState({ ab:'A' }),
       save:() => { if (s.saving) return; if (s.fault === 'save') this.setState({ fault:'none' }); if (act.kind === 'stock' && !dirty) return; if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; this.slow('saving', 900, writeActive, '_sv1', '_sv2'); },
-      saveLabel: s.saving === 'show' ? 'Saving' : (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving ? 'Saved' : 'Save'), saveGhost:'Saving', saveDis: !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
+      saveLabel: s.saving === 'show' ? 'Saving' : (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving ? 'Preset saved' : 'Save preset'), saveDis: !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
       saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
       preSaveCls: s.dlg || !dirty ? 'btn' : 'btn pri', saveCls: !dirty && !s.saving ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 || s.sigSeen ? ' sig-short' : ''),
@@ -1834,7 +1863,7 @@ class Component extends DCLogic {
       eqPath, chipPath, showChip:abA && !s.exactChip && maxErr > 0.05,
       exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk, exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState(s.exactChip && s.spec === 'chip' ? { exactChip:false, spec:'off', hold:false } : { exactChip:!s.exactChip }); },
       measPath, targetPath, afterPath, dlBefore, dlTarget,
-      nodes, specOn, specPath, specLine, specModes, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
+      nodes, specOn, specPath, specLine, specModes, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display (Automatic, Night, Day)
       themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'day' : 'night') + (s.theme === 'auto' ? ', automatic' : '') + '. Open Car setup, Display',
@@ -1849,10 +1878,10 @@ class Component extends DCLogic {
       bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + '–' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
       chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
       hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
-        go:() => { if (o[0] === 'linked') { this.setState({ eqMode:'linked', bank:'front', sel:0 }); return; } this.setState({ eqMode:'split', bank:o[0], sel:0 }); } })),
-      hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls: full ? 'tiles' : 'tiles two',
+        go:() => { const from = split ? s.bank : 'front', to = o[0] === 'linked' ? 'front' : o[0], mem = Object.assign({ front:s.sel, rear:s.sel }, s.selBk, { [from]:s.sel }), n = (to === 'rear' ? s.bandsR : s.bands).length, ns = Math.max(0, Math.min(mem[to], n - 1)); this.setState({ eqMode: o[0] === 'linked' ? 'linked' : 'split', bank:to, sel:ns, selBk:mem }); } })),
+      hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls:'tiles',
       // Basic shows the type of a band that Full made, as text (NAV-11: a layer never changes what a control does)
-      typeNote: basic && bsel && bsel.t !== 'pk' ? TN[bsel.t] : '', typeTip: tip('type'), exactTip: tip('exact'), loudTip: tip('loud'),
+      typeNote: basic && bsel && bsel.t !== 'pk' ? TN[bsel.t] : '', typeTip: tip('type'), exactTip: tip('exact'), capTip: tip('cap'), loudTip: tip('loud'),
       ...menuVals, full, basic, micSpecDead, vNoMic: !!s.vNoMic && micDead, vNoMicText:'Needs the USB microphone. Connect one, then run the check again.',
       // 13: the count of the controls that Basic hides on this screen; A, B and Bypass are in the header on every screen
       hidnText: (n => n + (n === 1 ? ' control hidden' : ' controls hidden'))({ tune:7, auto:2, pre:2, fx:2, spk:1, sys:1 }[s.screen] || 1),
@@ -1873,6 +1902,7 @@ class Component extends DCLogic {
       delBand:() => { if (!B.length) return; this.setState(Object.assign({ [bkey]:B.filter((b, i) => i !== sel), sel:Math.max(0, sel - 1) }, this.flash('Deleted band ' + (sel + 1), { kind:'bands', key:bkey, bands:B, sel }))); },
       undo:() => { const u = s.undo; if (!u) return;
         if (u.kind === 'bands') this.setState({ [u.key]:u.bands, sel:u.sel, noHist:true, undo:null, toast:'', toastUndo:false });
+        else if (u.kind === 'hk') this.setState({ hk:u.hk, undo:null, toast:'', toastUndo:false });
         else if (u.kind === 'revert') this.setState({ bands:u.bands, bandsR:u.bandsR, eqMode:u.eqMode, bank:u.bank, sel:u.sel, noHist:true, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, deleted:st.deleted.filter(x => x.p.id !== u.p.id), undo:null, toast:'', toastUndo:false }; }); },
       closeToast:() => this.setState({ undo:null, toast:'', toastUndo:false }), tCls: s.toast || (!!s.bHint && !presB && s.screen !== 'pre') ? 'toast' : 'tline',
