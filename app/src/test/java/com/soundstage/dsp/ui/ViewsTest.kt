@@ -79,9 +79,10 @@ class ViewsTest {
         listOf(Screen.AUTO, Screen.PRESETS, Screen.FX).forEach { assertEquals(it.name, 2, UiState().hiddenCount(it)) }
         listOf(Screen.SPEAKERS, Screen.SYSTEM).forEach { assertEquals(it.name, 1, UiState().hiddenCount(it)) }
         start()
-        assertTrue("Tune count", shows("7 controls hidden"))
+        // the count names A/B first (J3)
+        assertTrue("Tune count", shows("A/B and 6 more in Full"))
         c.go(Screen.SPEAKERS); rule.waitForIdle()
-        assertTrue("one control", shows("1 control hidden"))
+        assertTrue("one control", shows("A/B in Full"))
     }
 
     @Test fun `NAV-11 Basic hides the expert controls and Full shows them in their places`() {
@@ -117,7 +118,7 @@ class ViewsTest {
         c.setFull(false); rule.waitForIdle()
         assertEquals(Ab.A, s.ab); assertFalse(s.fine); assertFalse(s.spectrumHold); assertFalse(s.bHint); assertEquals(0, s.fxTab)
         c.go(Screen.FX); rule.waitForIdle()
-        assertFalse("no Media effects tab in Basic", shows("Media effects"))
+        assertTrue("no Media effects tab in Basic", rule.onAllNodesWithText("Media effects", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertFalse("the rail does not name it", railDescription(Screen.FX, false)!!.contains("media effects"))
     }
 
@@ -206,7 +207,7 @@ class ViewsTest {
         // the head-unit microphone, silent in the level check
         set { it.copy(auto = it.auto.copy(usbMic = false, intSilent = true, intCheckedAt = System.currentTimeMillis())) }
         assertTrue(s.auto.micDead && shows("No sound in the level check at") && shows(Msg.MIC_INT_DEAD))
-        tap("Details"); assertTrue("the test facts", shows("recorded silence"))
+        tap("Details"); assertTrue("the test facts", shows("got only silence"))
         // a USB microphone connected: the step opens
         c.usbForTest = true; c.refreshMics(); c.setMic(true); rule.waitForIdle()
         assertFalse(s.auto.micDead)
@@ -240,7 +241,7 @@ class ViewsTest {
     private fun headerStays(full: Boolean) {
         run {
             start { it.copy(full = full) }
-            val keys = listOf("Basic", "Full", "Preset saved") + if (full) listOf("A", "Bypass") else listOf("7 controls hidden")
+            val keys = listOf("Basic", "Full", "Preset saved") + if (full) listOf("A", "Bypass") else listOf("A/B and 6 more in Full")
             val before = keys.associateWith { box(it) }
             val chooser = rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot
             edit(); assertTrue(s.dirty)
@@ -277,9 +278,9 @@ class ViewsTest {
     @Test fun `NAV-43 on Presets the first button holds its place for the preset in use`() {
         start { it.copy(screen = Screen.PRESETS) }
         assertTrue(shows("Revert to saved"))
-        val r = box("Rename")
+        val r = box("Rename…")
         edit()
-        assertEquals(r, box("Rename"))
+        assertEquals(r, box("Rename…"))
     }
 
     // ======================================================== open items (owner 2026-12-13: "fix the not-done items too")

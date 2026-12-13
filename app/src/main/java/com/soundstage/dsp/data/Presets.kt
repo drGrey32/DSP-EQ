@@ -10,8 +10,35 @@ import java.io.File
 
 enum class PresetKind { USER, STOCK }
 
-data class Preset(val id: String, val name: String, val kind: PresetKind, val bands: List<Band>, val rear: List<Band>? = null) {
+/** [car]: the car the preset was made in, as its file says (J8); null for a preset made in this car. */
+data class Preset(val id: String, val name: String, val kind: PresetKind, val bands: List<Band>, val rear: List<Band>? = null, val car: CarInfo? = null) {
     val readOnly get() = kind == PresetKind.STOCK
+}
+
+/**
+ * The car data a preset file holds (J8, DATA-08): the amplifier ("hu" built-in, "hk" factory Harman Kardon, "ext" other, or
+ * null when not chosen), the speaker models by place and the sound chip.
+ */
+data class CarInfo(val amp: String?, val speakers: Map<String, String>, val chip: String = "C32107") {
+    fun toJson(): JSONObject = JSONObject().put("amp", amp ?: JSONObject.NULL).put("chip", chip).put("speakers", JSONObject(speakers as Map<*, *>))
+    /**
+     * What differs from the car [here], in words for the caution "Made for another car: …" (J8): the amplifier first, then
+     * the speakers. Empty when nothing that the file says differs.
+     */
+    fun differences(here: CarInfo): List<String> {
+        val out = ArrayList<String>()
+        if (amp != null && here.amp != null && amp != here.amp) out += AMP_WORDS[amp] ?: "another amplifier"
+        val places = speakers.keys.filter { k -> here.speakers[k] != null && speakers[k]?.trim()?.lowercase() != here.speakers[k]?.trim()?.lowercase() }
+        places.forEach { k -> out += "other ${PLACE_WORDS[k] ?: k} speakers" }
+        return out
+    }
+    companion object {
+        val AMP_WORDS = mapOf("hu" to "built-in amplifier", "hk" to "factory Harman Kardon (HK) amplifier", "ext" to "other amplifier")
+        val PLACE_WORDS = mapOf("front" to "door", "dash" to "dash", "rear" to "rear door", "sub" to "sub")
+        fun fromJson(o: JSONObject?): CarInfo? = o?.let { j ->
+            val sp = j.optJSONObject("speakers"); val m = sp?.keys()?.asSequence()?.associateWith { sp.optString(it) } ?: emptyMap()
+            CarInfo(if (j.isNull("amp")) null else j.optString("amp").ifBlank { null }, m, j.optString("chip", "C32107")) }
+    }
 }
 
 /** Why an imported file was refused (shown inline on the Presets screen). */
@@ -32,16 +59,38 @@ object PresetJson {
         freq = o.getDouble("hz"), gain = o.optDouble("db", 0.0), q = o.optDouble("q", 1.4), on = o.optBoolean("on", true))
         .also { require(it.finite) { "not a number" } }.clamped()
 
-    fun toJson(p: Preset): JSONObject = JSONObject()
+    /** The format of the backup file of all presets ("Export all presets"). */
+    const val FORMAT_ALL = "soundstage-presets"
+
+    /** [car]: the car data written into a shared file (J8); a stored preset keeps the car it came with. */
+    fun toJson(p: Preset, car: CarInfo? = p.car): JSONObject = JSONObject()
         .put("format", FORMAT).put("version", VERSION).put("chip", "C32107")
         .put("id", p.id).put("name", p.name).put("kind", p.kind.name)
         .put("bands", JSONArray(p.bands.map(::bandToJson)))
-        .apply { p.rear?.let { put("rear", JSONArray(it.map(::bandToJson))) } }
+        .apply { p.rear?.let { put("rear", JSONArray(it.map(::bandToJson))) }; car?.let { put("car", it.toJson()) } }
 
     fun fromJson(o: JSONObject): Preset {
         fun arr(k: String) = o.optJSONArray(k)?.let { a -> List(a.length()) { bandFromJson(a.getJSONObject(it)) } }
         return Preset(o.getString("id"), o.getString("name"), runCatching { PresetKind.valueOf(o.getString("kind")) }.getOrDefault(PresetKind.USER),
-            arr("bands") ?: emptyList(), arr("rear"))
+            arr("bands") ?: emptyList(), arr("rear"), CarInfo.fromJson(o.optJSONObject("car")))
+    }
+
+    /** All presets of the owner in one file (J9 backup): each with the car it was made in. */
+    fun toJsonAll(presets: List<Preset>, car: CarInfo): JSONObject = JSONObject().put("format", FORMAT_ALL).put("version", VERSION).put("chip", "C32107")
+        .put("presets", JSONArray(presets.filter { it.kind == PresetKind.USER }.map { toJson(it, it.car ?: car) }))
+
+    /** The presets of a backup file; each one checked as a single file is (a damaged one is left out). Null when it is not a backup file. */
+    fun importAll(text: String, newId: (Int) -> String): List<Preset>? = runCatching {
+        val o = JSONObject(text); if (o.optString("format") != FORMAT_ALL) return null
+        val a = o.getJSONArray("presets")
+        (0 until a.length()).mapNotNull { i -> (import(a.getJSONObject(i).toString(), newId(i)) as? ImportResult.Ok)?.preset }
+    }.getOrNull()
+
+    /** [name], or "name (2)", "name (3)" … when [taken] has it (J8, COPY-12): two rows never share a name. */
+    fun uniqueName(name: String, taken: Collection<String>): String {
+        if (name !in taken) return name
+        var n = 2; while ("$name ($n)" in taken) n++
+        return "$name ($n)"
     }
 
     /** Checks a shared file before it becomes a preset (journey J8). */
@@ -181,7 +230,12 @@ class Settings(context: Context) {
     var calm: Boolean get() = p.getBoolean("calm", false); set(v) = p.edit().putBoolean("calm", v).apply()
     /** Display, Contrast "More" (COL-19) and Text spacing "Wider" (A11Y-35). */
     var contrastMore: Boolean get() = p.getBoolean("contrastMore", false); set(v) = p.edit().putBoolean("contrastMore", v).apply()
-    var textWide: Boolean get() = p.getBoolean("textWide", false); set(v) = p.edit().putBoolean("textWide", v).apply()
+    /** Text spacing 0 Normal, 1 Wider, 2 Widest (A11Y-35); "Wider" of 0.1.8 (textWide) reads as 1. */
+    var textSpacing: Int get() = p.getInt("textSpacing", if (p.getBoolean("textWide", false)) 1 else 0); set(v) = p.edit().putInt("textSpacing", v).apply()
+    /** When the app saw the head-unit software change (J9, STATE-20); 0 = not seen. */
+    var firmwareChangedAt: Long get() = p.getLong("firmwareChangedAt", 0L); set(v) = p.edit().putLong("firmwareChangedAt", v).apply()
+    /** The notification permission was refused this many times (PLAT-26). */
+    var notifRefusals: Int get() = p.getInt("notifRefusals", 0); set(v) = p.edit().putInt("notifRefusals", v).apply()
     /** The places whose speaker model the owner entered (TELL-12, DATA-10); null: not stored yet (before 0.1.7). */
     var modelsEntered: Set<String>? get() = p.getStringSet("modelsEntered", null); set(v) = p.edit().putStringSet("modelsEntered", v).apply()
     /** Warning counts {"W01": [shown, accepted, overridden], …}, on this head unit only, never sent (STATE-50). */

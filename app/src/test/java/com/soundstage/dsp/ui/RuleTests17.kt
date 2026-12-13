@@ -313,7 +313,8 @@ class RuleTests17 {
         val before = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).map { textOf(it) }.filter { "Hz" in it }
         assertTrue("values shown", before.isNotEmpty())
         set { it.copy(linkLost = true, linkLostAt = System.currentTimeMillis() - 12_000) }
-        assertTrue("the age", shows("Link lost 12 s ago") || shows("Link lost 13 s ago"))
+        // the age is drawn; the spoken text has no seconds, so the alert is not said again each second (STATE-28)
+        assertTrue("the age", headerMessage(s, false).let { m -> m != null && (m.full.startsWith("Link lost 12\u00A0s ago") || m.full.startsWith("Link lost 13\u00A0s ago")) } && shows("Link lost"))
         val after = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).map { textOf(it) }.filter { "Hz" in it }
         assertEquals("the last values stay, not 0 or Not read", before, after)
         assertTrue("and the steppers are off", rule.onAllNodes(hasContentDescription("up", substring = true) and androidx.compose.ui.test.isNotEnabled(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
@@ -346,7 +347,7 @@ class RuleTests17 {
     @Test fun `DATA-44 a partial band list says which part and the total`() {
         start { it.copy(bands = List(16) { i -> Band(BandType.BELL, Controller.DEFAULT_FC[i].toDouble(), -1.0, 1.4) }) }
         val count = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).map { textOf(it) }.first { it.startsWith("Bands ") || it.startsWith("16 bands") }
-        assertTrue(count, Regex("""^Bands \d+–\d+ of 16""").containsMatchIn(count))
+        assertTrue(count, Regex("""^Bands \d+ to \d+ of 16""").containsMatchIn(count))
         set { it.copy(bands = presets[1].bands.take(2), sel = 0) }
         assertTrue("all in view: the total only", shows("2 bands, by frequency") && !shows("of 2"))
     }
@@ -425,10 +426,11 @@ class RuleTests17 {
         assertTrue("dialog title", nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).any { textOf(it) == "Rename preset" })
     }
 
-    @Test fun `A11Y-19 state changes are announced, streaming values are not`() {
+    @Test fun `A11Y-19 STATE-28 state changes are announced, a caution assertively, streaming values are not`() {
         start { it.copy(saveError = "Not saved") }
         val live = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
-        assertTrue("the header slot is a polite live region", live.isNotEmpty() && live.all { it.config[SemanticsProperties.LiveRegion] == androidx.compose.ui.semantics.LiveRegionMode.Polite })
+        // a caution in the header is an assertive alert (STATE-28, fix pass 2026-12-13)
+        assertTrue("the header slot is a live region, assertive for the save error", live.isNotEmpty() && live.any { it.config[SemanticsProperties.LiveRegion] == androidx.compose.ui.semantics.LiveRegionMode.Assertive })
         c.frameForTest(SpectrumFrame(SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -30f })); rule.waitForIdle()
         val spectrum = nodes(hasContentDescription("Spectrum", substring = true))
         assertTrue("the spectrum is described", spectrum.isNotEmpty())
@@ -487,9 +489,10 @@ class RuleTests17 {
         val tabs = nodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab), merged = true)
         assertEquals("4 tabs", 4, tabs.size)
         assertTrue("one row", tabs.map { Math.round(dp(it.boundsInRoot.top)) }.toSet().size == 1)
-        tabs.forEach { t -> val l = textOf(t); assertTrue("1–2 words: $l", l.split(' ').size in 1..2) }
+        // "Display and driving" names the driving settings too (fix spec 2026-12-13, NAV-13): at most 3 words
+        tabs.forEach { t -> val l = textOf(t); assertTrue("1–3 words: $l", l.split(' ').size in 1..3) }
         assertTrue("one selected", tabs.count { it.config.getOrNull(SemanticsProperties.Selected) == true } == 1)
-        val heading = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).filter { textOf(it) == "Speakers in this car" }
+        val heading = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).filter { textOf(it) == "Speakers and amplifier" }
         assertTrue("the panel below the row", heading.isNotEmpty() && heading[0].boundsInRoot.top > tabs[0].boundsInRoot.bottom)
         tabs[1].let { rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab))[1].performClick() }; rule.waitForIdle()
         assertEquals("a tab changes the page only", 1, s.sysTab)
@@ -584,7 +587,7 @@ class RuleTests17 {
         assertTrue("import refused, with the reason", shows("Not imported") && shows("the file cannot be read"))
         c.saveHook = { throw java.io.IOException("full") }
         c.go(Screen.TUNE); c.step(0, 'g', 1); c.save(); Thread.sleep(500); rule.waitForIdle()
-        assertTrue("save failed, with the next step", s.saveError != null && shows("Not saved: tap Save to try again"))
+        assertTrue("save failed, with the next step", s.saveError != null && shows("Not saved. Tap Save preset to try again."))
         c.saveHook = null; c.save(); Thread.sleep(500); rule.waitForIdle()
         assertTrue("done", s.saveError == null && shows("Preset saved"))
     }
@@ -615,7 +618,7 @@ class RuleTests17 {
     @Test fun `STATE-12 an error stays at its cause until it is fixed`() {
         start { it.copy(saveError = "Not saved") }
         rule.mainClock.advanceTimeBy(30_000); rule.waitForIdle()
-        assertTrue("no timer", shows("Not saved: tap Save to try again"))
+        assertTrue("no timer", shows("Not saved. Tap Save preset to try again."))
         // in the header next to Save, which is its cause and its retry
         val err = textNodes("Not saved").first().boundsInRoot; val save = rule.onNode(hasText("Save preset") and hasClickAction()).fetchSemanticsNode().boundsInRoot
         // in the same row, or (Full view on Tune with Linked/Front/Rear, where the row has no room) right under Save
@@ -641,7 +644,8 @@ class RuleTests17 {
     }
 
     @Test fun `STATE-21 an auto-tune in progress is kept through a restart`() {
-        start { it.copy(screen = Screen.AUTO) }
+        // the Measure step needs the level first (J4, NAV-01)
+        start { it.copy(screen = Screen.AUTO, auto = AutoTune(usbPresent = true, levelOk = true)) }
         c.autoStep(2); rule.waitForIdle()
         val c2 = Controller(ApplicationProvider.getApplicationContext())
         assertEquals("the same step", 2, c2.state.value.auto.step)
@@ -669,9 +673,9 @@ class RuleTests17 {
         c.stopRun(); Thread.sleep(1200)
     }
 
-    @Test fun `STATE-26 a changed value gets a local cue for 1,5 s, in place`() {
+    @Test fun `STATE-26 DATA-40 a changed value gets a local cue that fades with age, in place`() {
         val auto = java.io.File("src/main/java/com/soundstage/dsp/ui/AutoFxScreens.kt").readText()
-        assertTrue("1.5 s, then off", auto.contains("on = true; kotlinx.coroutines.delay(1500); on = false"))
+        assertTrue("held, then a fade with age", auto.contains("kotlinx.coroutines.delay(Motion.cueHold); a.animateTo(0f, tween(Motion.cueFade, easing = Motion.easeOut))"))
         assertTrue("used on the live values", Regex("""\.changeHighlight\(""").findAll(auto).count() >= 2)
         // a live update repaints in place: the spectrum frames do not recompose the Tune screen
         val tune = java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText()

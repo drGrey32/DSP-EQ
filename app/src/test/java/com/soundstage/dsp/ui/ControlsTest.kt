@@ -132,14 +132,14 @@ class ControlsTest {
         tap("Second tune"); tap("Load to B"); check("Load to B", s.bId == "p9"); check("Load to B becomes On B", shows("On B"))
         tap("B"); check("B with a preset", s.ab == Ab.B)
         tap("A")
-        tap("Rename"); check("Rename opens a dialog", s.dialog != null)
+        tap("Rename…"); check("Rename opens a dialog", s.dialog != null)
         try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
         // the dialog primary says "Rename preset", as the design (review 2026-12-13); the title has the same words, the button is last
         tap("Rename preset", rule.onAllNodesWithText("Rename preset", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
         tapDesc("Delete “Renamed tune”"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
         tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
         tap("Discard changes"); check("Discard and load", s.activeId == "flat")
-        tap("Save a copy of the preset in use"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
+        tap("Save a copy…"); check("Save a copy opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         // ---------- Speakers
         tap("Speakers"); check("Rail Speakers", s.screen == Screen.SPEAKERS)
@@ -158,6 +158,8 @@ class ControlsTest {
         check("a silent head-unit microphone shows its caution and the fix", shows(com.soundstage.dsp.state.Msg.MIC_INT_DEAD) && shows("Details"))
         c.setStateForTest(s.copy(auto = s.auto.copy(intSilent = false))); rule.waitForIdle()
         tap("Set the level"); check("Set the level", s.auto.step == 1)
+        // the Measure step opens once the level was right (J4, NAV-01)
+        c.setStateForTest(s.copy(auto = s.auto.copy(levelOk = true))); rule.waitForIdle()
         tap("Measure"); check("Measure", s.auto.step == 2)
         tap("Microphone"); check("Step tab back to 1", s.auto.step == 0)
         // the target curve is on Review, once there is a result (A11Y-32)
@@ -175,6 +177,8 @@ class ControlsTest {
         org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
         tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
         tap("Volume chain"); check("Volume chain shows the check button", shows("Run volume check"))
+        // the check needs the USB microphone: chosen here, so the warning dialog comes (J7: else the need is said first)
+        c.setMic(true); c.refreshMics(); rule.waitForIdle()
         tap("Run volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel")
         tap("Media effects"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
         // ---------- System
@@ -184,7 +188,7 @@ class ControlsTest {
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         tap("Head unit", 0); check("Head unit tab shows Exact filters", shows("Exact filters"))
         tap("System check"); tap("Run system check"); check("System check asks first", s.dialog != null); tap("Cancel")
-        tap("Display"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
+        tap("Display and driving"); tap("Day"); check("Theme Day", !s.night); tap("Right"); check("Driver side right", s.driverRight); tap("Left")
         tap("Night")
         // ---------- HK amp mode (owner test 2026-12-06): front/rear only on the HK amp; no rear EQ, rear high-pass or Sub tab
         tap("This car"); tap("Factory Harman Kardon (HK)"); check("Amplifier HK", s.amp == "hk" && s.linked)
@@ -321,7 +325,7 @@ class ControlsTest {
     @Test fun `A11Y-26 Undo has no timer and a deleted preset can come back`() {
         start(); c.deleteBand(0); rule.waitForIdle(); Thread.sleep(1500)
         assertTrue("Undo still there", s.toast?.undo != null && shows("Undo"))
-        tap("Close"); assertTrue("closed", s.toast == null)
+        tapDesc("Close"); assertTrue("closed", s.toast == null)
         c.delete("p9"); rule.waitForIdle()
         assertTrue("in Recently deleted", s.trash.any { it.second.id == "p9" } && s.presets.none { it.id == "p9" })
         c.restore("p9"); assertTrue("restored", s.presets.any { it.id == "p9" } && s.trash.isEmpty())
@@ -397,7 +401,7 @@ class ControlsTest {
         Screen.entries.forEach { c.go(it); look(it.title) }
         c.go(Screen.PRESETS); c.setStateForTest(s.copy(bands = listOf(Band()))); c.dialog(Dialog.Unsaved("rec3")); look("Unsaved")
         c.dialog(Dialog.Qr("", "{}")); look("QR")
-        c.dialog(null); c.setStateForTest(s.copy(start = Start.Updated("a", "b", "", true))); look("Updated")
+        c.dialog(null); c.setStateForTest(s.copy(start = Start.Updated("a", "b", ""))); look("Updated")
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
@@ -601,7 +605,7 @@ class ControlsTest {
     }
 
     @Test fun `COPY-51 STATE-29 start titles start with the subject and the safe choice is Recommended`() {
-        start(); c.setStateForTest(s.copy(start = Start.Updated("a", "b", "Tune", false))); rule.waitForIdle()
+        start(); c.setStateForTest(s.copy(start = Start.Updated("a", "b", "Tune"))); rule.waitForIdle()
         assertTrue("title", shows("Head-unit software changed"))
         assertTrue("Recommended", shows("Recommended") && shows("Keep the head-unit equalizer"))
     }

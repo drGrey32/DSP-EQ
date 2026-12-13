@@ -95,7 +95,7 @@ open class ScreensTest {
     @Test fun presets() = shot("presets", base(true).copy(screen = Screen.PRESETS))
     @Test fun system() = shot("system", base(true).copy(screen = Screen.SYSTEM))
     @Test fun startNoService() = shot("start-noservice", base(true).copy(start = Start.NoService))
-    @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("system UIS7865_20261120", "system UIS7865_20261204", "Recommended v3, WRX HK", false)))
+    @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("system UIS7865_20261120", "system UIS7865_20261204", "Recommended v3, WRX HK")))
     @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
     @Test fun unsavedDialog() = shot("unsaved", base(true).copy(screen = Screen.PRESETS, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("flat")))
     @Test fun band16() = shot("band16", base(true).copy(bands = List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -1.0, 1.4) }, sel = 15, unconfirmed = setOf(15)))
@@ -154,6 +154,45 @@ open class ScreensTest {
     /** The Chip segment off, with its reason (COMP-06). */
     @Test fun tuneChipOff() = shot("tune-chipoff", base(true).copy(chipWritable = false))
     @Test fun dialogVolume() = shot("dialog-volume", base(true).copy(screen = Screen.FX, fxTab = 2, dialog = Dialog.VolumeCheckWarning))
+    // states added by the fix pass of 2026-12-13 (HighBar 19 audits)
+    /** "Connecting" ended after 10 s (J1), with the software change (J9). */
+    @Test fun startNoConnect() = shot("start-noconnect", base(true).copy(start = Start.NoConnect, softwareChanged = "built 20 Nov" to "built 4 Dec 2026", startTries = 1))
+    @Test fun startNoReply() = shot("start-noreply", base(true).copy(start = Start.NoReply))
+    @Test fun startReadingProbe() = shot("start-reading-probe", base(true).copy(start = Start.Reading(9, service = true, chip = true), chipWritable = false, probing = true))
+    /** Driving on B: the panel names the B preset, the chooser too (J3). */
+    @Test fun tuneDrivingB() = shot("tune-driving-b", base(true).copy(full = true, moving = true, bId = "flat", ab = Ab.B))
+    /** The header messages: Not saved twice (caution with a count), the B hint, back from the background (TELL-55, STATE-28). */
+    @Test fun tuneSaveErrorCount() = shot("tune-saveerror-2", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.42)), saveError = "Not saved", saveErrCount = 2))
+    @Test fun tuneBackOnA() = shot("tune-backona", base(true).copy(bgNote = true))
+    @Test fun tuneUndoBand() = shot("tune-undo", base(true).copy(full = true, amp = "ext", toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun tuneProbing() = shot("tune-probing", base(true).copy(chipWritable = false, exact = true, probing = true))
+    @Test fun tuneChipCurve() = shot("tune-chipcurve", base(true).copy(full = true, exact = false, chipWritable = false, chipError = 1.3, sel = 1))
+    /** Speakers: the HK amp wait and a write not read back (J6); the delay status (J5). */
+    @Test fun speakersHkWait() = shot("speakers-hkwait", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2, hk = HkAmp(present = false), hkAskAt = System.currentTimeMillis() - 6000))
+    @Test fun speakersHkSent() = shot("speakers-hksent", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2, hkSent = setOf(com.soundstage.dsp.ipc.Syu.HK_ITEM_FADE)))
+    @Test fun speakersDelayLate() = shot("speakers-delaylate", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(surround = true, seatDriver = true, distEntered = true)))
+    @Test fun dialogDistance() = shot("dialog-distance", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true), dialog = Dialog.Number('L', 0)))
+    /** Auto-tune: paused by a call, the level reason, the saved result (J4). */
+    @Test fun autoPaused() = shot("auto-paused", base(true).copy(screen = Screen.AUTO, source = 2, auto = com.soundstage.dsp.state.AutoTune(step = 2, usbPresent = true, measuring = true, waitingNext = true, positionsDone = 2, paused = com.soundstage.dsp.state.Msg.CALL_PAUSED)))
+    @Test fun autoLevelOff() = shot("auto-level-off", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, usbPresent = true)))
+    @Test fun autoSaved() { val f = DoubleArray(200) { 20 * Math.pow(1000.0, it / 199.0) }
+        shot("auto-saved", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
+            measured = DoubleArray(200) { 6 * Math.sin(it / 20.0) - 50 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1, savedAs = "Auto-tune 13 Dec"))) }
+    @Test fun dialogSaveAuto() = shot("dialog-saveauto", base(true).copy(screen = Screen.AUTO, dialog = Dialog.SaveAs("Auto-tune 13 Dec", PresetStore.defaults()[0].bands)))
+    /** Loudness: the volume check result with the stage fixes (J7); road noise held (DATA-54). */
+    @Test fun fxVolumeDone() = shot("fx-2-done", base(true).copy(screen = Screen.FX, fxTab = 2, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38,
+        rows = listOf(com.soundstage.dsp.state.CheckRow("Volume 12", "0.4% distortion", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 20", "0.9% distortion", com.soundstage.dsp.state.Mark.OK),
+            com.soundstage.dsp.state.CheckRow("Volume 28", "1.8% distortion", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 36", "Clips: 6% distortion", com.soundstage.dsp.state.Mark.CAUTION)))))
+    @Test fun fxRoadHeld() = shot("fx-1-held", base(true).copy(screen = Screen.FX, fxTab = 1, fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0), roadHold = true,
+        roadHeldAt = System.currentTimeMillis() - 5000, roadHidden = 3))
+    /** Presets: the search above 8 presets, a preset from another car (NAV-31, J8). */
+    @Test fun presetsSearch() = shot("presets-search", base(true).copy(screen = Screen.PRESETS, presets = base(true).presets + List(8) { Preset("x$it", "Night drive $it", PresetKind.USER, PresetStore.defaults()[0].bands) }))
+    @Test fun presetsOtherCar() = shot("presets-othercar", base(true).copy(screen = Screen.PRESETS, ampChoice = "hk", activeId = "o1", presets = base(true).presets +
+        Preset("o1", "From a friend, WRX", PresetKind.USER, PresetStore.defaults()[0].bands, car = com.soundstage.dsp.data.CarInfo("hu", mapOf("front" to "Focal ISS 165")))))
+    @Test fun dialogCopy() = shot("dialog-copy", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.SaveAs("Flat (copy)", srcId = "flat")))
+    /** Car setup, Display and driving: changed settings with Reset, the notification row (COMP-28, PLAT-26). */
+    @Test fun systemDisplayChanged() = shot("system-3-changed", base(true).copy(screen = Screen.SYSTEM, sysTab = 3, contrastMore = true, textSpacing = 1, notif = "refused"))
+    @Test fun systemHeadUnit() = shot("system-1-sw", base(true).copy(screen = Screen.SYSTEM, sysTab = 1, checks = listOf(com.soundstage.dsp.state.CheckRow("Head-unit software", "Built 4 Dec 2026; changed on 13 Dec 2026", com.soundstage.dsp.state.Mark.OK)) + KNOWN_CHECKS))
 }
 
 /** The same screens at font size 1.25, as on the owner's head unit (2026-12-06). */

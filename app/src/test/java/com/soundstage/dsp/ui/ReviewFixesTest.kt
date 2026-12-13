@@ -165,7 +165,8 @@ class ReviewFixesTest {
 
     @Test fun `NAV-11 Basic says which hidden media effect is on, with the way to it`() {
         start { it.copy(screen = Screen.FX, fx = it.fx.copy(compressor = true)) }
-        assertTrue(shows("Media effects on: Night compressor."))
+        // every hidden effect that is on is named (fix pass 2026-12-13): the Limiter is on by default
+        assertTrue(shows("Media effects on: Limiter, Night compressor."))
         tap("Show in Full view")
         assertTrue(s.full); assertEquals(Controller.FX_MEDIA_TAB, s.fxTab)
     }
@@ -182,7 +183,8 @@ class ReviewFixesTest {
     }
 
     @Test fun `CALM-29 and N more opens every caution`() {
-        start { it.copy(unconfirmed = setOf(0), chipError = 2.0, dynamicDropped = true) }
+        // "not confirmed" has its own reserved line now (J2): three cautions in the list
+        start { it.copy(chipError = 2.0, dynamicDropped = true, chipWritable = false, exact = true) }
         assertTrue(shows("Show 1 more")); assertFalse(shows("Loudness or road-noise bands left out"))
         tap("Show 1 more")
         assertTrue(shows("Loudness or road-noise bands left out")); assertTrue(shows("Show fewer"))
@@ -221,6 +223,6 @@ class ReviewFixesTest {
         assertTrue(s.presets.none { it.id == "p9" })
         tap("Undo")
         assertEquals("p9", s.restored?.first)
-        assertTrue("Rename is on again for the restored preset", rule.onAllNodes(hasText("Rename") and isEnabled() and hasClickAction()).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("Rename is on again for the restored preset", rule.onAllNodes(hasText("Rename…") and isEnabled() and hasClickAction()).fetchSemanticsNodes().isNotEmpty())
     }
 }

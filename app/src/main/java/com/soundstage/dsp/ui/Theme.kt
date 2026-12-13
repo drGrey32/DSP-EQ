@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -46,8 +47,16 @@ data class Pal(
     val hoverRaised: Color = Color.Unspecified, val pressRaised: Color = Color.Unspecified,
     /** Hover and pressed of the one primary button: the next darker steps of the accent fill, white text stays above 4.5:1. */
     val accentHover: Color = Color.Unspecified, val accentPress: Color = Color.Unspecified,
-    /** The 1 px ring of a floating layer (dialog, toast, plate; SURF-09, SURF-23): transparent in Day. */
+    /** The 1 px ring of a floating layer (dialog, toast, plate, menu; SURF-09, SURF-23, SURF-28): a light edge in Night, a dark one in Day. */
     val ring: Color = Color.Unspecified,
+    /**
+     * The three jobs the old raised fill had, one token each (COL-01; the same values): [selFill] the selected segment, tab,
+     * step, band chip, preset row and the open chooser; [float] a floating layer (menu, toggletip, header message); [diagPart]
+     * the trim and seats of the car drawing.
+     */
+    val selFill: Color = Color.Unspecified, val float: Color = Color.Unspecified, val diagPart: Color = Color.Unspecified,
+    /** The QR code (COL-37): the light modules not pure white in Night (L 0.88), the dark modules the page ink. */
+    val qrLight: Color = Color.Unspecified, val qrDark: Color = Color.Unspecified,
 )
 
 // The values come from design/nightdrive/style.css through design/tokens-to-kotlin.py (TokensGen.kt; COL-11): neutrals on
@@ -64,6 +73,7 @@ val NightPal = Pal(
     edge = c(Tok.Night.edge),
     hover = c(Tok.Night.hv2), press = c(Tok.Night.pr2), hoverPage = c(Tok.Night.hv0), pressPage = c(Tok.Night.pr0), hoverRaised = c(Tok.Night.hv3), pressRaised = c(Tok.Night.pr3),
     accentHover = c(Tok.Night.aHv), accentPress = c(Tok.Night.aPr), ring = c(Tok.Night.dlgRing),
+    selFill = c(Tok.Night.selFill), float = c(Tok.Night.float), diagPart = c(Tok.Night.diagPart), qrLight = c(Tok.Night.qrLight), qrDark = c(Tok.Night.qrDark),
 )
 
 val DayPal = Pal(
@@ -76,6 +86,7 @@ val DayPal = Pal(
     edge = c(Tok.Day.edge),
     hover = c(Tok.Day.hv2), press = c(Tok.Day.pr2), hoverPage = c(Tok.Day.hv0), pressPage = c(Tok.Day.pr0), hoverRaised = c(Tok.Day.hv3), pressRaised = c(Tok.Day.pr3),
     accentHover = c(Tok.Day.aHv), accentPress = c(Tok.Day.aPr), ring = c(Tok.Day.dlgRing),
+    selFill = c(Tok.Day.selFill), float = c(Tok.Day.float), diagPart = c(Tok.Day.diagPart), qrLight = c(Tok.Day.qrLight), qrDark = c(Tok.Day.qrDark),
 )
 
 /**
@@ -106,16 +117,26 @@ object W { val normal = FontWeight(450); val medium = FontWeight(560); val stron
 /**
  * Type scale: caption 15, body 18, heading 22, sub-value 28, value 40; Inter cv05 cv08 ss03. Tabular figures only on numbers
  * ([num]): in prose, `tnum` gives the hyphen a figure width ("head - unit"; TYPE-15, TELL-47). No synthetic bold or italic:
- * the face has the weights (TYPE-10). Text spacing "Wider" ([wide], A11Y-35): line height × 1.2 and letter spacing
- * +0.02 em on every style (Compose has no word spacing).
+ * the face has the weights (TYPE-10). Text spacing (A11Y-35, A11Y-15; design `.app[data-text]`): Normal; Wider: label line
+ * height 1.4, copy 1.74, letter spacing +0.06 em; Widest (WCAG 1.4.12): label line height 1.5, copy 1.8, letter spacing
+ * +0.12 em. Values keep their line height 1.15. Compose has no word spacing (recorded in DESIGN.md); line height 2.0 is not
+ * reached: the fixed 48 dp rows and controls and the 157 dp bands area would cut two-line labels.
  */
 object T {
-    /** Text spacing "Wider" (A11Y-35). Set by the app root from the stored setting; a snapshot state, so every text redraws. */
-    var wide by mutableStateOf(false)
-    private class Pair2(val std: TextStyle) { val wider: TextStyle = std.copy(lineHeight = std.lineHeight * 1.2f,
-        letterSpacing = ((if (std.letterSpacing == androidx.compose.ui.unit.TextUnit.Unspecified) 0f else std.letterSpacing.value) + 0.02f).toDouble().em()) }
-    private fun p(st: TextStyle) = Pair2(st)
-    private fun Pair2.get() = if (wide) wider else std
+    /** Text spacing step 0 Normal, 1 Wider, 2 Widest (A11Y-35). Set by the app root from the stored setting; a snapshot state, so every text redraws. */
+    var spacing by mutableIntStateOf(0)
+    @Deprecated("A11Y-35: three steps; use T.spacing") var wide: Boolean get() = spacing > 0; set(v) { spacing = if (v) 1 else 0 }
+    /** The line height of each role per step (design --lh-label, --lh-copy) and the letter spacing added (--tr-add). */
+    private val LABEL_LH = floatArrayOf(0f, 1.4f, 1.5f); private val COPY_LH = floatArrayOf(0f, 1.74f, 1.8f); private val TR_ADD = floatArrayOf(0f, 0.06f, 0.12f)
+    private const val VALUE = 0; private const val LABEL = 1; private const val COPY = 2
+    private class Steps(std: TextStyle, role: Int) {
+        val all: List<TextStyle> = List(3) { i -> if (i == 0) std else {
+            val lh = when (role) { LABEL -> LABEL_LH[i]; COPY -> COPY_LH[i]; else -> 0f }
+            val ls = (if (std.letterSpacing == androidx.compose.ui.unit.TextUnit.Unspecified) 0f else std.letterSpacing.value) + TR_ADD[i]
+            std.copy(lineHeight = if (lh > 0f) (std.fontSize.value * lh).coerceAtLeast(std.lineHeight.value).sp else std.lineHeight, letterSpacing = ls.toDouble().em()) } }
+    }
+    private fun p(st: TextStyle, role: Int = LABEL) = Steps(st, role)
+    private fun Steps.get() = all[spacing.coerceIn(0, 2)]
     // line heights in sp (TYPE-14): copy 1.45, labels 1.25 to 1.35, values 1.15 (TYPE-20); the display sizes use the optical
     // size of the large cut (TYPE-24, Inter opsz 14–32); headings break balanced, copy as paragraphs (TYPE-22)
     private val base = TextStyle(fontFamily = Inter, fontFeatureSettings = "cv05, cv08, ss03", lineBreak = LineBreak.Paragraph, fontSynthesis = FontSynthesis.None)
@@ -125,22 +146,28 @@ object T {
     private val label0 = body0.copy(lineHeight = 22.5.sp, lineBreak = LineBreak.Heading)
     private val pCap = p(cap0)
     // a caption of more than one line: the copy line height 1.45 (TYPE-11)
-    private val pCapCopy = p(cap0.copy(lineHeight = 22.sp))
-    private val pBody = p(body0)
+    private val pCapCopy = p(cap0.copy(lineHeight = 22.sp), COPY)
+    // the note style (TYPE-11; design .note, .tipbox, .st): 15 sp, line height 1.5
+    private val pNote = p(cap0.copy(lineHeight = 22.5.sp), COPY)
+    private val pNoteMedium = p(cap0.copy(lineHeight = 22.5.sp, fontWeight = W.medium), COPY)
+    private val pBody = p(body0, COPY)
     private val pLabel = p(label0)
     private val pHead = p(display.copy(fontSize = 22.sp, lineHeight = 28.sp))
-    private val pSub = p(display.copy(fontSize = 28.sp, letterSpacing = (-0.02).em(), lineHeight = 36.sp))
-    private val pTitle = p(display.copy(fontSize = 36.sp, letterSpacing = (-0.02).em(), lineHeight = 42.sp))
-    private val pValue = p(display.copy(fontSize = 40.sp, letterSpacing = (-0.03).em(), lineHeight = 46.sp))
+    private val pSub = p(display.copy(fontSize = 28.sp, letterSpacing = (-0.02).em(), lineHeight = 36.sp), VALUE)
+    private val pTitle = p(display.copy(fontSize = 36.sp, letterSpacing = (-0.02).em(), lineHeight = 42.sp), VALUE)
+    private val pValue = p(display.copy(fontSize = 40.sp, letterSpacing = (-0.03).em(), lineHeight = 46.sp), VALUE)
     private val pCapStrong = p(cap0.copy(fontWeight = W.strong))
-    private val pBodyStrong = p(body0.copy(fontWeight = W.strong))
+    private val pBodyStrong = p(body0.copy(fontWeight = W.strong), COPY)
     private val pCapMedium = p(cap0.copy(fontWeight = W.medium))
-    private val pBodyMedium = p(body0.copy(fontWeight = W.medium))
+    private val pBodyMedium = p(body0.copy(fontWeight = W.medium), COPY)
     private val pLabelMedium = p(label0.copy(fontWeight = W.medium))
-    private val pCapCopyMedium = p(cap0.copy(lineHeight = 22.sp, fontWeight = W.medium))
+    private val pCapCopyMedium = p(cap0.copy(lineHeight = 22.sp, fontWeight = W.medium), COPY)
     val cap get() = pCap.get()
     /** A caption of more than one line: the copy line height 1.45 (TYPE-11). */
     val capCopy get() = pCapCopy.get()
+    /** The note style (TYPE-11): toggletips and status sentences, 15 sp, line height 1.5. */
+    val note get() = pNote.get()
+    val noteMedium get() = pNoteMedium.get()
     /** Sentences at body size: the copy line height 1.44 (TYPE-11, TYPE-20). */
     val body get() = pBody.get()
     /** A one-line label at body size: line height 1.25 (TYPE-11, TYPE-20). Use [body] for sentences. */
@@ -159,8 +186,8 @@ object T {
     val bodyMedium get() = pBodyMedium.get()
     /** A one-line label at body size, medium (names of controls and rows). */
     val labelMedium get() = pLabelMedium.get()
-    /** A status of more than one line: the copy line height, medium. */
-    val capCopyMedium get() = pCapCopyMedium.get()
+    /** A status of more than one line: the note line height, medium (TYPE-11). */
+    val capCopyMedium get() = pNoteMedium.get()
 }
 /** The same style with tabular figures, for values, counts and axis labels. */
 fun TextStyle.num() = copy(fontFeatureSettings = "tnum, cv05, cv08, ss03")
@@ -176,6 +203,12 @@ internal fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), and
 object Motion { const val dialog = 200; const val dialogOut = 150; const val sig = 400; const val scroll = 250
     /** A stale spectrum fades to 35 % over this time; at once with reduced motion (MOT-15). */
     const val fade = 200
+    /** The menu and the toggletip fade in and out (MOT-05; design --dur-menu); at once with reduced motion. */
+    const val menu = 150
+    /** A pressed fill returns over this time on [easeOut] (MOT-23; design --dur-release); it shows at once. */
+    const val release = 120
+    /** A changed live value keeps its cue this long, then it fades over [cueFade] (DATA-40; design --cue-hold, --dur-cue-fade). */
+    const val cueHold = 1100L; const val cueFade = 400
     /** The signature reveal plays at full length this many times, then at the dialog length (MOT-51). */
     const val sigPlays = 10
     /** cubic-bezier(0.2, 0, 0, 1), `--ease-out`: entering, decelerating to rest. */
@@ -229,8 +262,8 @@ object Rad { val r1 = 12.dp; val r2 = 18.dp; val r3 = 24.dp; val r4 = 28.dp }
  * the same tokens.
  */
 @Composable
-fun NightDrive(night: Boolean, more: Boolean = false, wide: Boolean = false, content: @Composable () -> Unit) {
-    androidx.compose.runtime.SideEffect { if (T.wide != wide) T.wide = wide }
+fun NightDrive(night: Boolean, more: Boolean = false, spacing: Int = 0, content: @Composable () -> Unit) {
+    androidx.compose.runtime.SideEffect { if (T.spacing != spacing) T.spacing = spacing }
     val base = if (night) NightPal else DayPal
     CompositionLocalProvider(LocalPal provides if (more) base.more(night) else base, content = content)
 }

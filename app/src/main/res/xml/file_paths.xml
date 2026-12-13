@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shared preset files (J8): name.soundstage.json in the app cache, given to the share target through a FileProvider. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>

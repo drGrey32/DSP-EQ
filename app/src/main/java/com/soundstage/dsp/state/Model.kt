@@ -17,7 +17,10 @@ sealed class Start {
     object NoService : Start()
     data class OtherChip(val id: Int) : Start()
     object NoReply : Start()
-    data class Updated(val from: String, val to: String, val tuneName: String, val chipWritable: Boolean) : Start()
+    /** The head-unit service did not connect in 10 s (J1): the view says so, with Try again. */
+    object NoConnect : Start()
+    /** [chipWritable] is not kept here: the view reads the probe as it goes (J9, TELL-67). */
+    data class Updated(val from: String, val to: String, val tuneName: String) : Start()
     object Ready : Start()
 }
 
@@ -115,7 +118,11 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
                     /** The 1 s level check of the head-unit microphone: null not checked; true silent (DESIGN.md 10.24). */
                     val intSilent: Boolean? = null, val intCheckedAt: Long = 0L,
                     /** The level has been inside 55–77 % once since the test sound started: Measure is on. */
-                    val levelOk: Boolean = false) {
+                    val levelOk: Boolean = false,
+                    /** The name the result was saved as (J4): Review says "Saved as “name”" until a new measurement starts. */
+                    val savedAs: String? = null,
+                    /** A measurement that a rail tap or Back stopped (J4): said on return, with the positions kept. */
+                    val stopNote: String? = null) {
     /** No microphone that can measure: USB chosen and not connected, or the head-unit microphone chosen and silent. */
     val micDead get() = if (usbMic) !usbPresent else intSilent == true
     /** The USB microphone is chosen and connected. */
@@ -151,10 +158,11 @@ data class Toast(val text: String, val undo: (() -> Unit)?)
 sealed class Dialog {
     data class Unsaved(val targetId: String) : Dialog()
     data class Rename(val id: String, val value: String) : Dialog()
-    data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false, val thenLoad: String? = null) : Dialog()
+    /** [srcId]: the preset to copy ("Save a copy", COPY-26); null: the auto-tune result ([bands]) or the preset in use. */
+    data class SaveAs(val value: String, val bands: List<Band>? = null, val toB: Boolean = false, val thenLoad: String? = null, val srcId: String? = null) : Dialog()
     object VolumeCheckWarning : Dialog()
     object SystemCheckWarning : Dialog()
-    /** An exact value for band [i]: 'f' Hz, 'g' dB, 'q' Q (COMP-27). */
+    /** An exact value for band [i]: 'f' Hz, 'g' dB, 'q' Q (COMP-27); 'L' and 'R' the left and right distance in cm (J5). */
     data class Number(val param: Char, val i: Int) : Dialog()
     data class Qr(val name: String, val json: String, val changed: Boolean = false) : Dialog()
     /** The speaker model at place [key] of [SPEAKER_PLACES] (DATA-10, TELL-12). */
@@ -187,8 +195,30 @@ data class UiState(
     /** Display, Contrast "More" (COL-19); [systemContrastHigh]: Android asks for high contrast (API 34+). */
     val contrastMore: Boolean = false,
     val systemContrastHigh: Boolean = false,
-    /** Display, Text spacing "Wider" (A11Y-35). */
-    val textWide: Boolean = false,
+    /** Display, Text spacing: 0 Normal, 1 Wider, 2 Widest (A11Y-35, A11Y-15). */
+    val textSpacing: Int = 0,
+    /** Save failed this many times in a row: the header says "Not saved (2×)" (STATE-28). */
+    val saveErrCount: Int = 0,
+    /** The app came back from the background with A put back (J3): the header says so until Close or the next action. */
+    val bgNote: Boolean = false,
+    /** The direct chip access probe runs: "Checking" (J1, J9, TELL-67). */
+    val probing: Boolean = false,
+    /** "Try again" on a start view runs (at least 600 ms) and how many tries were made (J1). */
+    val retrying: Boolean = false, val startTries: Int = 0,
+    /** The head-unit software as stored: "Built 4 Dec 2026" and when the app saw it change (J9, STATE-20). */
+    val software: String? = null, val softwareChangedAt: Long = 0L,
+    /** The software now differs from the one stored at the last good read (J9): the start view says so. */
+    val softwareChanged: Pair<String, String>? = null,
+    /** When the app asked the HK amp for its values (J6): the wait shows its seconds, Read again after 5 s, the end at 15 s. */
+    val hkAskAt: Long = 0L,
+    /** HK amp items written and not read back yet (J6): "Sent, not confirmed". */
+    val hkSent: Set<Int> = emptySet(),
+    /** The notification permission (PLAT-26, NAV-26): "unasked", "allowed", "refused", "refused2". */
+    val notif: String = "unasked",
+    /** Road noise held (DATA-54): the live line keeps its value; [roadHidden] changes came in since. */
+    val roadHold: Boolean = false, val roadHeldAt: Long = 0L, val roadHidden: Int = 0,
+    /** "Exported 5 presets to “…”" (Presets status line). */
+    val exported: String? = null,
     /** Per place of [SPEAKER_PLACES]: the owner entered the model; until then the model is an example (TELL-12, DATA-10). */
     val modelEntered: Map<String, Boolean> = emptyMap(),
     /**
@@ -282,10 +312,17 @@ data class UiState(
 ) {
     /** The controls that Basic hides on [sc] (NAV-11): A, B and Bypass are in the header on every screen. */
     fun hiddenCount(sc: Screen = screen) = when (sc) { Screen.TUNE -> 7; Screen.AUTO, Screen.PRESETS, Screen.FX -> 2; else -> 1 }
+    /** What Basic hides here, named (J3, NAV-11): "A/B in Full" or "A/B and 6 more in Full". */
+    fun hiddenText(sc: Screen = screen) = hiddenCount(sc).let { n -> if (n <= 1) "A/B in Full" else "A/B and ${n - 1} more in Full" }
+    /** The preset that plays: on B the B preset (J3). */
+    val playing get() = if (ab == Ab.B && presetB != null) presetB else active
+    /** On B with a preset there (J3): Save and Revert have nothing to do. */
+    val onB get() = ab == Ab.B && presetB != null
     /** A phone call uses the head unit's audio (source 2). */
     val inCall get() = source == 2
     val ampShown get() = ampChoice ?: if (hk.present) "hk" else null
     val ampFound get() = ampChoice == null && hk.present
+    @Deprecated("A11Y-35: three steps", ReplaceWith("textSpacing > 0")) val textWide get() = textSpacing > 0
     /** Contrast "More", or "Standard" while Android asks for high contrast (COL-19). */
     val contrastHigh get() = contrastMore || systemContrastHigh
     /** Motion "Off": no animation at all; "Reduced" and "Off" both set [reducedMotion] (MOT-09). */

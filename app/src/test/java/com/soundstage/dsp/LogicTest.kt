@@ -421,7 +421,7 @@ class LogicTest {
         assertTrue("busy check", ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Auto-tune\")") && ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Loudness\")"))
         assertTrue("Speakers high-pass", ui.getValue("TuneScreen.kt").contains("Pill(\"Open Speakers\")"))
         assertTrue("Low cut in Tune", ui.getValue("SpeakersScreen.kt").contains("Pill(\"Open Tune\")"))
-        assertTrue("B is empty", ui.getValue("App.kt").contains("Pill(\"Open Presets\""))
+        assertTrue("B is empty", Regex("(Pill|LinkBtn)\\(\"Open Presets\"").containsMatchIn(ui.getValue("App.kt")))
         val act = java.io.File("src/main/java/com/soundstage/dsp/MainActivity.kt").readText()
         assertTrue("through the Host", act.contains("ACTION_SOUND_SETTINGS"))
     }

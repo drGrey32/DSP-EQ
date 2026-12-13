@@ -50,6 +50,9 @@ fun hzRange(lo: Double, hi: Double): String = "${hz(lo, true)} to ${hz(hi, true)
 fun dbParts(v: Double, sign: Boolean = true): Pair<String, String> = (if (sign) signed(v, 1) else num(v, 1)) to "dB"
 fun db(v: Double, sign: Boolean = true): String = dbParts(v, sign).let { (a, u) -> "$a$NB$u" }
 
+/** Whole decibels (DATA-03): "+6 dB", "−3 dB", and "0 dB" with no sign on zero. */
+fun fmtDb(v: Int): String = signed(v.toDouble(), 0) + NB + "dB"
+
 /** Milliseconds with [d] decimals: "1.20 ms". */
 fun ms(v: Double, d: Int = 2): String = num(v, d) + NB + "ms"
 

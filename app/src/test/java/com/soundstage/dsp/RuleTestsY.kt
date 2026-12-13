@@ -147,6 +147,7 @@ class RuleTestsY {
     @Test fun `COPY-01 the start view says one instruction per sentence`() {
         val app = File("src/main/java/com/soundstage/dsp/ui/App.kt").readText()
         assertTrue(!app.contains("Make sure the head unit has its stock FYT software, then try again"))
-        assertTrue(app.contains("Check that the head unit has its stock FYT software. Then try again."))
+        // 3 sentences, one instruction; "Try again" is the button (COPY-28, fix pass 2026-12-13)
+        assertTrue(app.contains("Check that the head unit has its stock FYT software.\""))
     }
 }

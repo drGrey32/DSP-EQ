@@ -94,7 +94,9 @@ class Controller(private val ctx: Context) {
             roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
         amp = settings.ampChoice ?: "hk", ampChoice = settings.ampChoice, pf = loadPf(),
         auto = readAutoResult(AutoTune(calibrationName = settings.calibration?.let { settings.calibrationName ?: "Calibration file" })),
-        calm = settings.calm, cabinStill = settings.calm, contrastMore = settings.contrastMore, textWide = settings.textWide,
+        calm = settings.calm, cabinStill = settings.calm, contrastMore = settings.contrastMore, textSpacing = settings.textSpacing,
+        software = settings.firmwareDate.takeIf { it > 0 }?.let { softwareText(it) }, softwareChangedAt = settings.firmwareChangedAt,
+        notif = notifState(ctx, settings.notifRefusals),
         speakerModels = readModels(), modelEntered = readEntered(), warnings = readWarnings(),
         // the screen and tab come back after a restart (STATE-24)
         screen = runCatching { Screen.valueOf(settings.screen) }.getOrDefault(Screen.TUNE), spkTab = settings.spkTab, fxTab = settings.fxTab, sysTab = settings.sysTab,
@@ -137,12 +139,39 @@ class Controller(private val ctx: Context) {
         scope.launch { syu.updates.collect { u -> runCatching { onUpdate(u) }.onFailure { Log.w(tag, "update ${u.module}/${u.code}", it) } } }
         scope.launch(Dispatchers.IO) { probeChip() }
         syu.connect()
+        watchConnect()
         applyEffects()
         if (settings.roadOn) startSpeed()
+        watchAudioDevices()
     }
+
+    // ---------- "Connecting" has a limit (J1): after 10 s with no service, the view says so, with Try again
+    private var connectJob: Job? = null
+    private fun watchConnect() {
+        connectJob?.cancel()
+        connectJob = scope.launch { delay(CONNECT_LIMIT_MS)
+            set { s -> val st = s.start; if (st is Start.Reading && !st.service) s.copy(start = Start.NoConnect, softwareChanged = softwareChange()) else s } }
+    }
+    /** Tests only: the 10 s connect limit ends now. */
+    @androidx.annotation.VisibleForTesting internal fun connectLimitForTest() =
+        set { s -> val st = s.start; if (st is Start.Reading && !st.service) s.copy(start = Start.NoConnect, softwareChanged = softwareChange()) else s }
+
+    // ---------- a USB microphone plugged in or out while Auto-tune is open is seen at once (J4, TELL-67)
+    private var deviceCallback: android.media.AudioDeviceCallback? = null
+    private fun watchAudioDevices() {
+        if (deviceCallback != null) return
+        val cb = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = refreshMics()
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>?) = refreshMics()
+        }
+        runCatching { ctx.getSystemService(AudioManager::class.java).registerAudioDeviceCallback(cb, android.os.Handler(android.os.Looper.getMainLooper())); deviceCallback = cb }
+    }
+    /** Tests only: an input device came or went (Robolectric has no USB input). */
+    @androidx.annotation.VisibleForTesting internal fun audioDevicesChangedForTest() { watchAudioDevices(); deviceCallback?.onAudioDevicesAdded(emptyArray()) ?: refreshMics() }
 
     /** Releases everything (service shutdown). The tune (A) goes back on the chip first. */
     fun stop() {
+        deviceCallback?.let { cb -> runCatching { ctx.getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(cb) } }; deviceCallback = null
         stopRun(); signal.stop(); stopSpectrum(); returnToA(); syu.releaseMute()
         stopSpeed(); dynamics?.release(); dynamics = null
         scope.launch { delay(600); syu.disconnect(); chip.close() }
@@ -170,23 +199,35 @@ class Controller(private val ctx: Context) {
         returnToA()
     }
 
-    /** Probe of direct chip access; three tries 10 s apart, never during a service setup. */
-    private suspend fun probeChip() {
-        repeat(3) { i ->
-            val wait = setupUntil - System.currentTimeMillis(); if (wait > 0) delay(wait)
-            if (chip.probe()) { set { it.copy(chipWritable = true, exact = settings.exact) }; scheduleReapply(); return }
-            if (i < 2) delay(10_000)
-        }
-        set { it.copy(chipWritable = false) }
+    /**
+     * Probe of direct chip access; three tries 10 s apart, never during a service setup. While it runs the views say
+     * "Checking" (J1, J9, TELL-67): a refusal is said only when the last try ends. [tries] 1 for "Read again".
+     */
+    private var probeJob: Job? = null
+    private suspend fun probeChip(tries: Int = 3) {
+        set { it.copy(probing = true) }
+        try {
+            repeat(tries) { i ->
+                val wait = setupUntil - System.currentTimeMillis(); if (wait > 0) delay(wait)
+                if (chip.probe()) { set { it.copy(chipWritable = true, exact = settings.exact) }; scheduleReapply(); runSystemCheck(); return }
+                if (i < tries - 1) delay(10_000)
+            }
+            set { it.copy(chipWritable = false) }
+            runSystemCheck()
+        } finally { set { it.copy(probing = false) } }
     }
+    /** "Read again" in Car setup, Head unit: the check rows and one new probe of direct chip access (J9). */
+    fun readAgain() { runSystemCheck(); if (probeJob?.isActive != true) probeJob = scope.launch(Dispatchers.IO) { probeChip(1) } }
 
     // ================= start states (J1, J9)
     private fun onLink(s: LinkState) {
         when (s) {
-            LinkState.MISSING -> set { it.copy(start = Start.NoService) }
+            LinkState.MISSING -> set { it.copy(start = Start.NoService, softwareChanged = softwareChange()) }
             LinkState.CONNECTED -> {
                 set { it.copy(linkLost = false) }
-                if (_state.value.start !is Start.Ready) beginReading()
+                // the head-unit details were open after a failed start: the app reads first, as at a start (nothing is written)
+                if (peek) { peek = false; beginReading() }
+                else if (_state.value.start !is Start.Ready) beginReading()
                 else { quiet(1500); schedulePush(); scheduleReapply() }
             }
             LinkState.DISCONNECTED -> set { if (it.start is Start.Ready && !it.linkLost) it.copy(linkLost = true, linkLostAt = System.currentTimeMillis()) else it }
@@ -196,11 +237,20 @@ class Controller(private val ctx: Context) {
 
     private fun quiet(ms: Long) { setupUntil = System.currentTimeMillis() + ms; chip.quietUntil = setupUntil }
 
-    /** "Try again" on a start view: connect, and ask the service for its values again. */
+    /**
+     * "Try again" on a start view: the button says "Trying again" for at least 600 ms (J1, STATE-02), then the app connects
+     * and asks the service for its values again; a failure again shows the count ("Not found (2×)").
+     */
     fun retry() {
-        set { it.copy(start = Start.Reading(0)) }
-        syu.connect()
-        if (syu.state.value == LinkState.CONNECTED) { syu.refresh(Syu.SOUND); beginReading() }
+        if (_state.value.retrying) return
+        set { it.copy(retrying = true) }
+        scope.launch {
+            delay(RETRY_MIN_MS)
+            set { it.copy(retrying = false, startTries = it.startTries + 1, start = Start.Reading(0)) }
+            syu.connect(); watchConnect()
+            if (syu.state.value == LinkState.CONNECTED) { syu.refresh(Syu.SOUND); beginReading() }
+            else if (syu.state.value == LinkState.MISSING) set { it.copy(start = Start.NoService, softwareChanged = softwareChange()) }
+        }
     }
 
     @Volatile private var chipId = -1
@@ -212,14 +262,14 @@ class Controller(private val ctx: Context) {
             set { it.copy(start = Start.Reading(0, service = true)) }
             while (isActive && chipId < 0 && System.currentTimeMillis() - t0 < 5000) delay(100)
             when {
-                chipId < 0 -> { set { it.copy(start = Start.NoReply) }; return@launch }
+                chipId < 0 -> { set { it.copy(start = Start.NoReply, softwareChanged = softwareChange()) }; return@launch }
                 chipId != Syu.CHIP_C32107 -> { set { it.copy(start = Start.OtherChip(chipId)) }; return@launch }
             }
             val t1 = System.currentTimeMillis()
             // front/rear mode (1) has 32 bands: read both banks, so the rear EQ is never overwritten
             fun need() = if (chipMode == 1) 32 else 16
             while (isActive && readCount(need()) < need() && System.currentTimeMillis() - t1 < 3000) { set { it.copy(start = Start.Reading(readCount(need()), need(), service = true, chip = true)) }; delay(100) }
-            if (readCount(need()) < need()) { set { it.copy(start = Start.NoReply) }; return@launch }
+            if (readCount(need()) < need()) { set { it.copy(start = Start.NoReply, softwareChanged = softwareChange()) }; return@launch }
             onSettingsRead()
         }
     }
@@ -241,12 +291,24 @@ class Controller(private val ctx: Context) {
             old != null && old != fp -> {
                 val tune = _state.value.presets.firstOrNull { it.id == settings.activeId && it.kind == PresetKind.USER }
                 if (tune != null) { val (from, to) = firmwareChange(old, fp, settings.firmwareDate, Build.TIME)
-                    set { it.copy(start = Start.Updated(from, to, tune.name, _state.value.chipWritable)) } }
+                    set { it.copy(start = Start.Updated(from, to, tune.name)) } }
                 else enterReady("stock")
             }
             else -> enterReady(settings.activeId ?: "stock")
         }
+        // the software and the day it changed stay readable in Car setup, Head unit (J9, STATE-20)
+        if (old != null && old != fp) settings.firmwareChangedAt = System.currentTimeMillis()
         settings.firmware = fp; settings.firmwareDate = Build.TIME
+        set { it.copy(software = softwareText(Build.TIME), softwareChangedAt = settings.firmwareChangedAt, softwareChanged = null) }
+    }
+
+    /**
+     * After a failed read (J9): the software now against the one stored at the last good read, as "built 20 Nov" to "built
+     * 4 Dec 2026"; null when it is the same or nothing is stored.
+     */
+    private fun softwareChange(): Pair<String, String>? {
+        val old = settings.firmware ?: return null; val now = firmware()
+        return if (old == now) null else firmwareChange(old, now, settings.firmwareDate, Build.TIME)
     }
 
     private fun firmware(): String {
@@ -272,7 +334,21 @@ class Controller(private val ctx: Context) {
     }
 
     fun showCurrentEq() = enterReady("stock", keepDraft = false)
-    fun keepHeadUnitSettings() = enterReady("stock", keepDraft = false)
+    /**
+     * "Show the head-unit details" on a failed start (J9): Car setup, Head unit, read only. Nothing is written to the head unit
+     * ([peek]); when the service connects, the app reads the head-unit equalizer first, as at a start.
+     */
+    @Volatile private var peek = false
+    fun showHeadUnitDetails() {
+        peek = true
+        set { it.copy(start = Start.Ready, screen = Screen.SYSTEM, sysTab = 1, linkLost = true, linkLostAt = System.currentTimeMillis(), retrying = false) }
+        runSystemCheck()
+    }
+    /**
+     * "Keep the head-unit equalizer" after an update (J9): the head-unit equalizer stays in use, and the unsaved changes of
+     * the owner's preset stay stored: they come back when that preset is loaded (STATE-21, STATE-07).
+     */
+    fun keepHeadUnitSettings() = enterReady("stock", keepDraft = true)
 
     private fun readModels(): Map<String, String> = runCatching { val o = JSONObject(settings.speakerModels ?: return DEFAULT_MODELS)
         DEFAULT_MODELS.mapValues { (k, v) -> o.optString(k, v).ifBlank { v } } }.getOrDefault(DEFAULT_MODELS)
@@ -424,7 +500,7 @@ class Controller(private val ctx: Context) {
             Syu.UP_STANDBY -> if (u.int(0) == 1) stopRun()
             Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 1) {
                 wakeSeen = 0; quiet(15_000)                      // until the setup echoes arrive (wakeEcho), at most 15 s
-                syu.cmd(Syu.CANBUS, Syu.CMD_CAN_REFRESH, 49, 0)
+                readHkAgain()
             }
             Syu.UP_REVERSE -> scheduleReapply()
         }
@@ -455,10 +531,14 @@ class Controller(private val ctx: Context) {
 
     private fun onCan(u: SyuUpdate) {
         val v = u.int(0)
+        // the amp read a written value back: "Sent, not confirmed" goes (J6)
+        val item = when (u.code) { Syu.UP_HK_VOL -> Syu.HK_ITEM_VOL; Syu.UP_HK_FADE -> Syu.HK_ITEM_FADE; Syu.UP_HK_BAL -> Syu.HK_ITEM_BAL
+            Syu.UP_HK_BASS -> Syu.HK_ITEM_BASS; Syu.UP_HK_MID -> Syu.HK_ITEM_MID; Syu.UP_HK_TREBLE -> Syu.HK_ITEM_TREBLE; else -> -1 }
+        if (item >= 0) set { s -> if (item in s.hkSent) s.copy(hkSent = s.hkSent - item) else s }
         set { s ->
             when (u.code) {
                 Syu.UP_CAR_ID -> s.copy(carProtocol = v and 0xFFFF)
-                Syu.UP_HK_PRESENT -> s.copy(hk = s.hk.copy(present = v == 1))
+                Syu.UP_HK_PRESENT -> s.copy(hk = s.hk.copy(present = v == 1), hkAskAt = if (v == 1 && !s.hk.known && s.hkAskAt == 0L) System.currentTimeMillis() else s.hkAskAt)
                 Syu.UP_HK_VOL -> s.copy(hk = s.hk.copy(vol = v))
                 Syu.UP_HK_FADE -> s.copy(hk = s.hk.copy(fade = v))
                 Syu.UP_HK_BAL -> s.copy(hk = s.hk.copy(bal = v))
@@ -485,7 +565,7 @@ class Controller(private val ctx: Context) {
      */
     private suspend fun push() = pushLock.withLock {
         val s = _state.value
-        if (s.start !is Start.Ready) return@withLock
+        if (s.start !is Start.Ready || peek) return@withLock
         val exact = s.exact && s.chipWritable
         val single = s.linked || s.ab != Ab.A || override != null
         val banks = if (single) listOf(0 to curveFor(s)) else listOf(0 to s.bands, 16 to s.bandsRear)
@@ -584,7 +664,8 @@ class Controller(private val ctx: Context) {
     private val speedListener = android.location.LocationListener { loc ->
         val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else null
         // moving above 10 km/h, parked again below 5 km/h (no flicker at a crawl)
-        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null), moving = it.driveLock && kmh != null && (if (it.moving) kmh > 5 else kmh > 10)) }
+        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null), moving = it.driveLock && kmh != null && (if (it.moving) kmh > 5 else kmh > 10),
+            roadHidden = if (it.roadHold && it.fx.roadOn && kmh?.toInt() != it.fx.speedKmh?.toInt()) it.roadHidden + 1 else it.roadHidden) }
         if (_state.value.moving && _state.value.dialog.let { d -> d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.SpeakerModel }) set { it.copy(dialog = null) }
         val b = _state.value.fx.roadBoost()
         if (abs(b - lastRoad) >= 0.5) { lastRoad = b; schedulePush() }
@@ -619,7 +700,7 @@ class Controller(private val ctx: Context) {
     /** Re-writes the exact biquads after the service has rewritten the chip (events in C32107_DSP §4). */
     private fun scheduleReapply(afterMs: Long = 250) {
         val s = _state.value
-        if (!(s.exact && s.chipWritable) || s.start !is Start.Ready) return
+        if (!(s.exact && s.chipWritable) || s.start !is Start.Ready || peek) return
         reapplyJob?.cancel()
         reapplyJob = scope.launch(Dispatchers.IO) {
             delay(afterMs)
@@ -652,7 +733,7 @@ class Controller(private val ctx: Context) {
         undoKey?.let { remember(it) }
         set { s -> val nb = f(s.editBands).map { it.clamped() }.let { l -> if (resort) l.sortedBy { it.freq } else l }
             // an edit ends the header Undo and the B hint: a stale Undo never wipes later edits (review 2026-12-13, as the design)
-            (if (!s.linked && s.rear) s.copy(bandsRear = nb) else s.copy(bands = nb)).copy(unconfirmed = emptySet(), toast = null, bHint = false) }
+            (if (!s.linked && s.rear) s.copy(bandsRear = nb) else s.copy(bands = nb)).copy(unconfirmed = emptySet(), toast = null, bHint = false, bgNote = false) }
         schedulePush(); scheduleDraft()
     }
     // ---------- band Undo for the session (STATE-07): at least 20 steps; a drag or a held stepper on one band is one step
@@ -701,7 +782,10 @@ class Controller(private val ctx: Context) {
         val q = when (t) { BandType.NOTCH -> b.q.coerceIn(2.0, 20.0); BandType.LOW_CUT -> b.q.coerceIn(0.5, 1.0); else -> b.q }
         updateBand(i, b.copy(type = t, q = q)) }
     /** An exact value from the number field (COMP-27): Hz, dB or Q, kept in range. */
-    fun setValue(i: Int, param: Char, v: Double) { val b = _state.value.editBands.getOrNull(i) ?: return
+    fun setValue(i: Int, param: Char, v: Double) {
+        // a distance from the number dialog (J5): rounded to 1 cm, marked "Entered"
+        if (param == 'L' || param == 'R') { setDistance(param == 'L', Math.round(v).toInt()); set { it.copy(dialog = null) }; return }
+        val b = _state.value.editBands.getOrNull(i) ?: return
         updateBand(i, when (param) { 'f' -> b.copy(freq = v.coerceIn(20.0, 20_000.0)); 'g' -> b.copy(gain = (Math.round(v * 10) / 10.0).coerceIn(-12.0, 12.0))
             else -> b.copy(q = (Math.round(v * 100) / 100.0).coerceIn(Band.qRange(b.type))) }); set { it.copy(dialog = null) } }
     /** "Set to 0 dB" in the gain entry: one step, with band Undo (review 2026-12-13). */
@@ -762,8 +846,8 @@ class Controller(private val ctx: Context) {
     fun setAb(ab: Ab) {
         // B with nothing on it: say so in the header, at the control (audit T23); Presets says it again
         // the hint stays until the next action or Close, so a driver who looks back still finds it (review 2026-12-13)
-        if (ab == Ab.B && _state.value.presetB == null) { set { it.copy(bHint = true) }; return }
-        set { it.copy(ab = ab, unconfirmed = emptySet(), bHint = false) }; schedulePush()          // marks belong to the curve that was sent (T2-9)
+        if (ab == Ab.B && _state.value.presetB == null) { set { it.copy(bHint = true, bgNote = false) }; return }
+        set { it.copy(ab = ab, unconfirmed = emptySet(), bHint = false, bgNote = false) }; schedulePush()          // marks belong to the curve that was sent (T2-9)
     }
 
     /**
@@ -771,6 +855,13 @@ class Controller(private val ctx: Context) {
      * back on the chip, so the car never stays flat or on B after the app closes.
      */
     fun returnToA() { if (_state.value.ab != Ab.A) { set { it.copy(ab = Ab.A) }; schedulePush() } }
+    /**
+     * The app went to the background with B or Bypass on: A is put back (the car never stays on B), and on return the header
+     * says so: "Back on A: the app was in the background." until Close or the next action (J3, STATE-24).
+     */
+    fun leftApp() { if (_state.value.ab != Ab.A) { set { it.copy(ab = Ab.A, bgNote = true) }; schedulePush() } }
+    /** Close on the header message: the Undo notice, the B hint or the background note. */
+    fun dismissMessage() = set { it.copy(toast = null, bHint = false, bgNote = false) }
     fun setSpectrum(k: SpectrumKind) {
         settings.spectrum = k.name.lowercase()
         if (k != SpectrumKind.MEDIA) { projection?.stop(); projection = null }        // the capture stops with the Media spectrum
@@ -807,15 +898,19 @@ class Controller(private val ctx: Context) {
     /** Writes the presets; [onFail] runs when the file cannot be written (audit T3: never "Saved" after a failed write). */
     private fun persist(onFail: (() -> Unit)? = null) = scope.launch(saveDispatcher) {
         runCatching { (saveHook ?: store::save)(_state.value.presets) }
-            .onSuccess { set { s -> s.copy(saveError = null, saving = false) } }
-            .onFailure { Log.e(tag, "save presets", it); set { s -> s.copy(saveError = "Not saved", saving = false) }; onFail?.invoke() }
+            .onSuccess { set { s -> s.copy(saveError = null, saving = false, saveErrCount = 0) } }
+            // each failed write in a row counts: the header says "Not saved (2×)" (STATE-28)
+            .onFailure { Log.e(tag, "save presets", it); set { s -> s.copy(saveError = "Not saved", saving = false, saveErrCount = s.saveErrCount + 1) }; onFail?.invoke() }
     }
     /** "Try again" in the header after a failed write: Save when the tune has changes, otherwise the preset file. */
     fun retrySave() { if (_state.value.dirty) save() else persist() }
 
     fun save() {
         val s = _state.value; val a = s.active ?: return
-        if (a.readOnly) { set { it.copy(dialog = Dialog.SaveAs("My preset")) }; return }
+        // on B the B preset plays; it has no changes, so Save has nothing to do (J3)
+        if (s.onB) return
+        // a changed read-only preset: the one "Save a copy" dialog (COPY-12)
+        if (a.readOnly) { dialog(Dialog.SaveAs(copyName(a.name), srcId = a.id)); return }
         // "Saving" until the write ends (STATE-02)
         set { st -> st.copy(presets = st.presets.map { if (it.id == a.id) it.copy(bands = st.bands, rear = if (st.linked) null else st.bandsRear) else it }, savedBands = st.bands, saving = true) }
         // a failed write puts the old bands back in the preset, so the header shows Save (and the reason) again
@@ -830,14 +925,19 @@ class Controller(private val ctx: Context) {
         if (s.dirty) { warningShown("W01"); set { it.copy(dialog = Dialog.Unsaved(id)) } } else load(id)
     }
 
-    fun load(id: String) {
+    /**
+     * Loads preset [id]. Unsaved changes of it that "Keep the head-unit equalizer" kept come back, shown as ", changed" (J9,
+     * STATE-21); [restoreDraft] false for Revert, which drops them.
+     */
+    fun load(id: String, restoreDraft: Boolean = true) {
         val p = _state.value.presets.firstOrNull { it.id == id } ?: return
         if (_state.value.dialog is Dialog.Unsaved) warningOverridden("W01")          // "Discard" (STATE-50)
         settings.activeId = id
-        set { it.copy(activeId = id, bands = p.bands, bandsRear = p.rear ?: p.bands, savedBands = p.bands, sel = 0, dialog = null, ab = Ab.A,
-            linked = if (p.rear != null) false else it.linked, toast = null, unconfirmed = emptySet(), undoCount = undoCountFor(id)) }
-        settings.draft = null
-        set { it.copy(saveError = null) }                    // a loaded preset has nothing unsaved (second review T2-2)
+        val d = if (restoreDraft) readDraft(id) else null
+        set { it.copy(activeId = id, bands = d?.first ?: p.bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands, sel = 0, dialog = null, ab = Ab.A,
+            linked = if (p.rear != null || d?.second != null) false else it.linked, toast = null, unconfirmed = emptySet(), undoCount = undoCountFor(id), bgNote = false) }
+        if (d == null) settings.draft = null
+        set { it.copy(saveError = null, saveErrCount = 0) }                    // a loaded preset has nothing unsaved (second review T2-2)
         schedulePush()
     }
 
@@ -845,31 +945,53 @@ class Controller(private val ctx: Context) {
     fun revert() {
         val s = _state.value; if (!s.dirty) return
         val front = s.bands; val rear = s.bandsRear; val id = s.activeId
-        load(id)
+        load(id, restoreDraft = false)
         toast("Reverted to saved") { set { st -> if (st.activeId == id) st.copy(bands = front, bandsRear = rear) else st }; schedulePush(); scheduleDraft() }
     }
 
     /** "Save, then load": a read-only tune is saved as a new preset first, then [id] is loaded. */
     fun saveThenLoad(id: String) {
         if (_state.value.dialog is Dialog.Unsaved) { warningAccepted("W01"); set { it.copy(dialog = null) } }
-        if (_state.value.active?.readOnly == true) { set { it.copy(dialog = Dialog.SaveAs("My preset", thenLoad = id)) }; return }
+        if (_state.value.active?.readOnly == true) { val a = _state.value.active!!; set { it.copy(dialog = Dialog.SaveAs(copyName(a.name), thenLoad = id, srcId = a.id)) }; return }
         save(); load(id)
     }
 
     fun loadToB(id: String) { set { it.copy(bId = id, bHint = false) }; if (_state.value.ab == Ab.B) schedulePush() }
 
-    fun saveAs(name: String, bands: List<Band>? = null, toB: Boolean = false, thenLoad: String? = null): Boolean {
+    /**
+     * Saves a new preset named [name]: the auto-tune result ([bands]), a copy of preset [srcId] ("Save a copy", COPY-26), or
+     * the tune in use. A copy of the preset in use takes its changes and is then in use; a copy of another preset is added
+     * and selected in Presets, not loaded (J9 string review). The auto-tune result is marked "Saved as" (J4).
+     */
+    fun saveAs(name: String, bands: List<Band>? = null, toB: Boolean = false, thenLoad: String? = null, srcId: String? = null): Boolean {
         val n = name.trim().take(40); if (n.isEmpty()) return false
         val id = "p" + System.currentTimeMillis()
         val s = _state.value
-        val p = Preset(id, n, PresetKind.USER, bands ?: s.bands, if (s.linked || bands != null) null else s.bandsRear)
+        val src = srcId?.let { k -> s.presets.firstOrNull { it.id == k } }
+        val inUse = src == null || src.id == s.activeId
+        val p = when {
+            bands != null -> Preset(id, n, PresetKind.USER, bands)
+            !inUse -> Preset(id, n, PresetKind.USER, src!!.bands, src.rear)
+            else -> Preset(id, n, PresetKind.USER, s.bands, if (s.linked) null else s.bandsRear)
+        }
         if (bands != null) { settings.autoResult = null; settings.autoProgress = null }   // the auto-tune result is saved now
-        set { it.copy(presets = it.presets + p, dialog = null) }
+        set { it.copy(presets = it.presets + p, dialog = null, auto = if (bands != null) it.auto.copy(savedAs = n) else it.auto, restored = if (!inUse && bands == null) id to System.nanoTime() else it.restored) }
         persist()
         // an auto-tune result with unsaved Tune changes goes through the unsaved-changes dialog, like a pick (review 2026-12-13)
         when { thenLoad != null -> load(thenLoad); toB -> loadToB(id); bands != null && s.dirty -> { go(Screen.TUNE); requestLoad(id) }
+            bands == null && !inUse -> Unit
             else -> { load(id); if (bands != null) go(Screen.TUNE) } }
         return true
+    }
+    /** The name proposed for a copy: "name (copy)", then "name (copy) (2)" (COPY-12). */
+    fun copyName(name: String) = PresetJson.uniqueName("${name.ifBlank { "My preset" }} (copy)".take(40), _state.value.presets.map { it.name })
+    /** The name proposed for an auto-tune result: "Auto-tune 13 Dec", then "Auto-tune 13 Dec 2" (J4). */
+    fun autoName(now: Long = System.currentTimeMillis()): String {
+        val base = "Auto-tune " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(now))
+        val taken = _state.value.presets.map { it.name }.toSet()
+        if (base !in taken) return base
+        var n = 2; while ("$base $n" in taken) n++
+        return "$base $n"
     }
 
     fun rename(id: String, name: String): Boolean {
@@ -889,20 +1011,49 @@ class Controller(private val ctx: Context) {
         toast("Deleted “${p.name}”") { restore(p.id) }
     }
 
-    fun exportJson(id: String, compact: Boolean = false): String? = _state.value.presets.firstOrNull { it.id == id }?.let { PresetJson.toJson(it).let { j -> if (compact) j.toString() else j.toString(2) } }
+    /** The car this app runs in, as a preset file writes it (J8): the amplifier chosen and the speaker models. */
+    fun carHere(s: UiState = _state.value) = com.soundstage.dsp.data.CarInfo(s.ampChoice ?: if (s.hk.present) "hk" else null, s.speakerModels)
+    /** A preset as a file: with the car data of this car, or of the car it came from (J8). */
+    fun exportJson(id: String, compact: Boolean = false): String? = _state.value.presets.firstOrNull { it.id == id }?.let { p -> PresetJson.toJson(p, p.car ?: carHere()).let { j -> if (compact) j.toString() else j.toString(2) } }
+    /** Every preset of the owner in one file, and its name: "Soundstage presets 13 Dec.soundstage.json" (J9 backup). */
+    fun exportAllJson(now: Long = System.currentTimeMillis()): Pair<String, String> =
+        ("Soundstage presets " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(now)) + ".soundstage.json") to
+            PresetJson.toJsonAll(_state.value.presets, carHere()).toString(2)
+    /** The backup file was written: the status line says how many presets and where. */
+    fun exported(name: String) = set { s -> val n = s.presets.count { it.kind == PresetKind.USER }
+        s.copy(exported = "Exported $n ${if (n == 1) "preset" else "presets"} to “$name”.", imported = null, importError = null) }
+    /** "Exported …" goes when the next status comes; tests and the host call this when the write fails. */
+    fun exportRefused() = set { it.copy(exported = null, importError = "the file was not written. Choose another place, then export again", imported = null) }
 
+    /**
+     * A shared preset file or a backup file. A preset with the name of one in the list gets "name (2)" (J8, COPY-12); the new
+     * preset is selected and named at the list (audit N11).
+     */
     fun importJson(text: String) {
-        when (val r = PresetJson.import(text, "p" + System.currentTimeMillis())) {
-            // the new preset is selected and named at the list (audit N11); a second copy of the same bands says so
+        val base = System.currentTimeMillis()
+        PresetJson.importAll(text) { "p${base + it}" }?.let { all ->
+            if (all.isEmpty()) { importRefused("the file has no preset that can be read. Export it again"); return }
+            set { s -> val names = s.presets.map { it.name }.toMutableList()
+                val named = all.map { p -> p.copy(name = PresetJson.uniqueName(p.name, names)).also { names += it.name } }
+                s.copy(presets = s.presets + named, importError = null, exported = null, imported = if (named.size == 1) named[0].name else "${named.size} presets", importedDup = false) }
+            persist(); return
+        }
+        when (val r = PresetJson.import(text, "p$base")) {
             is ImportResult.Ok -> {
                 val dup = _state.value.presets.any { it.name == r.preset.name && it.bands == r.preset.bands }
-                set { it.copy(presets = it.presets + r.preset, importError = null, imported = r.preset.name, importedDup = dup) }
+                val p = r.preset.copy(name = PresetJson.uniqueName(r.preset.name, _state.value.presets.map { it.name }))
+                set { it.copy(presets = it.presets + p, importError = null, exported = null, imported = p.name, importedDup = dup) }
                 persist()
             }
             is ImportResult.Refused -> importRefused(r.reason)
         }
     }
-    fun importRefused(reason: String) = set { it.copy(importError = reason, imported = null) }
+    fun importRefused(reason: String) = set { it.copy(importError = reason, imported = null, exported = null) }
+    /**
+     * What differs between the car preset [p] was made in and this car, for the caution in Presets (J8, DATA-08); empty for a
+     * preset made here.
+     */
+    fun otherCar(p: Preset, s: UiState = _state.value): List<String> = p.car?.differences(carHere(s)) ?: emptyList()
 
     /** No text entry while the car moves (PLAT-30). A dialog closes the toast first (SURF-15). */
     fun dialog(d: Dialog?) { if (d != null && _state.value.moving && (d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.Number || d is Dialog.SpeakerModel)) return
@@ -918,7 +1069,12 @@ class Controller(private val ctx: Context) {
         set { if (volume) it.copy(skipVolumeWarning = skip) else it.copy(skipSystemWarning = skip) }
     }
     /** The volume check: asks first, unless the owner chose not to be asked again (CALM-10). */
-    fun requestVolumeCheck() = if (_state.value.skipVolumeWarning) startVolumeCheck() else dialog(Dialog.VolumeCheckWarning)
+    fun requestVolumeCheck() {
+        // the USB microphone need is said before the warning dialog (J7, STATE-43): no dialog for a check that cannot run
+        val a = _state.value.auto
+        if (a.micDead || !a.usbReady) { set { it.copy(vcheck = VolumeCheck(error = Msg.VOLUME_NO_MIC)) }; return }
+        if (_state.value.skipVolumeWarning) startVolumeCheck() else dialog(Dialog.VolumeCheckWarning)
+    }
     /** The system check: asks first, unless the owner chose not to be asked again (CALM-10). */
     fun requestSystemCheck() = if (_state.value.skipSystemWarning) startAcousticCheck() else dialog(Dialog.SystemCheckWarning)
 
@@ -964,8 +1120,30 @@ class Controller(private val ctx: Context) {
     fun refreshMotion() = set { it.copy(reducedMotion = it.motionSetting != "system" || systemReduced(), systemContrastHigh = systemContrast()) }
     /** Display, Contrast: "Standard" (false) or "More" (true) (COL-19). */
     fun setContrast(more: Boolean) { settings.contrastMore = more; set { it.copy(contrastMore = more) } }
-    /** Display, Text spacing: "Standard" (false) or "Wider" (true) (A11Y-35). */
-    fun setTextWide(wide: Boolean) { settings.textWide = wide; set { it.copy(textWide = wide) } }
+    /** Display, Text spacing: 0 Normal, 1 Wider, 2 Widest (A11Y-35, A11Y-15). */
+    fun setTextSpacing(step: Int) { val v = step.coerceIn(0, 2); settings.textSpacing = v; set { it.copy(textSpacing = v) } }
+    @Deprecated("A11Y-35: three steps", ReplaceWith("setTextSpacing(if (wide) 1 else 0)")) fun setTextWide(wide: Boolean) = setTextSpacing(if (wide) 1 else 0)
+    /**
+     * Display, the changed settings and their defaults (COMP-28): each changed row shows "Changed. Default: …" and Reset.
+     * Defaults: Controls Basic, Motion System, Cabin light Follow music, Theme Automatic, Contrast Standard, Text spacing
+     * Normal, Driver side Left, Lock editing while driving On.
+     */
+    fun resetSetting(key: String) = when (key) {
+        "controls" -> setFull(false); "motion" -> setMotion("system"); "cabin" -> setCabinLight(false); "theme" -> setTheme(ThemeMode.AUTO)
+        "contrast" -> setContrast(false); "spacing" -> setTextSpacing(0); "side" -> setDriverRight(false); "lock" -> setDriveLock(true); else -> Unit }
+
+    // ---------- notification (PLAT-26, NAV-26): asked only from the Car setup row that names it
+    /** The Android answer to the notification request from the Car setup row. */
+    fun notifAnswer(allowed: Boolean) {
+        if (allowed) { set { it.copy(notif = "allowed") }; return }
+        settings.notifRefusals = settings.notifRefusals + 1
+        set { it.copy(notif = if (settings.notifRefusals >= 2) "refused2" else "refused") }
+    }
+    /** Reads the permission again (on resume: the owner can change it in Android's settings). */
+    fun refreshNotif() = set { it.copy(notif = notifState(ctx, settings.notifRefusals)) }
+
+    // ---------- road noise Hold (DATA-54): the live line keeps its value; the changes that came in are counted
+    fun setRoadHold(on: Boolean) = set { it.copy(roadHold = on, roadHeldAt = if (on) System.currentTimeMillis() else 0L, roadHidden = 0) }
 
     // ---------- microphone refused (PLAT-26)
     fun micRefused() = set { it.copy(micRefusals = it.micRefusals + 1) }
@@ -990,6 +1168,8 @@ class Controller(private val ctx: Context) {
         set { it.copy(speakers = if (left) it.speakers.copy(distL = v, distEntered = true) else it.speakers.copy(distR = v, distEntered = true)) }
         sendDelays()
     }
+    /** "Send again" when the sound chip has not confirmed the target delay (J5). */
+    fun resendDelays() { sendDelays() }
     /** Alignment sets the front pair only; the rear delays (set elsewhere, e.g. 22 = 1.75 ms) are kept. */
     private fun sendDelays() = scope.launch {
         val (l, r) = _state.value.speakers.delaySteps()
@@ -1026,9 +1206,13 @@ class Controller(private val ctx: Context) {
         if (!_state.value.hk.itemKnown(item)) return
         val v = if (item == Syu.HK_ITEM_VOL) value.coerceIn(0, 63) else value.coerceIn(1, 19)
         syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, v)
-        set { s -> s.copy(hk = when (item) { Syu.HK_ITEM_VOL -> s.hk.copy(vol = v); Syu.HK_ITEM_FADE -> s.hk.copy(fade = v); Syu.HK_ITEM_BAL -> s.hk.copy(bal = v)
+        // the value shows "Sent, not confirmed" until the amp reads it back, as Tune marks a band (J6, STATE-11)
+        set { s -> s.copy(hkSent = s.hkSent + item, hk = when (item) { Syu.HK_ITEM_VOL -> s.hk.copy(vol = v); Syu.HK_ITEM_FADE -> s.hk.copy(fade = v); Syu.HK_ITEM_BAL -> s.hk.copy(bal = v)
             Syu.HK_ITEM_BASS -> s.hk.copy(bass = v); Syu.HK_ITEM_MID -> s.hk.copy(mid = v); else -> s.hk.copy(treble = v) }) }
     }
+
+    /** "Read again" on Speakers, HK amp (J6): asks the amp for its values and starts the wait again. */
+    fun readHkAgain() { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_REFRESH, 49, 0); set { it.copy(hkAskAt = System.currentTimeMillis()) } }
 
     // ================= processing
     /** The segment shows what the chip reports; the chip echo confirms the change (audit P1). */
@@ -1197,7 +1381,7 @@ class Controller(private val ctx: Context) {
      */
     private fun suggestOffset(offsetUi: Int, clip: Int?, lastClean: Int?): Pair<Int?, String?> {
         if (clip == null) return null to null
-        if (lastClean == null) return null to "Clips already at volume ${VOLS.first()}. Lower the HK amp volume."
+        if (lastClean == null) return null to "The whole chain clips already at volume ${VOLS.first()}. Lower the HK amp volume or the volume offset."
         if (offsetUi < 0) return null to "The volume offset is not known yet. Run the check again."
         val units = MAIN_VOL_TOB[lastClean] - MAIN_VOL_TOB[36]
         val ui = (offsetUi - Math.ceil(units * 100.0 / 60).toInt()).coerceIn(0, 100)
@@ -1249,6 +1433,8 @@ class Controller(private val ctx: Context) {
     fun autoStep(step: Int) {
         // no microphone that can measure: Level and Measure stay off until one works (review 2026-12-12)
         if (step in 1..2 && _state.value.auto.micDead && _state.value.auto.positionsDone == 0) return
+        // the Measure step tab obeys the same level gate as the Measure button (J4, NAV-01)
+        if (step == 2 && !measureOpen(_state.value.auto)) return
         if (step != 1) setNoise(false)
         if (step in 1..2) { refreshMics(); Mic.configure(ctx, _state.value.auto.usbMic) }
         set { it.copy(auto = it.auto.copy(step = step.coerceIn(0, 3), error = null)) }
@@ -1345,7 +1531,7 @@ class Controller(private val ctx: Context) {
         val from = if (_state.value.auto.positionsDone in 1..4 && partSums.size == _state.value.auto.positionsDone) partSums.size else 0
         if (from == 0) { partSums.clear(); partFreqs = null }
         val usb = Mic.device != null
-        set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false)) }
+        set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null)) }
         startRun {
             val sums = partSums
             var freqs: DoubleArray? = partFreqs
@@ -1376,7 +1562,7 @@ class Controller(private val ctx: Context) {
                 partSums.clear(); partFreqs = null
                 // the measurement time goes with the result (TELL-28)
                 set { it.copy(auto = it.auto.copy(measuring = false, step = 3, freqs = f, measured = avg, raw = raw, usbMic = usb, result = bands, errBefore = before, errAfter = after,
-                    measuredAt = System.currentTimeMillis())) }
+                    measuredAt = System.currentTimeMillis(), savedAs = null)) }
                 writeAutoResult(_state.value.auto); settings.autoProgress = null
             } catch (e: Exception) {
                 set { it.copy(auto = it.auto.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.auto.error })) }
@@ -1390,23 +1576,28 @@ class Controller(private val ctx: Context) {
     private var partFreqs: DoubleArray? = null
     init { restoreAutoProgress() }
     /** The microphone is at the next position (STATE-39). */
-    fun nextPosition() = set { it.copy(auto = it.auto.copy(waitingNext = false)) }
+    fun nextPosition() { if (_state.value.auto.paused != null) return; set { it.copy(auto = it.auto.copy(waitingNext = false)) } }
     /** The cause, by the microphone in use (COPY-07). */
     private fun noSignal() = if (_state.value.auto.usbMic && _state.value.auto.usbPresent) "No signal from the USB microphone" else "No signal from the head-unit microphone"
     /** The cause and the next step, for Auto-tune and the volume check (COPY-07). */
     private fun noSignalNext() = noSignal() + if (_state.value.auto.usbMic && _state.value.auto.usbPresent) ". Check the cable. Then try again." else ". Try again."
     private fun pauseMeasure(why: String) = set { s -> if (s.auto.measuring) s.copy(auto = s.auto.copy(paused = why)) else s }
-    fun resumeMeasure() = set { it.copy(auto = it.auto.copy(paused = null)) }
+    /** "Measure again" after a pause; not during a call: the call audio never goes into a measurement (J4, STATE-32). */
+    fun resumeMeasure() { if (_state.value.inCall) return; set { it.copy(auto = it.auto.copy(paused = null)) } }
 
     // ================= system check (capabilities the app can test by itself)
     fun runSystemCheck() = scope.launch(Dispatchers.IO) {
         val s = _state.value
         val am = ctx.getSystemService(AudioManager::class.java)
         val usb = am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
-        val rows = listOf(
+        val rows = listOfNotNull(
+            // the software and the day it changed (J9, STATE-20)
+            s.software?.let { sw -> CheckRow("Head-unit software", sw + if (s.softwareChangedAt > 0) "; changed on ${dayText(s.softwareChangedAt)}" else "", Mark.OK) },
             CheckRow("Head-unit service", if (syu.state.value == LinkState.CONNECTED) "Connected" else "Not connected", if (syu.state.value == LinkState.CONNECTED) Mark.OK else Mark.DANGER),
             CheckRow("Sound chip", if (chipId == Syu.CHIP_C32107) "C32107" else if (chipId < 0) "Not read" else "Not the C32107 (reports $chipId)", if (chipId == Syu.CHIP_C32107) Mark.OK else Mark.CAUTION),
-            CheckRow("Direct chip access", if (s.chipWritable) "Writable" else "Not writable: 1\u00A0dB steps", if (s.chipWritable) Mark.OK else Mark.CAUTION),
+            // "Checking" until the probe answers (J9, TELL-67)
+            CheckRow("Direct chip access", when { s.chipWritable -> "Writable"; _state.value.probing -> "Checking"; else -> "Not writable: 1\u00A0dB steps" },
+                when { s.chipWritable -> Mark.OK; _state.value.probing -> Mark.WAIT; else -> Mark.CAUTION }),
             CheckRow("Factory Harman Kardon (HK) amp", if (s.hk.present) "Found" else "Not found", if (s.hk.present) Mark.OK else Mark.NONE),
             CheckRow("Car protocol", if (s.carProtocol == 439) "Subaru, 439" else if (s.carProtocol < 0) "Not read" else s.carProtocol.toString(), if (s.carProtocol == 439) Mark.OK else Mark.NONE),
             CheckRow("Media effects", when (s.fx.effectsAvailable) { true -> "Available"; false -> "Refused by Android"; null -> "Not checked" }, if (s.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION),
@@ -1584,8 +1775,9 @@ class Controller(private val ctx: Context) {
                 } else row(3, if (_state.value.amp != "hk") "No HK amp chosen" else "HK balance not read", Mark.NONE)
                 // 5 volume chain: the result of the volume check
                 val v = _state.value.vcheck
-                row(4, when { v.done && v.clipAbove != null -> "Clips above volume ${v.clipAbove}"; v.done -> "No clipping heard up to volume 36"; else -> "Run volume check in Loudness" },
-                    if (v.done && v.clipAbove != null) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
+                // the same words as Loudness, Volume chain (J7, COPY-12)
+                row(4, volumeChainRow(v), 
+                    if (v.done && v.clipAbove != null && !v.applied) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
                 // 6 effects on the output mix
                 applyEffects()
                 row(5, if (_state.value.fx.effectsAvailable == true) "Yes: Android effects reach the output" else "No: Android refused effects on the output", if (_state.value.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION)
@@ -1651,11 +1843,16 @@ class Controller(private val ctx: Context) {
     // ================= navigation and small things
     /** Changing screen stops any test sound or measurement (they belong to their screen). */
     fun go(s: Screen) {
-        if (s != _state.value.screen && running) stopRun()
+        if (s != _state.value.screen && running) {
+            // a measurement stopped by a rail tap or Back says so on return, with the positions kept (J4)
+            val a = _state.value.auto
+            if (a.measuring) set { it.copy(auto = it.auto.copy(stopNote = stopNote(a.positionsDone))) }
+            stopRun()
+        }
         settings.screen = s.name
-        set { it.copy(screen = s, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError) }
+        set { it.copy(screen = s, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
         if (s == Screen.AUTO) { refreshMics(); set { it.copy(micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) } }; if (s == Screen.SYSTEM) runSystemCheck()
-        if (s == Screen.FX) set { it.copy(volume = it.volume.copy(media = mediaVolume())) }      // read here, not while drawing (P2-7)
+        if (s == Screen.FX) { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }      // read here, not while drawing (P2-7)
     }
     fun setTab(screen: Screen, tab: Int) = set { when (screen) { Screen.SPEAKERS -> settings.spkTab = tab; Screen.FX -> settings.fxTab = tab; else -> settings.sysTab = tab }
         when (screen) { Screen.SPEAKERS -> it.copy(spkTab = tab); Screen.FX -> it.copy(fxTab = tab); else -> it.copy(sysTab = tab) } }
@@ -1691,6 +1888,34 @@ class Controller(private val ctx: Context) {
         }
         /** The Loudness tab that Basic hides (Media effects). */
         const val FX_MEDIA_TAB = 3
+        /** "Connecting" ends after this time with the "not connected" view (J1). */
+        const val CONNECT_LIMIT_MS = 10_000L
+        /** "Trying again" shows at least this long (J1, STATE-02). */
+        const val RETRY_MIN_MS = 600L
+        /** The HK amp wait (J6): "Read again" from 5 s, the end state from 15 s. */
+        const val HK_READ_AGAIN_S = 5; const val HK_END_S = 15
+        /** "Built 4 Dec 2026" from a build time (J9). */
+        fun softwareText(buildTime: Long): String = "Built " + java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(buildTime))
+        /** "13 Dec 2026". */
+        fun dayText(at: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(at))
+        /** The notification permission now: "allowed", or "unasked", "refused", "refused2" by the refusals stored (PLAT-26). */
+        fun notifState(ctx: Context, refusals: Int): String =
+            if (Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) "allowed"
+            else when { refusals >= 2 -> "refused2"; refusals == 1 -> "refused"; else -> "unasked" }
+        /** The Measure step is open: positions measured already, or the level has been right (J4, NAV-01). */
+        fun measureOpen(a: AutoTune) = a.positionsDone > 0 || a.result != null || (a.levelOk && !a.micDead)
+        /** "Measurement stopped. Positions 1 to 3 are kept." (J4; "to", not a dash: TELL-47). */
+        fun stopNote(done: Int): String = "Measurement stopped. " + when (done) { 0 -> "No position is measured yet."; 1 -> "Position 1 is kept."; else -> "Positions 1 to $done are kept." }
+        /**
+         * The volume check result in the words of Loudness and of the system check (J7, COPY-12): it names what the check can
+         * tell and what it cannot.
+         */
+        fun volumeChainRow(v: VolumeCheck): String = when {
+            v.done && v.clipAbove != null && v.applied && v.sugOffset != null -> "No clipping up to volume 36 (calculated)."
+            v.done && v.clipAbove != null -> "The whole chain clips above volume ${v.clipAbove}."
+            v.done -> "No clipping up to volume 36."
+            else -> "Run the volume check in Loudness"
+        }
         /** A level check is silent when the samples are digital silence or below about −90 dBFS RMS (rms 0 on 2026-12-12). */
         fun micSilent(x: FloatArray): Boolean { if (x.isEmpty()) return true; var e = 0.0; for (v in x) e += v * v; return Math.sqrt(e / x.size) < 3e-5 }
         /** Music level of a frame, 0..1: the power mean of the columns, −60 dB → 0, −10 dB → 1. */
@@ -1754,5 +1979,6 @@ object Msg {
     const val MIC_INT_DEAD = "No sound from the head-unit microphone. Connect a USB microphone."
     const val MIC_USB_MISSING = "No USB microphone. Connect one to a USB port."
     const val VOLUME_NO_MIC = "Needs the USB microphone. Connect one, then run the check again."
-    const val MIC_DETAILS = "On 12 Dec, Android recorded silence from this microphone with every source and with the head-unit mic switch in both positions. It probably goes only to the phone module."
+    /** What was seen and the next step, never a guessed cause (COPY-07); "microphone", never "mic" (COPY-12). */
+    const val MIC_DETAILS = "On 12 Dec, Android got only silence from this microphone, with every source and with the head-unit microphone switch in both positions. Use a USB measurement microphone."
 }

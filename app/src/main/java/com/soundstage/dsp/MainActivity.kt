@@ -47,6 +47,15 @@ class MainActivity : ComponentActivity(), Host {
     private var afterLocation: (() -> Unit)? = null
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false
         if (ok) { afterLocation?.invoke(); controller.driveLockAllowed() } else controller.roadRefused(); afterLocation = null }
+    /** The backup of all presets: Android's "create document" picker, then the file is written (J9). */
+    private var pendingExport: Pair<String, String>? = null
+    private val exportAll = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> hostBusy = false
+        val (name, json) = pendingExport ?: return@registerForActivityResult; pendingExport = null
+        if (uri == null) return@registerForActivityResult
+        val ok = runCatching { contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) } != null }.getOrDefault(false)
+        if (ok) controller.exported(displayName(uri, name)) else controller.exportRefused() }
+    /** The notification request, only from the Car setup row that names it (PLAT-26, NAV-26). */
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false; controller.notifAnswer(ok) }
     private val openQr = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
         uri ?: return@registerForActivityResult
         val bmp = runCatching { contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }) } }.getOrNull()
@@ -62,8 +71,8 @@ class MainActivity : ComponentActivity(), Host {
         windowTheme(when (saved) { "night" -> true; "day" -> false; else -> sysNight })
         super.onCreate(savedInstanceState)
         DspService.start(this)
-        if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // no permission request at the start: the notification is asked for from its row in Car setup (PLAT-26, NAV-26)
+        openShared(intent)
         setContent {
             val s by controller.state.collectAsStateWithLifecycle()
             // Media spectrum: ask for the capture consent once, when Tune shows the media spectrum.
@@ -80,13 +89,29 @@ class MainActivity : ComponentActivity(), Host {
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); updateLights(newConfig) }
-    override fun onResume() { super.onResume(); updateLights(resources.configuration); controller.refreshMotion() }
+    override fun onResume() { super.onResume(); updateLights(resources.configuration); controller.refreshMotion(); controller.refreshNotif() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); openShared(intent) }
+
+    /** A preset file opened or shared to the app (J8): imported, and Presets shows it. */
+    private fun openShared(i: Intent?) {
+        val uri: Uri? = when (i?.action) {
+            Intent.ACTION_VIEW -> i.data
+            Intent.ACTION_SEND -> if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_STREAM)
+            else -> null
+        }
+        val text = uri?.let { readText(it) } ?: if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT) else null
+        if (uri == null && text == null) return
+        if (text != null) controller.importJson(text) else controller.importRefused("the file cannot be read or is larger than 1 MB. Share it again from the other head unit")
+        controller.go(Screen.PRESETS)
+        i?.action = null
+    }
     override fun onStart() { super.onStart(); if (controller.state.value.screen == Screen.TUNE) controller.restartSpectrum() }
     override fun onStop() {
         super.onStop()
         controller.stopSpectrum()
-        // a picker or a permission prompt is not a leave: keep B and the running measurement
-        if (!hostBusy && !isChangingConfigurations) { controller.stopRun(); controller.returnToA() }
+        // a picker or a permission prompt is not a leave: keep B and the running measurement; a real leave puts A back and the
+        // header says so on return (J3)
+        if (!hostBusy && !isChangingConfigurations) { controller.stopRun(); controller.leftApp() }
     }
 
     /** "Automatic" theme: the head unit switches the system to night mode with the dash lights (verify: ADB_NEXT S9). */
@@ -112,9 +137,22 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "*/*")) }
     override fun pickCalibrationFile() { hostBusy = true; openCalibration.launch(arrayOf("text/plain", "*/*")) }
+    /**
+     * "Share as file" (J8): a real file, name.soundstage.json, in the app cache, given to the share target through the
+     * FileProvider with read permission; not the JSON as text.
+     */
     override fun sharePreset(name: String, json: String) {
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json")
-            .putExtra(Intent.EXTRA_SUBJECT, "$name.soundstage.json").putExtra(Intent.EXTRA_TEXT, json), "Share preset"))
+        val file = runCatching { java.io.File(cacheDir, "shared").apply { mkdirs() }.let { d -> java.io.File(d, presetFileName(name)).apply { writeText(json, Charsets.UTF_8) } } }.getOrNull()
+            ?: return controller.importRefused("the file for sharing was not written. Try again")
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, file.name)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(file.name, uri) }
+        runCatching { startActivity(Intent.createChooser(send, "Share preset").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+    }
+    override fun exportAllPresets(name: String, json: String) { pendingExport = name to json; hostBusy = true; exportAll.launch(name) }
+    override fun askNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) controller.notifAnswer(true)
+        else { hostBusy = true; notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
     }
     override fun askCapture() {
         // playback capture needs RECORD_AUDIO first; both come from the "Allow capture" tap
@@ -141,7 +179,12 @@ class MainActivity : ComponentActivity(), Host {
         contentResolver.openInputStream(uri)?.use { s -> s.readBytes().takeIf { it.size < 1_000_000 }?.toString(Charsets.UTF_8) }
     }.getOrNull()
 
-    private fun displayName(uri: Uri): String = runCatching {
+    private fun displayName(uri: Uri, fallback: String = "Calibration file"): String = runCatching {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-    }.getOrNull() ?: "Calibration file"
+    }.getOrNull() ?: fallback
+
+    companion object {
+        /** "Recommended v3, WRX HK.soundstage.json": the preset name with the characters a file name cannot hold replaced (J8). */
+        fun presetFileName(name: String): String = name.ifBlank { "Preset" }.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(60) + ".soundstage.json"
+    }
 }

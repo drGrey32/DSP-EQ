@@ -245,7 +245,7 @@ class RuleLogic17 {
         }
         // every control draws the 4 states through tap and focusRing (focus-visible: the ring)
         val comp = ui("Components.kt")
-        assertTrue(comp.contains("if (enabled && pressed) drawRect(press) else if (enabled && hovered) drawRect(hover)"))
+        assertTrue(comp.contains("if (enabled && hovered) drawRect(hover); if (pressA > 0f) drawRect(press.copy(alpha = press.alpha * pressA))"))
     }
 
     @Test fun `COMP-40 Day hover and pressed of a selected control have more contrast than rest`() {
@@ -268,7 +268,7 @@ class RuleLogic17 {
     @Test fun `SURF-21 the segment track and the dialog field are concentric`() {
         val comp = ui("Components.kt")
         val seg = comp.substring(comp.indexOf("fun Seg("), comp.indexOf("fun tabKey("))
-        assertTrue("track r4 around r3 segments with S.tight", seg.contains("Row(modifier.background(p.control, RoundedCornerShape(Rad.r4))"))
+        assertTrue("track r4 around r3 segments with S.tight", seg.contains(".background(p.control, RoundedCornerShape(Rad.r4))") && seg.contains("padding(horizontal = S.tight, vertical = S.segInset)"))
         val app = ui("App.kt")
         val field = Regex("""focusRing\((\d+)\.dp\)\.clip\(RoundedCornerShape\((\d+)\.dp\)\)""").find(app)!!
         assertEquals("28 − 24", 4, field.groupValues[2].toInt())
@@ -520,7 +520,8 @@ class RuleLogic17 {
         val labels = sources().filter { it.parentFile.name == "ui" }.flatMap { f -> code(f).flatMap { l ->
             Regex("""(?:Pill|TextBtn)\((?:if \([^)]*\) )?"([^"$]+)"(?: else "([^"$]+)")?|\bB\("([^"$]+)"|LabeledRound\([^,]+, "([^"$]+)"""").findAll(l).flatMap { m -> m.groupValues.drop(1).filter { it.isNotEmpty() } }.toList() } }
         assertTrue("labels found: ${labels.size}", labels.size > 40)
-        val bad = labels.filter { lb -> lb !in states && verbs.none { v -> lb == v || lb.startsWith("$v ") } }.distinct()
+        // a label that opens a dialog ends with "…" (COPY-26): the verb is the label without it
+        val bad = labels.map { it.removeSuffix("…") }.filter { lb -> lb !in states && verbs.none { v -> lb == v || lb.startsWith("$v ") } }.distinct()
         assertTrue("not a listed verb: $bad", bad.isEmpty())
     }
 
