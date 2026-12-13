@@ -331,10 +331,9 @@ class RuleLogic17 {
         val comp = ui("Components.kt")
         assertTrue("Status(instruction) body size", comp.contains("instruction -> if (oneLine) T.labelMedium else T.bodyMedium"))
         assertTrue("Note body size", comp.contains("fun Note(text: String) = Txt(text, T.body,"))
+        // the number dialog's instruction passes instruction = true
+        assertTrue(ui("App.kt").contains("Status(Mark.CAUTION, it, instruction = true)"))
         assertTrue(T.bodyMedium.fontSize.value >= T.body.fontSize.value && T.bodyMedium.fontWeight!!.weight >= 450)
-        // every driving instruction passes instruction = true
-        val lines = sources().filter { it.parentFile.name == "ui" }.flatMap { f -> code(f).filter { "Stop the car to" in it && "Status(" in it } }
-        assertTrue("found", lines.isNotEmpty()); assertTrue(lines.joinToString("\n"), lines.all { "instruction = true" in it })
         themes.forEach { (th, p) -> assertTrue("$th text1 for instructions", ratio(p.text1, p.bg) >= 7.0) }
     }
 

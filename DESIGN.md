@@ -27,7 +27,7 @@ quiet note next to it.
 **Audience:** the owner first (2021 WRX with the factory Harman Kardon amp, FYT head unit with the C32107 DSP), then
 other owners of FYT/SYU and other Android head units. North America first, English, ages 18–65, car-audio hobbyists
 from beginner to expert. Stress cases: (1) night, dash lights on, eyes adapted to the dark; (2) sun on the screen;
-(3) parked with a measurement mic, long sessions; (4) a quick change while driving (preset, A/B, volume only);
+(3) parked with a measurement mic, long sessions; (4) a quick change while driving (preset, A/B, volume);
 (5) a firmware update that breaks the DSP connection.
 
 **Citation:** Soundstage DSP turns a cheap Android head unit into a measured, honest car-audio tuner. It reads the
@@ -53,11 +53,11 @@ number is more exact than it is.
 | Screen | Posture | What it sets |
 |---|---|---|
 | Tune, Speakers, Auto-tune, Processing, System | Sovereign, parked | Persistent navigation (rail), quiet chrome, controls and rows of 48 dp (touch), dense values |
-| Presets | Sovereign, with the driving rules of PLAT-30 | Rail, 48 dp controls and 56 dp rows when parked. While driving: rows 64 dp, Load and Load to B only, no text entry, no Rename or Save a copy dialog, Delete and Import off |
-| Tune while driving (the driving panel) | Transient | A / B / Bypass at 64 dp, the preset name, the graph read only; one caution "Stop the car to edit bands" |
+| Presets | Sovereign | Rail, 48 dp controls and 48 dp rows |
 
-The old row "Presets and A/B while driving: Transient" is replaced: Presets keeps the rail and its parked controls,
-and the driving lock (revision 10) gives the transient rules.
+No screen has driving rules: owner decision 2026-12-13, no driving lock (10.9). The rows "Presets and A/B while
+driving: Transient" (before revision 10) and "Tune while driving (the driving panel): Transient" (revision 10 to
+2026-12-12) are removed.
 
 **Viewing geometry (TYPE-36).** Design distance 60 cm (parked, hand on the screen). Panel: 9", **2000 × 1200 px**
 (5:3; measured from the 8 head-unit screenshots in `docs/evidence/screens/`, which are 1000 × 600 half-size copies;
@@ -315,6 +315,9 @@ Deviations from HighBar (domain reasons; the owner approved them on 2026-12-06):
 - PLAT-08: no visible scroll bars (owner: "scroll bars are an eye sore"). Areas still scroll by touch; a list that
   continues shows its next row cut at the edge.
 - COL-04 and TELL-22: eight band colours. They identify bands (each with its number); status uses only shape + word.
+- PLAT-30 (and PLAT-29 for the driving panel): owner decision 2026-12-13: no driving lock. Deviation from PLAT-30 (and
+  PLAT-29 for the driving panel), with the owner's agreement. Every screen, control and dialog works the same while the
+  car moves as when it is parked (10.9).
 
 The Cockpit strip files (`Cockpit-*.dc.html`, `cockpit/`) and the archived directions are excluded from the check:
 the owner rejected that look, and its type sizes would be counted with Night drive's otherwise.
@@ -428,7 +431,7 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Link lost | Header slot: caution triangle and "Link lost 12 s ago: reconnecting" (the age counts). Chip values show in `--text-3` (held, not current). Every control that writes to the chip is off until the link is back. Save stays on (it writes a file) | DATA-07, STATE-18, DATA-18 |
 | Start view | Rows come from the real state: "Head-unit service" with the wait mark and "Connecting", "Sound chip" with "Reading", then "Connected" and "C32107" | DATA-12 |
 | Motion setting | System, Display and driving: "Motion" with "System" and "Reduced". Reduced (or Android "Remove animations"): the auto-tune result shows at once, the spectrum redraws at 4 per second, the cabin light holds still | MOT-08, MOT-09, MOT-35 |
-| Driving lock and driving panel | See 10.9 | PLAT-30, PLAT-29, A11Y-36 |
+| No driving lock | See 10.9 (owner decision 2026-12-13; deviation) | PLAT-30, PLAT-29 |
 | Microphone permission | One line before the Android request: "The app asks for the microphone to measure the sound in the car." Refused: inline caution "Microphone not allowed. The app cannot measure." with "Ask again"; after 2 refusals "Open app settings". The Mic spectrum segment does the same | PLAT-26 |
 | No request on load | No permission or consent request when a screen opens. Media capture is asked only from "Allow capture", the microphone only from its button or the Mic segment | NAV-26, A11Y-20 |
 | Chart names | Each plot has a text name with its content and range ("EQ curve, 6 bands, from −6 to +4.5 dB. Band 1 Bell 55 Hz +4.5 dB, …"). A band handle names its gain ("Band 3, 1.06 kHz, −2 dB"). The level bar has a range value ("40 %, target 55 to 77 %") | A11Y-18, A11Y-30, DATA-32 |
@@ -442,7 +445,7 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Value quality | "Estimate" (passive filter), "Example" (default driver values and speaker names, until the owner changes one), "Entered" (System, This car and Speakers, Distance), "Not read" with its reason ("The head unit has not sent it yet") | DATA-09, DATA-10, DATA-13, DATA-41, TELL-12, COPY-10 |
 | Auto-tune review | "Predicted error after"; under it "8 bands at most, boost at most +3 dB, scored 60 Hz to 12 kHz". Step 1 says first "5 positions, about 4 minutes. A USB measurement microphone is best."; the target curve has the default Reference. The next position waits for "Measure position 4" (no timer). Stop keeps the measured positions; Start continues | DATA-16, A11Y-32, STATE-39, STATE-05 |
 | Name dialog | The primary button stays on. Empty name: inline caution "Name: 1 to 40 characters" under the field; at 40 characters "40 of 40 characters". No autocorrect, capital first letter, the Done key presses the primary. The visible label "Name" is the field label (no content description) | COMP-25, COMP-08, COPY-08, COMP-49, A11Y-30 |
-| Exact values | A tap on a value in a value tile opens "Enter frequency" / "Enter gain" / "Enter Q" (number field, range under it, "Cancel", "Set"). Not while driving | COMP-27 |
+| Exact values | A tap on a value in a value tile opens "Enter frequency" / "Enter gain" / "Enter Q" (number field, range under it, "Cancel", "Set") | COMP-27 |
 | Filter type | A type change keeps Q and gain; Q changes only when it is outside the new type's range | COMP-59 |
 | Off controls | An off control whose reason is not visible gets the reason under its label (caption, `--text-3`) | COMP-06 |
 | Groups and dialogs | Radio groups are one selectable group named by their heading; tab rows are a tab list; focus stays in a dialog and goes back to its opener | COMP-30, A11Y-21, A11Y-22, COMP-09 |
@@ -811,7 +814,49 @@ cabin-light drift and every tween.
   inset 16, header 48, gap 16, tab row 48, gap 16). Calculated from the tokens in revision 11; the earlier limits 72 and
   132 dp were for the inset 12 and the gap 12. Not re-measured in the running app. Folding the tab row into the header:
   not done.
-- **Reserved message line (LAYOUT-14).** At font scale 1.2 or more, and on Tune without the HK amp, the message slot has its own reserved line under the header. This line adds 56 dp to the chrome, so the chrome limits above are exceeded there. Reason: a message is never cut and nothing moves when it comes (STATE-12, STATE-26); the line is reserved, so the graph stays where it is. Deviation, recorded 2026-12-13.
+- **No reserved message line (LAYOUT-14, owner decision 2026-12-13).** There is no reserved, empty line under the header
+  on any screen, at any font scale, with or without the HK amp; the chrome limits above hold. The header slot holds the
+  message where the header row has room: the chooser has its fixed width (font scale under 1.2, and on Tune only with the
+  HK amp). Where the chooser takes the room left (font scale 1.2 or more, and Tune with Linked/Front/Rear), the message
+  takes, for its duration, a place in the screen that is always there. Nothing moves when a message comes or goes, a
+  message never covers a control, it is never cut (2 lines, then the short form; no ellipsis), and a caution stays an
+  assertive live region. The places, with the reason:
+
+  | Screen | Place of the message | Reason |
+  |---|---|---|
+  | Tune | The key line above the graph (the spectrum key, "Smoothed 1/24 octave", "Total" and the sound chip key), left of the spectrum controls. The line keeps its room unseen (invisible twin) while the message shows. "Total" moved from under the spectrum controls into this line, so the line is never empty, also with the spectrum off | The line is always there and is as high as the spectrum controls; the key is not needed to act on the message, and the graph keeps its height |
+  | Speakers | The key under the car drawing ("Drawing, not a measurement", the marks, the sizes), with an invisible twin | The only text that is always there; the drawing and the settings pane stay in place |
+  | Auto-tune | Columns 1 and 2 of the step reasons row under the steps (48 dp high from font scale 1.2). A step error keeps the place first | The row is always there; columns 3 and 4 keep the reasons of the off steps |
+  | Loudness, Car setup | The free end of the tab row | The tab row is always there and is 48 dp high; the tabs do not stretch |
+  | Presets | The free end of the list heading ("5 presets, in the order added") | The heading row is always there and is 48 dp high |
+
+  The graph gets back the freed height: the well is 264 dp (was 251) with the HK amp at font scale 1.0, 235 dp (was 195)
+  with Linked/Front/Rear at 1.0, and 145 dp (was 137) with the HK amp at 1.25 (design probe, Basic, capture consent not
+  given). "N bands not confirmed" is a message at every font scale (the reserved caution line above the graph is
+  removed). Design: `.mplace`, `.mrowp`, `.stepwhy.mhost`, one message source `design/nightdrive/_msg.part`. App:
+  `MessageOver`, `MessageBeside` and `messageInScreen` in `App.kt`. Tests: `NoReservedLineTest` at font scale 1.0 and
+  1.25. The deviation "reserved message line" of the morning of 2026-12-13 is removed. Where the message is in the
+  screen, "Not saved" is no longer next to Save (STATE-12): it stays at the top of the work area, under the header, until
+  the save works.
+- **Chooser width and header rows (LAYOUT-06, owner request 2026-12-13).** The preset chooser is never narrower than the
+  longest word of the name, plus the room of a state word ("changed", "on B") and the chevron, so the name wraps only
+  between words (at most 2 lines; 3 at the caption size; never an ellipsis). Before, at font scale 1.25 on Tune with
+  Linked/Front/Rear the chooser was squeezed to a few letters ("Recommend / ed v3, WRX / HK" in the app, one letter a line
+  in the design). To get the room:
+
+  | Font scale | Linked/Front/Rear (Tune, not the HK amp) | Header |
+  |---|---|---|
+  | Under 1.2 | In the header, after Revert | One row |
+  | 1.2 to under 1.5 | Under the spectrum controls, at the right end of the tools row | One row: chooser (room left), Revert, A/B/Bypass, Basic/Full, Save |
+  | 1.5 and more | Under the spectrum controls | Two rows: the chooser and Revert, then A/B/Bypass, Basic/Full and Save at the end |
+
+  Reason: the bank choice belongs to the equalizer, next to the spectrum source it changes; the header row has no room for
+  it from 1.2. The graph is 145 dp (was 110) at font scale 1.25 with Linked/Front/Rear (design probe, Basic, capture consent
+  not given). A message moves nothing. The design builds the 2-row header (`.head.h2`, `.hbr`); the rest of the prototype
+  is not laid out for font scale 2.0 (the app is: the Tune screen scrolls there). Design: `.chooser .cname`
+  `min-width:min-content` and `overflow-wrap:break-word`. App: `PresetChooser` minimum width, `eqModeInHeader`,
+  `EqModeSeg`. Tests: `ChooserNameTest` at font scale 1.0, 1.25 and 2.0, HK amp and Linked/Front/Rear, Basic and Full,
+  saved, changed and with a message.
 - **Role space tokens (SPACE-10, revision 11).** App code uses role tokens only: `S.tight` 4, `S.related` 8, `S.inset`
   12, `S.group` 16, `S.section` 24, `S.loose` 32, `S.window` (24, 16, 16), `S.rowOne` 48, `S.rowTwo` 64. The raw scale
   names `S.s1` to `S.s8` and the old role names (`controlInset`, `relatedGap`, `groupGap`, `panelInset`, `sectionGap`,
@@ -827,10 +872,10 @@ cabin-light drift and every tween.
 - **Pane headings (LAYOUT-17).** The headings of two panes use one style and one top inset, so they share a baseline
   (the Presets list count and the detail heading).
 - **List rows (COMP-19, revision 11).** One line: 48 dp. Two lines: 64 dp. There is no 56 dp row in the app. The design
-  still uses `--h-row` 56 for rows (open, 10.22); the driving rows stay 64 dp.
+  still uses `--h-row` 56 for rows (open, 10.22).
 - **Density (SPACE-08):** one density, no setting. Reasons: one device class (a touch head unit at arm's length); the
   48 dp target is the minimum in a car, so a compact level would go under it; a comfortable level would take height
-  from the graph in a 640 dp frame; the driving lock already gives 64 dp targets where they are needed.
+  from the graph in a 640 dp frame.
 - **Target sizes (LAYOUT-01):** one head unit only: 1333 × 640 dp (2000 × 1200 panel, density 240; density 320 is
   set back to 240). Phone and tablet widths (360, 412, 600 dp and more) are out of scope: the app needs the FYT
   head-unit service and the C32107 chip. Font scale 1.0, 1.25 (the owner's setting) and 2.0 are captured for every screen
@@ -851,17 +896,24 @@ cabin-light drift and every tween.
 - **Three-button dialog (COMP-08):** the Unsaved dialog puts its three buttons in one right-aligned footer row, one
   width, secondary first and the primary last ("Keep editing" with "Recommended", "Discard", "Save and load").
 
-#### 10.9 Driving (PLAT-30, PLAT-29, A11Y-36)
+#### 10.9 Driving: no driving lock (owner decision 2026-12-13; deviation from PLAT-30 and PLAT-29)
 
-| Item | Value |
+Owner decision 2026-12-13: no driving lock. Deviation from PLAT-30 (and PLAT-29 for the driving panel), with the owner's
+agreement. Every screen, control and dialog works the same while the car moves as when it is parked.
+
+| Removed | What it was (revision 10 to 2026-12-12) |
 |---|---|
-| When | The head-unit GPS speed is above 10 km/h; parked again below 5 km/h (no flicker at a crawl) |
-| Setting | System, Display and driving: "Lock editing while driving", On by default. It needs location; without it the row says "Off: location is not allowed" and, before the Android request, "Android asks for the location. Only the speed is used." with "Allow location"; refused: "Ask again"; refused twice: "Open app settings" (PLAT-26) |
-| Tune: driving panel | The bands area becomes the driving panel: A / B / Bypass at 64 dp, the preset name at the sub-value size (28), the caution "Stop the car to edit bands". The graph stays, read only (no drag) |
-| Other screens | One caution line at the top: "Stop the car to change settings". Off: every stepper, switch, radio, text field, Delete, Import, auto-tune Start, the volume check and the system check. On: A / B / Bypass, preset Load and Load to B, the rail, the tabs |
-| Dialogs | Rename, Save a copy and the number dialog do not open while driving; an open one closes |
+| Setting | Car setup, Display and driving: "Lock editing while driving" (On by default, needed location), with its Reset and location rows |
+| Tune: driving panel | The bands area became A / B / Bypass at 64 dp, the preset name and the caution "Stop the car to edit bands"; the graph was read only |
+| Other screens | The caution line "Stop the car to change settings." under the header (it moved the screen down 47 dp) and the off steppers, switches, radios, text fields, Delete, Import, auto-tune Start, volume check and system check |
+| Dialogs | Rename, Save a copy and the number dialog did not open while driving; an open one closed |
 | Presets | Rows 64 dp high while driving |
-| Design review | System, Display and driving, "Faults": "Driving" simulates it in the prototype only |
+| Warning W12 | "Stop the car to edit bands" / "Stop the car to change settings" (10.10) |
+| Design review | The fault "Driving" in the prototype |
+
+Location stays: the road-noise compensation (Loudness, Road noise) uses the head-unit GPS speed. The app asks for
+location only from the road-noise row ("Allow location"), never at the start. The speed changes only the road-noise
+boost and its live line; it does not change a control.
 
 The km/h unit: owner choice: km/h (ETHIC-16).
 
@@ -936,7 +988,6 @@ for the owner to read; no rate is invented here.
 | W04 | Apply offset: "Tap again to apply N %" | Arm and send |
 | W10 | "Link lost N s ago: reconnecting" | Header slot, caution |
 | W11 | "Not saved: tap Save to try again" | Header slot, caution |
-| W12 | "Stop the car to edit bands" / "Stop the car to change settings" | Inline caution |
 | W13 | Bands the head unit did not confirm, with "Send again" | Graph and chip caution |
 | W14 | "The head unit rounds this EQ by up to N dB" | Graph caution |
 | W15 | "Exact filters are off: the head unit refused direct access. 1 dB steps" | Graph caution |
@@ -1079,7 +1130,6 @@ not done (the screenshots use the owner's profile).
 |---|---|---|
 | Theme | Automatic | Follows the head-unit lights, as the car dims its own displays |
 | Driver side | Left | The owner's car (left-hand drive, North America first) |
-| Lock editing while driving | On | Safety: no complex work at speed (PLAT-30) |
 | Motion | System | Follows Android "Remove animations"; the other two choices are "Reduced" and "Off" (MOT-09) |
 | Contrast; text spacing | Standard; Standard | Follows Android contrast on API 34 and later; the owner sets "More" or "Wider" (10.8) |
 | Cabin light | Follow music | The owner's brief (depth and life); "Still" holds it (replaces the switch "Calm" of 10.18) |
@@ -1220,7 +1270,6 @@ it needs 5 users):
 | Departure | Kind | PROC-57 |
 |---|---|---|
 | The graph takes most of the Tune height; bands area 157 dp | Hierarchy: the primary object is bigger | Not done |
-| The driving panel (A / B / Bypass at 64 dp while moving) | A domain convention (car driving modes) | Not done |
 | The rail on the driver side, switching with the driver side | A domain convention (head-unit projection UIs) | Not done |
 
 Revision 11 (TELL-92): the row "Messages in a header slot, never over a control (revision 4)" is **not** a structure
@@ -1272,7 +1321,7 @@ same way.
 |---|---|---|
 | Calm (replaced in revision 11) | The switch row "Calm" is now the row **Cabin light** with the segments "Follow music" and "Still" (COPY-30: the old name did not say what it does). Still holds the cabin light still; it no longer turns the spectrum off. It does not change the chip, so it stays on while driving | A11Y-34, COPY-30 |
 | Role space tokens | `--sp-control-inset` 12 (inside a control or a list row; gaps in a control row), `--sp-related` 8 (related items: footer buttons, band chips, value tiles), `--sp-group` 16 (between groups; row padding), `--sp-panel` 24 (from the hairline to a region's content; the side padding of a button, 0.5 × 48, COMP-38), `--sp-section` 24 (between sections of one region). All on the 4, 8, 12, 16, 24, 32 scale. The rules in `style.css` use them; the app uses the same names | SPACE-02, SPACE-10 |
-| Control heights | `--h-compact` 40 (a control inside a control), `--h-control` 48 (buttons, steppers, switches, the header), `--h-row` 56 (list rows, switch rows, radio rows; the app uses 48 and 64 since revision 11, 10.8), `--h-drive` 64 (preset rows and the driving panel while moving). Segments are 44 inside a 48 track (brief). Not controls: rail tile 76, switch track 28, the 28 dp step number | SPACE-07 |
+| Control heights | `--h-compact` 40 (a control inside a control), `--h-control` 48 (buttons, steppers, switches, the header), `--h-row` 56 (list rows, switch rows, radio rows; the app uses 48 and 64 since revision 11, 10.8), Segments are 44 inside a 48 track (brief). Not controls: rail tile 76, switch track 28, the 28 dp step number | SPACE-07 |
 | Settings column | System, Display and driving is one column of at most 720 dp (`.setcol`, `--fsk` scaled). The room beside it stays empty: a settings page needs no filler, and a wider row would put the control far from its label | SPACE-13 |
 | Accent fill | Only the current rail tile and the one primary button. The checked radio is an accent ring and dot (no fill); the microphone position being measured is s3 with a 3 dp accent ring. The Save button is the primary only on Tune with changes | LAYOUT-32, COL-25 |
 | Hover (replaced in revision 11) | Where a pointer can hover: a solid step of the surface ramp (`--hv-N`, 10.2), not a text overlay; pressed is the step after (`--pr-N`) with a 1 dp shift in the app. `--hover` and `--press` are removed. Touch shows none. The selection bar stays under it | COMP-40, COL-05 |
@@ -1333,7 +1382,7 @@ App tokens added in round 4 (the design has the same values in `style.css`):
 | `S.axisGutter` | 64 dp × font size | room for the dB labels left of a plot |
 | `T.bodyMedium`, `T.capMedium`, `T.capCopyMedium` | weight 560 | labels and multi-line statuses; `Txt` has no weight parameter (TYPE-40) |
 
-At font size 1.5 and larger (`large()`), labels stack above their values, the header status takes its own line, and
+At font size 1.5 and larger (`large()`), labels stack above their values, the message takes its place in the screen (10.8), and
 the graph cautions sit under the spectrum controls. The graph cautions are drawn above the band handles, so a handle
 never hides one (SURF-24).
 
@@ -1384,7 +1433,7 @@ in the order added", "Bands, by frequency" (COMP-67).
 |---|---|---|
 | First focus in a dialog | A dialog with a field puts the focus in the field. Any other dialog puts it on the safe button ("Cancel", "Keep editing", "Close"). The title is not focusable | COMP-09, STATE-46 |
 | Focus ring | On band chips, preset rows, graph handles, the rail, the chooser, toast buttons and every control with `.tap` | A11Y-03 |
-| Graph handles | A handle is focusable. Left and Right change the frequency, Up and Down the gain, through the stepper steps. Off while driving and while the link is lost (as the touch drag) | A11Y-18 |
+| Graph handles | A handle is focusable. Left and Right change the frequency, Up and Down the gain, through the stepper steps. Off while the link is lost (as the touch drag) | A11Y-18 |
 | Field checks | A name or a number field is checked when the focus leaves it; the primary stays on. One tolerant number parser: spaces, no-break space, "," or "." as the decimal sign, U+2212, and the suffix Hz, kHz, k or dB. An out-of-range value shows "Use 20 Hz to 20 kHz." under the field; no silent clamp | COMP-25, COMP-26 |
 | Band chip | 1 px `--edge` border, radius 12, fill only on the selected chip (deviation from 8: 10.4) | COMP-43, COMP-32 |
 | Quiet button | The quiet text button is underlined (it is a link-style action) and is used only in a toolbar; elsewhere the bordered pill | COMP-43, COMP-02 |
@@ -1392,7 +1441,6 @@ in the order added", "Bands, by frequency" (COMP-67).
 | Icon with text | "Delete band" shows its word next to the icon (a button with the trash icon). "Add band" is the last item of the band chip grid: the chip shape, a dashed 1 px `--edge`, a 20 dp "+" and the words; it is off when the chip is full, and the count line says "…: the sound chip is full" | COMP-60 |
 | Band undo | A session stack of at least 20 steps (the code keeps 50); "Undo" is also a caption link in the count line under the band chips (underlined, 44 dp target, 24 dp reported to the line); the toast Undo stays | STATE-07 |
 | Theme control | One control: the rail tile shows the current theme and opens Car setup > Display and driving, where the theme is set. The direct toggle is removed | NAV-07 |
-| A/B/Bypass while driving | On Tune the segment stays in place, off, with the driving reason; Save does not move | NAV-43 |
 | Preset name cut | Replaced on 2026-12-13: no cut at all. The chooser name wraps to 2 lines (line height 1.15) and takes the caption size when it needs 3 lines (`fitName()`) | LAYOUT-06 |
 | Header Save at the end | The screen action of a pane sits first (left) in its button row. The header keeps Save at its end: **deviation from LAYOUT-24**. Reason: the header is the one place that is the same on every screen, and the end of a top bar is the platform's place for the screen action; Save is in the right third of the 1333 dp width. Owner decision 2026-12-12 | LAYOUT-24 |
 | Waits | The volume check and the acoustic check show "Step 3 of 8", a progress bar and "About 2 minutes left" (minutes only) | STATE-05 |
@@ -1643,7 +1691,7 @@ measures the compiled hex.
   24 = 0.5 × 48 (COMP-38; 20 is not on the space scale).
 - Car setup, tab "Display and driving" (named so on 2026-12-13; it was "Display"), in labelled groups (LAYOUT-31):
   "Controls, motion and light" (Controls, Motion, Cabin light), "Theme and text" (Theme, Contrast, Text spacing),
-  "Driving and notification" (Driver side, Lock editing while driving, Notification) and "Design review only" (the
+  "Driving and notification" (Driver side, Notification; the lock row is removed on 2026-12-13, 10.9) and "Design review only" (the
   prototype only). In the tab "This car" the heading is "Speakers and amplifier". The label is the gallery `.dhead`. A
   changed setting shows "Changed. Default: <default>" under its label and the text button "Reset" (spoken "Reset
   <setting>"); an unchanged row keeps both places, so nothing moves.
@@ -1656,8 +1704,9 @@ measures the compiled hex.
   software. Then try again." (COPY-01).
 - Number styles never ellipsize and have no line limit (DATA-45, `textPolicy`); one formatter per quantity is tested
   (DATA-03).
-- Tests: the Undo and Add band tests scroll the chip grid first (the Add chip is composed only in view); PLAT-30 expects
-  one Bypass while driving; PLAT-29 expects the preset name once; SURF-24 asserts no text inside the well at all.
+- Tests: the Undo and Add band tests scroll the chip grid first (the Add chip is composed only in view); SURF-24 asserts
+  no text inside the well at all. (The PLAT-30 and PLAT-29 driving tests are replaced on 2026-12-13 by "PLAT-30 no
+  driving lock, a moving car changes nothing", 10.9.)
 - Not done: the browser audit of the design pages, the device check, the APK.
 
 ### 10.24 Intuitiveness pass: Basic and Full views (2026-12-12, HighBar 17.2.0)
@@ -1732,8 +1781,8 @@ and in the app with tests that compare the bounds.
 | HK amp rows | "Centre" after Fade, Balance, Bass, Mid and Treble: one tap to 10, with Undo "Fade centred" in the header slot. Off at the centre, never hidden. Volume has no centre; an unseen twin keeps its steppers in line | STATE-07, NAV-43 |
 | Bank switch | Front and Rear each keep their own selected band; Linked uses the front one | NAV-43 |
 | Basic and Full | Every control that shows in both views keeps its place and size. Basic keeps the room of the controls it hides with unseen twins: the width tile and Fine in the band row, Microphone, Sound chip and Hold next to Off and Media, and A/B/Bypass behind "7 controls hidden". A twin takes no tap, no focus and no screen-reader stop | NAV-43, NAV-11 |
-| Header with Linked/Front/Rear | On Tune with Linked/Front/Rear (not the HK amp), in both views: the chooser takes the room left, "Revert" keeps its room unseen while there is nothing to revert, and the slot (Undo, cautions) has its own reserved line. Before, Basic at font size 1.25 cut Save to "S…" in the app | NAV-43, A11Y-13 |
-| Header slot from font size 1.25 | The slot has its own reserved line on every screen from font size 1.25 (the owner's setting). Before, the Undo toast on Speakers wrapped "Undo" to two lines. The toast text gives way first (ellipsis), so Undo and Close always show | NAV-43, A11Y-13, STATE-07 |
+| Header with Linked/Front/Rear | On Tune with Linked/Front/Rear (not the HK amp), in both views: the chooser takes the room left, "Revert" keeps its room unseen while there is nothing to revert, and the slot (Undo, cautions) has its own reserved line (superseded 2026-12-13: no reserved line, the message takes its place in the screen, 10.8). Before, Basic at font size 1.25 cut Save to "S…" in the app | NAV-43, A11Y-13 |
+| Header slot from font size 1.25 | The slot has its own reserved line on every screen from font size 1.25 (the owner's setting; superseded 2026-12-13: no reserved line, 10.8). Before, the Undo toast on Speakers wrapped "Undo" to two lines. The toast text gives way first (ellipsis), so Undo and Close always show | NAV-43, A11Y-13, STATE-07 |
 | Band row in Full at font size 1.25 | Type, its toggletip, Band on and Delete band fit in one row: compact segments with 4 dp side padding, 44 dp minimum and no gap; the toggletip target hangs into the free room after it; 4 dp from the trash icon to its word; Band on and Delete band are one group. Before, Delete band went to a second row | A11Y-13, COMP-38 |
 | HK amp values | One value column for the rows, so "Rear 9", "Centre" and "38 of 63" keep the steppers in place (design) | NAV-43 |
 | Kept as is | With Linked/Front/Rear at font size 1.25 the chooser shows only the start of a long name ("Night dri…"); the full name is in the menu and is spoken | — |
@@ -1749,19 +1798,15 @@ Where it replaces an earlier record, the old text stays as history and says so.
 | Item | Done as | Reason | Rule |
 |---|---|---|---|
 | Header message "takes all free room" | The text gets the room that the buttons leave; the short form shows when the full text needs more than 2 lines (with Revert shown at font scale 1.0 the room is about 50 to 60 px). Close is an icon button (20 dp X, 44 × 44 target, name "Close") so the text has more room. The full text is always spoken. This replaces "the toast text gives way first (ellipsis)" of 10.26 | A message is never cut (LAYOUT-06) and nothing else in the header moves | LAYOUT-06, STATE-28 |
-| "N bands not confirmed" at font scale 1.2 or more | It shows in the header's reserved message line, not in a reserved line above the graph. Below 1.2 it stays in the reserved caution line (with an invisible twin) | At 1.25 a reserved line above the graph pushed the graph under its minimum and into the bands area | LAYOUT-14, NAV-43 |
+| "N bands not confirmed" at font scale 1.2 or more | It shows in the header's reserved message line, not in a reserved line above the graph. Below 1.2 it stays in the reserved caution line (with an invisible twin). Superseded 2026-12-13: a message at every font scale, in the message place (10.8); both reserved lines are removed | At 1.25 a reserved line above the graph pushed the graph under its minimum and into the bands area | LAYOUT-14, NAV-43 |
 | Caution triangle on a band chip | At the bottom-right corner of the chip (14 × 14 px, right 3, bottom 2), after the value but outside the text line, so badge and value keep one baseline | Inline after the value there is no room at font scale 1.25 without cutting digits | DATA-45, ICON-02 |
-| Graph height | The bands area is 157 dp (was 133) because the count line has 2 lines ("Frequency in Hz, gain in dB", then the count and Undo), and the segments are as wide as the widest label. The graph well minimum is 88 dp × font scale (was 120); the well is about 105 to 110 dp high at font scale 1.25 with 2 cautions above it. The driving panel has the same height as the bands area, so driving does not move the graph | Nothing may be cut or moved; the graph is smaller by 24 dp | COMP-15, LAYOUT-14 |
+| Graph height | The bands area is 157 dp (was 133) because the count line has 2 lines ("Frequency in Hz, gain in dB", then the count and Undo), and the segments are as wide as the widest label. The graph well minimum is 88 dp × font scale (was 120); the well is about 105 to 110 dp high at font scale 1.25 with 2 cautions above it. The driving panel had the same height as the bands area (the panel is removed on 2026-12-13, 10.9) | Nothing may be cut or moved; the graph is smaller by 24 dp | COMP-15, LAYOUT-14 |
 | Day band 2 and caution | ΔE_OK 8.6 (target 10) | The caution mark must keep 3:1 on s2, which limits its lightness (10.2) | COL-28, COL-18 |
 | Text spacing Widest | Line height 2.0 is not reached; Widest has letter spacing +0.12 em, word spacing +0.16 em, label line 1.5 and copy line 1.8. The Display and driving rows reflow (expected for a text setting); it was looked at on Tune and on Display and driving only | Fixed 48 dp rows and controls and the 157 dp bands area would cut two-line labels at line height 2.0 | A11Y-35 |
 | Not seen rendered | The preset search "no match" state (the probe could not type into the field), and the count "Not found (2×)" and "No answer in 10 s (2×)" on a second failed start retry (the design flow never fails twice) were checked in code only. The live-data simulation, the 600 ms "Trying again" and the menu and toggletip fades were checked in code and by screenshots | Not checked in a running view; not claimed | PROC-04 |
 | App only, no design part | Share as file (FileProvider), the intent filter for VIEW and SEND, the audio-device callback for a USB microphone plugged in during step 1, the adaptive launcher icon with a monochrome layer, reading the stored software version, the 10 s connect timer, the probe retries | The prototype cannot show them | PLAT-53, NAV-26 |
 | Header class `.head.big` | Renamed `.head.hbig`. The value style `.big` (weight 700, tracking −0.03 em) leaked into the whole header at font scale 1.2 or more, and the hidden count was squeezed. The app must check that no header style inherits a value style | A header is not a value | TYPE-04, TYPE-18 |
 | Superseded records | The chooser name wraps to 2 lines and does not show an ellipsis (it replaces "Kept as is" of 10.26 and the row "Preset name cut"); the chooser is 300 dp × font scale (was 340) | A name is never cut | LAYOUT-06 |
-
-**Known open item (not fixed yet).** On every screen except Tune, the line "Stop the car to change settings." under the
-header moves the screen down by 47 dp while the car drives. It is an old line, not part of this pass. A fix needs a
-reserved line (LAYOUT-08) or a place in the header slot; the owner has not chosen one.
 
 ## 11. Design record
 
@@ -1941,3 +1986,6 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-13 | Header class `.head.big` renamed `.head.hbig`; the value style no longer leaks into the header at font scale 1.2 or more | TYPE-04 | The hidden count was squeezed; the app team checks that no header style inherits a value style |
 | 2026-12-13 | Tokens and labels of the fix pass: Night text 2 and text 3; band and caution colours; Night scrim .50; Day `--dlg-ring`; new `--sel-fill`, `--float`, `--diag-part`, `--qr-light`, `--qr-dark`; tracking, note style, motion, space and fallback face tokens; tab "Display and driving" with new group headings; new action labels (10.2, 10.5, 10.7, 10.8, 10.12) | COL-18, COL-26, COL-28, SURF-14, SURF-28, COL-01, TYPE-18, TYPE-28, SPACE-10, MOT-05, MOT-23, DATA-40, COPY-46 | Audits of 2026-12-13 |
 | 2026-12-13 | Open, not fixed: the line "Stop the car to change settings." on screens except Tune moves the screen down 47 dp while driving | LAYOUT-08, NAV-43 | An old line, not part of the fix pass (10.27) |
+| 2026-12-13 | Owner decision 2026-12-13: no driving lock. Deviation from PLAT-30 (and PLAT-29 for the driving panel), with the owner's agreement. Removed: the setting "Lock editing while driving", the Tune driving panel, the caution lines (W12), the closing of dialogs, the 64 dp driving rows, the token `--h-drive`, the design-review fault "Driving". Location stays for road noise only. This closes the open item of the 47 dp shift | PLAT-30, PLAT-29 | Owner: "Do not restrict changing settings if the car is not stopped" (10.9) |
+| 2026-12-13 | No reserved message line: the message takes the header slot where the header has room, else its place in the screen (Tune: the key line, with "Total" moved into it; Speakers: the key under the drawing; Auto-tune: the step reasons row; Loudness, Car setup: the end of the tab row; Presets: the end of the list heading). "N bands not confirmed" is a message at every font scale. The graph gets the freed height | LAYOUT-14, NAV-43, STATE-26 | Owner: "Fix the empty message line" (10.8) |
+| 2026-12-13 | The chooser is never narrower than its longest word; Linked/Front/Rear goes under the spectrum controls from font scale 1.2; the header has 2 rows from font scale 1.5 | LAYOUT-06, A11Y-13 | Owner: the chooser name broke inside a word at font scale 1.25 (10.8) |

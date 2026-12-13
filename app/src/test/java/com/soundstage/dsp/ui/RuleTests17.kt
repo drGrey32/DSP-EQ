@@ -197,18 +197,6 @@ class RuleTests17 {
         assertTrue("Back closed it", s.dialog == null && !d.hasEnabledCallbacks())
     }
 
-    @Test fun `PLAT-29 the driving view shows at most 4 large values`() {
-        start(); c.setMovingForTest(true); rule.waitForIdle()
-        val big = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).filter { (fontSp(it) ?: 0f) >= 28f }.map { textOf(it) }
-        assertTrue("large values: $big", big.size <= 4)
-        // the preset name once, in the header chooser; A/B/Bypass once, large, in the driving panel (review 2026-12-12: both
-        // were shown twice)
-        assertEquals("the preset name once", 1, nodes(hasText(s.active!!.name)).size)
-        // the A/B/Bypass of the driving panel is 64 dp high
-        val bypass = nodes(hasText("Bypass") and androidx.compose.ui.test.isEnabled() and hasClickAction(), merged = true)
-        assertTrue("64 dp", bypass.isNotEmpty() && dp(bypass[0].boundsInRoot.height) >= 63.5f)
-    }
-
     @Test fun `PLAT-52 a command before the link is ready is kept, not dropped`() {
         start()
         val n0 = queued().size
@@ -314,7 +302,7 @@ class RuleTests17 {
         assertTrue("values shown", before.isNotEmpty())
         set { it.copy(linkLost = true, linkLostAt = System.currentTimeMillis() - 12_000) }
         // the age is drawn; the spoken text has no seconds, so the alert is not said again each second (STATE-28)
-        assertTrue("the age", headerMessage(s, false).let { m -> m != null && (m.full.startsWith("Link lost 12\u00A0s ago") || m.full.startsWith("Link lost 13\u00A0s ago")) } && shows("Link lost"))
+        assertTrue("the age", headerMessage(s).let { m -> m != null && (m.full.startsWith("Link lost 12\u00A0s ago") || m.full.startsWith("Link lost 13\u00A0s ago")) } && shows("Link lost"))
         val after = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).map { textOf(it) }.filter { "Hz" in it }
         assertEquals("the last values stay, not 0 or Not read", before, after)
         assertTrue("and the steppers are off", rule.onAllNodes(hasContentDescription("up", substring = true) and androidx.compose.ui.test.isNotEnabled(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
@@ -573,7 +561,7 @@ class RuleTests17 {
 
     @Test fun `LAYOUT-31 the Display rows come in labelled groups of 3 to 7`() {
         start { it.copy(screen = Screen.SYSTEM, sysTab = 3) }
-        val rows = listOf("Theme", "Driver side", "Motion", "Contrast", "Text spacing", "Cabin light", "Lock editing while driving", "Notification").filter { shows(it) }
+        val rows = listOf("Theme", "Driver side", "Motion", "Contrast", "Text spacing", "Cabin light", "Notification").filter { shows(it) }
         val headings = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).size
         assertTrue("${rows.size} rows, $headings group headings", rows.size <= 7 || headings >= 2)
     }
@@ -619,11 +607,11 @@ class RuleTests17 {
         start { it.copy(saveError = "Not saved") }
         rule.mainClock.advanceTimeBy(30_000); rule.waitForIdle()
         assertTrue("no timer", shows("Not saved. Tap Save preset to try again."))
-        // in the header next to Save, which is its cause and its retry
+        // in the header row with Save, its cause and its retry, where the header has room; else in its place in the screen,
+        // under the header and never over a control (LAYOUT-14, owner 2026-12-13: no reserved line)
         val err = textNodes("Not saved").first().boundsInRoot; val save = rule.onNode(hasText("Save preset") and hasClickAction()).fetchSemanticsNode().boundsInRoot
-        // in the same row, or (Full view on Tune with Linked/Front/Rear, where the row has no room) right under Save
-        val under = err.top >= save.bottom - 1f && err.top - save.bottom < 24f * rule.density.density && err.right >= save.left
-        assertTrue("same row or under Save", Math.abs(err.center.y - save.center.y) < 24f * rule.density.density || under)
+        if (messageInScreen(s, rule.density.fontScale)) assertTrue("under the header", err.top >= save.bottom - 1f)
+        else assertTrue("same row as Save", Math.abs(err.center.y - save.center.y) < 24f * rule.density.density)
         set { it.copy(saveError = null) }
         assertTrue("gone when fixed", !shows("Not saved"))
         // the number dialog keeps the entry with its problem

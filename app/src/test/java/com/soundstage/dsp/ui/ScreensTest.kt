@@ -75,8 +75,6 @@ open class ScreensTest {
     @Test fun tuneNight() = shot("tune-night", base(true))
     @Test fun autoMeasureWait() = shot("auto-wait", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 2, measuring = true, waitingNext = true, positionsDone = 2)))
     @Test fun dialogNumber() = shot("dialog-number", base(true).copy(dialog = Dialog.Number('f', 0)))
-    @Test fun tuneDriving() = shot("tune-driving", base(true).copy(moving = true))
-    @Test fun speakersDriving() = shot("speakers-driving", base(true).copy(moving = true, screen = Screen.SPEAKERS))
     @Test fun tuneLinkLost() = shot("tune-linklost", base(true).copy(linkLost = true, linkLostAt = System.currentTimeMillis() - 12_000))
     @Test fun startConnecting() = shot("start-connecting", base(true).copy(start = Start.Reading(0)))
     @Test fun presetsTrash() = shot("presets-trash", base(true).copy(screen = Screen.PRESETS, trash = listOf(3 to Preset("x", "Old night drive", PresetKind.USER, emptyList()))))
@@ -159,8 +157,11 @@ open class ScreensTest {
     @Test fun startNoConnect() = shot("start-noconnect", base(true).copy(start = Start.NoConnect, softwareChanged = "built 20 Nov" to "built 4 Dec 2026", startTries = 1))
     @Test fun startNoReply() = shot("start-noreply", base(true).copy(start = Start.NoReply))
     @Test fun startReadingProbe() = shot("start-reading-probe", base(true).copy(start = Start.Reading(9, service = true, chip = true), chipWritable = false, probing = true))
-    /** Driving on B: the panel names the B preset, the chooser too (J3). */
-    @Test fun tuneDrivingB() = shot("tune-driving-b", base(true).copy(full = true, moving = true, bId = "flat", ab = Ab.B))
+    /** No reserved message line (LAYOUT-14, owner 2026-12-13): the message in the header slot (HK amp, font size 1.0) or in
+     *  place of the key line above the graph; Loudness with the message at the end of the tab row (font size 1.25). */
+    @Test fun tuneUndoHk() = shot("tune-undo-hk", base(true).copy(full = true, amp = "hk", toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun fxToast() = shot("fx-toast", base(true).copy(screen = Screen.FX, toast = com.soundstage.dsp.state.Toast("Reverted to saved") {}))
+    @Test fun presetsToast() = shot("presets-toast", base(true).copy(screen = Screen.PRESETS, toast = com.soundstage.dsp.state.Toast("Deleted “Night drive”") {}))
     /** The header messages: Not saved twice (caution with a count), the B hint, back from the background (TELL-55, STATE-28). */
     @Test fun tuneSaveErrorCount() = shot("tune-saveerror-2", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.42)), saveError = "Not saved", saveErrCount = 2))
     @Test fun tuneBackOnA() = shot("tune-backona", base(true).copy(bgNote = true))

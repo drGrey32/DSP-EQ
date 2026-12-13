@@ -174,11 +174,6 @@ data class UiState(
     val linkLost: Boolean = false,
     /** When the link was lost (ms), for "Link lost 12 s ago" (STATE-18). */
     val linkLostAt: Long = 0L,
-    /** The GPS speed is above 10 km/h and the lock is on: editing is off (PLAT-30). */
-    val moving: Boolean = false,
-    val driveLock: Boolean = true,
-    /** The lock cannot work: no location permission. */
-    val driveLockNote: String? = null,
     val reducedMotion: Boolean = false,
     val motionSetting: String = "system",
     /** Presets deleted in this session, newest first, with Restore (A11Y-26, STATE-07). */

@@ -227,7 +227,7 @@ fun oklabStops(a: Color, b: Color): List<Color> = listOf(a, androidx.compose.ui.
  * [inset] 12 inside a control or a list row; [group] 16 between groups (and from the header to the work area, SPACE-03);
  * [section] 24 between the two regions of a pane and between sections of one region; [loose] 32 a large break;
  * [window] the one window inset of every screen, the start view included (SPACE-06): 24 at the sides, 16 above and below.
- * Control heights come in steps of 8 (SPACE-07): [h40] small, [h48] target, [h64] large (driving); list rows are [rowOne] 48
+ * Control heights come in steps of 8 (SPACE-07): [h40] small, [h48] target, [h64] large (rail tiles, tiles); list rows are [rowOne] 48
  * (one line) and [rowTwo] 64 (two lines; COMP-19); [hSeg] is a segment inside a 48 dp track (the brief: "segments 44
  * inside a 48 track"), [segInset] the track's inset around it. [axisGutter] holds the value labels at the left of a plot
  * (56 dp labels and a 4 dp gap), times the font size.

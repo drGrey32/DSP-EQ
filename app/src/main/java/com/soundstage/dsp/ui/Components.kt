@@ -257,9 +257,9 @@ fun parseNumber(text: String): Double? {
 
 /**
  * Why the controls that change the sound are off now: the link to the head unit is lost (every such control is off and
- * the values are old, DATA-07) or the car moves (only A/B/Bypass, preset Load, the rail and tabs stay on, PLAT-30).
+ * the values are old, DATA-07). No driving lock (owner 2026-12-13): a moving car changes nothing.
  */
-data class Hold(val reason: String, val driving: Boolean)
+data class Hold(val reason: String)
 val LocalHold = compositionLocalOf<Hold?> { null }
 
 /** Reduced motion (MOT-08, MOT-09): Android "Remove animations" or the app's Motion setting; provided by the app root. */
@@ -283,10 +283,9 @@ fun fadeLayer(open: Boolean): Pair<Boolean, androidx.compose.runtime.State<Float
     return present to a.asState()
 }
 
-/** [enabled], and not held: a control that is allowed while driving passes [whileDriving]. */
+/** [enabled], and not held (the link is lost). */
 @Composable
-fun live(enabled: Boolean, whileDriving: Boolean = false): Boolean { val h = LocalHold.current
-    return enabled && (h == null || (h.driving && whileDriving)) }
+fun live(enabled: Boolean): Boolean = enabled && LocalHold.current == null
 
 /**
  * The control that opened the dialog now open, so focus goes back to it when the dialog closes (COMP-09, A11Y-21). Set by
@@ -341,7 +340,7 @@ fun Modifier.focusRing(radius: Dp = Rad.r1): Modifier = this.composed {
 
 // ---------- buttons
 @Composable
-fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, whileDriving: Boolean = false,
+fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier,
          /** The other label this button takes while its action runs: the button keeps the wider width (COMP-41). */
          alt: String? = null,
          /** More labels the button can take (Save: "Save preset", "Preset saved", "Saving"): it keeps the widest. */
@@ -349,7 +348,7 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
          /** An icon before the label (design .btn .ic, 20 dp, 8 dp gap; ICON-06): only where the design shows one (Delete band). */
          icon: ImageVector? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    val on = live(enabled, whileDriving)
+    val on = live(enabled)
     // a minimum height, so a label at a large font size wraps instead of being cut (A11Y-13, LAYOUT-07); at least 120 dp wide
     // (COMP-39); side padding 24 dp, 0.5 × the 48 dp height (COMP-38); a secondary button has an edge at 3:1 (COMP-43); an off one keeps its edge and dims its label (COMP-02)
     Box(modifier.heightIn(min = S.h48).defaultMinSize(minWidth = 120.dp).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3))
@@ -422,9 +421,9 @@ fun Recommended(content: @Composable (Modifier) -> Unit) = Column(horizontalAlig
 }
 
 @Composable
-fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, whileDriving: Boolean = false, onClick: () -> Unit) {
+fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPal.current
-    val on = live(enabled, whileDriving)
+    val on = live(enabled)
     // rests on control; raised is only the selected fill (COL-05)
     Box(Modifier.size(S.h48).focusRing(S.h48 / 2).clip(CircleShape).background(if (on) p.control else Color.Transparent).border(1.dp, p.edge, CircleShape)
         .semantics { contentDescription = label; if (!on) disabled() }.tap(on, onClick = onClick), contentAlignment = Alignment.Center) {
@@ -435,13 +434,12 @@ fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, whileDri
 /** Segmented control and tabs: 44 dp segments ([S.hSeg]) in a 48 dp track. */
 @Composable
 fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, disabled: Set<Int> = emptySet(), fill: Boolean = false, name: String = "", tabs: Boolean = false,
-        whileDriving: Boolean = tabs, height: Dp = S.hSeg,
         /** Caption size and 4 dp side padding (design .seg.compact; 10.26: the band row fits in Full at font scale 1.25): the filter type in the band row, so the row fits at font scale 1.25. */
         compact: Boolean = false,
         /** Caption-size labels with the normal padding (design: the spectrum source control, so equal widths fit; COMP-15). */
         caption: Boolean = false) {
     val p = LocalPal.current
-    val held = !live(true, whileDriving)
+    val held = !live(true)
     // the track has an edge at 3:1; the selected segment has a text-coloured edge, not a tone step only (COMP-43, SURF-12)
     // the track (r4 28) insets its segments (r3 24) 4 dp at the sides: concentric corners (SURF-21); 2 dp above and below keep the 44 dp segments in the 48 dp track (SPACE-01)
     // a tab row moves with Left and Right, Home and End; the new tab is chosen and takes the focus (A11Y-21, A11Y-22)
@@ -455,7 +453,7 @@ fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier:
         .semantics { contentDescription = name }.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else S.tight)) {
         options.forEachIndexed { i, o ->
             val on = i == selected; val dis = i in disabled || held
-            Box(Modifier.weight(1f).heightIn(min = height).defaultMinSize(minWidth = if (compact) 44.dp else S.h48).focusRing(Rad.r3).focusRequester(reqs[i]).clip(RoundedCornerShape(Rad.r3))
+            Box(Modifier.weight(1f).heightIn(min = S.hSeg).defaultMinSize(minWidth = if (compact) 44.dp else S.h48).focusRing(Rad.r3).focusRequester(reqs[i]).clip(RoundedCornerShape(Rad.r3))
                 .background(if (on) p.selFill else Color.Transparent).then(if (on) Modifier.border(1.dp, p.text2, RoundedCornerShape(Rad.r3)) else Modifier)
                 .semantics { this.selected = on; if (dis) disabled() }
                 .tap(!dis, if (tabs) Role.Tab else Role.Button, ground = if (on) Ground.RAISED else Ground.CONTROL) { onSelect(i) }.padding(horizontal = if (compact) S.tight else S.related), contentAlignment = Alignment.Center) {
@@ -551,8 +549,8 @@ fun TextStyle.numIn(text: String): TextStyle = if (text.any { it.isDigit() } && 
 fun sentence(t: String): String = if (t.isBlank() || t.trim().split(Regex("\\s+")).size <= 3 || t.trimEnd().last() in ".…?!") t else "$t."
 
 /**
- * [instruction]: the line tells the driver what to do ("Stop the car to change settings."): body size (TYPE-42). Numbers in
- * the text get tabular figures (DATA-06).
+ * [instruction]: the line tells the user what to do (the number dialog: "Not in the range: enter 30 to 300 cm."): body
+ * size (TYPE-42). Numbers in the text get tabular figures (DATA-06).
  */
 @Composable
 fun Status(mark: Mark, text: String, oneLine: Boolean = false, label: Boolean = false, instruction: Boolean = false) {

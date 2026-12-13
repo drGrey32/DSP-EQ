@@ -146,8 +146,8 @@ class Hb19FixesTest {
         assertTrue(shows("Checking direct chip access")); assertFalse(shows("Steps of 1"))
         set { it.copy(probing = false) }; assertTrue(shows("Steps of 1"))
     }
-    @Test fun `J3 PLAT-29 driving on B names the B preset, and the chooser names what plays`() {
-        start { it.copy(full = true, bId = "flat", ab = Ab.B, moving = true) }
+    @Test fun `J3 on B the bands area and the chooser name what plays`() {
+        start { it.copy(full = true, bId = "flat", ab = Ab.B) }
         assertTrue(shows("B: Flat")); assertTrue(named("Preset: Flat, on B").isNotEmpty())
         assertFalse("Save is off on B", rule.onAllNodes(hasText("Preset saved") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }

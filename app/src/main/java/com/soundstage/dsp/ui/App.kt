@@ -150,8 +150,9 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
                 // the rail sits on the driver's side
                 CompositionLocalProvider(LocalLayoutDirection provides if (s.driverRight) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     // while a dialog is open the screens behind it are out of the TalkBack order (audit T16)
-                    // link lost: every control that writes to the chip is off; moving: only A/B, Load, the rail and tabs (PLAT-30)
-                    val hold = when { s.linkLost -> Hold("Link lost: reconnecting…", false); s.moving -> Hold("Stop the car to change settings.", true); else -> null }
+                    // link lost: every control that writes to the chip is off. No driving lock (owner 2026-12-13): a moving car
+                    // changes nothing
+                    val hold = if (s.linkLost) Hold("Link lost: reconnecting…") else null
                     CompositionLocalProvider(LocalHold provides hold) {
                     Row(Modifier.fillMaxSize().then(if (s.dialog != null) Modifier.clearAndSetSemantics {} else Modifier)) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Rail(c, s) }
@@ -161,7 +162,6 @@ fun AppRoot(c: Controller, s: UiState, host: Host) {
                             Column(Modifier.weight(1f).padding(top = S.window.top, bottom = S.window.bottom, end = S.window.side, start = if (s.driverRight) S.window.side else 0.dp),
                                 verticalArrangement = Arrangement.spacedBy(S.group)) {
                                 Header(c, s)
-                                if (s.moving && s.screen != Screen.TUNE) Status(Mark.CAUTION, "Stop the car to change settings.", instruction = true)
                                 when (s.screen) {
                                     Screen.TUNE -> TuneScreen(c, s, host)
                                     Screen.SPEAKERS -> SpeakersScreen(c, s)
@@ -248,71 +248,114 @@ private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageV
 private fun Header(c: Controller, s: UiState) {
     val p = LocalPal.current
     val active = s.active
-    // at a very large font size the slot (a status or the Undo toast) takes its own line under the header, and the chooser
-    // takes the room the other controls leave, so nothing in the header is cut (A11Y-13)
-    // also in Full view on Tune with Linked/Front/Rear: the header row has no room left for the slot (Undo toast)
-    // in both views: the view switch then moves nothing (10.26), and Basic with Linked/Front/Rear fits at font size 1.25
-    // and from font size 1.25 (the owner's setting) on every screen: the header row has no room left for an Undo toast there
-    // (10.26: "Undo" wrapped on Speakers)
+    // from font size 1.2, and on Tune with Linked/Front/Rear (both views), the chooser takes the room the other controls
+    // leave, so nothing in the header is cut (A11Y-13, 10.26). The header row then has no room for a message: the message
+    // takes its place in the screen (MessageOver, MessageBeside), never a reserved empty line (owner 2026-12-13, LAYOUT-14)
     val big = headerBig(s, fsk())
-    Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
-    Row(Modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-        Txt(s.screen.title, T.cap, Color.Transparent, maxLines = 1, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
-        // narrower when Linked/Front/Rear is shown, so the header slot keeps room at font size 1.25 (second review T2-4)
-        val chooser = @Composable { m: Modifier -> PresetChooser(c, s, m) }
-        if (big) Box(Modifier.weight(1f)) { chooser(Modifier) }
-        // one step back to the saved curve, next to the word "changed" it acts on (owner 2026-12-13: no Undo presses one by one);
-        // it shows only with changes and takes room from the slot, so nothing else moves; on B there is nothing to revert, and
-        // its room stays (J3)
-        // where the chooser takes the room left (big), Revert keeps its room unseen when there is nothing to revert, so the
-        // chooser keeps one width (10.26)
-        val revertOn = s.dirty && !s.onB
-        val revertHere = @Composable { if (revertOn) Pill("Revert", enabled = !s.linkLost, whileDriving = true, modifier = Modifier.semantics { contentDescription = "Revert to saved" }) { c.revert() }
-            else if (big || s.dirty) Unseen { Pill("Revert", enabled = false) {} } }
-        if (big) revertHere()
-        else {
-            // one fixed width, so the controls beside it never move when it shows "changed" (NAV-43, owner 2026-12-13); the
-            // name wraps to 2 lines (design: 300 dp × the font size)
-            chooser(Modifier.width(300.dp * fsk()))
-            revertHere()
-            // header slot: the message takes all the room the controls leave (TELL-55); left-aligned, next to the chooser it
-            // belongs to (LAYOUT-16)
-            HeaderSlot(c, s, Modifier.weight(1f), big = false)
-        }
-        if (s.screen == Screen.TUNE && s.amp != "hk") Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
-        // A/B/Bypass stays in its place on every screen, so Save never moves (NAV-43). On Tune while driving it is off, and
-        // the driving panel below holds the larger A/B/Bypass; the spoken name gives the reason
-        // the driving panel below holds the larger A/B/Bypass: here it keeps its room, unseen and out of the TalkBack order, so
-        // Save does not move and A/B shows once (review 2026-12-12)
-        val abHeld = s.moving && s.screen == Screen.TUNE
+    // LAYOUT-06 (2026-12-13): the chooser is never narrower than its longest word, so its name wraps only between words. From
+    // font size 1.2, Linked/Front/Rear moves under the spectrum controls (TuneScreen); from font size 1.5 the header has 2
+    // rows: the chooser and Revert, then A/B, the view and Save at the end
+    val twoRows = fsk() >= 1.5f
+    // one step back to the saved curve, next to the word "changed" it acts on (owner 2026-12-13: no Undo presses one by one);
+    // it shows only with changes; where the chooser takes the room left (big), Revert keeps its room unseen when there is
+    // nothing to revert, so the chooser keeps one width (10.26); on B there is nothing to revert, and its room stays (J3)
+    val revertOn = s.dirty && !s.onB
+    val revertHere = @Composable { if (revertOn) Pill("Revert", enabled = !s.linkLost, modifier = Modifier.semantics { contentDescription = "Revert to saved" }) { c.revert() }
+        else if (big || s.dirty) Unseen { Pill("Revert", enabled = false) {} } }
+    val ends = @Composable {
+        // A/B/Bypass stays in its place on every screen, so Save never moves (NAV-43)
         // Basic names what it hides on this screen, A/B first (J3, NAV-11); Full shows A, B and Bypass in that place
         // the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26)
         if (!s.full) Box(contentAlignment = Alignment.CenterEnd) {
             Unseen { Seg(listOf("A", "B", "Bypass"), 0, {}, disabled = setOf(0, 1, 2), name = "") }
             Txt(s.hiddenText(), T.cap, p.text2) }
-        else Box(if (abHeld) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier) {
-            Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass", whileDriving = !abHeld) }
+        else Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass")
         // the view switch stays in one place in both views, before Save (NAV-43); it changes no setting of the car
-        Seg(listOf("Basic", "Full"), if (s.full) 1 else 0, { c.setFull(it == 1) }, name = "Controls", whileDriving = true, compact = true)
+        Seg(listOf("Basic", "Full"), if (s.full) 1 else 0, { c.setFull(it == 1) }, name = "Controls", compact = true)
         val saved = active != null && !active.readOnly && !s.dirty && s.saveError == null
         // a read-only preset with no changes has nothing to save: Save is off and secondary (review 2026-12-13)
         val idleStock = active != null && active.readOnly && !s.dirty && s.saveError == null
         // Save stores the EQ, so it is the primary button only on Tune (the other screens apply their settings at once);
         // "Saving" until the write ends, then "Saved" (STATE-02); on B the B preset plays and has no changes: off (J3)
         val primaryHere = !saved && !idleStock && !s.saving && !s.onB && s.screen == Screen.TUNE
-        // Save writes the file, not the chip: it stays on when the link is lost or the car moves
+        // Save writes the file, not the chip: it stays on when the link is lost
         CompositionLocalProvider(LocalHold provides null) {
             // the label names its object, so on Speakers or Loudness it cannot read as their settings (owner 2026-12-13; COPY-04)
             Pill(when { s.saving -> "Saving"; saved || s.onB -> "Preset saved"; else -> "Save preset" }, primary = primaryHere, enabled = !saved && !idleStock && !s.saving && !s.onB,
                 alts = listOf("Saving", "Save preset", "Preset saved")) { if (s.saveError != null && !s.dirty) c.retrySave() else c.save() } }
     }
-    // the own line is reserved all the time, so a message never pushes the graph down (review 2026-12-13; LAYOUT-14)
-    if (big) HeaderSlot(c, s, Modifier.fillMaxWidth().heightIn(min = S.h48), big = true)
+    Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+        Txt(s.screen.title, T.cap, Color.Transparent, maxLines = 1, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
+        if (big) { PresetChooser(c, s, Modifier.weight(1f)); revertHere() }
+        else {
+            // one fixed width, so the controls beside it never move when it shows "changed" (NAV-43, owner 2026-12-13); the
+            // name wraps to 2 lines (design: 300 dp × the font size)
+            PresetChooser(c, s, Modifier.width(300.dp * fsk()))
+            revertHere()
+            // header slot: the message takes all the room the controls leave (TELL-55); left-aligned, next to the chooser it
+            // belongs to (LAYOUT-16)
+            MessageSlot(c, s, Modifier.weight(1f))
+        }
+        if (eqModeInHeader(s, fsk())) EqModeSeg(c, s)
+        if (!twoRows) ends()
+    }
+    if (twoRows) Row(Modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related, Alignment.End)) { ends() }
     }
 }
 
-/** The header has its own message line (font size 1.2 and more, or Tune with Linked/Front/Rear): 10.26, LAYOUT-14. */
+/** Linked/Front/Rear is in the header on Tune without the HK amp below font size 1.2; from 1.2 it is under the spectrum controls (LAYOUT-06). */
+fun eqModeInHeader(s: UiState, fsk: Float) = s.screen == Screen.TUNE && s.amp != "hk" && fsk < 1.2f
+
+/** The equalizer mode: the front and rear banks together or one of them (Tune without the HK amp). */
+@Composable
+fun EqModeSeg(c: Controller, s: UiState) = Seg(listOf("Linked", "Front", "Rear"), if (s.linked) 0 else if (s.rear) 2 else 1, { c.setEqBank(it == 0, it == 2) }, name = "EQ mode")
+
+/** The chooser takes the room left in the header (font size 1.2 and more, or Tune with Linked/Front/Rear): 10.26. */
 fun headerBig(s: UiState, fsk: Float) = fsk >= 1.2f || (s.screen == Screen.TUNE && s.amp != "hk")
+
+/**
+ * Where the message shows (LAYOUT-14, owner 2026-12-13: no reserved empty line): in the header slot when the header has room
+ * ([headerBig] false); else in its place in the screen: Tune the key line above the graph, Speakers the key under the
+ * drawing, Auto-tune columns 1 and 2 of the step reasons, Loudness and Car setup the free end of the tab row, Presets the
+ * free end of the list heading.
+ */
+fun messageInScreen(s: UiState, fsk: Float) = headerBig(s, fsk)
+
+/**
+ * The message takes the place of [line], an always-present line of the screen, while it shows: [line] keeps its room unseen,
+ * so nothing moves; the box is at least 48 dp high, so the message fits (LAYOUT-14). Where the message is in the header, only
+ * [line] shows.
+ */
+@Composable
+fun MessageOver(c: Controller, s: UiState, modifier: Modifier = Modifier, line: @Composable () -> Unit) {
+    if (!messageInScreen(s, fsk())) { Box(modifier) { line() }; return }
+    val on = headerMessage(s, now = System.currentTimeMillis(), unconf = unconfCount(s)) != null
+    // one cell: the line and the message, as high as the higher of the two and at least 48 dp, both centred in it
+    androidx.compose.ui.layout.Layout({
+        // one call site, so the line keeps its state; unseen and out of the TalkBack order while the message shows
+        Box(if (on) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier) { line() }
+        MessageSlot(c, s, Modifier.fillMaxWidth())
+    }, modifier) { ms, k ->
+        val free = k.copy(minWidth = 0, minHeight = 0)
+        val l = ms[0].measure(free); val m = ms[1].measure(free.copy(minWidth = l.width.coerceAtMost(k.maxWidth)))
+        val w = maxOf(l.width, m.width, k.minWidth).coerceAtMost(k.maxWidth)
+        val h = maxOf(l.height, m.height, S.h48.roundToPx(), k.minHeight).coerceAtMost(k.maxHeight)
+        layout(w, h) { l.place(0, (h - l.height) / 2); m.place(0, (h - m.height) / 2) }
+    }
+}
+
+/** The message at the free end of an always-present row of [content] (48 dp: a tab row, a heading): LAYOUT-14. */
+@Composable
+fun MessageBeside(c: Controller, s: UiState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.group)) {
+        content()
+        if (messageInScreen(s, fsk())) MessageSlot(c, s, Modifier.weight(1f))
+    }
+}
+
+/** Bands on Tune, A, that the head unit has not confirmed (J2): a message where the message is. */
+fun unconfCount(s: UiState) = if (s.screen == Screen.TUNE && s.ab == Ab.A) s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed } else 0
 
 /**
  * The preset chooser: a dropdown of the presets in place (owner 2026-12-12), with a check on the one in use and "Manage
@@ -330,7 +373,15 @@ private fun PresetChooser(c: Controller, s: UiState, m: Modifier) {
     val stateWords = listOfNotNull(if (s.dirty && !s.onB) "changed" else null, when { s.ab == Ab.BYPASS -> "bypassed"; s.onB -> "on B"; else -> null })
     val word = when { s.onB -> "on B"; s.dirty -> "changed"; else -> null }
     val me = remember { androidx.compose.ui.focus.FocusRequester() }
-    Box(m) {
+    // never narrower than the longest word of the name, the room of a state word and the chevron, so the name wraps only
+    // between words (LAYOUT-06, 2026-12-13); the state word's room is kept, so "changed" moves nothing
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val minW = remember(name, dens.fontScale) { with(dens) {
+        val longest = name.split(Regex("\\s+")).maxOfOrNull { measurer.measure(it, T.labelMedium).size.width } ?: 0
+        val state = listOf("changed", "on B").maxOf { measurer.measure(it, T.label).size.width }
+        (longest + state).toDp() + S.group + S.inset * 3 + 24.dp } }
+    Box(m.widthIn(min = minW)) {
         Row(Modifier.heightIn(min = S.h48).focusRequester(me).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3)).background(if (open) p.selFill else p.control)
             .semantics(mergeDescendants = true) { contentDescription = "Preset: ${name.ifBlank { "this preset" }}" + stateWords.joinToString("") { ", $it" } + ". Choose a preset"
                 stateDescription = if (open) "Expanded" else "Collapsed" }
@@ -416,16 +467,16 @@ const val PRESET_LINK_LOST = "Link lost: a preset cannot load now."
 data class HeaderMsg(val kind: String, val key: String, val full: String, val short: String, val caution: Boolean, val say: String = full)
 
 /**
- * The message the header shows now, one at a time, by priority: Link lost, Not saved, bands not confirmed (only when the
- * header has its own line on Tune: J2), B is empty, Back on A, the Undo notice. [unconf]: bands not confirmed on Tune.
+ * The message shown now, one at a time, by priority: Link lost, Not saved, bands not confirmed (Tune: J2), B is empty, Back
+ * on A, the Undo notice. [unconf]: bands not confirmed on Tune.
  */
-fun headerMessage(s: UiState, big: Boolean, now: Long = System.currentTimeMillis(), unconf: Int = 0): HeaderMsg? {
+fun headerMessage(s: UiState, now: Long = System.currentTimeMillis(), unconf: Int = 0): HeaderMsg? {
     val n = s.saveErrCount.coerceAtLeast(1); val cnt = if (n > 1) " (${n}×)" else ""
     return when {
         s.linkLost -> { val sec = ((now - s.linkLostAt) / 1000).coerceAtLeast(0)
             HeaderMsg("link", "link", (if (sec < 60) "Link lost $sec\u00A0s ago" else "Link lost ${sec / 60}\u00A0min ago") + ": reconnecting…", "Link lost", true, "Link lost: reconnecting") }
         s.saveError != null -> HeaderMsg("save", "save$n", "Not saved$cnt. Tap Save preset to try again.", "Not saved$cnt.", true)
-        big && unconf > 0 -> HeaderMsg("unconf", "unconf$unconf", "$unconf ${if (unconf == 1) "band" else "bands"} not confirmed by the head unit.", "$unconf not confirmed.", true)
+        unconf > 0 -> HeaderMsg("unconf", "unconf$unconf", "$unconf ${if (unconf == 1) "band" else "bands"} not confirmed by the head unit.", "$unconf not confirmed.", true)
         s.bHint && s.presetB == null && s.screen != Screen.PRESETS -> HeaderMsg("bhint", "bhint", "B is empty: no preset is on B.", "B is empty.", false)
         s.bgNote -> HeaderMsg("bg", "bg", "Back on A: the app was in the background.", "Back on A.", false)
         s.toast != null -> HeaderMsg("toast", "t:" + s.toast.text, s.toast.text, toastShort(s.toast.text), false)
@@ -436,21 +487,19 @@ fun headerMessage(s: UiState, big: Boolean, now: Long = System.currentTimeMillis
 fun toastShort(t: String) = when { t.startsWith("Deleted band") -> "Band deleted"; t.startsWith("Deleted “") -> "Preset deleted"; t == "Reverted to saved" -> "Reverted"; else -> t }
 
 /**
- * The header slot: the one message of [headerMessage]. A caution is a status with its triangle in an assertive live region;
+ * The message slot (in the header, or in its place in the screen): the one message of [headerMessage]. A caution is a status with its triangle in an assertive live region;
  * the others are a floating plate (ring and shadow, SURF-23) in a polite one, with Undo, Open Presets or Send again, and
  * Close as an icon button. The text takes all free room and wraps to 2 lines; when that is not enough it shows its short
- * form, never an ellipsis (LAYOUT-06); the full text is the spoken text. Nothing else in the header moves.
+ * form, never an ellipsis (LAYOUT-06); the full text is the spoken text. Nothing else moves.
  */
 @Composable
-private fun HeaderSlot(c: Controller, s: UiState, modifier: Modifier, big: Boolean) {
+private fun MessageSlot(c: Controller, s: UiState, modifier: Modifier) {
     val p = LocalPal.current
     var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
     if (s.linkLost) androidx.compose.runtime.LaunchedEffect(s.linkLostAt) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
-    val unconf = if (s.screen == Screen.TUNE && s.ab == Ab.A && !s.moving) s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed } else 0
-    val m = headerMessage(s, big, now, unconf)
+    val m = headerMessage(s, now, unconfCount(s))
     if (m == null) { Box(modifier); return }
-    // on its own line, "Not saved" sits under Save, its cause and its retry (STATE-12)
-    Box(modifier, contentAlignment = if (big && m.kind == "save") Alignment.CenterEnd else Alignment.CenterStart) {
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
         // the region is assertive for a caution, polite for the rest; its text node holds the full spoken text (design .vh)
         val live = Modifier.semantics { liveRegion = if (m.caution) androidx.compose.ui.semantics.LiveRegionMode.Assertive else androidx.compose.ui.semantics.LiveRegionMode.Polite }
         if (m.caution) Row(live, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {

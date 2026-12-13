@@ -20,7 +20,6 @@ import com.soundstage.dsp.ui.Motion
 import com.soundstage.dsp.ui.NightPal
 import com.soundstage.dsp.ui.T
 import com.soundstage.dsp.ui.bandCount
-import com.soundstage.dsp.ui.drivingName
 import com.soundstage.dsp.ui.headerMessage
 import com.soundstage.dsp.ui.measureHeading
 import com.soundstage.dsp.ui.measureWhy
@@ -50,35 +49,35 @@ class Hb19LogicTest {
 
     // ---------- header messages (TELL-55, STATE-07, STATE-28, LAYOUT-06)
     @Test fun `STATE-28 Not saved is a caution with a repeat count`() {
-        val one = headerMessage(base.copy(saveError = "Not saved", saveErrCount = 1), false)!!
+        val one = headerMessage(base.copy(saveError = "Not saved", saveErrCount = 1))!!
         assertTrue(one.caution); assertEquals("Not saved. Tap Save preset to try again.", one.full)
-        val two = headerMessage(base.copy(saveError = "Not saved", saveErrCount = 2), false)!!
+        val two = headerMessage(base.copy(saveError = "Not saved", saveErrCount = 2))!!
         assertEquals("Not saved (2×). Tap Save preset to try again.", two.full); assertEquals("Not saved (2×).", two.short)
         assertTrue("a repeat is said again: the key changes", one.key != two.key)
     }
     @Test fun `STATE-28 link lost is a caution, spoken without the seconds`() {
-        val m = headerMessage(base.copy(linkLost = true, linkLostAt = 0L), false, now = 12_000L)!!
+        val m = headerMessage(base.copy(linkLost = true, linkLostAt = 0L), now = 12_000L)!!
         assertTrue(m.caution); assertEquals("Link lost 12 s ago: reconnecting…", m.full); assertEquals("Link lost: reconnecting", m.say)
     }
     @Test fun `STATE-28 the priority is link lost, not saved, B empty, background, Undo`() {
         val all = base.copy(linkLost = true, saveError = "x", bHint = true, bgNote = true, toast = Toast("Deleted band 2", null))
-        assertEquals("link", headerMessage(all, false)!!.kind)
-        assertEquals("save", headerMessage(all.copy(linkLost = false), false)!!.kind)
-        assertEquals("bhint", headerMessage(all.copy(linkLost = false, saveError = null), false)!!.kind)
-        assertEquals("bg", headerMessage(all.copy(linkLost = false, saveError = null, bHint = false), false)!!.kind)
-        assertEquals("toast", headerMessage(all.copy(linkLost = false, saveError = null, bHint = false, bgNote = false), false)!!.kind)
+        assertEquals("link", headerMessage(all)!!.kind)
+        assertEquals("save", headerMessage(all.copy(linkLost = false))!!.kind)
+        assertEquals("bhint", headerMessage(all.copy(linkLost = false, saveError = null))!!.kind)
+        assertEquals("bg", headerMessage(all.copy(linkLost = false, saveError = null, bHint = false))!!.kind)
+        assertEquals("toast", headerMessage(all.copy(linkLost = false, saveError = null, bHint = false, bgNote = false))!!.kind)
     }
     @Test fun `TELL-55 LAYOUT-06 every header message has a shorter short form and no ellipsis`() {
         assertEquals("Band deleted", toastShort("Deleted band 3")); assertEquals("Preset deleted", toastShort("Deleted “Night drive, wide stage 3”"))
         assertEquals("Reverted", toastShort("Reverted to saved"))
         val states = listOf(base.copy(saveError = "x"), base.copy(bHint = true), base.copy(bgNote = true), base.copy(toast = Toast("Deleted “Night drive, wide stage 3”", null)))
-        states.forEach { st -> val m = headerMessage(st, false)!!
+        states.forEach { st -> val m = headerMessage(st)!!
             assertTrue("${m.kind} short form", m.short.length <= m.full.length)
             assertFalse("${m.kind} no ellipsis", m.full.endsWith("…") || m.short.contains("…")) }
     }
-    @Test fun `J2 bands not confirmed go to the header only where it has its own line`() {
-        assertNull(headerMessage(base, big = false, unconf = 2))
-        val m = headerMessage(base, big = true, unconf = 2)!!
+    @Test fun `J2 LAYOUT-14 bands not confirmed are a message, at every font size`() {
+        assertNull(headerMessage(base, unconf = 0))
+        val m = headerMessage(base, unconf = 2)!!
         assertTrue(m.caution); assertEquals("2 bands not confirmed by the head unit.", m.full)
     }
 
@@ -120,10 +119,8 @@ class Hb19LogicTest {
     }
 
     // ---------- A/B (J3)
-    @Test fun `J3 PLAT-29 the driving line names what plays`() {
+    @Test fun `J3 the chooser names the preset that plays`() {
         val b = base.copy(bId = "flat", ab = Ab.B)
-        assertEquals("B: Flat", drivingName(b)); assertEquals("A: Recommended v3, WRX HK", drivingName(base))
-        assertEquals("Bypass: the equalizer is off", drivingName(base.copy(ab = Ab.BYPASS)))
         assertEquals("the chooser names the B preset", "flat", b.playing?.id)
     }
     @Test fun `J3 the presets list marks the preset on B`() {
@@ -289,7 +286,7 @@ class Hb19LogicTest {
     }
     @Test fun `CALM-06 CALM-21 one header message at a time, a repeat counts instead of starting again`() {
         val s = base.copy(saveError = "x", saveErrCount = 3, bHint = true, toast = Toast("Deleted band 2", null))
-        val m = headerMessage(s, false)!!
+        val m = headerMessage(s)!!
         assertEquals("one message", "save", m.kind); assertTrue(m.full.contains("(3×)"))
     }
     @Test fun `A11Y-36 a low-capacity session finds the journeys where it left them`() {

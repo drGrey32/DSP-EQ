@@ -207,7 +207,6 @@ class Settings(context: Context) {
     /** "system" follows Android "Remove animations"; "reduced" always reduces motion; "off": no animation (MOT-08, MOT-09). */
     var motion: String get() = p.getString("motion", "system")!!; set(v) = p.edit().putString("motion", v).apply()
     /** Editing is off while the car moves (PLAT-30); on by default. */
-    var driveLock: Boolean get() = p.getBoolean("driveLock", true); set(v) = p.edit().putBoolean("driveLock", v).apply()
     /** The volume offset before "Apply" and when ("78|1765300000000"), so Restore stays after a restart (STATE-51). */
     var volBefore: String? get() = p.getString("volBefore", null); set(v) = p.edit().apply { if (v == null) remove("volBefore") else putString("volBefore", v) }.apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */

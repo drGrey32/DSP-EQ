@@ -58,7 +58,7 @@ body{margin:0}
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-tight:4px;--sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 48 row (one line), 64 row2 (two lines), 64 driving row; segments 44 inside a 48 track */
-  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px;--h-drive:64px}
+  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px}
 /* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
@@ -355,7 +355,7 @@ body{margin:0}
 /* LAYOUT-08: status lines in a reserved slot */
 .sline{min-height:28px;display:flex;align-items:center;gap:var(--sp-control-inset);flex-wrap:wrap}
 /* TYPE-42: a status line that carries an instruction is body size */
-.sline .st,.drvline,.drvp .st{font-size:var(--fs-body)}
+.sline .st{font-size:var(--fs-body)}
 /* NAV-43: a control and the reason it is off */
 .offr{display:flex;flex-direction:column;gap:var(--sp-tight)}
 /* recently deleted as a heading (A11Y-16) */
@@ -498,16 +498,11 @@ body{margin:0}
 .key i.H{background:transparent;border:2px solid var(--text-2)}
 .key i.D{background:transparent;border:2px dashed var(--text-1)}
 
-/* start view, driving panel, Car setup */
+/* start view, Car setup */
 .start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
 .start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:var(--sp-control-inset)}
 .start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
 .lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
-.drvp{display:flex;align-items:center;gap:var(--sp-panel);min-height:calc(157px + 150px*(var(--fsk) - 1));flex-shrink:0;padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep)}
-.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));min-width:0;min-height:calc(2em*var(--lh-value))}
-.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
-.drvline{padding:0 0 var(--sp-tight)}
-.main.drive .prow{min-height:var(--h-drive)}
 .setcol{max-width:calc(var(--w-form)*var(--fsk))}
 /* LAYOUT-31: Display rows in labelled groups; the label is the gallery .dhead, aligned with the rows, the first row under it has no hairline */
 .setcol .grp{gap:0}
@@ -547,7 +542,6 @@ body{margin:0}
 .bchip .cw{position:absolute;right:3px;bottom:2px;width:14px;height:14px}
 .node .nbadge{right:auto;left:50%;top:-22px;transform:translateX(-50%)}
 /* the header A/B keeps its room while the driving panel shows the large one: Save does not move */
-.slot-hidden{visibility:hidden}
 /* the reason of the off Review step sits under that step */
 .stepwhy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:24px;margin-top:-8px}
 .stepwhy>*{grid-column:4;text-align:center}
@@ -604,7 +598,7 @@ body{margin:0}
 /* header stability (owner 2026-12-13): the chooser has a fixed width and Save keeps the width of its widest label in the strong weight, so no control moves when the state changes (NAV-43, COMP-41) */
 .head .menuw{flex:0 0 auto;width:calc(var(--fsk) * 300px)}
 .head .menuw .chooser{width:100%}
-.chooser .cname{flex:1 1 auto;min-width:0;text-align:start;line-height:var(--lh-value);overflow-wrap:anywhere}
+.chooser .cname{flex:1 1 auto;min-width:min-content;text-align:start;line-height:var(--lh-value);overflow-wrap:break-word}
 .chooser .muted{flex-shrink:0;margin-left:0}
 .stk>.ghost{font-weight:var(--fw-strong)}
 .why.hid,.rsub.hid{visibility:hidden}
@@ -613,11 +607,27 @@ body{margin:0}
 .sw.ghost,.btn.ghost{visibility:hidden}
 .seg>button.ghost,.seg.ghost{visibility:hidden}
 .tiles>.sw.ghost{grid-column:4}
-/* Tune with Linked/Front/Rear (both views): the chooser takes the room left, Revert keeps its room, and the slot has its own
-   reserved line (as the app; 10.26) */
-.head.hbig{flex-wrap:wrap;row-gap:var(--sp-related)}
-.head.hbig .menuw{flex:1 1 0;min-width:0;width:auto}
-.head.hbig .tslot{order:99;flex:1 0 100%;min-height:var(--h-control)}
+/* Tune with Linked/Front/Rear (both views) and font size 1.2 or more: the chooser takes the room left and Revert keeps its room
+   (as the app; 10.26). No reserved message line (owner 2026-12-13, LAYOUT-14): the message goes to its place in the screen */
+.head.hbig .menuw{flex:1 1 0;min-width:min-content;width:auto}
+/* LAYOUT-06 (2026-12-13): the chooser is never narrower than its longest word, the state word and the chevron; the name wraps only
+   between words. From font size 1.5 the header has 2 rows: the chooser and Revert, then A/B, the view and Save at the end */
+.head .menuw .chooser{min-width:min-content}
+.head.h2{flex-wrap:wrap;justify-content:flex-end;row-gap:var(--sp-related)}
+.hbr{flex-basis:100%;height:0}
+.hslot{flex:1 1 0;min-width:0;display:flex}
+/* a message place (LAYOUT-14, 2026-12-13). .mplace: the message takes the place of an always-present line (Tune: the spectrum key;
+   Speakers: the key under the drawing); the line keeps its room unseen, so nothing moves. .mrowp: the message takes the free end of
+   an always-present 48 dp row (Loudness and Car setup tabs, the Presets heading); Auto-tune: columns 1 and 2 of the step reasons row,
+   which is 48 dp high from font size 1.2 */
+.mplace{display:grid;align-items:center;min-height:var(--h-control)}
+.mplace>*{grid-area:1/1;min-width:0}
+.mplace.on>.mline{visibility:hidden}
+.mplace.off{min-height:0}
+.mrowp{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
+.mrowp>.tslot{min-height:var(--h-control)}
+.stepwhy.mhost{min-height:var(--h-control)}
+.stepwhy>.mc12{grid-column:1 / 3;display:flex;text-align:start}
 /* Basic: the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26) */
 .hidw{flex-shrink:0}
 .hidw>.hidn{align-self:center;justify-self:end}
@@ -663,10 +673,6 @@ body{margin:0}
 /* DATA-29: the sound chip curve and the passive "Label value" curve are solid, thinner, in text 3, with a direct label */
 .l-chip,.l-dot{stroke-dasharray:none;stroke-width:1.5}
 .dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
-/* the reserved caution line on Tune ("N bands not confirmed"): its twin keeps the room, so the graph never moves */
-.cline{display:grid;min-height:28px}
-.cline>*{grid-area:1/1;align-self:center}
-.cline .ghost{visibility:hidden}
 /* menu: a row of the preset and its "Load to B" (Full) */
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-tight)}
 .mitem.mb{display:inline-flex;grid-template-columns:none;align-items:center;justify-content:center;min-width:var(--h-control);padding:0 var(--sp-control-inset);font-size:var(--fs-cap);font-weight:var(--fw-medium);text-decoration:underline;white-space:nowrap}
@@ -821,13 +827,6 @@ body{margin:0}
         <ol class="steps" aria-label="Example steps"><li><button class="done"><span class="ord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Level</button></li><li><button aria-current="step"><span class="ord">3</span>Measure</button></li></ol>
       </section>
       <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Driving panel: replaces the bands area while the car moves</div>
-        <div class="drvp" style="min-height:0;border-top:0;padding:0;flex-wrap:wrap">
-          <div class="seg tall" role="group" aria-label="Compare A, B or bypass"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">Bypass</button></div>
-          <div class="col" style="gap:4px"><span class="dname">Recommended v3, WRX HK</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Stop the car to edit bands.</span></div>
-        </div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
         <div class="cap">Recently deleted preset, with Restore; inline caution with its action</div>
         <div class="dhead" style="margin-top:0;border-top:0;padding-left:0">Recently deleted</div>
         <div class="drow" style="padding-left:0"><span class="rlbl">Auto-tune 5 Dec</span><button class="btn">Restore</button></div>
@@ -837,14 +836,13 @@ body{margin:0}
         <div class="cap">Setting rows (Car setup, Display: one 720 dp column). Motion; a switch row (the whole row is the target, label included). Cabin light: a choice, Follow music or Still. A group of 3 to 7 rows has a label (LAYOUT-31)</div>
         <div class="setcol"><div class="col grp" role="group" aria-labelledby="g-grp"><h2 class="dhead" id="g-grp">Look</h2>
         <div class="row"><div class="rlbl">Motion</div><div class="seg" role="group" aria-label="Motion"><button aria-pressed="true">System</button><button aria-pressed="false">Reduced</button></div></div>
-        <button class="swrow" role="switch" aria-checked="true"><span class="rlbl">Lock editing while driving</span><span class="sw"><span class="trk"><span class="knb"></span></span>On</span></button>
         <button class="swrow" role="switch" aria-checked="false"><span class="rlbl">Media gain correction</span><span class="sw"><span class="trk"><span class="knb"></span></span>Off</span></button>
         <div class="row"><div class="rlbl">Cabin light</div><div class="seg" role="group" aria-label="Cabin light"><button aria-pressed="true">Follow music</button><button aria-pressed="false">Still</button></div></div>
         </div></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
         <div class="cap">Row without location: one line before the Android request, then the action; refused: Ask again; refused twice: Open app settings. The switch stays off and never asks</div>
-        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Lock editing while driving<div class="why">Off: location is not allowed</div><div class="why">Android asks for the location. The app uses only the speed.</div></div><button class="btn">Allow location</button><button class="sw" role="switch" aria-checked="false" aria-label="Lock editing while driving" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
+        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Road-noise compensation<div class="why">Off: location is not allowed</div><div class="why">Android asks for the location. The app uses only the speed.</div></div><button class="btn">Allow location</button><button class="sw" role="switch" aria-checked="false" aria-label="Road-noise compensation" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
         <div class="row" style="flex-wrap:wrap"><div class="rlbl">Road-noise compensation<div class="why">Off: location refused twice</div></div><button class="btn">Open app settings</button><button class="sw" role="switch" aria-checked="false" aria-label="Road-noise compensation" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
       </section>
       <section class="card gc" style="grid-column:span 2">
@@ -951,9 +949,9 @@ body{margin:0}
           <div class="toast" style="max-width:220px"><span class="tlive"><span class="vh" role="status">Deleted “Night drive, wider and deeper stage 3”</span><span class="tm" aria-hidden="true">Preset deleted</span></span><button>Undo</button><button class="q x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></div>
           <div class="tline" style="max-width:300px"><span class="tlive"><span class="vh" role="alert">Not saved (2×). Tap Save preset to try again.</span><span class="st cau" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Not saved (2×). Tap Save preset to try again.</span></span></div>
         </div>
-        <div class="cap">Reserved caution line: its unseen twin keeps the room, so the graph does not move when “N bands not confirmed” comes. Key row: spectrum, Total, sound chip (solid, thinner, text 3)</div>
+        <div class="cap">Message place (2026-12-13, no reserved line). A message takes the place of an always-present line (here the spectrum key) while it shows. The line keeps its room unseen, so nothing moves. Key row: spectrum, Total, sound chip (solid, thinner, text 3)</div>
         <div class="keyrow"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="lg"><i class="tot"></i>Total</span><span class="lg"><i class="chip"></i>Sound chip, after processing</span></div>
-        <div class="cline"><span class="hstack ghost" aria-hidden="true"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span><button class="lnk" tabindex="-1">Send again</button></span><span class="hstack"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span><button class="lnk">Send again</button></span></div>
+        <div class="mplace on" style="max-width:520px"><div class="keyrow mline"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="why">Smoothed 1/24 octave</span></div><div class="tslot"><div class="tline"><span class="tlive"><span class="vh" role="alert">2 bands not confirmed by the head unit.</span><span class="st cau" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span></span><button class="lnk">Send again</button></div></div></div>
         <div class="cap">Preset menu row (Full): the preset, its state under the name, and “Load to B”</div>
         <div class="menu" style="position:static;min-width:0;max-width:480px"><div class="mrow" role="none"><button class="mitem" role="menuitemradio" aria-checked="true" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Recommended v3, WRX HK<span class="why mmeta">In use, changed</span></span></button><button class="mitem mb" role="menuitem" tabindex="-1" aria-label="Load “Recommended v3, WRX HK” to B">Load to B</button></div><div class="mrow" role="none"><button class="mitem" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Flat<span class="why mmeta">On B</span></span></button><button class="mitem mb" role="menuitem" tabindex="-1" disabled>On B</button></div></div>
       </section>

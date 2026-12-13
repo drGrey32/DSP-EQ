@@ -26,7 +26,7 @@ class Component extends DCLogic {
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
       step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
       conn:'ok', boot:16, i2cOk:true, spkEdited:{}, ampPicked:false, callStop:false, callBlock:false, vchk:0, vApplied:false, offUi:78,
-      deleted:[], motion:'system', lockDrv:true, micPerm:'unasked', linkAt:0, now:0,
+      deleted:[], motion:'system', micPerm:'unasked', linkAt:0, now:0,
       // pack 3: meter caution (CALM-08), check questions not asked again (CALM-10), spectrum hold (DATA-54), first band row in view (DATA-44),
       // save and read states (STATE-02, STATE-03), reveal count (MOT-51)
       mWarn:false, mHi:false, vNoAsk:false, sNoAsk:false, hold:false, chipRow:0, saving:null, huReading:false, sigCount:0,
@@ -190,9 +190,9 @@ class Component extends DCLogic {
     const nm = p => (p && typeof p.name === 'string' && p.name.trim()) ? p.name : 'this preset';
     const isTune = s.screen === 'tune', isAuto = s.screen === 'auto';
     const rmNow = this._rm || s.motion !== 'system';
-    // design review faults: link lost (DATA-07, STATE-18) and driving (PLAT-30); wOff = a control that writes to the chip or changes a setting is off
+    // design review fault: link lost (DATA-07, STATE-18); wOff = a control that writes to the chip is off. No driving lock (owner 2026-12-13): every control works the same while the car moves
     const callNow = s.fault === 'call'; // a phone call (head-unit source 2): live spectra and checks stop, nothing records the call
-    const linkLost = s.fault === 'link', drv = s.fault === 'driving' && s.lockDrv, wOff = linkLost || drv, nodeOff = wOff;
+    const linkLost = s.fault === 'link', wOff = linkLost, nodeOff = wOff;
     // the location note names the real reason (COPY-07); road noise needs the speed from the location (COMP-31)
     const locNo = s.fault === 'noloc' || s.fault === 'nogps', locAsk = s.fault === 'noloc', spdOn = s.spd && !locNo;
     // location (PLAT-26): one line before the Android request; refused: Ask again; after 2 refusals Android does not ask, so the button opens the app details
@@ -249,7 +249,7 @@ class Component extends DCLogic {
       { label:'Gain', val: bsel.t === 'lc' || bsel.t === 'nt' ? '—' : fmtG(bsel.g), unit: bsel.t === 'lc' || bsel.t === 'nt' ? '' : 'dB', dis: bsel.t === 'lc' || bsel.t === 'nt', decDis: bsel.g <= -12, incDis: bsel.g >= 12, dec:() => this.upd(sel, { g:cl(Math.round((bsel.g - gStep) * 10) / 10, -12, 12) }), inc:() => this.upd(sel, { g:cl(Math.round((bsel.g + gStep) * 10) / 10, -12, 12) }), decA:'Less gain', incA:'More gain' },
       { label: bsel.t === 'lc' ? 'Slope (estimate)' : 'Width (Q)', val: bsel.t === 'lc' ? '24' : bsel.q.toFixed(2).replace(/0$/, ''), unit: bsel.t === 'lc' ? 'dB/oct' : '', dis: bsel.t === 'lc', decDis: bsel.q <= QR[bsel.t][0], incDis: bsel.q >= QR[bsel.t][1], dec:() => this.upd(sel, { q:cl(Math.round((bsel.q - (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), inc:() => this.upd(sel, { q:cl(Math.round((bsel.q + (s.fine ? 0.02 : 0.1)) * 100) / 100, QR[bsel.t][0], QR[bsel.t][1]) }), decA:'Wider', incA:'Narrower' }
     ] : [];
-    // tapping the value opens the number entry (COMP-27); not while driving or with the link lost
+    // tapping the value opens the number entry (COMP-27); not with the link lost
     const NUM = [['f', 'Enter frequency', 'Frequency in Hz', '20' + NB + 'Hz to 20' + NB + 'kHz'], ['g', 'Enter gain', 'Gain in dB', MINUS + '12' + NB + 'dB to +12' + NB + 'dB'], ['q', 'Enter width (Q)', 'Width (Q)', bsel ? String(QR[bsel.t][0]) + ' to ' + QR[bsel.t][1] : '']];
     params.forEach((p, k) => { const N = NUM[k]; p.valA = p.label + ' ' + p.val + (p.unit ? NB + (p.unit === 'dB/oct' ? 'dB per octave, estimate' : p.unit) : '') + '. ' + N[1]; p.editOff = wOff || p.dis;
       p.edit = () => { if (p.editOff) return; this.setState({ dlg:{ kind:'num', p:N[0], value: N[0] === 'f' ? String(Math.round(bsel.f)) : N[0] === 'g' ? String(bsel.g).replace('-', MINUS) : String(bsel.q) } }); }; });
@@ -306,10 +306,14 @@ class Component extends DCLogic {
     const PINS = [['L','Front left door','40%','81%',16,'JL Audio C1-650x'],['R','Front right door','40%','19%',16,'JL Audio C1-650x'],['L','Front left dash','35.7%','76.7%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['R','Front right dash','35.7%','23.3%',12,'Kicker KSC270 with a 600\u00a0Hz capacitor'],['L','Rear left door','60%','81%',16,'JL Audio C1-650x'],['R','Rear right door','60%','19%',16,'JL Audio C1-650x'],['S','Subwoofer','76.8%','50%',24,'Harman Kardon 8", rear deck, driven by the HK amp']];
     const pinInfo = s.pin == null ? '' : PINS[s.pin][1] + ': ' + PINS[s.pin][5];
     // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
-    // the header slot takes its own reserved line on Tune with Linked/Front/Rear, and from font size 1.25 on every screen (10.26)
+    // the chooser takes the room left on Tune with Linked/Front/Rear and from font size 1.2 (10.26). No reserved message line (owner 2026-12-13, LAYOUT-14):
+    // the header has room for a message only when the chooser has its fixed width; else the message takes a place in the screen (msgIn)
     const fsBig = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.2; } catch (e) { return false; } })();
     const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
-    const hBig = fsBig || (isTune && !hkAmp);
+    const hBig = fsBig || (isTune && !hkAmp), msgHead = !hBig, msgIn = hBig;
+    // LAYOUT-06 (2026-12-13): from font size 1.2 the header has no room for Linked/Front/Rear: it goes under the spectrum controls;
+    // from font size 1.5 the header has 2 rows (the chooser and Revert, then A/B, the view and Save), so the chooser keeps its longest word
+    const fsHuge = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.5; } catch (e) { return false; } })();
     // each scroll area keeps its place per screen and tab (NAV-04): Speakers tabs, the Presets list, the System tabs
     this._sc = this._sc || {}; const scKey = s.screen + '/' + (s.screen === 'spk' ? spkTab : s.screen === 'sys' ? s.sysTab : s.screen === 'fx' ? s.fxTab : '');
     if (scKey !== this._scLast) setTimeout(() => { if (typeof document === 'undefined') return; document.querySelectorAll('.app .scroll[id]').forEach(el => { el.scrollTop = this._sc[scKey + '#' + el.id] || 0; }); }, 0);
@@ -401,17 +405,17 @@ class Component extends DCLogic {
       load:() => pOn ? revert() : askLoad(P0.id),
       toB:() => this.setState({ bId:P0.id, bHint:false }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:nm(P0) === 'this preset' ? '' : P0.name } }), stock: P0.kind === 'stock',
-      share:() => this.setState({ dlg:{ kind:'qr', name:nm(P0), changed: pOn && dirty } }), delDis: P0.kind === 'stock' || pOn || drv,
+      share:() => this.setState({ dlg:{ kind:'qr', name:nm(P0), changed: pOn && dirty } }), delDis: P0.kind === 'stock' || pOn,
       // J8: a preset made for another car says what differs, in place; it still loads
       other: !!P0.car, otherText: P0.car ? 'Made for another car: ' + P0.car + '. It still loads.' : '',
       // Delete is always there; off for read-only and in-use presets, with the reason under it (NAV-43)
       hasDelWhy: P0.kind === 'stock' || pOn, delWhy: P0.kind === 'stock' ? 'Off: a read-only preset cannot be deleted' : 'Off: the preset in use cannot be deleted', delWhyCls: 'why' + (P0.kind === 'stock' || pOn ? '' : ' hid'),
       del:() => { if (P0.kind === 'stock' || pOn) return; const idx = s.presets.findIndex(x => x.id === P0.id); this.setState(st => Object.assign({ presets:st.presets.filter(x => x.id !== P0.id), preSel:st.activeId, deleted:st.deleted.concat([{ p:P0, idx }]) }, this.flash('Deleted “' + nm(P0) + '”', { kind:'preset', p:P0, idx }))); } };
-    pd.loadDis = pd.loadDis || linkLost; pd.renameDis = pd.stock || drv;
+    pd.loadDis = pd.loadDis || linkLost; pd.renameDis = pd.stock;
     // deleted presets stay for the session at the end of the list (STATE-07)
     const restoreP = d => this.setState(st => { const a = st.presets.slice(); a.splice(Math.min(d.idx, a.length), 0, d.p); return { presets:a, preSel:d.p.id, deleted:st.deleted.filter(x => x.p.id !== d.p.id) }; });
     const deleted = s.deleted.map(d => ({ name:nm(d.p), aria:'Restore “' + nm(d.p) + '”', restore:() => restoreP(d) }));
-    const D = s.dlg && !(drv && ['rename','saveas','autoname','num','discard'].includes(s.dlg.kind)) ? s.dlg : null; let dlg = { title:'', text:'', hasInput:false, hasNum:false, value:'', buttons:[] };
+    const D = s.dlg || null; let dlg = { title:'', text:'', hasInput:false, hasNum:false, value:'', buttons:[] };
     // the first change keeps the starting text, so Back can tell a changed name (COMP-11)
     const setV = e => this.setState({ dlg:Object.assign({}, D, { value:e.target.value, err:'', init: D.init != null ? D.init : String(D.value || '') }) }), close = () => this.setState({ dlg:null });
     // footer buttons: secondary left, primary right (COMP-03); the safe choice of a risk dialog says Recommended (STATE-29)
@@ -645,7 +649,7 @@ class Component extends DCLogic {
           buttons:[B2('Keep the head-unit equalizer', () => { openStock(); this.setState({ i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }))] } };
     const su = ST[s.conn] || ST.reading;
     const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
-    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
       go:() => { if (o[0] === 'call') { // a call starts: stop a running check through the normal stop path (volume and tune are restored), keep the choice of spectrum
           if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; }
           const was = !!(this._chkRun || this._vRun); this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this._vGen = (this._vGen || 0) + 1; const vWas = this._vRun; this._vRun = false;
@@ -712,11 +716,11 @@ class Component extends DCLogic {
     // cautions above the graph change only when a drag ends, so the graph does not resize under the finger (review 2026-12-13)
     const czNow = { lc: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), rb: readoutBad };
     if (s.drag === null || !this._cz) this._cz = czNow; const cz = this._cz;
-    const DEF = { layer:['basic','Basic'], motion:['system','System'], calm:[false,'Follow music'], theme:['auto','Automatic'], contrast:['standard','Standard'], textSp:['standard','Normal'], side:['left','Left'], lock:[true,'On'] };
-    const CUR = { layer:s.layer, motion:s.motion, calm:!!s.calm, theme:s.theme, contrast:s.contrast || 'standard', textSp:s.textSp || 'standard', side:s.side, lock:!!s.lockDrv };
-    const RESET = { layer:{ layer:'basic', ab:'A', hold:false, fine:false }, motion:{ motion:'system' }, calm:{ calm:false }, theme:{ theme:'auto' }, contrast:{ contrast:'standard' }, textSp:{ textSp:'standard' }, side:{ side:'left' }, lock:{ lockDrv:true } };
-    const ch = {}; Object.keys(DEF).forEach(k => { const c = CUR[k] !== DEF[k][0], off = drv && ['motion','theme','side','lock'].includes(k);
-      ch[k] = { why:'Changed. Default: ' + DEF[k][1], whyCls:'why' + (c ? '' : ' hid'), rCls:'tbtn' + (c ? '' : ' ghost'), rTi: c && !off ? '0' : '-1', rAh: c ? 'false' : 'true', reset:() => { if (!c || off) return; this.setState(RESET[k]); } }; });
+    const DEF = { layer:['basic','Basic'], motion:['system','System'], calm:[false,'Follow music'], theme:['auto','Automatic'], contrast:['standard','Standard'], textSp:['standard','Normal'], side:['left','Left'] };
+    const CUR = { layer:s.layer, motion:s.motion, calm:!!s.calm, theme:s.theme, contrast:s.contrast || 'standard', textSp:s.textSp || 'standard', side:s.side };
+    const RESET = { layer:{ layer:'basic', ab:'A', hold:false, fine:false }, motion:{ motion:'system' }, calm:{ calm:false }, theme:{ theme:'auto' }, contrast:{ contrast:'standard' }, textSp:{ textSp:'standard' }, side:{ side:'left' } };
+    const ch = {}; Object.keys(DEF).forEach(k => { const c = CUR[k] !== DEF[k][0];
+      ch[k] = { why:'Changed. Default: ' + DEF[k][1], whyCls:'why' + (c ? '' : ' hid'), rCls:'tbtn' + (c ? '' : ' ghost'), rTi: c ? '0' : '-1', rAh: c ? 'false' : 'true', reset:() => { if (!c) return; this.setState(RESET[k]); } }; });
     const NP = { unasked:['Allow notification', () => this.setState({ notifPerm:'ok' })], ok:['Open notification settings', () => {}], refused:['Ask again', () => this.setState({ notifPerm:'blocked' })], blocked:['Open app settings', () => {}] }[s.notifPerm || 'unasked'];
     const notifVals = { notifLabel:NP[0], notifGo:NP[1], notifWhy: (s.notifPerm === 'refused' || s.notifPerm === 'blocked' ? 'Refused. ' : '') + 'Shows that the app keeps your preset on the head unit.',
       notifStates:[['unasked','Not asked'],['ok','Allowed'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr((s.notifPerm || 'unasked') === o[0]), go:() => this.setState({ notifPerm:o[0] }) })) };
@@ -735,8 +739,8 @@ class Component extends DCLogic {
     const toastShort = t => /^Deleted band/.test(t) ? 'Band deleted' : /^Deleted “/.test(t) ? 'Preset deleted' : t === 'Reverted to saved' ? 'Reverted' : t;
     const MS = linkLost ? { k:'link', key:'link', cau:true, full:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', short:'Link lost', say:'Link lost: reconnecting', alert:true }
       : s.fault === 'save' ? { k:'save', key:'save' + saveN, cau:true, full:'Not saved' + cntT + '. Tap Save preset to try again.', short:'Not saved' + cntT + '.', alert:true }
-      // at font scale 1.2 and more the header has its own message line: "not confirmed" goes there, so the graph keeps its height (J2)
-      : (fsBig && unconfNow) ? { k:'unconf', key:'unconf', cau:true, full:'2 bands not confirmed by the head unit.', short:'2 bands not confirmed.', alert:true }
+      // "not confirmed" is a message in the spectrum key line of Tune, so the graph keeps its height (J2)
+      : unconfNow ? { k:'unconf', key:'unconf', cau:true, full:'2 bands not confirmed by the head unit.', short:'2 bands not confirmed.', alert:true }
       : (s.bHint && !presB && s.screen !== 'pre') ? { k:'bhint', key:'bhint', full:'B is empty: no preset is on B.', short:'B is empty.' }
       : s.bgNote ? { k:'bg', key:'bg', full:'Back on A: the app was in the background.', short:'Back on A.' }
       : s.toast ? { k:'toast', key:'t:' + s.toast, full:s.toast, short:toastShort(s.toast) } : null;
@@ -754,8 +758,7 @@ class Component extends DCLogic {
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
       // the chooser names the preset that plays: on B the B preset with "on B" (J3); the name wraps to 2 lines, never cut
-      title:SC[s.screen], presetName:nm(shownP), presetShort:nm(shownP), cnameCls:'cname' + (s.nameSmall === nm(shownP) ? ' small' : ''), presetState: onB ? 'on B' : (dirty ? 'changed' : ''), revertOn: revOn, revertHold: !revOn && (hBig || dirty), headCls: 'head' + (hBig ? ' hbig' : ''), revertDis: !dirty || linkLost, revert, presetStateA: onB ? ', on B' : (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : ''),
-      drvName: s.ab === 'off' ? 'Bypass: the equalizer is off' : (onB ? 'B: ' + nm(presB) : 'A: ' + nm(act)),
+      title:SC[s.screen], presetName:nm(shownP), presetShort:nm(shownP), cnameCls:'cname' + (s.nameSmall === nm(shownP) ? ' small' : ''), presetState: onB ? 'on B' : (dirty ? 'changed' : ''), revertOn: revOn, revertHold: !revOn && (hBig || dirty), headCls: 'head' + (hBig ? ' hbig' : '') + (fsHuge ? ' h2' : ''), h2: fsHuge, hslotOn: !hBig, msgHead, msgIn, stepwhyCls: 'stepwhy' + (msgIn ? ' mhost' : ''), mpCls: 'mplace' + (msgIn ? (MS ? ' on' : '') : ' off'), revertDis: !dirty || linkLost, revert, presetStateA: onB ? ', on B' : (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : ''),
       ...msgVals,
       ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis:linkLost,
         // B with nothing on it opens Presets and says what to do (no disabled button without a reason)
@@ -765,7 +768,7 @@ class Component extends DCLogic {
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the equalizer is off' : (presB ? 'B: ' + nm(presB) : ''), backToA:() => this.setState({ ab:'A' }),
       save:() => { if (s.saving || onB) return; if (s.fault === 'save') { this.setState({ saveErrN:Math.max(1, s.saveErrN || 0) + 1 }); return; } if (act.kind === 'stock' && !dirty) return; if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', src:act.id, value:'My preset' } }); return; } if (!dirty) return; this.slow('saving', 900, writeActive, '_sv1', '_sv2'); },
       // on B, Save acts on the B preset, which has no changes (J3)
-      saveLabel: s.saving === 'show' ? 'Saving' : (onB || (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving) ? 'Preset saved' : 'Save preset'), saveDis: onB || !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
+      saveLabel: s.saving === 'show' ? 'Saving' : (onB || (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving) ? 'Preset saved' : 'Save preset'), saveDis: onB || !!s.saving || (!dirty && s.fault !== 'save'),
       saveAs:() => this.setState({ dlg:{ kind:'saveas', src:P0.id, value:nm(P0) + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
       preSaveCls: s.dlg || !dirty ? 'btn' : 'btn pri', saveCls: onB || (!dirty && !s.saving) ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 || s.sigSeen ? ' sig-short' : ''),
@@ -780,12 +783,12 @@ class Component extends DCLogic {
       // one tap switches Night and Day (PLAT-31); Automatic stays in Car setup, Display and driving
       themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'day' : 'night') + (s.theme === 'auto' ? ', automatic' : '') + '. Switch to ' + (s.theme === 'day' ? 'night' : 'day'),
       toggleTheme:() => this.setState({ theme: s.theme === 'day' ? 'night' : 'day' }),
-      showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, faults,
+      showBanksHere:isTune && !hkAmp && !fsBig, banksInTools:isTune && !hkAmp && fsBig, micNote, capAsk, capBlocked, capStates, faults,
       // no frame for 1 s: the trace is cleared and the well says so (audit T1)
       capIdle: isTune && s.spec !== 'off' && s.cap === 'idle' && !callNow, specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff && full, idleText: specSrc === 'chip' ? 'The sound chip sends no data. Choose Media or Microphone.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound from the microphone'),
       tuneWellCls:'well' + (specLive ? ' live' : ''), specHeld, specSmooth: specOn && specSrc !== 'chip', capCall: isTune && callNow && s.spec !== 'off',
-      unconfOn: unconfNow && !fsBig, clineOn: !fsBig, unconfHdr: msgK === 'unconf', unconfText:'2 bands not confirmed by the head unit.', resend:() => this.setState({ fault:'none' }),
-      saveErr: s.fault === 'save', lcOver: cz.lc, unconfGhost:'2 bands not confirmed by the head unit.', probeWait: isTune && s.probe === 'checking', dlTot, dlChip, lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
+      unconfHdr: msgK === 'unconf', resend:() => this.setState({ fault:'none' }),
+      saveErr: s.fault === 'save', lcOver: cz.lc, probeWait: isTune && s.probe === 'checking', dlTot, dlChip, lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
       bHintHdr: msgK === 'bhint', bgNoteHdr: msgK === 'bg', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
       // "to" in ranges, no dash (TELL-47, COPY-25)
       bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + ' to ' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
@@ -905,10 +908,10 @@ class Component extends DCLogic {
       appOn:s.conn === 'ok', startOn:s.conn !== 'ok', su, startStates,
       // pack 1 (HighBar 13.4.2 audit)
       scrimCls: s.dlgOut ? 'scrim out' : 'scrim', motionAttr: rmNow ? 'reduced' : 'system', motions, contrasts, textSps, contrastAttr:s.contrast || 'standard', textAttr:s.textSp || 'standard', calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
-      linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, drv, nodeOff,
-      mainCls:'main' + (linkLost ? ' stale' : '') + (drv ? ' drive' : ''), abHead: full && !(isTune && drv), hidnHead: basic, abHeadCls: 'seg' + (isTune && drv ? ' slot-hidden' : ''), bandsOn: !drv, drvTune: isTune && drv, drvLine: drv && !isTune,
+      linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, nodeOff,
+      mainCls:'main' + (linkLost ? ' stale' : ''), abHead: full, hidnHead: basic, abHeadCls: 'seg',
       vDis: wOff, applyADis: wOff, deleted, hasDeleted: deleted.length > 0 && s.screen === 'pre',
-      lockS:pr(s.lockDrv && !locNo), lockLabel: s.lockDrv && !locNo ? 'On' : 'Off', lockDis: drv || locNo, toggleLock:() => this.setState({ lockDrv:!s.lockDrv }), locNo, locText, locAsk, allowLoc:() => { if (s.locPerm === 'unasked') this.setState({ fault:'none' }); else if (s.locPerm === 'refused') this.setState({ locPerm:'blocked' }); }, locPre, locPreText, locFixLabel,
+      locNo, locText, locAsk, allowLoc:() => { if (s.locPerm === 'unasked') this.setState({ fault:'none' }); else if (s.locPerm === 'refused') this.setState({ locPerm:'blocked' }); }, locPre, locPreText, locFixLabel,
       eqAria, autoAria, pfAria, meterVT: (mv == null ? 'No reading' : mv + '%') + ', target 55 to 77' + '%', measVT: s.meas + ' of 5 positions',
       // pack 2 (HighBar 13.4.2 audit, S3 rows)
       dlgKey, rove, spkTabId:'spk-' + spkTab, fxTabId:'fx-' + s.fxTab, sysTabId:'sys-' + s.sysTab, pfNote: !pfAny, pfNoteText:'Example values: change them to your speakers',

@@ -75,8 +75,9 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     Row(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.inset)) {
             // the heading names the count and the order (COMP-67); filtered, the part shown and the total (DATA-44)
-            Box(Modifier.heightIn(min = S.h48), contentAlignment = Alignment.CenterStart) {
-                Txt(presetsHeading(shownList.size, s.presets.size, many && query.isNotBlank()), T.head.num(), modifier = Modifier.semantics { heading() }) }
+            // where the header has no room, a message takes the free end of this line (LAYOUT-14, owner 2026-12-13)
+            MessageBeside(c, s) {
+                Txt(presetsHeading(shownList.size, s.presets.size, many && query.isNotBlank()), T.head.num(), modifier = Modifier.weight(1f, false).semantics { heading() }) }
             if (many) Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
                 // the label above the field (COMP-24)
                 Txt("Find a preset", T.cap, p.muted)
@@ -101,8 +102,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 items(shownList, key = { it.id }) { pr ->
                     val on = pr.id == sel.id
                     // only the selected row has a fill (brief: no card fills; second review N2-10)
-                    // 48 dp rows, 64 dp while the car moves (A11Y-36, COMP-19); the hover step from the page or the selected fill (COL-05)
-                    val rowH = if (s.moving) S.rowTwo else S.rowOne
+                    // 48 dp rows (COMP-19); the hover step from the page or the selected fill (COL-05)
+                    val rowH = S.rowOne
                     Bordered(on, Modifier.fillMaxWidth().heightIn(min = rowH).semantics { selected = on }.tap(ground = if (on) Ground.RAISED else Ground.PAGE) { selId = pr.id }, fill = on) {
                         Row(Modifier.fillMaxWidth().heightIn(min = rowH).padding(horizontal = S.group), verticalAlignment = Alignment.CenterVertically) {
                             // the state is apart from the name, which can hold commas (audit N19); the name gets the room
@@ -152,8 +153,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                 // so Load to B, Rename and Share never move (NAV-43, owner 2026-12-13): for the preset in use it is Revert to saved,
                 // off when nothing changed
                 val canAct = !inUse || s.dirty
-                Pill(if (inUse) "Revert to saved" else "Load", primary = canAct, enabled = canAct, modifier = Modifier.weight(1f), whileDriving = true) { if (inUse) c.revert() else c.requestLoad(sel.id) }
-                if (s.full) Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
+                Pill(if (inUse) "Revert to saved" else "Load", primary = canAct, enabled = canAct, modifier = Modifier.weight(1f)) { if (inUse) c.revert() else c.requestLoad(sel.id) }
+                if (s.full) Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f)) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
                 // a dialog follows: the label ends with "…" (COPY-26)
@@ -203,8 +204,9 @@ fun presetRowState(pr: com.soundstage.dsp.data.Preset, s: UiState): String = lis
 fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     val tab = s.sysTab
-    // the last tab holds driver side, the lock and the notification too: "Display and driving" (NAV-13)
-    Seg(listOf("This car", "Head unit", "System check", "Display and driving"), tab, { c.setTab(Screen.SYSTEM, it) }, name = "Car setup", tabs = true)
+    // the last tab holds driver side and the notification too: "Display and driving" (NAV-13); where the header has no room,
+    // a message takes the free end of the tab row (LAYOUT-14, owner 2026-12-13)
+    MessageBeside(c, s) { Seg(listOf("This car", "Head unit", "System check", "Display and driving"), tab, { c.setTab(Screen.SYSTEM, it) }, name = "Car setup", tabs = true) }
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -332,13 +334,6 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                 SetGroup("Driving and notification")
                 SetRow(true, "Driver side", s.driverRight, "Left", { c.resetSetting("side") }) {
                     Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
-                // editing is off while the car moves; the speed comes from the GPS (PLAT-30)
-                SwitchRow("Lock editing while driving", s.driveLock, sub = { Column {
-                        ChangedLine(!s.driveLock, "On")
-                        s.driveLockNote?.takeIf { s.driveLock }?.let { n -> Status(Mark.CAUTION, n) } } },
-                    // after 2 refusals, Android's app page (PLAT-26)
-                    extra = { ResetBtn("Lock editing while driving", !s.driveLock) { c.resetSetting("lock") }
-                        if (s.driveLock && s.driveLockNote != null) { if (s.locRefusals >= 2) Pill("Open app settings") { host.openAppSettings() } else Pill("Allow location") { host.askLocationPermission { c.driveLockAllowed() } } } }) { c.setDriveLock(it) }
                 // the notification is asked for here, from the row that names it, with its reason (PLAT-26, NAV-26); then set per
                 // channel in Android (CALM-20)
                 ListRow(minHeight = S.rowTwo) {
@@ -493,7 +488,7 @@ fun filterSummary(which: String, m: com.soundstage.dsp.dsp.PassiveModel, models:
 /** The warnings of DESIGN.md 10.10 by ID, in a few words, for the counts table (STATE-50). */
 private val WARNING_NAMES = mapOf(
     "W01" to "Unsaved changes", "W02" to "Volume check", "W03" to "System check", "W04" to "Apply offset",
-    "W10" to "Link lost", "W11" to "Not saved", "W12" to "Stop the car", "W13" to "Bands not confirmed", "W14" to "Head unit rounds",
+    "W10" to "Link lost", "W11" to "Not saved", "W13" to "Bands not confirmed", "W14" to "Head unit rounds",
     "W15" to "Exact filters off", "W16" to "Front and rear split", "W17" to "Rear high-pass", "W18" to "High-pass over Low cut",
     "W19" to "Loudness twice", "W20" to "Speed volume twice", "W21" to "Bands left out", "W22" to "Microphone not allowed",
     "W23" to "Head-unit microphone", "W24" to "Level", "W25" to "Capture consent", "W26" to "Media stream", "W27" to "Offset not confirmed",

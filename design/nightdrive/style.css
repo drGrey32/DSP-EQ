@@ -45,7 +45,7 @@ body{margin:0}
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-tight:4px;--sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 48 row (one line), 64 row2 (two lines), 64 driving row; segments 44 inside a 48 track */
-  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px;--h-drive:64px}
+  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px}
 /* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
@@ -342,7 +342,7 @@ body{margin:0}
 /* LAYOUT-08: status lines in a reserved slot */
 .sline{min-height:28px;display:flex;align-items:center;gap:var(--sp-control-inset);flex-wrap:wrap}
 /* TYPE-42: a status line that carries an instruction is body size */
-.sline .st,.drvline,.drvp .st{font-size:var(--fs-body)}
+.sline .st{font-size:var(--fs-body)}
 /* NAV-43: a control and the reason it is off */
 .offr{display:flex;flex-direction:column;gap:var(--sp-tight)}
 /* recently deleted as a heading (A11Y-16) */
@@ -485,16 +485,11 @@ body{margin:0}
 .key i.H{background:transparent;border:2px solid var(--text-2)}
 .key i.D{background:transparent;border:2px dashed var(--text-1)}
 
-/* start view, driving panel, Car setup */
+/* start view, Car setup */
 .start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
 .start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:var(--sp-control-inset)}
 .start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
 .lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
-.drvp{display:flex;align-items:center;gap:var(--sp-panel);min-height:calc(157px + 150px*(var(--fsk) - 1));flex-shrink:0;padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep)}
-.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));min-width:0;min-height:calc(2em*var(--lh-value))}
-.seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
-.drvline{padding:0 0 var(--sp-tight)}
-.main.drive .prow{min-height:var(--h-drive)}
 .setcol{max-width:calc(var(--w-form)*var(--fsk))}
 /* LAYOUT-31: Display rows in labelled groups; the label is the gallery .dhead, aligned with the rows, the first row under it has no hairline */
 .setcol .grp{gap:0}
@@ -534,7 +529,6 @@ body{margin:0}
 .bchip .cw{position:absolute;right:3px;bottom:2px;width:14px;height:14px}
 .node .nbadge{right:auto;left:50%;top:-22px;transform:translateX(-50%)}
 /* the header A/B keeps its room while the driving panel shows the large one: Save does not move */
-.slot-hidden{visibility:hidden}
 /* the reason of the off Review step sits under that step */
 .stepwhy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:24px;margin-top:-8px}
 .stepwhy>*{grid-column:4;text-align:center}
@@ -591,7 +585,7 @@ body{margin:0}
 /* header stability (owner 2026-12-13): the chooser has a fixed width and Save keeps the width of its widest label in the strong weight, so no control moves when the state changes (NAV-43, COMP-41) */
 .head .menuw{flex:0 0 auto;width:calc(var(--fsk) * 300px)}
 .head .menuw .chooser{width:100%}
-.chooser .cname{flex:1 1 auto;min-width:0;text-align:start;line-height:var(--lh-value);overflow-wrap:anywhere}
+.chooser .cname{flex:1 1 auto;min-width:min-content;text-align:start;line-height:var(--lh-value);overflow-wrap:break-word}
 .chooser .muted{flex-shrink:0;margin-left:0}
 .stk>.ghost{font-weight:var(--fw-strong)}
 .why.hid,.rsub.hid{visibility:hidden}
@@ -600,11 +594,27 @@ body{margin:0}
 .sw.ghost,.btn.ghost{visibility:hidden}
 .seg>button.ghost,.seg.ghost{visibility:hidden}
 .tiles>.sw.ghost{grid-column:4}
-/* Tune with Linked/Front/Rear (both views): the chooser takes the room left, Revert keeps its room, and the slot has its own
-   reserved line (as the app; 10.26) */
-.head.hbig{flex-wrap:wrap;row-gap:var(--sp-related)}
-.head.hbig .menuw{flex:1 1 0;min-width:0;width:auto}
-.head.hbig .tslot{order:99;flex:1 0 100%;min-height:var(--h-control)}
+/* Tune with Linked/Front/Rear (both views) and font size 1.2 or more: the chooser takes the room left and Revert keeps its room
+   (as the app; 10.26). No reserved message line (owner 2026-12-13, LAYOUT-14): the message goes to its place in the screen */
+.head.hbig .menuw{flex:1 1 0;min-width:min-content;width:auto}
+/* LAYOUT-06 (2026-12-13): the chooser is never narrower than its longest word, the state word and the chevron; the name wraps only
+   between words. From font size 1.5 the header has 2 rows: the chooser and Revert, then A/B, the view and Save at the end */
+.head .menuw .chooser{min-width:min-content}
+.head.h2{flex-wrap:wrap;justify-content:flex-end;row-gap:var(--sp-related)}
+.hbr{flex-basis:100%;height:0}
+.hslot{flex:1 1 0;min-width:0;display:flex}
+/* a message place (LAYOUT-14, 2026-12-13). .mplace: the message takes the place of an always-present line (Tune: the spectrum key;
+   Speakers: the key under the drawing); the line keeps its room unseen, so nothing moves. .mrowp: the message takes the free end of
+   an always-present 48 dp row (Loudness and Car setup tabs, the Presets heading); Auto-tune: columns 1 and 2 of the step reasons row,
+   which is 48 dp high from font size 1.2 */
+.mplace{display:grid;align-items:center;min-height:var(--h-control)}
+.mplace>*{grid-area:1/1;min-width:0}
+.mplace.on>.mline{visibility:hidden}
+.mplace.off{min-height:0}
+.mrowp{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
+.mrowp>.tslot{min-height:var(--h-control)}
+.stepwhy.mhost{min-height:var(--h-control)}
+.stepwhy>.mc12{grid-column:1 / 3;display:flex;text-align:start}
 /* Basic: the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26) */
 .hidw{flex-shrink:0}
 .hidw>.hidn{align-self:center;justify-self:end}
@@ -650,10 +660,6 @@ body{margin:0}
 /* DATA-29: the sound chip curve and the passive "Label value" curve are solid, thinner, in text 3, with a direct label */
 .l-chip,.l-dot{stroke-dasharray:none;stroke-width:1.5}
 .dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
-/* the reserved caution line on Tune ("N bands not confirmed"): its twin keeps the room, so the graph never moves */
-.cline{display:grid;min-height:28px}
-.cline>*{grid-area:1/1;align-self:center}
-.cline .ghost{visibility:hidden}
 /* menu: a row of the preset and its "Load to B" (Full) */
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-tight)}
 .mitem.mb{display:inline-flex;grid-template-columns:none;align-items:center;justify-content:center;min-width:var(--h-control);padding:0 var(--sp-control-inset);font-size:var(--fs-cap);font-weight:var(--fw-medium);text-decoration:underline;white-space:nowrap}

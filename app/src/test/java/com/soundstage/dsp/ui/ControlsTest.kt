@@ -301,20 +301,6 @@ class ControlsTest {
 
     // ---------- HighBar 13.4.2 audit, pack 1 (tests name the rule they cover)
 
-    @Test fun `PLAT-30 editing is off while the car moves`() {
-        start(); c.setMovingForTest(true); rule.waitForIdle()
-        assertTrue("driving panel", shows("Stop the car to edit bands"))
-        val n = s.bands.size; showAdd(); tapDesc("Add band"); assertTrue("no band added", s.bands.size == n)
-        c.dialog(Dialog.Rename("rec3", "x")); assertTrue("no text entry", s.dialog == null)
-        // one Bypass while driving on Tune: the header one keeps its room unseen and out of the TalkBack order, so Save does
-        // not move (NAV-43); the driving panel holds the large one (review 2026-12-12: A/B was shown twice)
-        val on = hasText("Bypass") and androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.isEnabled()
-        assertTrue("one Bypass segment", rule.onAllNodes(hasText("Bypass") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().size == 1)
-        assertTrue("one enabled Bypass: the driving panel", rule.onAllNodes(on).fetchSemanticsNodes().size == 1)
-        rule.onAllNodes(on)[0].performClick(); rule.waitForIdle()
-        assertTrue("A/B still works", s.ab == Ab.BYPASS)
-    }
-
     @Test fun `DATA-07 a lost link turns the chip controls off`() {
         start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, linkLost = true, linkLostAt = System.currentTimeMillis())); rule.waitForIdle()
         assertTrue("says so", shows("Link lost"))
@@ -633,9 +619,7 @@ class ControlsTest {
         val g = s.editBands[0].gain
         acts.first { it.label == "More gain" }.action.invoke(); rule.waitForIdle()
         assertTrue("gain up", s.editBands[0].gain > g)
-        c.setMovingForTest(true); rule.waitForIdle()
-        assertTrue("no actions while driving", handles().isEmpty())
-        c.setMovingForTest(false); c.setStateForTest(s.copy(linkLost = true, linkLostAt = System.currentTimeMillis())); rule.waitForIdle()
+        c.setStateForTest(s.copy(linkLost = true, linkLostAt = System.currentTimeMillis())); rule.waitForIdle()
         assertTrue("no actions with the link lost", handles().isEmpty())
     }
 

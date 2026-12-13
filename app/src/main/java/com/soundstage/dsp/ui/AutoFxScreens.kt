@@ -101,8 +101,11 @@ fun ColumnScope.AutoScreen(c: Controller, s: UiState, host: Host) {
     // a reserved line, so the steps below do not move when a caution comes (STATE-26, LAYOUT-08); the off Review step says why
     // at its end, under the step (COMP-06)
     // the reason sits in the Review step's own column, under it (review 2026-12-12); a caution takes the other three
-    Row(Modifier.fillMaxWidth().heightIn(min = S.section * fsk()).padding(horizontal = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.tight)) {
-        Box(Modifier.weight(2f)) { a.error?.let { Status(Mark.CAUTION, it) } }
+    // where the header has no room, a message takes columns 1 and 2 (the row is 48 dp high then); a step error keeps them
+    // first, and the message shows when the error is gone (LAYOUT-14, owner 2026-12-13)
+    val msgHere = messageInScreen(s, fsk())
+    Row(Modifier.fillMaxWidth().heightIn(min = if (msgHere) S.h48 else S.section * fsk()).padding(horizontal = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.tight)) {
+        Box(Modifier.weight(2f)) { a.error?.let { Status(Mark.CAUTION, it) } ?: run { if (msgHere) MessageBeside(c, s) {} } }
         // under the Measure step: why it is off (J4, COMP-06); under Review: "Measure first"
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (!Controller.measureOpen(a) && !a.micDead) Txt(LEVEL_WHY, T.cap, p.muted, maxLines = 2) }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (a.result == null) Txt(REVIEW_WHY, T.cap, p.muted, maxLines = 2) }
@@ -465,14 +468,15 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current; val fx = s.fx
     // Basic hides Media effects (NAV-11): a tab saved in Full shows as Loudness and bass
     val tab = if (!s.full && s.fxTab == Controller.FX_MEDIA_TAB) 0 else s.fxTab
-    Seg(listOf("Loudness and bass", "Road noise", "Volume chain", "Media effects").let { if (s.full) it else it.dropLast(1) }, tab, { c.setTab(Screen.FX, it) }, name = "Loudness", tabs = true)
+    // where the header has no room, a message takes the free end of the tab row (LAYOUT-14, owner 2026-12-13)
+    MessageBeside(c, s) { Seg(listOf("Loudness and bass", "Road noise", "Volume chain", "Media effects").let { if (s.full) it else it.dropLast(1) }, tab, { c.setTab(Screen.FX, it) }, name = "Loudness", tabs = true) }
     // Basic hides the Media effects tab: each effect that is on says so here, with the way to it (review 2026-12-13, J7)
     val exactOnChip = s.exact && s.chipWritable
     val hiddenOn = if (s.full) emptyList() else listOfNotNull(if (fx.exactMedia && !exactOnChip) "Media gain correction" else null, if (fx.limiter) "Limiter" else null,
         if (fx.compressor) "Night compressor" else null)
     if (hiddenOn.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
         Box(Modifier.weight(1f, false)) { Status(Mark.NONE, "Media effects on: ${hiddenOn.joinToString(", ")}.") }
-        Pill("Show in Full view", whileDriving = true) { c.setFull(true); c.setTab(Screen.FX, Controller.FX_MEDIA_TAB) } }
+        Pill("Show in Full view") { c.setFull(true); c.setTab(Screen.FX, Controller.FX_MEDIA_TAB) } }
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -552,7 +556,7 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                                 if (i == 3) Pill("Open HK amp") { c.setTab(Screen.SPEAKERS, 2); c.go(Screen.SPEAKERS) } }
                             // the heading size, so the view keeps to 3 text sizes: 15, 18, 22 (LAYOUT-09); the head unit changes these
                             // values: a neutral cue on each change that fades with age (DATA-55, DATA-40); never cut (DATA-45)
-                            Txt(value, T.head.num(), if (value == "Not read" || LocalHold.current?.driving == false) p.muted else p.text1, cut = false,
+                            Txt(value, T.head.num(), if (value == "Not read" || LocalHold.current != null) p.muted else p.text1, cut = false,
                                 modifier = Modifier.changeHighlight(value).padding(horizontal = S.tight))
                         }
                     }

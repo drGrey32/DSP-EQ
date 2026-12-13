@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity(), Host {
         if (ok) { controller.micAllowed(); afterMic?.invoke() } else controller.micRefused(); afterMic = null }
     private var afterLocation: (() -> Unit)? = null
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false
-        if (ok) { afterLocation?.invoke(); controller.driveLockAllowed() } else controller.roadRefused(); afterLocation = null }
+        if (ok) afterLocation?.invoke() else controller.roadRefused(); afterLocation = null }
     /** The backup of all presets: Android's "create document" picker, then the file is written (J9). */
     private var pendingExport: Pair<String, String>? = null
     private val exportAll = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> hostBusy = false

@@ -93,19 +93,23 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
                 val w = CAR_SIZES.lastOrNull { it <= maxWidth && it / 2 <= maxHeight } ?: CAR_SIZES.first()
                 Canvas(Modifier.width(w).aspectRatio(2f).semantics { contentDescription = "Car with its speakers, the sound image and the delays" }) { car(s, p) }
             }
-            // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
-            Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = S.tight))
-            // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8); it says what each size means, so
-            // a larger mark does not read as a larger speaker (TELL-91; review 2026-12-12); the items wrap whole (A11Y-13)
-            val image = s.amp == "hk" && s.hk.known
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.related), horizontalArrangement = Arrangement.spacedBy(S.group), verticalArrangement = Arrangement.spacedBy(S.tight)) {
-                listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || image }.forEach { (k, l) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-                        Canvas(Modifier.width(16.dp).aspectRatio(1f)) { keyMark(k, p) }; Txt(l, T.cap, p.text2) }
+            // where the header has no room, a message takes the place of this key while it shows; nothing moves (LAYOUT-14,
+            // owner 2026-12-13)
+            MessageOver(c, s) { Column {
+                // the sizes and rings come from a model (1.5 dB a step), not a measurement (DATA-08)
+                Txt("Drawing, not a measurement", T.cap, p.muted, modifier = Modifier.padding(top = S.tight))
+                // the key uses the diagram's own shapes, so it reads in grayscale too (audit P8); it says what each size means, so
+                // a larger mark does not read as a larger speaker (TELL-91; review 2026-12-12); the items wrap whole (A11Y-13)
+                val image = s.amp == "hk" && s.hk.known
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = S.related), horizontalArrangement = Arrangement.spacedBy(S.group), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+                    listOf('L' to "Left", 'R' to "Right", 'S' to "Sub", 'I' to "Sound image", 'D' to "Delay").filter { it.first != 'I' || image }.forEach { (k, l) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+                            Canvas(Modifier.width(16.dp).aspectRatio(1f)) { keyMark(k, p) }; Txt(l, T.cap, p.text2) }
+                    }
+                    Txt(SIZE_KEY, T.cap, p.text2)
+                    if (image) Txt(RING_KEY, T.cap, p.text2)
                 }
-                Txt(SIZE_KEY, T.cap, p.text2)
-                if (image) Txt(RING_KEY, T.cap, p.text2)
-            }
+            } }
             }
             if (big) MoreBelow(drawScroll)
         }
@@ -185,11 +189,11 @@ private fun HkTab(c: Controller, s: UiState) {
         // "HK" in full once on the screen (COPY-02); paths with "then" (COPY-49)
         // a path in the text has a button to the place it names (COPY-30)
         s.amp != "hk" -> Column(Modifier.padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.related)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp chosen in Car setup, then This car.")
-            Pill("Open This car", whileDriving = true) { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
+            Pill("Open This car") { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
         // the car protocol says the amp is there: a wait with its time, Read again and an end state (J6)
         !hk.present && s.carProtocol == 439 -> HkWait(c, s)
         !hk.present -> Column(Modifier.padding(vertical = S.related), verticalArrangement = Arrangement.spacedBy(S.related)) { Status(Mark.NONE, "No factory Harman Kardon (HK) amp found. Check Car setup, then This car, then Amplifier.")
-            Pill("Open This car", whileDriving = true) { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
+            Pill("Open This car") { c.go(Screen.SYSTEM); c.setTab(Screen.SYSTEM, 0) } }
         else -> {
             fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
             fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
@@ -247,7 +251,7 @@ private fun AlignmentTab(c: Controller, s: UiState) {
         // the unit smaller than the value, on its baseline (P16, DATA-02); the sub-value size, so the view keeps to 3 sizes
         // (LAYOUT-09); a held value (link lost) is muted (DATA-18)
         if (now == null) Txt("Not read: the head unit has not sent it yet", T.cap, p.muted)
-        else ValueUnit(num(now * 0.08, 2), "ms", T.sub, if (LocalHold.current?.driving == false) p.muted else p.text1)
+        else ValueUnit(num(now * 0.08, 2), "ms", T.sub, if (LocalHold.current != null) p.muted else p.text1)
         // the target under the value, its room kept (J5); the cause and the next step are in the line under both delays
         Box { Unseen { Txt("Target ${ms(9.99)}", T.cap.num()) }; if (now != null && now != target) Txt("Target ${ms(target * 0.08)}", T.cap.num(), p.text2) }
     }
@@ -291,7 +295,7 @@ private fun HkWait(c: Controller, s: UiState) {
             if (sec < Controller.HK_END_S) Status(Mark.WAIT, "Waiting for the HK amp: $sec\u00A0s")
             else Status(Mark.CAUTION, HK_NO_ANSWER) }
         Box { Unseen { Pill("Read again", enabled = false) {} }
-            if (sec >= Controller.HK_READ_AGAIN_S) Pill("Read again", whileDriving = true) { c.readHkAgain() } }
+            if (sec >= Controller.HK_READ_AGAIN_S) Pill("Read again") { c.readHkAgain() } }
     }
 }
 const val HK_NO_ANSWER = "No answer from the HK amp in 15\u00A0s. Check that the car is on. Then tap Read again."

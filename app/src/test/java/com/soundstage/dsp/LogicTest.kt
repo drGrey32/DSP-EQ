@@ -412,7 +412,7 @@ class LogicTest {
         val bad = codeLines().filter { (n, l) -> n != "Theme.kt" && Regex("""heightIn\(min = \(?\d+(\.\d+)?\.dp|height = \d+(\.\d+)?\.dp""").containsMatchIn(l) }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
         val comp = java.io.File("src/main/java/com/soundstage/dsp/ui/Components.kt").readText()
-        assertTrue("Seg default height", comp.contains("height: Dp = S.hSeg"))
+        assertTrue("Seg segment height", comp.contains("heightIn(min = S.hSeg)"))
     }
 
     @Test fun `COPY-30 a text that names a place has a button to it`() {

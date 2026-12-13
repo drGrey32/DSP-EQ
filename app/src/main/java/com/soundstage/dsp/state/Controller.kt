@@ -84,7 +84,6 @@ class Controller(private val ctx: Context) {
     private val _state = MutableStateFlow(UiState(
         presets = store.load(), activeId = settings.activeId ?: "rec3", theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
         driverRight = settings.driverRight, exact = settings.exact,
-        driveLock = settings.driveLock,
         vcheck = settings.volBefore?.split('|')?.let { p -> VolumeCheck(done = true, applied = true, before = (p[0].toIntOrNull() ?: -1) to -1, beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: VolumeCheck(), motionSetting = settings.motion, reducedMotion = settings.motion != "system" || runCatching { !android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(false),
         spectrum = runCatching { SpectrumKind.valueOf(settings.spectrum.uppercase()) }.getOrDefault(SpectrumKind.MEDIA),
         speakers = SpeakerState(seatDriver = settings.seatDriver, distL = settings.distL, distR = settings.distR, distEntered = settings.distEntered,
@@ -330,7 +329,6 @@ class Controller(private val ctx: Context) {
             linked = if (p.rear != null || d?.second != null) false else it.linked, sel = settings.sel.coerceIn(0, (bands.size - 1).coerceAtLeast(0))) }
         schedulePush()
         runSystemCheck()
-        startDriveWatch()
     }
 
     fun showCurrentEq() = enterReady("stock", keepDraft = false)
@@ -663,10 +661,8 @@ class Controller(private val ctx: Context) {
     private var speedOn = false
     private val speedListener = android.location.LocationListener { loc ->
         val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else null
-        // moving above 10 km/h, parked again below 5 km/h (no flicker at a crawl)
-        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null), moving = it.driveLock && kmh != null && (if (it.moving) kmh > 5 else kmh > 10),
+        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null),
             roadHidden = if (it.roadHold && it.fx.roadOn && kmh?.toInt() != it.fx.speedKmh?.toInt()) it.roadHidden + 1 else it.roadHidden) }
-        if (_state.value.moving && _state.value.dialog.let { d -> d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.SpeakerModel }) set { it.copy(dialog = null) }
         val b = _state.value.fx.roadBoost()
         if (abs(b - lastRoad) >= 0.5) { lastRoad = b; schedulePush() }
     }
@@ -684,7 +680,7 @@ class Controller(private val ctx: Context) {
             set { it.copy(fx = it.fx.copy(speedNote = "No GPS speed: the GPS did not start. Try again.")) }; false
         }
     }
-    private fun stopSpeed() { if (_state.value.driveLock && speedOn) return; if (speedOn) runCatching { ctx.getSystemService(android.location.LocationManager::class.java).removeUpdates(speedListener) }; speedOn = false }
+    private fun stopSpeed() { if (speedOn) runCatching { ctx.getSystemService(android.location.LocationManager::class.java).removeUpdates(speedListener) }; speedOn = false }
     fun setRoad(on: Boolean? = null, amount: Int? = null, max: Int? = null) {
         on?.let {
             if (it && !startSpeed()) { settings.roadOn = false; set { s -> s.copy(fx = s.fx.copy(roadOn = false)) }; return }
@@ -1055,8 +1051,8 @@ class Controller(private val ctx: Context) {
      */
     fun otherCar(p: Preset, s: UiState = _state.value): List<String> = p.car?.differences(carHere(s)) ?: emptyList()
 
-    /** No text entry while the car moves (PLAT-30). A dialog closes the toast first (SURF-15). */
-    fun dialog(d: Dialog?) { if (d != null && _state.value.moving && (d is Dialog.Rename || d is Dialog.SaveAs || d is Dialog.Number || d is Dialog.SpeakerModel)) return
+    /** A dialog closes the toast first (SURF-15). No driving lock (owner 2026-12-13): every dialog opens while the car moves. */
+    fun dialog(d: Dialog?) {
         // a warning dialog counts as shown; closed without going on, as heeded (STATE-50)
         val old = _state.value.dialog
         warnId(d)?.let { if (warnId(old) != it) warningShown(it) }
@@ -1088,23 +1084,6 @@ class Controller(private val ctx: Context) {
     /** The full reveal played in this session (MOT-51). */
     @Volatile var revealedThisSession = false; private set
 
-    // ---------- driving lock (PLAT-30): the speed from the head unit's GPS; with no location permission it says so
-    private fun startDriveWatch() {
-        val s = _state.value
-        if (!s.driveLock) return
-        val ok = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!ok) { set { it.copy(driveLockNote = "Needs location: allow it to use the lock.") }; return }
-        set { it.copy(driveLockNote = null) }
-        startSpeed()
-    }
-    fun setDriveLock(on: Boolean) {
-        settings.driveLock = on
-        set { it.copy(driveLock = on, moving = if (on) it.moving else false, driveLockNote = if (on) it.driveLockNote else null) }
-        if (on) startDriveWatch() else if (!_state.value.fx.roadOn) { speedOn.let { if (it) runCatching { ctx.getSystemService(android.location.LocationManager::class.java).removeUpdates(speedListener) } }; speedOn = false }
-    }
-    /** Location allowed from the lock row. */
-    fun driveLockAllowed() = startDriveWatch()
-    @androidx.annotation.VisibleForTesting internal fun setMovingForTest(m: Boolean) = set { it.copy(moving = m) }
 
     // ---------- motion (MOT-08): Android "Remove animations" or the app's own setting
     /** Cabin light (COPY-30, A11Y-34): "Follow music" (false) or "Still" (true). The spectrum is not changed. */
@@ -1126,11 +1105,11 @@ class Controller(private val ctx: Context) {
     /**
      * Display, the changed settings and their defaults (COMP-28): each changed row shows "Changed. Default: …" and Reset.
      * Defaults: Controls Basic, Motion System, Cabin light Follow music, Theme Automatic, Contrast Standard, Text spacing
-     * Normal, Driver side Left, Lock editing while driving On.
+     * Normal, Driver side Left.
      */
     fun resetSetting(key: String) = when (key) {
         "controls" -> setFull(false); "motion" -> setMotion("system"); "cabin" -> setCabinLight(false); "theme" -> setTheme(ThemeMode.AUTO)
-        "contrast" -> setContrast(false); "spacing" -> setTextSpacing(0); "side" -> setDriverRight(false); "lock" -> setDriveLock(true); else -> Unit }
+        "contrast" -> setContrast(false); "spacing" -> setTextSpacing(0); "side" -> setDriverRight(false); else -> Unit }
 
     // ---------- notification (PLAT-26, NAV-26): asked only from the Car setup row that names it
     /** The Android answer to the notification request from the Car setup row. */
