@@ -53,7 +53,7 @@ number is more exact than it is.
 | Screen | Posture | What it sets |
 |---|---|---|
 | Tune, Speakers, Auto-tune, Processing, System | Sovereign, parked | Persistent navigation (rail), quiet chrome, controls and rows of 48 dp (touch), dense values |
-| Presets | Sovereign, with the driving rules of PLAT-30 | Rail, 48 dp controls and 56 dp rows when parked. While driving: rows 64 dp, Load and Load to B only, no text entry, no Rename or Save as dialog, Delete and Import off |
+| Presets | Sovereign, with the driving rules of PLAT-30 | Rail, 48 dp controls and 56 dp rows when parked. While driving: rows 64 dp, Load and Load to B only, no text entry, no Rename or Save a copy dialog, Delete and Import off |
 | Tune while driving (the driving panel) | Transient | A / B / Bypass at 64 dp, the preset name, the graph read only; one caution "Stop the car to edit bands" |
 
 The old row "Presets and A/B while driving: Transient" is replaced: Presets keeps the rail and its parked controls,
@@ -294,14 +294,14 @@ Revision 5 (owner, 2026-12-06: "do all" of the next UI/UX items):
 | First start after an update (J9) | Start view "The head-unit software changed": software dates, service version, chip, direct access "Not writable", "Your tune: Not in the head unit". Two outcomes named on the buttons: "Keep the head-unit settings" and "Apply “Recommended v3, WRX HK”". Then the Tune legend shows "Exact is off" (triangle) and the Exact switch is off and disabled; System, Head unit shows "Not writable since the update" | COMP-12, STATE-12 |
 | Volume guide (J7) | Processing, Volume chain: the four stages on the left; on the right "Find the stage that clips": 4 volumes measured with the microphone, a triangle at the one that clips, suggested offset and HK amp values, "Apply these values", then "Applied" and "Restore 78 % and 38". The stage values say "Set by the app" after Apply. The header Save is not filled on this tab, so the view has one primary | STATE-12, COMP-01, DATA |
 | New status marks | Waiting (open ring) and not checked (dash, text-3), in the gallery | STATE-02, TELL-82 |
-| Design-review control | System, Display, "Start state" (design review only, not in the app): opens each start view | Prototype only |
+| Design-review control | System, Display and driving, "Start state" (design review only, not in the app): opens each start view | Prototype only |
 
 Revision 6 (owner, 2026-12-06: "make the EQ bigger and the buttons smaller; remove redundant info; clear labels need
 no description; clean up the screens"):
 
 | Change | Value | Rule |
 |---|---|---|
-| Graph | About 380 dp tall (was about 260): header 48 (was 64), no visible title, bands area 133 (was 212) | owner |
+| Graph | About 380 dp tall (was about 260): header 48 (was 64), no visible title, bands area 157 dp (was 212; 133 until 2026-12-13, when the count line took 2 lines); `157 + 150 × (font scale − 1)` dp at a larger font (194.5 at 1.25). The graph well has a minimum of 88 dp × font scale (was 120) | owner |
 | Controls | Buttons, steppers and switches 48 dp (were 56 and 52); segments 44 in a 48 track; rail tiles 76 with 44 icon tiles | A11Y-02 (48 dp kept) |
 | Tune text | No legend, no readout line, no source tags in the value tiles; only cautions in the graph (chip error over 1 dB, front/rear, exact filters off). Exact filters moved to System, Head unit | owner, TELL-54 |
 | Value tile | One row: −, label over value (28), + | owner |
@@ -388,7 +388,7 @@ asked to fix all, with the recommendations. Design changes:
   and the Thiele–Small names spelled out.
 - **Terms** (COPY-12): "sound chip" (not DSP chip); "preset" for a saved EQ (not tune); "head-unit EQ" for what the
   chip holds; "Automatic" theme; "Read again" (Head unit) and "Check again" (system check).
-- **Design review states** (System, Display): "Media capture" adds "No sound"; "Faults" shows Not confirmed, Save
+- **Design review states** (System, Display and driving): "Media capture" adds "No sound"; "Faults" shows Not confirmed, Save
   fails and Check fails.
 
 ### Revision 10: HighBar 13.4.2 audit (2026-12-09)
@@ -405,11 +405,11 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 |---|---|---|
 | Control edge token | New token `--edge` (app `Pal.edge`): Night oklch(.56 .010 265), Day oklch(.58 .010 265). 1 px on secondary pills, round buttons, the segment track, the switch track (off), the text field; 2 px on the unchecked radio ring. The primary button (accent fill) has no edge. A disabled pill keeps its edge and dims its label | COMP-43, COMP-02, COMP-30, A11Y-09, SURF-12, COL-35 |
 | Selected segment | s3 fill and a 1 px `--text-2` border (not a tone step only) | A11Y-09, SURF-12 |
-| Selection bar | A selected list row and a selected band chip: s3 fill and a 4 dp accent bar at the left edge (`--sel-bar`). No full accent ring | COMP-20, COMP-40 |
+| Selection bar | A selected list row and a selected band chip: `--sel-fill` (the s3 value) and a 4 dp accent bar at the left edge (`--sel-bar`). No full accent ring | COMP-20, COMP-40 |
 | Focus ring | Every control and the dialog title (it takes the focus when a dialog opens): 2 dp accent ring at 2 dp offset, outside the control's edge, when focus is visible; never clipped by the control or its scroll area (round 3, 10.20). It is the only full ring | A11Y-03, COMP-40 |
 | Switch track | On: a neutral track in `--text-1` with the knob in the page colour, and the word. The accent stays for selection, focus and the one primary button | COL-21, COL-25 |
 | Figures | `tnum` only on number styles (values, axis labels, band chips, steppers, counts; class `.num`, app `TextStyle.num()`). Body text and labels keep proportional figures (cv05 cv08 ss03 stay) | TYPE-15, TELL-47 |
-| Line height | Copy 1.45, caption 1.35, labels and headings 1.25, values and display sizes 1.15 (`--lh-copy`, `--lh-label`, `--lh-value`) | TYPE-20 |
+| Line height | Copy 1.45, caption 1.35, labels and headings 1.25, values and display sizes 1.15 (`--lh-copy`, `--lh-label`, `--lh-value`). Note style (toggletips, `.note`, status lines `.st`): 15 sp at 1.5 (`--lh-note`; 1.74 with Wider and 1.8 with Widest text spacing) | TYPE-20, TYPE-11 |
 | Optical size | Inter `opsz` 32 for 22 sp and larger (heading, sub-value, title, value); the text cut (14) below | TYPE-24 |
 | Dialog body | Dialog bodies and instructions in body size 18 and `--text-1` (were caption 15 in `--text-2`) | TYPE-42 |
 | Spectrum hue | 200 (cyan-teal), 52° from the accent (252); was 240 | COL-26 |
@@ -427,7 +427,7 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Recently deleted | A deleted preset also goes to "Recently deleted" at the end of the Presets list for the session, each row with "Restore" | A11Y-26, STATE-07 |
 | Link lost | Header slot: caution triangle and "Link lost 12 s ago: reconnecting" (the age counts). Chip values show in `--text-3` (held, not current). Every control that writes to the chip is off until the link is back. Save stays on (it writes a file) | DATA-07, STATE-18, DATA-18 |
 | Start view | Rows come from the real state: "Head-unit service" with the wait mark and "Connecting", "Sound chip" with "Reading", then "Connected" and "C32107" | DATA-12 |
-| Motion setting | System, Display: "Motion" with "System" and "Reduced". Reduced (or Android "Remove animations"): the auto-tune result shows at once, the spectrum redraws at 4 per second, the cabin light holds still | MOT-08, MOT-09, MOT-35 |
+| Motion setting | System, Display and driving: "Motion" with "System" and "Reduced". Reduced (or Android "Remove animations"): the auto-tune result shows at once, the spectrum redraws at 4 per second, the cabin light holds still | MOT-08, MOT-09, MOT-35 |
 | Driving lock and driving panel | See 10.9 | PLAT-30, PLAT-29, A11Y-36 |
 | Microphone permission | One line before the Android request: "The app asks for the microphone to measure the sound in the car." Refused: inline caution "Microphone not allowed. The app cannot measure." with "Ask again"; after 2 refusals "Open app settings". The Mic spectrum segment does the same | PLAT-26 |
 | No request on load | No permission or consent request when a screen opens. Media capture is asked only from "Allow capture", the microphone only from its button or the Mic segment | NAV-26, A11Y-20 |
@@ -454,8 +454,8 @@ that was not done, it says "Not done" and why. No result in this revision is inv
 | Choice pair | The start view "updated" shows "Keep the head-unit EQ" (with "Recommended" under it) and "Load “X”" in the same secondary style | ETHIC-04, STATE-29 |
 | Status slots | Status lines in Presets and Auto-tune have a reserved slot (no push-down) | LAYOUT-08, STATE-26 |
 | Each name once | Presets shows the active name once in the list tag "In use" and once in the header. Volume chain drops "4 volumes" | LAYOUT-13, TELL-48 |
-| Long preset name | Cut in the middle ("Night drive, wi…stage 3"); the full name in the Presets detail | LAYOUT-06 |
-| Theme tile | The rail theme tile switches Night and Day in one tap. "Automatic" is in System, Display | NAV-07, PLAT-31 |
+| Long preset name | Wraps to 2 lines in the chooser; at 3 lines it takes the caption size (changed on 2026-12-13: it was cut in the middle); the full name is in the Presets detail | LAYOUT-06 |
+| Theme tile | The rail theme tile switches Night and Day in one tap. "Automatic" is in System, Display and driving | NAV-07, PLAT-31 |
 | Delete preset | Always shown; off for read-only and in-use presets, with the reason under it | NAV-43 |
 | Palette roles | App palette fields have role comments; band colours are not used for speakers | COL-01, COL-03 |
 
@@ -479,95 +479,108 @@ Neutral lean: hue 265°, peak chroma 0.010
 
 | Token | Role | Surface | Night OKLCH | Night: WCAG on page (on s2) | Day OKLCH | Day: WCAG on page (on s2) | APCA Lc on page N / D | Reason (COL-31) |
 |---|---|---|---|---|---|---|---|---|
-| `--bg` | Page | Page | .15 .004 265 | — | .95 .004 265 | — | — | Night: dark band of COL-08 for a dimmed dash; Day: 10.3 (COL-47) |
-| `--s1` | First tone step: car-diagram cabin, floating panels | Page | .215 .008 265 / .92 | 1.11 | .995 .002 265 / .94 | 1.13 | — | One tone step over the page (SURF-08) |
-| `--s2` | Control fill; dialog | Page | .27 .009 265 | 1.31 | .89 .006 265 | 1.20 | — | Controls read as a step from the page; the edge gives 3:1 |
-| `--s3` | Selected fill; toast; Day round buttons | Page | .33 .010 265 | 1.61 | .985 .002 265 | 1.11 | — | One step above s2 for "selected" |
-| `--well` | Plot and diagram ground | Page | .20 .008 265 | 1.09 | .985 .002 265 | 1.11 | — | Both themes: a 1 px `--sep` edge (SURF-08, SURF-28); Night: one step above the page; Day: white plot paper (10.4) |
+| `--bg` | Page | Page | .15 .004 265 | 1.00 (the base) | .95 .004 265 | 1.00 (the base) | 0 / 0 | Night: dark band of COL-08 for a dimmed dash; Day: 10.3 (COL-47) |
+| `--s1` | Car-diagram cabin fill, inside the well (no level of its own, 10.4) | Page | .215 .008 265 / .92 | 1.11 | .995 .002 265 / .94 | 1.13 | 0 / 0 | One tone step over the page (SURF-08) |
+| `--s2` | Control fill; dialog | Page | .27 .009 265 | 1.31 | .89 .006 265 | 1.20 | 0 / 9 | Controls read as a step from the page; the edge gives 3:1 |
+| `--s3` `--sel-fill` `--float` `--diag-part` | Four roles with one value (COL-01): s3 is the base step; `--sel-fill` is the selected segment, tab, step, band chip, preset row, current measuring position and open chooser; `--float` is the menu, toggletip and header message; `--diag-part` is the car drawing trim and seats | Page | .33 .010 265 | 1.61 | .985 .002 265 | 1.11 | 0 / 0 | One step above s2 for "selected" and "in front". Each role has its own token, so a role can change its value alone. Hover and pressed on them: `--hv-3` and `--pr-3` |
+| `--well` | Plot and diagram ground | Page | .20 .008 265 | 1.09 | .985 .002 265 | 1.11 | 0 / 0 | Both themes: a 1 px `--sep` edge (SURF-08, SURF-28); Night: one step above the page; Day: white plot paper (10.4) |
 | `--edge` | Outline of a control | Page (s2) | .56 .010 265 | 4.23 (3.24) | .58 .010 265 | 3.70 (3.08) | 29 / 60 | Non-text 3:1 on page and s2 (WCAG 1.4.11) |
-| `--trk` | Switch track, off (with `--edge`) | Page | .40 .010 265 | 2.14 | .74 .008 265 | 1.99 | — | The edge gives the 3:1 boundary; the knob gives the state (knob on track 8.20 / 2.31) |
-| `--knob` | Switch knob | Page | .96 .003 265 | 17.51 | 1 0 0 | 1.16 | — | Lightest step; Day knob has a shadow (floating) |
-| `--sep` | Hairline between regions | Page | .96 .004 265 / .10 | 2.65 | .2 .01 265 / .10 | 1.10 | — | Quiet split; not a control boundary |
-| `--scrim` | Behind a dialog | Page | .08 .01 265 / .62 | — | .3 .01 265 / .45 | — | — | Dims the page under a dialog (SURF-14: Night alpha .62 is a baseline finding, owner decision 2026-12-09) |
-| `--grid` | Plot grid | Well | .27 .010 265 | 1.20 on well | .92 .005 265 | 1.21 on well | — | Faint reference lines; data stays in front |
-| `--grid-zero` | 0 dB line | Well | .38 .010 265 | 1.81 on well | .70 .008 265 | 2.56 on well | — | One stronger reference line |
+| `--trk` | Switch track, off (with `--edge`) | Page | .40 .010 265 | 2.14 | .74 .008 265 | 1.99 | 11 / 36 | The edge gives the 3:1 boundary; the knob gives the state (knob on track 8.20 / 2.31) |
+| `--knob` | Switch knob | Page | .96 .003 265 | 17.51 | 1 0 0 | 1.16 | 99 / 9 | Lightest step; the knob has the 1 px `--dlg-ring` and a shadow in both themes (floating) |
+| `--sep` | Hairline between regions | Page | .96 .004 265 / .10 | 2.65 | .2 .01 265 / .10 | 1.10 | 16 / 0 | Quiet split; not a control boundary |
+| `--scrim` | Behind a dialog. Not text: the cells are the page under the scrim against the page | Page | .08 .01 265 / .50 | 1.03 | .3 .01 265 / .45 | 1.70 | 0 / 28 | Dims the page under a dialog. Night alpha .50 is inside SURF-14 (.30 to .50) since 2026-12-13 (was .62) |
+| `--grid` | Plot grid | Well | .27 .010 265 | 1.20 on well | .92 .005 265 | 1.21 on well | 0 / 10 | Faint reference lines; data stays in front |
+| `--grid-zero` | 0 dB line | Well | .38 .010 265 | 1.81 on well | .70 .008 265 | 2.56 on well | 8 / 49 | One stronger reference line |
 | `--text-1` | Values, labels, the sum curve | Page (s2) | .94 .003 265 | 16.50 (12.64) | .18 .004 265 | 16.25 (13.52) | 95 / 95 | Text at the top of the ramp (L 0.90–0.95, COL-36) |
-| `--text-2` | Secondary text | Page (s2) | .80 .005 265 | 10.53 (8.07) | .36 .008 265 | 9.39 (7.81) | 67 / 85 | ≥ 4.5:1 on every surface |
-| `--text-3` | Captions, units, held values | Page (s2) | .72 .006 265 | 7.93 (6.07) | .46 .008 265 | 6.16 (5.12) | 53 / 75 | ≥ 4.5:1 on every surface (on s3: 4.93 / 6.83) |
+| `--text-2` | Secondary text | Page (s2) | .845 .005 265 | 12.24 (9.38) | .36 .008 265 | 9.39 (7.81) | 75 / 85 | ≥ 4.5:1 on every surface. Night was .80 (APCA Lc 67): raised on 2026-12-13 (COL-18) |
+| `--text-3` | Captions, units, held values | Page (s2) | .765 .006 265 | 9.32 (7.14) | .46 .008 265 | 6.16 (5.12) | 61 / 75 | ≥ 4.5:1 on every surface (on s3: 5.79 / 6.83). Night was .72 (APCA Lc 53): raised on 2026-12-13 (COL-18) |
 | `--accent` | Selection bar, focus ring, accent lines | Page (s2) | .70 .15 252 | 7.37 (5.65) | .55 .181 255 | 4.26 (3.55) | 50 / 63 | Blue: the one hue that has no warning meaning in car telltales (ISO 2575: red, amber, green carry status) |
 | `--accent-fill` | The one primary button; the current rail tile | Page | .54 .184 256 | 3.81 | .52 .177 256; P3 screens .52 .20 256 | 4.85 | 27 / 67 | Fill at 3:1 on the page; on-accent text on it 5.02 / 5.46 |
-| `--on-accent` | Text on the accent fill | Accent fill | .99 .002 265 | 5.02 on fill | .99 .002 265 | 5.46 on fill | — | ≥ 4.5:1 on the fill |
-| `--hv-0` `--pr-0` | Hover and pressed of a control on the page (COL-05) | Page | .215 .008 265; .27 .009 265 | solid steps | .91 .005 265; .87 .006 265 | solid steps | — | The next and the following step of the ramp, not a text overlay |
-| `--hv-2` `--pr-2` | Hover and pressed of a control on s2 | Page | .33 .010 265; .38 .010 265 | solid steps | .86 .006 265; .82 .007 265 | solid steps | — | The same rule, one step up |
-| `--hv-3` `--pr-3` | Hover and pressed of a selected item | Page | .38 .010 265; .43 .010 265 | solid steps | .995 .001 265; 1.0 0 265 | solid steps | — | The same rule, on s3. Day: a selected control (raised, .985) moves away from the page on hover and press, as in Night; the steps are small (ΔL .01 and .015) because white ends the ramp, and the press keeps its second cue, a 1 dp shift (COMP-40) |
-| `--a-hv` `--a-pr` | Hover and pressed of the primary fill | Page | .50 .170 256; .46 .155 256 | on-accent 5.94; 7.04 | .48 .164 256; .44 .15 256 | on-accent 6.47; 7.67 | — | Darker than rest: more contrast with the text (COMP-40) |
-| `--caution` | Triangle mark, always with a word | Page | .80 .12 80 | 10.42 | .58 .12 80 | 3.76 (3.13 on the control fill s2) | 67 / 60 | Amber: car telltale convention (ISO 2575); mark only, the word is in `--text-1`. Hue 80 and chroma .12 in both themes; the values keep the COL-28 pair count as recorded (Night 6, Day 10) |
+| `--on-accent` | Text on the accent fill | Accent fill | .99 .002 265 | 5.02 on fill | .99 .002 265 | 5.46 on fill | 78 / 80 on fill | ≥ 4.5:1 on the fill |
+| `--hv-0` `--pr-0` | Hover and pressed of a control on the page (COL-05) | Page | .215 .008 265; .27 .009 265 | 1.12; 1.31 | .91 .005 265; .87 .006 265 | 1.13; 1.28 | 0; 0 / 0; 13 | The next and the following step of the ramp, not a text overlay |
+| `--hv-2` `--pr-2` | Hover and pressed of a control on s2 | Page | .33 .010 265; .38 .010 265 | 1.61; 1.96 | .86 .006 265; .82 .007 265 | 1.32; 1.51 | 0; 9 / 15; 22 | The same rule, one step up |
+| `--hv-3` `--pr-3` | Hover and pressed of an item on the s3 value (selected, menu, toggletip, header message) | Page | .38 .010 265; .43 .010 265 | 1.96; 2.43 | .995 .001 265; 1.0 0 265 | 1.14; 1.16 | 9; 14 / 8; 9 | The same rule, on s3. Since 2026-12-13 the float fill uses these two, because hv-2 and pr-2 were the same tone as s3 and showed no change. Day: the steps are small (ΔL .01 and .015) because white ends the ramp, and the press keeps its second cue, a 1 dp shift (COMP-40) |
+| `--a-hv` `--a-pr` | Hover and pressed of the primary fill | Page | .50 .170 256; .46 .155 256 | on-accent 5.94; 7.04 | .48 .164 256; .44 .15 256 | on-accent 6.47; 7.67 | 83; 87 / 85; 89 (on-accent text on the fill) | Darker than rest: more contrast with the text (COMP-40) |
+| `--caution` | Triangle mark, always with a word | Page | .80 .13 72 | 10.33 | .58 .13 62 | 3.84 (3.20 on the control fill s2) | 66 / 61 | Amber: car telltale convention (ISO 2575); mark only, the word is in `--text-1`. Hue 72 (Night) and 62 (Day) are 28° and 38° from band 2 (was 80 in both themes). Day lightness is held by the 3:1 of the mark on s2 |
 | `--danger` | Octagon mark, always with a word | Page | .70 .18 25 | 6.79 | .54 .19 25 | 4.82 | 47 / 66 | Red: car telltale convention (ISO 2575) |
-| `--dlg-ring` | Night dialog edge | Page | .96 .004 265 / .12 | 2.98 | none | — | — | Night floating layer needs a ring (SURF-09) |
-| `--spec-top`, `--spec-bottom`, `--spec-edge` | Live spectrum fill (top, bottom) and line | Page | .72 .11 200 / .70, / .02; .86 .09 200 | edge 13.28 | .60 .10 200 / .45, / .02; .46 .078 200 | edge 5.93 | — | Hue 200: 52° from the accent, so live data is not read as a selection (COL-26) |
-| `--amb-1`, `--amb-2`, `--amb-3` | Cabin ambient light | Page | .62 .17 255 / .32; .58 .15 305 / .16; .60 .10 200 / .10 | — | .80 .10 250 / .35; .85 .08 310 / .25; .86 .07 200 / .20 | — | — | Car ambient lighting (OEM cabin light, 2015 to now); owner deviation TELL-01/26 |
-| `--b1` to `--b8` | EQ band identity only (with the band number) | Page | .76 .14 350; .82 .14 100; .82 .15 135; .78 .12 175; .74 .12 225; .72 .14 285; .74 .16 315; .80 .09 50 | 8.58; 11.36; 11.78; 10.36; 8.79; 7.65; 7.98; 10.27 | .52 .17 350; .52 .10 100; .50 .14 140; .50 .09 180; .50 .105 235; .50 .17 285; .50 .17 315; .50 .09 50 | 5.24; 4.73; 4.91; 4.94; 5.08; 5.53; 5.67; 5.36 | 52–73 / 67–72 | Pro-audio EQ convention: one colour per band; never status (status has a shape and a word) |
-| `--on-band` | Number on a band chip | Page | .15 .004 265 | 7.65–11.78 on the bands | .99 .002 265 | 5.32–6.38 on the bands | — | ≥ 4.5:1 on each band colour |
+| `--dlg-ring` | The 1 px edge of a floating layer: dialog, menu, toggletip, header message, switch knob | Page | .96 .004 265 / .12 | 2.98 | .2 .01 265 / .16 | 1.18 | 19 / 8 | Night: a ring and a tone step (SURF-09). Day (since 2026-12-13, was none): the ring is one of three cues with the tone step of s3 over the page (ΔE 2.48) and the shadow (SURF-28, SURF-08) |
+| `--spec-top`, `--spec-bottom`, `--spec-edge` | Live spectrum fill (top, bottom) and line | Page | .72 .11 200 / .70, / .02; .86 .09 200 | edge 13.28 | .60 .10 200 / .45, / .02; .46 .078 200 | edge 5.93 | 81 / 73 (edge) | Hue 200: 52° from the accent, so live data is not read as a selection (COL-26). The fill has a middle stop mixed in OKLab (COL-10) |
+| `--amb-1`, `--amb-2`, `--amb-3` | Cabin ambient light. Not text: the cells are the light over the page, against the page | Page | .62 .17 255 / .32; .58 .15 305 / .16; .60 .10 200 / .10 | 2.39; 1.53; 1.42 | .80 .10 250 / .35; .85 .08 310 / .25; .86 .07 200 / .20 | 1.15; 1.08; 1.05 | 14; 0; 0 / 0; 0; 0 | Car ambient lighting (OEM cabin light, 2015 to now); owner deviation TELL-01/26. Text never sits on the raw light: it sits on the page, a plate or a control |
+| `--qr-light` `--qr-dark` | QR code ground and modules (COL-37). Not text: the cells are the modules on the ground | QR ground | .88 .004 265; .15 .004 265 | 13.70 | 1 0 0; .15 .004 265 | 19.67 | 83 / 106 | The ground is softer than the Night page light so the code does not glare; both themes keep a scan contrast of 13:1 or more. The modules are the same in both themes |
+| `--b1` to `--b8` | EQ band identity only (with the band number) | Page | .76 .14 350; .90 .14 100; .66 .15 140; .78 .12 175; .70 .11 212; .68 .15 295; .79 .14 322; .80 .09 50 | 8.58; 14.71; 6.68; 10.36; 7.65; 6.49; 9.61; 10.27 | .52 .17 350; .55 .105 100; .39 .11 140; .50 .09 180; .47 .08 212; .46 .17 295; .55 .17 322; .50 .09 50 | 5.24; 4.17; 7.95; 4.94; 5.71; 6.67; 4.59; 5.36 | 45–87 / 63–81 | Pro-audio EQ convention: one colour per band; never status (status has a shape and a word). Values of 2026-12-13 (COL-26, COL-28) |
+| `--on-band` | Number on a band chip | Page | .15 .004 265 | 6.49–14.71 on the bands | .99 .002 265 | 4.68–8.94 on the bands | 47–87 / 77–93 on the bands | ≥ 4.5:1 on each band colour |
 
 Changes in revision 11 against the table of revision 10: Night `--text-1` .94 (the old table said .96; the code had .94);
-Night `--caution` .80 .12 80 and Day `--caution` .58 .12 80 (final fixes below; the old table said .82 .14 and .60 .14 70); every neutral has hue 265 (the app had 275 on `--s1`; `--on-accent`,
-`--on-band`, `--sep`, `--dlg-ring`, `--inset` and the shadows had no hue); Day page L .95; band hues (below). Day bands
-2, 4 and 5 keep their L and hue with the chroma at the sRGB edge. `--inset` (an inner shadow) is defined and not used in a
-rule.
+every neutral has hue 265 (the app had 275 on `--s1`; `--on-accent`, `--on-band`, `--sep`, `--dlg-ring`, `--inset` and
+the shadows had no hue); Day page L .95. `--inset` (an inner shadow) is defined and not used in a rule.
+
+**Changes of 2026-12-13 (revision 12; owner decision, COL-18, COL-26, COL-28, SURF-14, SURF-28).** The table above has
+the new values. Night `--text-2` .80 to .845 and `--text-3` .72 to .765 (APCA Lc on the page 67 to 75 and 53 to 61). The
+band colours (Night: b2 .90 .14 100, b3 .66 .15 140, b5 .70 .11 212, b6 .68 .15 295, b7 .79 .14 322; Day: b2 .55 .105
+100, b3 .39 .11 140, b5 .47 .08 212, b6 .46 .17 295, b7 .55 .17 322). `--caution` Night .80 .13 72, Day .58 .13 62.
+Night `--scrim` alpha .62 to .50. Day `--dlg-ring` from none to .2 .01 265 / .16. New tokens `--sel-fill`, `--float`,
+`--diag-part` (each with the s3 value), `--qr-light` and `--qr-dark`. The hover and pressed fill of the float layer is
+`--hv-3` and `--pr-3`. `design/check-colours.py` and `python3 design/tokens-to-kotlin.py --check` read the same style
+sheet.
 
 Gamut (COL-34, HighBar 17): every token is inside sRGB at its L and hue (`python3 design/tokens-to-kotlin.py --check`).
-Night `--accent-fill` (was .54 .19 256) and Day `--accent` (was .55 .19 255), `--accent-fill` (was .52 .20 256),
-`--caution` (was .60 .14 70; later .58 .12 80, see the final fixes) and `--spec-edge` (was .46 .08 200) keep their L and hue, with the chroma lowered to the sRGB
+Day `--accent`, `--accent-fill`, `--caution` and `--spec-edge` keep their L and hue, with the chroma lowered to the sRGB
 edge. P3 adds 10 % or more chroma only to Day `--accent-fill` (13 %), so only that token has a P3 value, in
 `@media (color-gamut: p3)`. The generated Kotlin file holds the sRGB value of that token.
 
-**Band hues and distances (DATA-28, revision 11).** Band 1 was at hue 25 (the danger hue) and band 2 at 75 (caution 80).
-New hues: 350, 100, 135, 175, 225, 285, 315, 50 (Day: 350, 100, 140, 180, 235, 285, 315, 50). Lightness and chroma
-stay. Minimum distances, in degrees of hue, from `design/check-colours.py`:
+**Band hues and distances (DATA-28, revision 12).** The hues are 350, 100, 140, 175, 212, 295, 322, 50 (Day: 350, 100,
+140, 180, 212, 295, 322, 50). Minimum distances, in degrees of hue, from `design/check-colours.py`:
 
 | Pair | Night | Day | Limit (DATA-28, CSW example) |
 |---|---|---|---|
-| Band to danger (25) | band 1 at 35, band 8 at 25; the others at 70 or more | band 1 at 35, band 8 at 25; the others at 70 or more | 13 or more |
-| Band to caution (80 Night, 70 Day) | band 2 at 20, band 8 at 30 | band 8 at 20, band 2 at 30 | no limit in the rule; kept at 20 or more |
-| Band to accent (252 Night, 255 Day) | band 5 at 27, band 6 at 33 | **band 5 at 20**, band 6 at 30 | 22 or more |
-| Band to band | 30 (bands 6 and 7), then 35 | 30 (bands 6 and 7), then 35 | 24 or more |
-| Chroma of a band | 0.09 to 0.16: **band 8 is under 0.12** | 0.09 to 0.17: **bands 2, 4, 5 and 8 are under 0.12** | 0.12 or more |
+| Band to danger (25) | band 1 at 35, band 8 at 25; the others at 63 or more | band 1 at 35, band 8 at 25; the others at 63 or more | 13 or more |
+| Band to caution (72 Night, 62 Day) | band 8 at 22, band 2 at 28; the others at 68 or more | **band 8 at 12**, band 2 at 38; the others at 72 or more | no limit in the rule; kept at 20 or more |
+| Band to accent (252 Night, 255 Day) | band 5 at 40, band 6 at 43 | band 6 at 40, band 5 at 43 | 22 or more |
+| Band to band | 27 (bands 6 and 7), 28 (bands 1 and 7), then 35 | 27 (bands 6 and 7), 28 (bands 1 and 7), then 32 | 24 or more |
+| Chroma of a band | 0.09 to 0.15: **bands 5 and 8 are under 0.12** | 0.08 to 0.17: **bands 2, 3, 4, 5 and 8 are under 0.12** | 0.12 or more |
 
-Two limits are not met: Day band 5 is 20° from the Day accent (the limit is 22°), and the chroma of some bands is under
-0.12 (Day bands 2, 4 and 5 are at the sRGB edge for their lightness; Night band 8 is a pale orange). Reason to keep
-them: a band always shows its number and sits at its place on the curve, and the accent marks a selection with a bar or
-a ring (a shape), so hue is not the only cue (COL-24). Owner decision 2026-12-13 (COL-26, COL-28): change the colours (below). Each band and each status mark has at least 3:1
-on the well in both themes (non-text, DATA-28): the lowest is Day `--caution` at 4.17:1 and, in Night, `--danger` at
-6.25:1.
+Limits that are not met: Day band 8 is 12° from Day caution (the app's own limit is 20°), and the chroma of some bands is under
+0.12 (Day bands 2 to 5 are at the sRGB edge for their lightness; band 8 is a pale orange in both themes). Night band 2
+has L .90, above the 0.86 that the script reports for Night bands. Reason to keep them: a band always shows its number
+and sits at its place on the curve, and caution always has a triangle and a word, so hue is not the only cue (COL-24).
+The accent marks a selection with a bar or a ring (a shape). Each band and each status mark has at least 3:1 on the
+well in both themes (non-text, DATA-28): the lowest is Day `--caution` at 4.26:1 and, in Night, band 6 at 5.97:1.
 
-**Colour-vision check (COL-28, revision 11).** `python3 design/check-colours.py` takes the 8 band colours, `--caution`
+**Colour-vision check (COL-28, revision 12).** `python3 design/check-colours.py` takes the 8 band colours, `--caution`
 and `--danger` (10 colours, 45 pairs) in each theme. For each pair it calculates the contrast and ΔE_OK (100 × the OKLab
 distance) under normal vision and under Machado (2009) protan, deutan and tritan simulation (severity 1.0, linear RGB).
 The rule asks for ΔE_OK of 10 or more for status colours and for series 1 to 4. Result (calculated, not measured):
 
 | Theme | Vision | Smallest ΔE_OK (pair) | Pairs under 10 (of 45) |
 |---|---|---|---|
-| Night | normal | 4.8 (band 2, caution) | 5 |
-| Night | protan | 1.4 (bands 6, 7) | 14 |
-| Night | deutan | 0.7 (band 2, caution) | 15 |
-| Night | tritan | 2.1 (band 8, caution) | 10 |
-| Day | normal | 8.3 (bands 2, 8) | 5 |
-| Day | protan | 1.4 (bands 2, 3) | 17 |
-| Day | deutan | 1.1 (bands 3, 8) | 17 |
-| Day | tritan | 1.7 (bands 4, 5) | 11 |
+| Night | normal | 5.7 (band 8, caution) | 2 |
+| Night | protan | 3.1 (bands 1, 5) | 9 |
+| Night | deutan | 2.0 (bands 1, 4) | 12 |
+| Night | tritan | 1.1 (band 8, caution) | 9 |
+| Day | normal | 5.6 (bands 4, 5) | 5 |
+| Day | protan | 0.6 (band 2, caution) | 15 |
+| Day | deutan | 0.8 (band 2, danger) | 13 |
+| Day | tritan | 3.0 (bands 4, 5) | 14 |
 
-**COL-28 is not met.** The rule covers bands 1 to 4, caution and danger (15 pairs). In Night, 6 of the 15 pairs are
-under 10 in at least one of the four visions; in Day, 10 of 15. The weakest are band 2 (yellow-green) with caution, band
-2 with band 3, and band 3 with band 4. The contrast of lightness between two of the 10 colours is at most 1.73:1 (Night)
-and 1.62:1 (Day), so lightness does not separate them. What keeps the data readable: a band always carries its number
-(chip, handle and axis), and status always carries a triangle or an octagon and a word, so colour is never the only cue
-(COL-24). This was a known deviation. Owner decision 2026-12-13: change the colours. Band 2 and band 3 move apart in lightness (ΔE_OK of 10 or more under deutan and protan simulation where the gamut allows it), and caution moves away from band 2. Bands 5 and 6 move at least 40° away from the accent hue 252. The band order and the family look stay. The new values come in a later change and replace the numbers in this section; until then the values above are the ones in the code. There is no test in `app/src/test` for this check yet.
+**COL-28 is not met.** The rule covers bands 1 to 4, caution and danger (15 pairs). In Night, 5 of the 15 pairs are
+under 10 in at least one of the four visions (before the change: 7); in Day, 9 of 15 (before: 10). Night: band 3 with
+caution (protan 7.8) and with danger (protan 9.5, deutan 5.1), bands 1 and 4 (deutan 2.0), band 2 with caution (deutan
+9.9), band 1 with caution (tritan 5.6). Day: band 2 with caution (normal 8.6, protan 0.6, deutan 3.8), band 2 with
+danger (deutan 0.8), caution with danger (deutan 4.3), and 6 more pairs. Band 2 and band 3 now differ in lightness (Night
+.90 and .66, Day .55 and .39): their ΔE_OK is 24 (normal), 18 (protan) and 23 (deutan) in Night, and 17.6, 13.4 and
+16.8 in Day. Day band 2 and caution stay close (8.6 normal) because the caution mark must keep 3:1 on s2, and that
+limits its lightness. The contrast of lightness between two of the 10 colours is at most 2.27:1 (Night) and 2.07:1 (Day),
+so lightness alone does not separate every pair. What keeps the data readable: a band always carries its number (chip,
+handle and axis), and status always carries a triangle or an octagon and a word, so colour is never the only cue
+(COL-24). Owner decision 2026-12-13: change the colours; this is the result, and the pairs above remain a known
+deviation. There is no test in `app/src/test` for this check yet.
 
 The full list of pairs under 10 and the all-pairs contrast are the output of the script (`--short` prints the summary).
 
-Hue distances from the accent (252) (COL-26): spectrum 200: 52°; band 5 (225): 27°; band 6 (285): 33°; band 4 (175):
-77°; caution (80): 172°; danger (25): 133°. Bands 5 and 6 are near the accent now: they mark a band with its number, and
-the accent marks a selection with a bar or a ring (a shape). Owner decision 2026-12-13 (COL-26): move them at least 40° away; the new hues come in a later change.
+Hue distances from the accent (252) (COL-26): spectrum 200: 52°; band 5 (212): 40°; band 6 (295): 43°; band 7 (322):
+70°; band 4 (175): 77°; caution (72): 180°; danger (25): 133°. Bands 5 and 6 are 40° or more from the accent (Day
+accent 255: 43° and 40°). They mark a band with its number, and the accent marks a selection with a bar or a ring (a
+shape).
 
 **Dynamic colour (PLAT-22):** off. Every colour role comes from these tokens. Reason: colour carries status (caution,
 danger) and band identity; a wallpaper colour would change them. This is a deliberate departure from the Android
@@ -589,37 +602,35 @@ this revision.
 
 #### 10.4 Layer plan (SURF-34)
 
-ΔE2000 with 1 % flare, calculated from the tokens (not measured on the panel). The Day ΔE cells of this table were calculated for the page L .94. The page is L .95 now, and the colour change of 2026-12-13 (10.2) moves more tokens. The Day cells will be calculated again with the new colours; the figures for L .95 are in the text below the table.
+ΔE2000 with 1 % flare, calculated from the tokens with `python3 design/check-colours.py` on 2026-12-13 (not measured on the panel). The plan has 4 tone levels (page, well, s2, s3) plus the overlay. `--s1` is not a level of its own: in the design it is only the fill of the car-diagram cabin (`.cab`, `.car-int`), which sits inside the diagram well, so it shares the well level. The app maps `layer` to `--s1`; the app must use it only inside a well.
 
-| Level | Night token | Night cue | Night ΔE to the level below | Day token | Day cue | Day ΔE to the level below |
+| Level | Night token | Night cue | Night ΔE to the page | Day token | Day cue | Day ΔE to the page |
 |---|---|---|---|---|---|---|
 | Base: page | `--bg` L .15 | Tone (the base) | — | `--bg` L .95 | Tone (the base) | — |
-| Well | `--well` L .20 | Tone, 1 px `--sep` edge, grid, plot | 2.17 to the page (3.21 without flare); with the edge it passes the 2.0 line limit | `--well` L .985 | Tone, 1 px `--sep` edge, grid | 3.15 to the page |
-| s1 | `--s1` L .215 / .92 | Tone | 2.55 | `--s1` L .995 / .94 | Tone | 3.58 |
-| s2: controls | `--s2` L .27 | Tone and `--edge` | 5.81 to the page | `--s2` L .89 | Tone and `--edge` | 3.65 to the page |
-| s3: selected, toast | `--s3` L .33 | Tone (+ selection bar) | 4.02 to s2 | `--s3` L .985 | Tone, ring for raised (SURF-28) | 6.79 to s2 |
-| Overlay: dialog | `--s2` over `--scrim` | Ring (white 12 %) and `--shadow-2` | Dialog over the dimmed page: ΔL* 6.7 | `--s2` over `--scrim` .45 | `--shadow-2` | Dialog over the dimmed page: ΔL* 35 |
+| Well, with the cabin fill `--s1` inside it | `--well` L .20; `--s1` L .215 / .92 | Tone, 1 px `--sep` edge, grid, plot | 2.16 (3.16 without flare); with the edge it passes the 2.0 line limit; `--s1` 2.63 | `--well` L .985; `--s1` L .995 / .94 | Tone, 1 px `--sep` edge, grid | 2.48 (2.51 without flare); `--s1` 2.95 |
+| s2: controls | `--s2` L .27 | Tone and `--edge` | 5.85 | `--s2` L .89 | Tone and `--edge` | 4.33 |
+| s3: `--sel-fill`, `--float`, `--diag-part` | `--s3` L .33 | Tone (+ selection bar); ring and shadow for the floating roles | 9.83 (4.04 to s2) | `--s3` L .985 | Tone, `--dlg-ring` and shadow for the floating roles (SURF-28) | 2.48 (6.79 to s2) |
+| Overlay: dialog | `--s2` over `--scrim` .50 | Ring (white 12 %) and `--shadow-2` | Dialog over the dimmed page: ΔL* 13.6 | `--s2` over `--scrim` .45 | Ring (ink 16 %) and `--shadow-2` | Dialog over the dimmed page: ΔL* 12.2 |
 
 The Night well cannot reach ΔE 2.0 below the page L 0.15 (L 0.10 gave 1.11, and even black gives 1.69). Owner
 decision 2026-12-09 (10.19): the well is a step above the page, L 0.20 C 0.008, with a 1 px `--sep` hairline on every
 well (Tune graph, Speakers diagram, Auto-tune measure and review, passive filter; the preset thumbnails have no well).
 ΔE2000 2.17 with 1 % flare, 3.21 without; SURF-08 asks 2.0 with a line, so it passes; SURF-28 (ring and tone step in a
 dark theme) is met. The well sits between the page (.15) and s2 (.27), so controls on the page still read above it.
-Day: L .985 with the same 1 px `--sep` edge (ΔE 3.15 at the old page L .94; 2.48 at L .95, which passes the 2.0 limit with a line).
+Day: L .985 with the same 1 px `--sep` edge (2.48 at page L .95, which passes the 2.0 limit with a line).
 
-Revision 11 (2026-12-12): `python3 design/check-colours.py` calculates the same steps with CIEDE2000 and a 1 % white flare
-(a slightly different implementation: Night well 2.16, s1 2.63, s2 5.85, s3 4.04 to s2), so the Night numbers above can
-differ in the second figure. Day, with the page at L 0.95: well 2.48 to the page (2.51 without flare), s1 2.95, s2 4.33,
-s3 2.48, s3 to s2 6.79. The Day well (L .985), s1 and s3 are separated from the page by tone only, and 2.48 is under the
-3.0 that SURF-08 asks without a line. Fixed later on 2026-12-12: the Day well has a 1 px `--sep` edge, as in Night, so the 2.0 limit applies and passes. Page-to-well and the other table cells for Day above are the values at the old
-page L 0.94.
+Revision 12 (2026-12-13): the Day ΔE cells above are calculated again with the page at L .95 and the new colours. The Day
+well (L .985), s1 and s3 are separated from the page by tone only, and 2.48 is under the 3.0 that SURF-08 asks without
+a line. The Day well has a 1 px `--sep` edge, as in Night, so the 2.0 limit applies and passes. The Day floating roles
+(`--float` on s3) gained the 1 px `--dlg-ring`, so a menu, toggletip and header message have a ring, a tone step and a
+shadow (SURF-28).
 
 ##### Translucent layers (SURF-34)
 
 | Layer | Job (what stays visible behind it) | Alpha | Blur | Share of the viewport area | Fallback |
 |---|---|---|---|---|---|
 | `--s1` | The cabin light behind the car diagram | .92 / .94 | 0 | under 10 % (car cabin) | Solid s1 |
-| Scrim | The page, dimmed, so the place stays known | .62 / .45 (Night above 0.30–0.50: baseline finding SURF-14, owner decision 2026-12-09) | 0 | 100 % while a dialog is open | Solid scrim |
+| Scrim | The page, dimmed, so the place stays known | .50 / .45 (SURF-14: .30 to .50; Night was .62 until 2026-12-13) | 0 | 100 % while a dialog is open | Solid scrim |
 | Cabin ambient light | Behind the page, follows the music level | .10–.35 per layer | 0 (radial gradients) | 100 % (behind content) | Holds still with reduced motion and with no music; idle CPU not measured |
 | Spectrum fill | In the well under the curve | .70 to .02 | 0 | the graph well only | Line only when "Off" |
 
@@ -690,8 +701,9 @@ the maker publishes, `tracking(size) = a + b × e^(c × size)` in em with a = �
 coefficients are copied from the maker's published formula; they are not read from the font file in this repository,
 and a check against that file is not done. The formula gives −0.009 em at 15, −0.014 at 18, −0.018 at 22, −0.021 at 28
 and −0.022 at 40. The app rounds each token to one value: 0 at 15, 18 and 22 (the formula is within 0.02 em of 0 there), −0.02 at 28 and −0.03 at 40. Every value is inside the bounds of TYPE-18 (−0.03 to +0.05 em at 16 px and below,
-−0.04 to +0.02 at 17 to 32 px, −0.06 to +0.02 above 32 px). "Wider" text spacing (A11Y-35, 10.22) adds +0.02 em to
-each of these values.
+−0.04 to +0.02 at 17 to 32 px, −0.06 to +0.02 above 32 px). Text spacing (A11Y-35, 10.22) adds `--tr-add` to each of these values and `--ws-add` to the word spacing: Wider +0.06 em and +0.08 em, Widest +0.12 em and +0.16 em (Widest is the WCAG 1.4.12 level; line height 2.0 is not reached, because fixed 48 dp rows and the 157 dp bands area would cut two-line labels). Since 2026-12-13 the tracking tokens are `--tr-head` 0 em (it was −0.02 em in the CSS, which did not match this table), `--tr-sub` −0.02 em and `--tr-value` −0.03 em; the value tile of the volume check was −0.03 em and is now −0.02 em (sub-value).
+
+**Fallback face (TYPE-28).** The design declares `@font-face "Inter fallback"` with the local face Arial, Roboto or Helvetica and the metrics of Inter: `size-adjust` 107.1 %, `ascent-override` 90.5 %, `descent-override` 22.6 %, `line-gap-override` 0 %. The stack is `"Inter", "Inter fallback", sans-serif`, so nothing moves when Inter arrives. The app ships Inter and needs no fallback face.
 
 **No monospace face (TYPE-35).** The app and the design use one face, Inter. Numbers use `tnum`. The gallery had a
 `.code` class with `ui-monospace`; revision 11 removes it (the gallery rows use `.rsub`).
@@ -758,6 +770,8 @@ Revision 11 changes the dialog times and adds the curve tokens. The app holds th
 | `--dur-dialog` `Motion.dialog` | 200 ms in, `--ease-out` | Dialog open (opacity only; the scrim fades with it, an opacity transition and no keyframes, MOT-29) |
 | `--dur-dialog-out` `Motion.dialogOut` | 150 ms (75 % of the 200 ms), `--ease-io` | Dialog close |
 | `--dur-menu` | 150 ms in (`--ease-out`) and 150 ms out (`--ease-io`), opacity only | Menu (preset chooser) and toggletip open and close (MOT-05); 0 ms with reduced motion |
+| `--dur-release` | 120 ms, ease-out | The pressed fill returns; the press itself shows at once, with a transition of 0 s (MOT-23) |
+| `--dur-cue-fade` `--cue-hold` | Hold 1100 ms (a delay, not motion), then fade 400 ms, ease-out; 1.5 s in all; none with reduced motion | The cue of a changed live value, fill `--sel-fill` (DATA-40, DATA-55) |
 | `--dur-fade` | 200 ms, ease-out | Spectrum to the held style after 1 s with no frame |
 | Spectrum ease | Critically damped, about 80 ms per frame, retargeted on each frame | Spectrum bars and line between frames |
 | `--dur-scroll` | 250 ms, `--ease-io` | Scroll of a tab or list to its place |
@@ -802,7 +816,7 @@ cabin-light drift and every tween.
   12, `S.group` 16, `S.section` 24, `S.loose` 32, `S.window` (24, 16, 16), `S.rowOne` 48, `S.rowTwo` 64. The raw scale
   names `S.s1` to `S.s8` and the old role names (`controlInset`, `relatedGap`, `groupGap`, `panelInset`, `sectionGap`,
   `h56`) stay in `Theme.kt` as `@Deprecated`; the test that bans literal dp is extended to ban `S.s1` to `S.s8` outside
-  `Theme.kt` once the screens are moved. The design has the same names as `--sp-*` and `--h-*` properties.
+  `Theme.kt` once the screens are moved. The design has the same roles as `--sp-*` and `--h-*` properties: `--sp-tight` 4 (since 2026-12-13, SPACE-10), `--sp-related` 8, `--sp-control-inset` 12, `--sp-group` 16, `--sp-panel` and `--sp-section` 24, and `--sp-wide` 32 (the app's `S.loose`). On 2026-12-13, 113 gap, padding and margin values of the design moved to these tokens (style.css 79, Main 32, Tune 2); sibling margins became parent gaps. Nudges of 1 to 2 px and negative target margins stay literal.
 - **Content-width tokens (LAYOUT-05, revision 11).** `W.narrow` 360 (a side column or a small dialog), `W.pane` 440 (one of
   two panes), `W.wide` 540 (a dialog or a wide pane; the speaker pane), `W.form` 720 (a settings column; the start
   view); the design has `--w-narrow`, `--w-pane`, `--w-wide`, `--w-form`. Widths that depend on text are multiplied by
@@ -822,11 +836,11 @@ cabin-light drift and every tween.
   head-unit service and the C32107 chip. Font scale 1.0, 1.25 (the owner's setting) and 2.0 are captured for every screen
   (`app/build/screens/*-fs200.png`); Day captures exist for every screen (`app/build/screens/*-day.png`) (TELL-51,
   TELL-55, A11Y-12, A11Y-13).
-- **Text settings (A11Y-35, revision 11):** the app follows the Android font size (`--fsk`, `fsk()`). Car setup > Display
+- **Text settings (A11Y-35, revision 11):** the app follows the Android font size (`--fsk`, `fsk()`). Car setup > Display and driving
   has the row **Text spacing** with "Standard" and "Wider". Wider sets the line height × 1.2 and the letter spacing +0.02
   em on every text style. Compose has no word-spacing setting, so the word-spacing step of A11Y-35 is not possible; this
   is a recorded limit of the platform. There is no own text-size setting (the Android setting holds).
-- **Contrast setting (COL-19, revision 11).** Car setup > Display has the row **Contrast** with "Standard" and "More".
+- **Contrast setting (COL-19, revision 11).** Car setup > Display and driving has the row **Contrast** with "Standard" and "More".
   "More" moves `--text-2` to the `--text-1` step and `--text-3` to the `--text-2` step, makes the edges one step lighter
   (Night) or darker (Day), and makes the layer (`--s1`) solid. With "Standard", the app follows the Android contrast
   setting on API 34 and later (`UiModeManager.getContrast()` above 0.5). The "More" edge values are written in
@@ -842,12 +856,12 @@ cabin-light drift and every tween.
 | Item | Value |
 |---|---|
 | When | The head-unit GPS speed is above 10 km/h; parked again below 5 km/h (no flicker at a crawl) |
-| Setting | System, Display: "Lock editing while driving", On by default. It needs location; without it the row says "Off: location is not allowed" and, before the Android request, "Android asks for the location. Only the speed is used." with "Allow location"; refused: "Ask again"; refused twice: "Open app settings" (PLAT-26) |
+| Setting | System, Display and driving: "Lock editing while driving", On by default. It needs location; without it the row says "Off: location is not allowed" and, before the Android request, "Android asks for the location. Only the speed is used." with "Allow location"; refused: "Ask again"; refused twice: "Open app settings" (PLAT-26) |
 | Tune: driving panel | The bands area becomes the driving panel: A / B / Bypass at 64 dp, the preset name at the sub-value size (28), the caution "Stop the car to edit bands". The graph stays, read only (no drag) |
 | Other screens | One caution line at the top: "Stop the car to change settings". Off: every stepper, switch, radio, text field, Delete, Import, auto-tune Start, the volume check and the system check. On: A / B / Bypass, preset Load and Load to B, the rail, the tabs |
-| Dialogs | Rename, Save as and the number dialog do not open while driving; an open one closes |
+| Dialogs | Rename, Save a copy and the number dialog do not open while driving; an open one closes |
 | Presets | Rows 64 dp high while driving |
-| Design review | System, Display, "Faults": "Driving" simulates it in the prototype only |
+| Design review | System, Display and driving, "Faults": "Driving" simulates it in the prototype only |
 
 The km/h unit: owner choice: km/h (ETHIC-16).
 
@@ -864,7 +878,7 @@ acoustic check kept running, and the volume check could step the head-unit volum
 | Microphone with digital silence for 1 s (Android silences other apps while a call uses the microphone) | The spectrum shows "No sound from the microphone" (the same path as the media "blocked" note) | — |
 | Chip spectrum | Not paused: it reads levels after the DSP and uses no microphone or capture | — |
 
-The prototype shows the same states (System, Display, design-review fault "Phone call"). The unit test CALL-PAUSE (source 2 stops the
+The prototype shows the same states (System, Display and driving, design-review fault "Phone call"). The unit test CALL-PAUSE (source 2 stops the
 Microphone spectrum and the volume check and restores the volume; source back starts the spectrum) is an item for
 `app/src/test`.
 
@@ -879,12 +893,12 @@ arm and send, or type the name.
 | Delete band | Yes (Undo) | Seconds | 1 | Acts at once; Undo in the header slot with no timer; a bank change does not clear it |
 | Delete preset | Yes in the session (Undo, "Recently deleted") | Minutes to hours (a tuned preset) | 1 | Undo with no timer and "Recently deleted" with "Restore" for the session. After the app closes, the preset is gone: open (a level 1 safeguard only for the session) |
 | Revert to saved | Yes (Undo) | Minutes | 1 | Undo "Reverted to saved" |
-| Load a preset over unsaved edits | No (the edits are lost) | Minutes | 2 | Dialog: "Keep editing" (Recommended), "Discard", "Save and load" (or "Save as new") |
+| Load a preset over unsaved edits | No (the edits are lost) | Minutes | 2 | Dialog: "Keep editing" (Recommended), "Discard", "Save and load" (or "Save copy") |
 | Start the volume check | Yes (it sets the volume back) | — | 2 | Dialog, consequence first, then the volume it sets back; "Cancel", "Start volume check" |
 | Start the system check | Partly (the radio or Bluetooth source does not come back by itself) | Seconds | 2 | Dialog, consequence first; "Cancel", "Start system check" |
 | Apply the volume offset | Yes ("Restore offset 78 % from 9 Dec", kept over a restart) | Seconds | 3 (a write to the head unit) | Arm and send: "Apply offset 70 %", then "Tap again to apply 70 %" for 5 s |
 | Apply the preset after a head-unit update | Yes (Load the head-unit EQ again) | Seconds | 2 | Start view choice pair with both outcomes named, the same style |
-| Rename, Save as | Yes | Seconds | 1 | No dialog needed for safety (the dialog is for text entry) |
+| Rename, Save a copy | Yes | Seconds | 1 | No dialog needed for safety (the dialog is for text entry) |
 
 **Operations that can take more than 200 ms (STATE-48).** The p50 and p90 times on the head unit are **Not
 measured**: it needs the head unit and the link (PLAT-17). The wait class below is the expected class; it must be
@@ -946,13 +960,13 @@ for the owner to read; no rate is invented here.
 
 | Kind | Channel | Importance | Text | Actionable | In-app setting |
 |---|---|---|---|---|---|
-| Foreground service | "Sound settings" (id `dsp`), the only channel | MIN (no status-bar icon, no sound) | "Soundstage DSP", "Keeps your preset on the head unit"; ongoing | No action buttons; a tap opens the app | System, Display: row "Notification" with "Open notification settings" |
+| Foreground service | "Sound settings" (id `dsp`), the only channel | MIN (no status-bar icon, no sound) | "Soundstage DSP", "Keeps your preset on the head unit"; ongoing | No action buttons; a tap opens the app | System, Display and driving: row "Notification" with "Open notification settings" |
 
 There is no other notification. Why the app cannot turn it off: Android needs a notification while a foreground
 service runs, and the service must run. It keeps the head-unit service binding, writes the exact filters again after
 each volume, source, call and wake event (direct chip access is lost on these events), and holds the media capture and
 the microphone during a measurement (Android 14 service types). Without it, the preset falls back to 1 dB steps. The
-owner can hide it in the Android channel settings (the system owns the channel); System, Display links to them with
+owner can hide it in the Android channel settings (the system owns the channel); System, Display and driving links to them with
 "Open notification settings" (CALM-20).
 
 #### 10.12 Copy: voice chart and action labels (COPY-38, COPY-46)
@@ -964,7 +978,7 @@ ASD-STE100 Simplified Technical English, like a judge's score sheet.
 | | Exact, not more exact than the data | Plain, not chatty | Calm, not alarmed |
 |---|---|---|---|
 | Concepts | Every value has a unit and a quality: read, calculated, measured, entered, example, estimate, not read | One word for one thing; one task per screen | A normal state is quiet; a caution only for a real risk, with its next step |
-| Vocabulary (use; avoid → replacement) | Use: "Estimate"; "Predicted error after"; "Not read"; "No clipping heard in 0.3 s". Avoid: "Real" → "Estimate"; "None" / "No filter" for a missing value → "Not read"; "Clean" → "No clipping heard in 0.3 s" | Use: "sound chip", "preset", "head-unit equalizer", "band", "HK amp", "fade", "microphone position", "microphone". Avoid: "DSP chip" → "sound chip"; "tune" (noun) → "preset"; "fader" → "fade"; "Mic" → "microphone"; "Chip" for the sound chip → "sound chip"; "EQ" in a sentence → "equalizer" | Use: "caution". Avoid: "Error!", "Failed" alone → the cause and the next step; "pro", "studio-grade", "AI tune" → no replacement (not used) |
+| Vocabulary (use; avoid → replacement) | Use: "Estimate"; "Predicted error after"; "Not read"; "No clipping heard in 0.3 s". Avoid: "Real" → "Estimate"; "None" / "No filter" for a missing value → "Not read"; "Clean" → "No clipping heard in 0.3 s" | Use: "sound chip", "preset", "head-unit equalizer", "band", "HK amp", "fade", "microphone position", "microphone". Avoid: "DSP chip" → "sound chip"; "tune" (noun) → "preset"; "fader" → "fade"; "Mic" → "microphone"; "Chip" for the sound chip → "sound chip"; "EQ" in a sentence → "equalizer" | Use: "caution". Avoid: "Error!" → the cause and the next step ("Not saved: tap Save to try again"); "Failed" alone → the cause and the next step; "pro" → "Full" (the name of the view with every control); "studio-grade" → the measured value with its unit; "AI tune" → "Auto-tune" |
 | Verbosity | A number with its unit and range; no extra decimals | Buttons 1–4 words (a quoted name can add more); a status line is one clause; a message has at most 3 sentences of at most 20 words | A dialog body puts the consequence first |
 | Grammar | Present tense; say what was seen, not a guessed cause | Active voice; imperative for an instruction ("Turn the volume up"); "your" for the owner's things; no "we" | Say what to do next, not what went wrong only |
 | Punctuation | U+2212 minus for negative values; a non-breaking space between a number and its unit | A colon joins a state to its cause or next step ("Not saved: tap Save to try again"); curly quotes around a name | No "!"; "?" only in a question to confirm |
@@ -974,7 +988,7 @@ ASD-STE100 Simplified Technical English, like a judge's score sheet.
 |---|---|
 | One instruction per sentence (COPY-01) | "Choose a preset. Then tap Load to B." "Close other audio apps. Then try again." |
 | Error text (COPY-07) | What happened, then the next step, in two sentences: "The head-unit volume is not known yet. Change the volume once, then run the check." |
-| Dash style (TELL-47) | No dash in sentences; a colon or a new sentence instead. "—" alone marks an empty value. "to" in ranges ("55 to 77 %") |
+| Dash style (TELL-47) | Closed em dash: the one "—" alone, with no words around it, marks an empty value. No dash in sentences; a colon or a new sentence instead. "to" in ranges ("55 to 77 %") |
 | Contractions (COPY-21) | None |
 | End punctuation (COPY-05) | No end mark on labels, buttons, headings, tabs, status words and one-clause status lines. A full stop after each sentence when a text has two or more sentences |
 | Please (COPY-09) | Never |
@@ -987,44 +1001,47 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Verb | One meaning | Not to confuse with |
 |---|---|---|
 | Add | Make a new band | Import (from a file) |
-| Allow | Ask Android for a permission or consent ("Allow capture", "Allow location") | Ask again (a second request) |
+| Allow | Ask Android for a permission or consent ("Allow capture", "Allow location", "Allow notification") | Ask again (a second request) |
 | Apply | Write a calculated value to the head unit ("Apply offset 70 %") | Load (a stored preset); Set (an entered value) |
 | Ask again | Repeat a refused permission request | Allow |
 | Back to A | Return the comparison to A | Back (system navigation) |
 | Cancel | Close a dialog with no change | Close (dismiss something done) |
-| Change | Open the name field of an entered value (a speaker model) | Rename (a preset) |
+| Change | Open the name field of an entered value (a speaker model); with an ellipsis, "Change…", because a dialog follows (COPY-26) | Rename (a preset) |
 | Check again | Run the system check again | Read again (read the head unit) |
+| Clear the search | Remove the text of the preset search, so the list is whole again (shown with "No preset name has “xyz”.") | Delete |
 | Close | Dismiss a toast or a done dialog | Cancel |
 | Centre | Set an HK amp row (Fade, Balance, Bass, Mid, Treble) back to its centre, with Undo ("Centre fade") | Reset, Restore |
 | Delete | Remove a stored band or preset (Undo, "Recently deleted") | Remove (a reference), Discard (unsaved edits) |
 | Discard | Drop unsaved edits ("Discard" in the Unsaved dialog; "Discard the name?") | Delete |
+| Export all presets | Write all presets to one file ("Soundstage presets 13 Dec.soundstage.json") | Share (one preset) |
 | Import | Add a preset from a file or a QR image | Load |
 | Keep | Keep the current state ("Keep editing", "Keep the head-unit EQ") | Cancel |
 | Load | Put a stored preset on A ("Load"; "Load “X”" on the update start view) or B ("Load to B") | Apply |
-| Measure | Go to the measuring step ("Measure"); record the next microphone position ("Measure position n") | Start |
-| Open | Go to a place a text names (COPY-30): an Android page ("Open app settings", "Open sound settings") or a screen or tab of the app ("Open Auto-tune", "Open Processing", "Open Speakers", "Open This car", "Open the volume check") | Allow |
-| Read again | Read the head-unit state again | Check again |
+| Measure | Go to the measuring step ("Measure"); record the next microphone position ("Measure position n"); "Measure again" after a measurement that stopped (a call, a rail tap) | Start |
+| Open | Go to a place a text names (COPY-30): an Android page ("Open app settings", "Open sound settings") or a screen or tab of the app ("Open Auto-tune", "Open Processing", "Open Speakers", "Open This car", "Open the volume check", "Open HK amp" in Loudness, stage 4, and "Open Loudness" in the system check row of the volume chain) | Allow |
+| Read again | Read the head-unit state again (also on Speakers, HK amp, when the amp does not answer) | Check again |
 | Remove | Take away a reference without deleting its file (the calibration file) | Delete |
-| Rename | Change a preset name | Save as |
+| Rename | Change a preset name; with an ellipsis, "Rename…", because a dialog follows (COPY-26) | Save a copy… |
+| Reset | Set a setting in Car setup, Display and driving back to its default (spoken "Reset <setting>"); shown only with "Changed. Default: <default>" | Restore, Undo, Centre |
 | Restore | Bring back a deleted preset or the earlier offset | Undo (the last action only) |
 | Revert | The short form of "Revert to saved" in the header, next to the word "changed" (spoken "Revert to saved") | Restore, Undo |
 | Revert to saved | Go back to the saved preset | Restore, Undo |
 | Run | Start a check from the screen ("Run the system check", "Run the volume check") | Check again |
-| Save | Write the preset in use ("Save preset" in the header; its state "Preset saved"); "Save as new" makes a new preset; "Save to B", "Save and use", "Save result" keep the auto-tune result; "Save speaker" keeps a model name | Apply |
+| Save | Write the preset in use ("Save preset" in the header; its state "Preset saved"); "Save a copy…" opens the dialog "Save a copy" with the primary "Save copy" (copy of the selected preset; of the preset in use, with its changes, when that one is selected); "Save and load" (Auto-tune result, and the Unsaved dialog), "Save to B" and "Save result" keep the auto-tune result; "Save speaker" keeps a model name | Apply |
 | Send again | Write unconfirmed bands to the head unit again | Try again |
-| Set | Use the entered number ("Set frequency", "Set gain", "Set Q"); "Set the level" goes to the level step of auto-tune | Apply |
+| Set | Use the entered number ("Set frequency", "Set gain", "Set Q", "Set distance"); "Set the level" goes to the level step of auto-tune | Apply |
 | Share | Give a preset to another app or as a QR code ("Share as file") | Import |
-| Show | Show something read ("Show the head-unit EQ") | Load |
+| Show | Show something read ("Show the head-unit EQ", "Show the head-unit details": opens Car setup, Head unit) | Load |
 | Start | Begin the first measurement ("Start measurement") or a check from its dialog ("Start volume check", "Start system check") | Run, Measure |
 | Stop | End a running check or measurement; keeps what is done | Cancel |
-| Try again | Repeat a failed start | Send again |
+| Try again | Repeat a failed start; the busy label is "Trying again" (off for at least 600 ms) | Send again |
 | Undo | Reverse the last destructive action, and the last band edit (a session stack of 20 steps or more) | Restore |
 | Play | Start the test sound of the level step | Start |
 | Hold | Freeze the live spectrum or the auto-tune level bar; the label then says the time ("Held at 21:40:07") | Stop |
 | Resume | Let a held spectrum or level bar run again | Start |
 
 Dialog buttons (COPY-04, revision 11): the primary repeats the title verb and object in at most 3 words: "Start volume
-check", "Start system check", "Set frequency", "Set gain", "Set Q", "Save as new", "Save result", "Save speaker", "Rename
+check", "Start system check", "Set frequency", "Set gain", "Set Q", "Set distance", "Save copy", "Save result", "Save speaker", "Rename
 preset", "Discard changes" and "Discard name" (secondary). Other row labels: "Delete preset" (Presets detail), "Delete
 band" with its icon and "Add band" as the last band chip (COMP-60), "Cancel", "Keep editing".
 
@@ -1047,7 +1064,7 @@ the short form. The glossary is the list of the terms and their first place.
 | Preset | A saved set of bands and settings; never "tune" as a noun | Presets |
 | Band | One of up to 16 chip filters on the curve | Tune |
 | Fade | Front to rear balance; "Head-unit fade" for the stock control (not "fader") | Speakers, Car setup |
-| Cabin light | The ambient light behind the page that follows the music ("Follow music" or "Still") | Car setup > Display |
+| Cabin light | The ambient light behind the page that follows the music ("Follow music" or "Still") | Car setup > Display and driving |
 | Smoothed 1/24 octave | The averaging of the live line over 1/24 octave | The caption at the Media and Microphone spectrum |
 | Estimate | A value that the app infers (the Low cut slope "24 dB/oct (estimate)") | Tune |
 
@@ -1122,7 +1139,7 @@ field with a domain value, its reason and its era.
 | Faces | Inter 4.1, `cv05` `cv08` `ss03`, `tnum` on numbers, `opsz` 32 for large sizes | Measured properties for text read at a glance (10.5) | 2017 to now (a generator default: configured, TELL-05) |
 | Alignment | Rail on the driver side (switches with the driver side); one open work area; Tune: graph on top, bands below | The driver reaches the near side; head-unit projection UIs put the persistent navigation there; the response at the seat is the subject | Car head-unit projection 2014 to now; parametric EQ graph 1990s to now |
 | Radius set | 12, 18, 24, 28, round | Large radii on touch keys of car-OEM screens; capsule for 48 dp touch controls (10.4) | 2018 to now (recent trend: owner choice) |
-| Space scale | 4, 8, 12, 16, 24, 32 | 48 dp targets and a 133 dp bands area inside a 640 dp frame | A 4 dp base grid with 48 dp touch targets: Android and Material Design, 2014 to now |
+| Space scale | 4, 8, 12, 16, 24, 32 | 48 dp targets and a 157 dp bands area inside a 640 dp frame | A 4 dp base grid with 48 dp touch targets: Android and Material Design, 2014 to now |
 | Signature | The auto-tune result: the measured curve dims in 400 ms and the predicted error shows | A judge's before-and-after score | Competition judging (EMMA, MECA), 1980s to now |
 
 **Traits shared with the twins (TELL-65, TELL-76), dated 2026-12-09.** Each shared trait of Night drive with its
@@ -1192,7 +1209,7 @@ the box sizes and the screenshot check of each screen are **not done**; the resu
 |---|---|---|---|
 | Tune | Change a band and hear it | The graph well (about 380 of 640 dp), then the selected band's value tiles | Passes: the well is the first and the largest box. The one filled button, Save, sits at the end of the header |
 | Speakers | Align the sound to the seat | The car diagram and the alignment values | Passes: the diagram pane comes first in the order. No filled button: the steppers and switches act at once |
-| Auto-tune | Measure the car at the next position | The step's primary button ("Set the level", "Measure", "Measure position n", "Save and use") | The step primary is last in its pane (`.foot.start` at the foot, left-aligned) and is not the largest box: the choices (microphone, target, level) and the graph are larger. Reason: it is the consequence of the choices above it, as in a dialog (COMP-03); the choices are the work. Kept, not moved |
+| Auto-tune | Measure the car at the next position | The step's primary button ("Set the level", "Measure", "Measure position n", "Save and load") | The step primary is last in its pane (`.foot.start` at the foot, left-aligned) and is not the largest box: the choices (microphone, target, level) and the graph are larger. Reason: it is the consequence of the choices above it, as in a dialog (COMP-03); the choices are the work. Kept, not moved |
 | Loudness (was Processing) | Set how loudness and bass follow the volume and the speed | The "Loudness and bass" tab and its first control | Passes: the first tab is selected on entry. No filled button except "Apply" in the volume-chain result |
 | Presets | Load a preset | The preset list and "Load" | The list is the first and the largest. In the detail row "Load to B" comes before "Load" in the prototype; the revision 11 decision puts the primary first in its row (10.22), the prototype is not yet changed |
 | Car setup (was System) | Tell the app about the car and check it | "This car", then the system check | "This car" is the first tab. The check button sits on the third tab ("System check"). Reason: the car facts come before the check |
@@ -1202,7 +1219,7 @@ it needs 5 users):
 
 | Departure | Kind | PROC-57 |
 |---|---|---|
-| The graph takes most of the Tune height; bands area 133 dp | Hierarchy: the primary object is bigger | Not done |
+| The graph takes most of the Tune height; bands area 157 dp | Hierarchy: the primary object is bigger | Not done |
 | The driving panel (A / B / Bypass at 64 dp while moving) | A domain convention (car driving modes) | Not done |
 | The rail on the driver side, switching with the driver side | A domain convention (head-unit projection UIs) | Not done |
 
@@ -1256,7 +1273,7 @@ same way.
 | Calm (replaced in revision 11) | The switch row "Calm" is now the row **Cabin light** with the segments "Follow music" and "Still" (COPY-30: the old name did not say what it does). Still holds the cabin light still; it no longer turns the spectrum off. It does not change the chip, so it stays on while driving | A11Y-34, COPY-30 |
 | Role space tokens | `--sp-control-inset` 12 (inside a control or a list row; gaps in a control row), `--sp-related` 8 (related items: footer buttons, band chips, value tiles), `--sp-group` 16 (between groups; row padding), `--sp-panel` 24 (from the hairline to a region's content; the side padding of a button, 0.5 × 48, COMP-38), `--sp-section` 24 (between sections of one region). All on the 4, 8, 12, 16, 24, 32 scale. The rules in `style.css` use them; the app uses the same names | SPACE-02, SPACE-10 |
 | Control heights | `--h-compact` 40 (a control inside a control), `--h-control` 48 (buttons, steppers, switches, the header), `--h-row` 56 (list rows, switch rows, radio rows; the app uses 48 and 64 since revision 11, 10.8), `--h-drive` 64 (preset rows and the driving panel while moving). Segments are 44 inside a 48 track (brief). Not controls: rail tile 76, switch track 28, the 28 dp step number | SPACE-07 |
-| Settings column | System, Display is one column of at most 720 dp (`.setcol`, `--fsk` scaled). The room beside it stays empty: a settings page needs no filler, and a wider row would put the control far from its label | SPACE-13 |
+| Settings column | System, Display and driving is one column of at most 720 dp (`.setcol`, `--fsk` scaled). The room beside it stays empty: a settings page needs no filler, and a wider row would put the control far from its label | SPACE-13 |
 | Accent fill | Only the current rail tile and the one primary button. The checked radio is an accent ring and dot (no fill); the microphone position being measured is s3 with a 3 dp accent ring. The Save button is the primary only on Tune with changes | LAYOUT-32, COL-25 |
 | Hover (replaced in revision 11) | Where a pointer can hover: a solid step of the surface ramp (`--hv-N`, 10.2), not a text overlay; pressed is the step after (`--pr-N`) with a 1 dp shift in the app. `--hover` and `--press` are removed. Touch shows none. The selection bar stays under it | COMP-40, COL-05 |
 | Primary placement | In a dialog the primary is last in its row, at the right of the footer. On a screen the primary is **first (left) in its button row** in a pane (revision 11, LAYOUT-24; the prototype's Presets detail row still has "Load to B" first), and it sits at the left of its pane (`.foot.start`). The header keeps Save at its end (10.22, deviation). A caution chip ("Sound source does not come back") comes before the primary. Presets detail: "Load to B", then "Load" | COMP-03, LAYOUT-24 |
@@ -1303,7 +1320,7 @@ The design (`design/nightdrive/`) and the app change in the same way.
 | Buttons to named places | A text that names a place in the app has a button that opens it, next to the text: the System check cause "Another measurement is running: stop it in Auto-tune or Processing, then check again." with "Open Auto-tune" and "Open Processing"; the Tune caution "The Speakers high-pass (25 Hz) is higher than the Low cut." with "Open Speakers" (the High-pass tab); the Speakers caution "No factory Harman Kardon (HK) amp found: check System, then This car, then Amplifier." with "Open This car". A path inside Android Settings ("Settings, then Sound, then Volume", the volume offset) has "Open sound settings". Secondary buttons; the screen keeps its one primary | COPY-30 |
 | Space and height tokens | Done with tokens. The app uses the role tokens (`controlInset`, `relatedGap`, `groupGap`, `panelInset`, `sectionGap`) and the height tokens `h40`, `h48`, `h56`, `h64` and `hSeg` 44 (a segment inside its 48 track) in place of literal dp values; the design uses the matching `--sp-*` and `--h-*` tokens in `style.css` (10.18) | SPACE-02, SPACE-07, SPACE-10 |
 | Text weight | `Txt` has no weight parameter: a weight comes only from the text-style tokens (for example `capStrong`, `bodyStrong`), so the type scale holds every weight in use | TYPE-40 |
-| Presets pane | Kept: the right pane holds the actions of the chosen preset (Load to B, Load, Rename, Share, Delete) and "Save a copy of the preset in use" at its foot. The room under the actions stays empty on purpose: no filler, and the actions stay in one place for every preset | SPACE-13 |
+| Presets pane | Kept: the right pane holds the actions of the chosen preset (Load to B, Load, Rename, Share, Delete) and "Save a copy…" at its foot (it copies the selected preset). The room under the actions stays empty on purpose: no filler, and the actions stay in one place for every preset | SPACE-13 |
 | Font scale 2.0, System, This car | Each speaker row has the place above the model (label above value), so the model has the full pane width. A model name keeps its hyphen on one line ("C1-650x" with U+2011). Amplifier is a radio group (3 options with long names, COMP-66), so "Factory Harman Kardon (HK)" has a full row. The passive-filter stats sit in a grid of columns at least 200 × font scale wide (one column at 2.0). The two stepper columns wrap to one column below 320 × font scale. Both panes scroll and no row shrinks; the plot gives up height first, to 44 × font scale | A11Y-13, A11Y-14, A11Y-15 |
 | Font scale 2.0, plot axes | The axis label room grows with the font scale (y labels 40 × font scale wide, 48 × font scale from the plot; x labels 28 × font scale below it). A plot narrower than 30 caption sizes (the passive filter at font scale 1.5 and more) shows only 20 Hz, 1k and 10k, so no two labels overlap | A11Y-13 |
 
@@ -1326,8 +1343,8 @@ The HighBar 17.2.0 audit found 120 findings and 91 rules with no test (`highbar-
 changed in HighBar since 13.4.2). The owner said "fix with the agent's recommendations" on 2026-12-12, so the
 recommendations of the fix specification are decisions. The design (`design/nightdrive/`, the gallery first) and the app
 change in the same way. The findings that the owner kept on 2026-12-09 stay and are not changed here (`highbar.baseline.json`:
-SURF-14 Night scrim .62, PLAT-44 `div` dialog in the prototype, NAV-26 notification permission in `onCreate`, PLAT-53
-adaptive icon, PLAT-24 landscape, TYPE-28 fallback face). The colour table and the type table are in 10.2 and 10.5, the
+SURF-14 Night scrim .62 (the design has .50 since 2026-12-13; the baseline file is not changed here), PLAT-44 `div` dialog in the prototype, NAV-26 notification permission in `onCreate`, PLAT-53
+adaptive icon, PLAT-24 landscape, TYPE-28 fallback face (the design has it since 2026-12-13)). The colour table and the type table are in 10.2 and 10.5, the
 motion tokens in 10.7, the space tokens in 10.8, the call behaviour in 10.9, the warning counts in 10.10, the action labels
 and the glossary in 10.12. This section holds the rest.
 
@@ -1374,9 +1391,9 @@ in the order added", "Bands, by frequency" (COMP-67).
 | Disabled reason | A disabled control says why next to it ("Measure first."; "Read-only preset: save a copy to rename it.") | COMP-06 |
 | Icon with text | "Delete band" shows its word next to the icon (a button with the trash icon). "Add band" is the last item of the band chip grid: the chip shape, a dashed 1 px `--edge`, a 20 dp "+" and the words; it is off when the chip is full, and the count line says "…: the sound chip is full" | COMP-60 |
 | Band undo | A session stack of at least 20 steps (the code keeps 50); "Undo" is also a caption link in the count line under the band chips (underlined, 44 dp target, 24 dp reported to the line); the toast Undo stays | STATE-07 |
-| Theme control | One control: the rail tile shows the current theme and opens Car setup > Display, where the theme is set. The direct toggle is removed | NAV-07 |
+| Theme control | One control: the rail tile shows the current theme and opens Car setup > Display and driving, where the theme is set. The direct toggle is removed | NAV-07 |
 | A/B/Bypass while driving | On Tune the segment stays in place, off, with the driving reason; Save does not move | NAV-43 |
-| Preset name cut | No cut in the middle of a word. The chooser shows one line with an ellipsis; a long press or the focus shows the full name on a plate under it | LAYOUT-06 |
+| Preset name cut | Replaced on 2026-12-13: no cut at all. The chooser name wraps to 2 lines (line height 1.15) and takes the caption size when it needs 3 lines (`fitName()`) | LAYOUT-06 |
 | Header Save at the end | The screen action of a pane sits first (left) in its button row. The header keeps Save at its end: **deviation from LAYOUT-24**. Reason: the header is the one place that is the same on every screen, and the end of a top bar is the platform's place for the screen action; Save is in the right third of the 1333 dp width. Owner decision 2026-12-12 | LAYOUT-24 |
 | Waits | The volume check and the acoustic check show "Step 3 of 8", a progress bar and "About 2 minutes left" (minutes only) | STATE-05 |
 | Auto-tune steps | Step 1 asks the microphone only. The target curve (default Reference) and the calibration file move to the Review step, where they re-solve the result. The step, the microphone and the measured positions are stored as they are made; the wizard resumes at the same step | A11Y-32, A11Y-36 |
@@ -1388,7 +1405,7 @@ in the order added", "Bands, by frequency" (COMP-67).
 
 | Dialog | Field | Reason for the field | Limits and checks |
 |---|---|---|---|
-| Rename preset; Save as new preset; Save the auto-tune result | Name | A preset is found by its name in the chooser and the list; nothing else is asked (no description, no tags) | 1 to 40 characters; the count shows at 40; the error stands under the field after the user leaves it |
+| Rename preset; Save a copy; Save the auto-tune result | Name | A preset is found by its name in the chooser and the list; nothing else is asked (no description, no tags) | 1 to 40 characters; the count shows at 40; the error stands under the field after the user leaves it |
 | Speaker in the (place) | Model | The passive-filter choice and the car diagram name the speaker by this text; free text because there are too many models for a list | One line; no format check (it is not a lookup); kept as typed |
 | Set frequency | Frequency in Hz | A step is small; a number jumps to a value at once | 20 Hz to 20 kHz; "1 000", "1,06 kHz" and "1.2k" are read |
 | Set gain | Gain in dB | The same | −12.0 dB to +12.0 dB; U+2212 or "-" is read |
@@ -1402,7 +1419,7 @@ side by side (LAYOUT-15). The reasons are design reasons; their use was not meas
 |---|---|---|
 | Speakers | Alignment, High-pass, HK amp, Sub (no Sub tab with the HK amp) | Four car-setup tasks, each with its own values; the owner does one, then the next. The diagram stays above the tabs, so the result shows at once |
 | Loudness | Loudness and bass, Road noise, Volume chain, Media effects | Four independent processing blocks; they act on one signal in order, and a block is set once per car. A single page would hold more than 10 rows (NAV-58 asks 10 to 15 for a settings page) |
-| Car setup | This car, Head unit, System check, Display | Facts about the car and the unit, one check, and the app's own display settings: set once and then rarely opened. Flattening them would put the system-check button among the display rows |
+| Car setup | This car, Head unit, System check, Display and driving | Facts about the car and the unit, one check, and the app's own display settings: set once and then rarely opened. Flattening them would put the system-check button among the display rows |
 | Auto-tune | (steps, not tabs) | A wizard in a fixed order, not a choice of pages |
 
 **System components that the app uses (PLAT-33).** These keep the colours, shapes, text styles and motion of Android. The
@@ -1621,12 +1638,15 @@ measures the compiled hex.
 
 - Colour: Day `--text-1` .18 .004 265 (COL-07); Day `--hv-3` .995 .001 265 and `--pr-3` 1.0 0 265 (COMP-40); `--caution`
   Night .80 .12 80 (chroma not above Day, COL-15) and Day .58 .12 80 (3.13:1 on the control fill, A11Y-09, COL-44); the CVD
-  pair count is unchanged (COL-28).
+  pair count is unchanged (COL-28). Replaced on 2026-12-13: Night .80 .13 72, Day .58 .13 62 (10.2).
 - Shape: segment track radius 28 around segments of 24 (SURF-21); dialog field radius 4 (`--r-field`); button side padding
   24 = 0.5 × 48 (COMP-38; 20 is not on the space scale).
-- Car setup, Display in two labelled groups (LAYOUT-31): "Look" (Theme, Contrast, Text spacing, Motion, Cabin light) and
-  "Car and notification" (Driver side, Lock editing while driving, Notification). The label is the gallery `.dhead`. The
-  prototype gained the Notification row (inert there) and lost the "Design review only" sub-lines (a third group).
+- Car setup, tab "Display and driving" (named so on 2026-12-13; it was "Display"), in labelled groups (LAYOUT-31):
+  "Controls, motion and light" (Controls, Motion, Cabin light), "Theme and text" (Theme, Contrast, Text spacing),
+  "Driving and notification" (Driver side, Lock editing while driving, Notification) and "Design review only" (the
+  prototype only). In the tab "This car" the heading is "Speakers and amplifier". The label is the gallery `.dhead`. A
+  changed setting shows "Changed. Default: <default>" under its label and the text button "Reset" (spoken "Reset
+  <setting>"); an unchanged row keeps both places, so nothing moves.
 - Tune band row: "Add band" is the last band chip; "Undo" is a link in the count line with a 44 dp target; the filter type
   is a compact segment in the caption size; "Delete band" is a button with its icon (A11Y-02, COMP-60, STATE-07). The count
   ignores the Add item (DATA-44). Graph handles have the button role (A11Y-04); the band grid has stable keys (PLAT-16).
@@ -1650,7 +1670,7 @@ help"), checked against HighBar 17.2.0, and to use the head-unit data of 2026-12
 | Views | Two layers, **Basic** and **Full**, as views, not modes. A new install starts in Basic. A layer never changes what a control does | NAV-11 |
 | What Basic hides (10 controls, by task) | Compare: A/B/Bypass, Load to B, Save to B. Band shape: filter type, width (Q), Fine. Spectrum: Microphone, Sound chip, Hold. Sound effects: Media effects tab | NAV-62 |
 | Where the controls are in Full | In the same places as before; nothing moved (the A/B/Bypass group keeps its header place) | NAV-43, PROC-47 |
-| Count and way back | Header, before Save: a "Basic | Full" switch (label "Controls"), in the same place in both views, so the user can go both ways in 1 action from every screen. To its left, Basic shows the count for this screen ("7 controls hidden" on Tune; Auto-tune, Presets and Loudness 2; Speakers and Car setup 1, for A, B and Bypass) and Full shows A, B and Bypass. Car setup > Display > View has the same switch and the list of the 10 hidden controls by task (owner 2026-12-12: "unable to go back") | NAV-11, NAV-62, NAV-43 |
+| Count and way back | Header, before Save: a "Basic | Full" switch (label "Controls"), in the same place in both views, so the user can go both ways in 1 action from every screen. To its left, Basic shows the count for this screen ("7 controls hidden" on Tune; Auto-tune, Presets and Loudness 2; Speakers and Car setup 1, for A, B and Bypass) and Full shows A, B and Bypass. Car setup > Display and driving > View has the same switch and the list of the 10 hidden controls by task (owner 2026-12-12: "unable to go back") | NAV-11, NAV-62, NAV-43 |
 | Change to Basic | Sets the sound to A, stops Hold, turns Fine off, clears the "B is empty" hint and moves Loudness from Media effects to "Loudness and bass", so Basic has no hidden state that changes what a visible control does | NAV-11 |
 | A Full band in Basic | A band that is not a bell shows its type as text ("High shelf") in place of the type segment | NAV-11 |
 | Spectrum in Basic | Off / Media; a source chosen in Full (Microphone, Sound chip) stays visible as a third option until the user changes it | NAV-11 |
@@ -1659,7 +1679,7 @@ help"), checked against HighBar 17.2.0, and to use the head-unit data of 2026-12
 | Chip detail | One plain caution, "Steps of 1 dB: the head unit limits the equalizer.", with a "Details" link that opens the technical cause in a toggletip. The dotted line key is "Rounded by the head unit" (was "What the sound chip runs"). "Needs exact filters" shows only in Full | CALM-12, NAV-10 |
 | Microphone step (Auto-tune) | Under each microphone the result of the level check: "Connected" / "Not connected" (USB) and "No sound: checked 12 Dec" (head unit). The lead says "You need a USB measurement microphone". With a silent or missing microphone, a caution names the fix ("Connect a USB microphone"), "Details" opens the test facts, and "Set the level" is off | TELL-67, CALM-12, A11Y-32 |
 | Head-unit microphone text | "No sound from the head-unit microphone. Connect a USB microphone." replaces "Not reliable: this microphone has noise reduction." and "Try again" (the 2026-12-12 test proved silence, not noise) | COPY-07 |
-| Design review control | Car setup > Display > Design review only: "USB microphone: Connected / Not connected" | STATE-15 |
+| Design review control | Car setup > Display and driving > Design review only: "USB microphone: Connected / Not connected" | STATE-15 |
 | Preset chooser | A dropdown menu in place (owner 2026-12-12), not a jump to Presets: the presets with a check on the one in use ("In use" or "In use, changed"), a separator, "Manage presets" (opens Presets). A pick with unsaved changes opens the unsaved-changes dialog. With the link lost, the items are off and the menu says "Link lost: a preset cannot load now." Arrows, Home, End, Escape; a tap outside closes it | COMP-66, STATE-07, NAV-43 |
 | Y axis | "+12" with no "dB" (owner 2026-12-12). The unit stays in the Gain value and in the graph's spoken description | Owner decision (DATA-01 deviation for this one label) |
 | No microphone | With the head-unit microphone or no USB microphone: the Level and Measure steps are off from the microphone step, the Measure start button is off with the caution, the volume check says "Needs the USB microphone. Connect one, then run the check again.", the system check counts USB only when it is connected, and the microphone spectrum draws no trace and says "No sound from the microphone. Connect a USB microphone." | TELL-67, STATE-28 |
@@ -1670,7 +1690,7 @@ help"), checked against HighBar 17.2.0, and to use the head-unit data of 2026-12
 | Open toggletip over content | An open toggletip is a floating layer (shadow and ring) and may cover the graph's axis labels or a row until it closes. The page check reports this as an overlap only while it is open | SURF-32 |
 
 Checked: HighBar check 0 errors (7 known warnings); browser audit of Main in Night, Day and font scale 1.25 with
-Basic views (Tune, a shelf band, Loudness toggletip, microphone step with Details, Display) and the Full views; no page
+Basic views (Tune, a shelf band, Loudness toggletip, microphone step with Details, Display and driving) and the Full views; no page
 errors; no new overlap, target or weight finding. Screenshots seen, also in grayscale.
 
 Not done or open:
@@ -1694,7 +1714,7 @@ the rest.
 | Topic | Decision | Rule |
 |---|---|---|
 | Save width | The reserved width is the widest label ("Saving") in the strong weight, so Save keeps one width in rest, primary and busy states | COMP-41, NAV-43 |
-| Preset chooser | One fixed width (340 dp × font scale); the name is cut with an ellipsis; only "changed" shows in it (A, B and Bypass show in their own switch; a screen reader still hears them) | NAV-43 |
+| Preset chooser | One fixed width (300 dp × font scale since 2026-12-13; it was 340); the name wraps to 2 lines (no cut in the middle), and its size drops to the caption size when it needs 3 lines; the chooser names the preset that plays: on B it shows the B name with the muted word "on B" (spoken ", on B"); "changed" shows in it (A, B and Bypass show in their own switch; a screen reader still hears them) | NAV-43, LAYOUT-06 |
 | Revert | "Revert" in the header right of the chooser, only while the preset in use has changes; it takes room from the slot, so nothing else moves. One step back to the saved curve with Undo "Reverted to saved". Also "Revert to saved" in the preset menu, and a pick of the preset in use with changes reverts it (no dialog: Undo is the friction) | STATE-07, STATE-09 |
 | Presets pane | The first button always holds its place: Load, or Revert to saved (off when nothing changed) | NAV-43 |
 | Review fixes | Stale Undo cleared on edit; slot line reserved when it has its own line; cautions above the graph frozen during a drag; Save off for an unchanged read-only preset; "Set to 0 dB" in the gain entry; a new band in the widest free gap; Basic sets the spectrum to Media; rear bank and Linked state count as changes; Auto-tune "Save and use" asks about unsaved edits; reserved sub lines; a Basic line for media effects that are on; Flat read-only; Share says it shares the saved version; "B is empty" stays until the next action; "Check again" after Apply; Band on/off one width; app dialog words as the design; Notch width 2 to 20 in the app | NAV-43, STATE-07, STATE-26, COMP-41, TELL-67 |
@@ -1718,6 +1738,30 @@ and in the app with tests that compare the bounds.
 | HK amp values | One value column for the rows, so "Rear 9", "Centre" and "38 of 63" keep the steppers in place (design) | NAV-43 |
 | Kept as is | With Linked/Front/Rear at font size 1.25 the chooser shows only the start of a long name ("Night dri…"); the full name is in the menu and is spoken | — |
 | Capture consent | One line: the caution, "Allow capture" and "Details" (a toggletip with "The sound is analysed on this head unit. Nothing is recorded or sent."). The graph no longer moves when the consent comes | NAV-43, COPY-61 |
+
+### 10.27 Fix pass of 2026-12-13: tokens, labels and what was done differently
+
+Source: `design/nightdrive/style.css`, `_script.part`, `Main.tpl.html`, `Tune.src.html` and the gallery, built by
+`python3 design/assemble.py`. The token values are in 10.2 (colour), 10.4 (layers), 10.5 (type, tracking, fallback face), 10.7
+(motion) and 10.8 (space). This record says what the pass did in a different way than the fix specification, and why.
+Where it replaces an earlier record, the old text stays as history and says so.
+
+| Item | Done as | Reason | Rule |
+|---|---|---|---|
+| Header message "takes all free room" | The text gets the room that the buttons leave; the short form shows when the full text needs more than 2 lines (with Revert shown at font scale 1.0 the room is about 50 to 60 px). Close is an icon button (20 dp X, 44 × 44 target, name "Close") so the text has more room. The full text is always spoken. This replaces "the toast text gives way first (ellipsis)" of 10.26 | A message is never cut (LAYOUT-06) and nothing else in the header moves | LAYOUT-06, STATE-28 |
+| "N bands not confirmed" at font scale 1.2 or more | It shows in the header's reserved message line, not in a reserved line above the graph. Below 1.2 it stays in the reserved caution line (with an invisible twin) | At 1.25 a reserved line above the graph pushed the graph under its minimum and into the bands area | LAYOUT-14, NAV-43 |
+| Caution triangle on a band chip | At the bottom-right corner of the chip (14 × 14 px, right 3, bottom 2), after the value but outside the text line, so badge and value keep one baseline | Inline after the value there is no room at font scale 1.25 without cutting digits | DATA-45, ICON-02 |
+| Graph height | The bands area is 157 dp (was 133) because the count line has 2 lines ("Frequency in Hz, gain in dB", then the count and Undo), and the segments are as wide as the widest label. The graph well minimum is 88 dp × font scale (was 120); the well is about 105 to 110 dp high at font scale 1.25 with 2 cautions above it. The driving panel has the same height as the bands area, so driving does not move the graph | Nothing may be cut or moved; the graph is smaller by 24 dp | COMP-15, LAYOUT-14 |
+| Day band 2 and caution | ΔE_OK 8.6 (target 10) | The caution mark must keep 3:1 on s2, which limits its lightness (10.2) | COL-28, COL-18 |
+| Text spacing Widest | Line height 2.0 is not reached; Widest has letter spacing +0.12 em, word spacing +0.16 em, label line 1.5 and copy line 1.8. The Display and driving rows reflow (expected for a text setting); it was looked at on Tune and on Display and driving only | Fixed 48 dp rows and controls and the 157 dp bands area would cut two-line labels at line height 2.0 | A11Y-35 |
+| Not seen rendered | The preset search "no match" state (the probe could not type into the field), and the count "Not found (2×)" and "No answer in 10 s (2×)" on a second failed start retry (the design flow never fails twice) were checked in code only. The live-data simulation, the 600 ms "Trying again" and the menu and toggletip fades were checked in code and by screenshots | Not checked in a running view; not claimed | PROC-04 |
+| App only, no design part | Share as file (FileProvider), the intent filter for VIEW and SEND, the audio-device callback for a USB microphone plugged in during step 1, the adaptive launcher icon with a monochrome layer, reading the stored software version, the 10 s connect timer, the probe retries | The prototype cannot show them | PLAT-53, NAV-26 |
+| Header class `.head.big` | Renamed `.head.hbig`. The value style `.big` (weight 700, tracking −0.03 em) leaked into the whole header at font scale 1.2 or more, and the hidden count was squeezed. The app must check that no header style inherits a value style | A header is not a value | TYPE-04, TYPE-18 |
+| Superseded records | The chooser name wraps to 2 lines and does not show an ellipsis (it replaces "Kept as is" of 10.26 and the row "Preset name cut"); the chooser is 300 dp × font scale (was 340) | A name is never cut | LAYOUT-06 |
+
+**Known open item (not fixed yet).** On every screen except Tune, the line "Stop the car to change settings." under the
+header moves the screen down by 47 dp while the car drives. It is an old line, not part of this pass. A fix needs a
+reserved line (LAYOUT-08) or a place in the header slot; the owner has not chosen one.
 
 ## 11. Design record
 
@@ -1884,5 +1928,16 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-13 | Header: fixed-width chooser and Save, "Revert" while changed, revert from the preset menu; review fixes of 10.25 | NAV-43, COMP-41, STATE-07 | Owner: layout moves and many Undo presses to reset a preset |
 | 2026-12-13 | "Save preset" / "Preset saved"; "Centre" on the HK amp rows; band selection per bank; unseen twins keep Basic and Full in place; the reserved slot line on Tune with Linked/Front/Rear; the capture consent in one line (10.26) | COPY-04, STATE-07, NAV-43 | Owner: "fix the not-done items too" |
 | 2026-12-13 | Owner decisions: TELL-87 keep (the car screen sits next to CarPlay; rail and capsule buttons follow the car convention); COMP-66 keep the segmented control for 3 options; SPACE-13 and STATE-15 keep the short settings lists (10.22, 10.23) | TELL-87, COMP-66, SPACE-13, STATE-15 | Owner: "keep"; one tap, 48 dp targets, the same control as A/B/Bypass; extra content would have no use |
-| 2026-12-13 | Owner decision: change the colours. Night text 2 and text 3 lighter (APCA Lc 75 and Lc 60 on the page, or as near as the tokens allow); bands 5 and 6 at least 40° from the accent hue 252; bands 2 and 3 apart in lightness (ΔE_OK 10 or more under deutan and protan where possible); caution away from band 2; band order and family look stay. The new values come in a later change | COL-18, COL-26, COL-28 | Owner: "change the colours" (10.2, 10.23) |
+| 2026-12-13 | Owner decision: change the colours. Night text 2 and text 3 lighter (APCA Lc 75 and Lc 60 on the page, or as near as the tokens allow); bands 5 and 6 at least 40° from the accent hue 252; bands 2 and 3 apart in lightness (ΔE_OK 10 or more under deutan and protan where possible); caution away from band 2; band order and family look stay. Done on 2026-12-13: the new values are in 10.2 | COL-18, COL-26, COL-28 | Owner: "change the colours" (10.2, 10.23) |
 | 2026-12-13 | Records: space-scale era, identity carriers and logo-off test (not done), heading weight 700 reason, current platform (Android 16, Material 3 Expressive) with a year check as a model pre-check, headings "Colour table", "Layer plan", "Radii", "Voice chart", "Tree test", "Lostness"; Neutral lean line; comparison with pure grey; Day well edge made consistent (closed); reserved message line adds 56 dp; time in the device format; menu and toggletip motion 150 ms | TELL-61, TELL-79, TELL-81, TELL-95, COL-39, COL-40, SURF-34, LAYOUT-14, COPY-27, MOT-05 | Fix specification of 2026-12-13 (records only) |
+| 2026-12-13 | Header messages wrap and use the short form when they need more than 2 lines; Close is an icon button; the spoken text is always the full text | LAYOUT-06, STATE-28 | The fix specification said "takes all free room"; with Revert shown the room is about 50 to 60 px, so the short forms show (10.27) |
+| 2026-12-13 | "N bands not confirmed" goes to the header's reserved message line from font scale 1.2, not above the graph | LAYOUT-14, NAV-43 | A reserved line above the graph pushed the graph under its minimum at font scale 1.25 (10.27) |
+| 2026-12-13 | The caution triangle sits at the bottom-right corner of the band chip, outside the text line | DATA-45 | There is no room after the value at font scale 1.25 without cutting digits (10.27) |
+| 2026-12-13 | Bands area 157 dp (was 133); graph well minimum 88 dp × font scale (was 120); segments as wide as the widest label; chooser 300 dp × font scale (was 340) | COMP-15, LAYOUT-14, LAYOUT-06 | The count line has 2 lines and wider segments need room; the graph is 24 dp smaller (10.27) |
+| 2026-12-13 | Day band 2 and caution keep ΔE_OK 8.6 (target 10) | COL-28 | The caution mark must keep 3:1 on s2, which limits its lightness |
+| 2026-12-13 | Text spacing Widest has line height 1.5 for labels and 1.8 for copy, not 2.0 | A11Y-35 | Fixed 48 dp rows and the 157 dp bands area would cut two-line labels |
+| 2026-12-13 | Not seen rendered, only checked in code: the preset search "no match" state, the repeat count on a second failed start retry | PROC-04 | The probe could not type into the field; the design flow never fails twice |
+| 2026-12-13 | App only, no design part: FileProvider share, intent filter, audio-device callback, adaptive launcher icon, stored software version, 10 s connect timer, probe retries | PLAT-53, NAV-26 | The prototype cannot show them |
+| 2026-12-13 | Header class `.head.big` renamed `.head.hbig`; the value style no longer leaks into the header at font scale 1.2 or more | TYPE-04 | The hidden count was squeezed; the app team checks that no header style inherits a value style |
+| 2026-12-13 | Tokens and labels of the fix pass: Night text 2 and text 3; band and caution colours; Night scrim .50; Day `--dlg-ring`; new `--sel-fill`, `--float`, `--diag-part`, `--qr-light`, `--qr-dark`; tracking, note style, motion, space and fallback face tokens; tab "Display and driving" with new group headings; new action labels (10.2, 10.5, 10.7, 10.8, 10.12) | COL-18, COL-26, COL-28, SURF-14, SURF-28, COL-01, TYPE-18, TYPE-28, SPACE-10, MOT-05, MOT-23, DATA-40, COPY-46 | Audits of 2026-12-13 |
+| 2026-12-13 | Open, not fixed: the line "Stop the car to change settings." on screens except Tune moves the screen down 47 dp while driving | LAYOUT-08, NAV-43 | An old line, not part of the fix pass (10.27) |
