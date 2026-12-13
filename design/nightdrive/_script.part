@@ -33,9 +33,13 @@ class Component extends DCLogic {
       // pack 4: Calm (A11Y-34), location requests (PLAT-26), distances are examples until changed (DATA-41)
       calm:false, locPerm:'unasked', distEdited:false,
       // 2026-12-12: Basic and Full views, Basic first (NAV-11); one open toggletip (COMP-35); a USB microphone is connected (design review)
-      layer:'basic', tip:null, usbIn:true, menu:false
+      layer:'basic', tip:null, usbIn:true, menu:false,
+      // 2026-12-13 fix pass: header message repeat count and short form (TELL-55, STATE-28); direct chip access probe (J1, J9);
+      // HK amp wait (J6); notification permission (NAV-26); auto-tune save (J4); presets search and backup (J8, J9)
+      saveErrN:0, msgShort:null, bgNote:false, probe:'ok', hkAskAt:0, hkSent:{}, notifPerm:'unasked', autoSaved:'', mLeft:null, manyP:false, pq:'', exported:'', startTry:0, tryBusy:false, roadHold:false
     };
     // Undo has no timer (A11Y-26): the toast stays until the next edit, a preset load or Close. A bank change keeps it (STATE-07).
+    const QUIET = ['nameSmall','specT','amb','now','heldN','tip','tipOut','menu','menuOut','sigDone','sigCount','sigSeen','dlgOut','msgShort','probe','roadN'];
     const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','surround','seat','pf','amp','exactChip'];
     const ss = this.setState.bind(this);
     this.setState = (u, cb) => { const w = st => { let patch = typeof u === 'function' ? u(st) : u;
@@ -44,7 +48,15 @@ class Component extends DCLogic {
         if ('activeId' in patch) patch = Object.assign({}, patch, { bandHist:[] });
         else if (hk) { const now = Date.now(), same = this._hT && now - this._hT < 500; this._hT = now; const h = st.bandHist || []; patch = Object.assign({}, patch, { bandHist: same && h.length ? h : h.concat([{ key:hk, bands:st[hk], sel:st.sel }]).slice(-20) }); } }
       // the "B is empty" hint stays until the next action or Close (owner 2026-12-13: no timer); opening Presets keeps it
-      if (patch && st.bHint && !('bHint' in patch) && patch.screen !== 'pre' && Object.keys(patch).some(k => !['specT','amb','now','heldN','tip','menu','sigDone','sigCount','sigSeen','dlgOut'].includes(k))) patch = Object.assign({}, patch, { bHint:false });
+      if (patch && st.bHint && !('bHint' in patch) && patch.screen !== 'pre' && Object.keys(patch).some(k => !QUIET.includes(k))) patch = Object.assign({}, patch, { bHint:false });
+      // the background note stays until Close or the next action that is not a move to another screen or tab
+      if (patch && st.bgNote && !('bgNote' in patch) && Object.keys(patch).some(k => !QUIET.includes(k) && !['screen','sysTab','spkTab','fxTab','preSel'].includes(k))) patch = Object.assign({}, patch, { bgNote:false });
+      // MOT-05: the menu and a toggletip fade out in 150 ms before they go; the leaving layer takes no input; reduced motion removes them at once
+      const rmS = this._rm || (patch && patch.motion || st.motion) !== 'system';
+      if (patch && patch.menu === false && st.menu && !st.menuOut && !rmS) { clearTimeout(this._mT); this._mT = setTimeout(() => ss({ menu:false, menuOut:false }), 150); patch = Object.assign({}, patch, { menu:true, menuOut:true }); }
+      else if (patch && patch.menu === true && st.menuOut) { clearTimeout(this._mT); patch = Object.assign({}, patch, { menuOut:false }); }
+      if (patch && 'tip' in patch && patch.tip === null && st.tip && !st.tipOut && !rmS) { clearTimeout(this._tT); this._tT = setTimeout(() => ss({ tip:null, tipOut:false }), 150); patch = Object.assign({}, patch, { tip:st.tip, tipOut:true }); }
+      else if (patch && patch.tip && st.tipOut) { clearTimeout(this._tT); patch = Object.assign({}, patch, { tipOut:false }); }
       if (patch && st.undo && !('undo' in patch) && EDIT.some(k => k in patch)) return Object.assign({}, patch, { undo:null, toast:'', toastUndo:false });
       // a dialog leaves in --dur-dialog-out (150 ms) before it is removed; reduced motion removes it at once (MOT-29)
       if (patch && st.dlg && patch.dlg === null) { if (!(this._rm || (patch.motion || st.motion) !== 'system')) { clearTimeout(this._dlgT); this._dlgT = setTimeout(() => ss({ dlg:null, dlgOut:false }), 150); return Object.assign({}, patch, { dlg:st.dlg, dlgOut:true }); } }
@@ -73,13 +85,23 @@ class Component extends DCLogic {
       return { specT: st.specT + 1, amb }; }); };
     this._iv = setInterval(tick, 40);
     // link lost: the header counts the seconds
-    this._li = setInterval(() => { if (this.state.fault === 'link') this.setState({ now:Date.now() }); }, 1000);
+    this._li = setInterval(() => { const s = this.state; if (s.fault === 'link' || (s.fault === 'noread' && s.screen === 'spk') || (s.screen === 'fx' && s.fxTab === 'road')) this.setState(st => st.roadHold ? { now:Date.now(), roadHid:(st.roadHid || 0) + 1 } : { now:Date.now(), roadN:(st.roadN || 0) + 1 }); }, 1000);
   }
-  componentWillUnmount() { clearInterval(this._iv); clearInterval(this._li); clearInterval(this._ni); clearInterval(this._bt); clearTimeout(this._t); clearTimeout(this._sig); clearTimeout(this._vc); clearTimeout(this._sv1); clearTimeout(this._sv2); clearTimeout(this._hr1); clearTimeout(this._hr2); }
+  componentWillUnmount() { clearTimeout(this._mT); clearTimeout(this._tT); clearTimeout(this._pr); clearTimeout(this._try); clearInterval(this._iv); clearInterval(this._li); clearInterval(this._ni); clearInterval(this._bt); clearTimeout(this._t); clearTimeout(this._sig); clearTimeout(this._vc); clearTimeout(this._sv1); clearTimeout(this._sv2); clearTimeout(this._hr1); clearTimeout(this._hr2); }
   // app-made scrolls animate 250 ms ease-in-out; instant with reduced motion (MOT-30)
   scrollEl(el, top) { if (!el) return; const rm = this._rm || this.state.motion !== 'system', from = el.scrollTop, d = top - from;
     if (rm || !d || typeof requestAnimationFrame === 'undefined') { el.scrollTop = top; return; } const t0 = Date.now();
     const step = () => { const k = Math.min(1, (Date.now() - t0) / 250), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el.scrollTop = from + d * e; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  // header message (TELL-55): the text has at most 2 lines; when the full text needs more, the short form shows (the full text stays the spoken text);
+  // when the slot grows again, the full text is tried again
+  fitMsg() { if (typeof document === 'undefined') return; const el = document.querySelector('.tslot [data-k]'), sl = document.querySelector('.tslot'); if (!el || !sl) return;
+    const k = el.getAttribute('data-k'), lh = parseFloat(getComputedStyle(el).lineHeight) || 20, h = el.getBoundingClientRect().height, short = this.state.msgShort === k;
+    if (!short && h > 2 * lh + 2) { this._msgW = sl.clientWidth; this.setState({ msgShort:k }); } else if (short && sl.clientWidth > (this._msgW || 0) + 2) this.setState({ msgShort:null }); }
+  // the chooser name has at most 2 lines: a longer name takes the caption size (never cut, LAYOUT-06)
+  fitName() { if (typeof document === 'undefined') return; const el = document.querySelector('.chooser .cname'); if (!el || el.classList.contains('small')) return;
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 21; if (el.getBoundingClientRect().height > 2 * lh + 2) this.setState({ nameSmall:el.textContent }); }
+  // direct chip access: "Checking" until the probe answers (J1, J9); the design answers after 2.5 s
+  startProbe(result) { clearTimeout(this._pr); this.setState({ probe:'checking' }); this._pr = setTimeout(() => this.setState({ probe:result }), 2500); }
   // the selected band's chip comes into view after an add or a pick on the graph
   showChip(i) { setTimeout(() => { const box = typeof document !== 'undefined' && document.querySelector('.chips'); if (!box || !box.children[i]) return;
     const c = box.children[i], top = c.offsetTop - box.offsetTop; if (top < box.scrollTop) this.scrollEl(box, top); else if (top + c.offsetHeight > box.scrollTop + box.clientHeight) this.scrollEl(box, top + c.offsetHeight - box.clientHeight); }, 0); }
@@ -150,16 +172,15 @@ class Component extends DCLogic {
   renderVals() {
     const full = this.state.layer === 'full', basic = !full;
     // one toggletip at a time; a second tap closes it (COMP-35)
-    const tip = id => ({ open: this.state.tip === id, exp: this.state.tip === id ? 'true' : 'false', id:'tip-' + id, go:() => this.setState(st => ({ tip: st.tip === id ? null : id })) });
+    const TIPX = { type:' up' };
+    const tip = id => ({ open: this.state.tip === id, exp: this.state.tip === id && !this.state.tipOut ? 'true' : 'false', id:'tip-' + id, cls:'tipbox' + (TIPX[id] || '') + (this.state.tip === id && this.state.tipOut ? ' out' : ''), go:() => this.setState(st => ({ tip: st.tip === id && !st.tipOut ? null : id })) });
     const s = this.state, MINUS = '−', pr = b => b ? 'true' : 'false', PL = new Intl.PluralRules('en'), cnt = (k, one, other) => k + ' ' + (PL.select(k) === 'one' ? one : other);
     const sg = (v, d) => (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
     // one formatter per quantity (DATA-03): gain always with one decimal; a no-break space between a number and its unit (DATA-01)
     const NB = '\u00a0', fmtG = v => sg(v, 1);
-    // a long preset name is cut in the middle, so its start and its number stay (LAYOUT-06)
-    const midCut = (t, n) => { if (t.length <= n) return t; let e = t.slice(t.length - Math.floor((n - 1) * 0.35)); const sp = e.indexOf(' ');
-      if (sp >= 0 && sp < e.length - 1) e = e.slice(sp + 1); return t.slice(0, Math.ceil((n - 1) * 0.65)) + '…' + e; };
     const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-    const go = k => () => this.setState({ screen:k });
+    // a rail tap during a measurement stops it; the measured positions stay and a note says so on return (J4)
+    const go = k => () => { if (this._running && k !== 'auto') { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ screen:k, mLeft:{ n:this.state.meas } }); return; } this.setState({ screen:k }); };
     // kHz with 3 significant figures, so each stepper press shows a new number (audit T5)
     const kilo = f => { const k = f / 1000, t = k.toFixed(k < 10 ? 2 : k < 100 ? 1 : 0); return t.indexOf('.') >= 0 ? t.replace(/0+$/, '').replace(/\.$/, '') : t; };
     const fmtF = f => f >= 1000 ? kilo(f) + 'k' : String(Math.round(f));
@@ -269,7 +290,8 @@ class Component extends DCLogic {
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
     const specShown = o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec, SPM = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']], specGhost = SPM.filter(o => !specShown(o)).map(o => o[1]);
-    const specModes = SPM.filter(specShown).map(o => ({ cls:'', label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
+    // Basic keeps the hidden sources as unseen buttons in the same control, so every segment keeps the widest width and nothing moves (COMP-15, NAV-43)
+    const specModes = SPM.map(o => ({ cls: specShown(o) ? '' : 'ghost', ti: specShown(o) ? '0' : '-1', ah: specShown(o) ? 'false' : 'true', label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
     // strip content by screen
     let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
@@ -296,10 +318,14 @@ class Component extends DCLogic {
     const seats = [['driver','Driver seat'],['both','Both seats']].map(o => ({ label:o[1], on:pr(s.seat === o[0]), go:() => this.setState({ seat:o[0] }) }));
     // the distances set the delays only for the driver seat (audit P7)
     // the default distances say "Example" until the owner changes one, then "Entered" (DATA-41); an off row says why (COMP-06)
-    const distRows = [['Left distance','distL'],['Right distance','distR']].map((d, k) => ({ label:d[0], val:String(s[d[1]]), dis:s.seat === 'both' || wOff, hasSub:s.seat !== 'both', sub: s.distEdited ? 'Entered' : 'Example', subT: s.seat !== 'both' || k === 1 ? (s.distEdited ? 'Entered' : 'Example') : '', subCls: 'rsub' + (s.seat !== 'both' ? '' : ' hid'), hasWhy:k === 0 && s.seat === 'both', why:'Used with Driver seat',
+    // J5: the caption above the rows says what to measure and the limits; a stepper at a limit is off; the value opens the number entry (COMP-27)
+    const distRows = [['Left distance','distL'],['Right distance','distR']].map((d, k) => ({ label:d[0], val:String(s[d[1]]), dis:s.seat === 'both' || wOff, hasSub:s.seat !== 'both', sub: s.distEdited ? 'Entered' : 'Example', subT: s.distEdited ? 'Entered' : 'Example', subCls: 'rsub' + (s.seat !== 'both' ? '' : ' hid'), why: k === 0 ? 'Used with Driver seat' : '', whyCls: 'why' + (k === 0 && s.seat === 'both' ? '' : ' hid'),
+      decOff: s.seat === 'both' || wOff || s[d[1]] <= 30, incOff: s.seat === 'both' || wOff || s[d[1]] >= 300, valA:d[0] + ' ' + s[d[1]] + NB + 'cm. Enter distance', edit:() => { if (s.seat === 'both' || wOff) return; this.setState({ dlg:{ kind:'num', p:'d', key:d[1], name:d[0], value:String(s[d[1]]) } }); },
       dec:() => this.setState({ [d[1]]:cl(s[d[1]] - 5, 30, 300), distEdited:true }), inc:() => this.setState({ [d[1]]:cl(s[d[1]] + 5, 30, 300), distEdited:true }), decA:d[0] + ' closer', incA:d[0] + ' farther' }));
     const diff = (s.distR - s.distL) / 34300 * 1000, raw = Math.round(Math.abs(diff) / 0.08), near = diff >= 0 ? 'left' : 'right', gap = Math.abs(s.distR - s.distL);
     const dLr = s.seat === 'both' ? 0 : (diff > 0 ? raw : 0), dRr = s.seat === 'both' ? 0 : (diff < 0 ? raw : 0);
+    // the sound chip reports its delay; with "Not confirmed" it lags 3 steps (0.24 ms) behind the target
+    const dlyUnconf = s.fault === 'unconf' && s.surround, dlyLag = dlyUnconf ? 3 : 0, dlyOn = s.surround && s.fault !== 'noread', dlyMis = (dLr > 0 || dRr > 0) && (!s.surround || s.fault === 'noread' || dlyUnconf);
     // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
     const noRead = s.fault === 'noread', noHk = s.fault === 'nohk';
     const hpfRows = (hkAmp ? [['front','Head-unit output']] : [['front','Front pair'],['rear','Rear pair']]).map(h => ({ label:h[1], val: noRead ? 'Not read' : String(s.hpf[h[0]]), unit: noRead ? '' : 'Hz', off: wOff || noRead, hasWhy: noRead, why:'The head unit has not sent it yet',
@@ -307,14 +333,19 @@ class Component extends DCLogic {
     const sgn = (v, a, b) => v === 10 ? 'Centre' : (v < 10 ? a + ' ' + (10 - v) : b + ' ' + (v - 10));
     const tone = v => v === 10 ? '0' : sg(v - 10, 0);
     const setHk = (k, d, lo, hi) => this.setState(st => ({ hk:Object.assign({}, st.hk, { [k]:cl(st.hk[k] + d, lo, hi) }) }));
+    // the read-back of the HK amp comes about 600 ms after a write; with the fault "Not confirmed" it does not come
+    const sentHk = k => { this.setState(st => ({ hkSent:Object.assign({}, st.hkSent, { [k]:Date.now() }) })); clearTimeout(this._hkT); this._hkT = setTimeout(() => { if (this.state.fault !== 'unconf') this.setState({ hkSent:{} }); }, 600); };
     const HKR = [['vol','Volume',v => v + ' of 63',0,63],['fade','Fade',v => sgn(v, 'Front', 'Rear'),1,19],['bal','Balance',v => sgn(v, 'Left', 'Right'),1,19],['bass','Bass',tone,1,19],['mid','Mid',tone,1,19],['treb','Treble',tone,1,19]];
-    const hkRows = HKR.map(r => ({ cen: r[0] !== 'vol', noCen: r[0] === 'vol', cenDis: wOff || noRead || s.hk[r[0]] === 10, cenA:'Centre ' + r[1].toLowerCase(), centre:() => { if (s.hk[r[0]] === 10) return; this.setState(Object.assign({ hk:Object.assign({}, s.hk, { [r[0]]:10 }) }, this.flash(r[1] + ' centred', { kind:'hk', hk:s.hk }))); }, label:r[1], val: noRead ? 'Not read' : r[2](s.hk[r[0]]), off: wOff || noRead, hasWhy: noRead, why:'The head unit has not sent it yet', dec:() => setHk(r[0], -1, r[3], r[4]), inc:() => setHk(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    // J6: a written value says "Sent, not confirmed" until the HK amp reads it back (as on Tune); the reason names the HK amp; the line keeps its room
+    const hkRows = HKR.map(r => { const sent = !!(s.hkSent || {})[r[0]]; return { cen: r[0] !== 'vol', noCen: r[0] === 'vol', cenDis: wOff || noRead || s.hk[r[0]] === 10, cenA:'Centre ' + r[1].toLowerCase(), centre:() => { if (s.hk[r[0]] === 10) return; this.setState(Object.assign({ hk:Object.assign({}, s.hk, { [r[0]]:10 }) }, this.flash(r[1] + ' centred', { kind:'hk', hk:s.hk }))); sentHk(r[0]); }, label:r[1], val: noRead ? 'Not read' : r[2](s.hk[r[0]]), off: wOff || noRead,
+      sentCls: 'vsub' + (sent && !noRead ? '' : ' hid'), dec:() => { setHk(r[0], -1, r[3], r[4]); sentHk(r[0]); }, inc:() => { setHk(r[0], 1, r[3], r[4]); sentHk(r[0]); }, decA:r[1] + ' down', incA:r[1] + ' up' }; });
+    const hkT = noRead ? Math.max(0, Math.floor(((s.now || Date.now()) - (s.hkAskAt || Date.now())) / 1000)) : 0;
     const setSub = (k, d, lo, hi) => this.setState(st => ({ sub:Object.assign({}, st.sub, { [k]:cl(st.sub[k] + d, lo, hi) }) }));
     const subRows = [['level','Level','0 to 10',v => String(v),0,10],['lpf','Low-pass step','Not yet measured in Hz',v => v + ' of 15',0,15],['hpf','High-pass step','Not yet measured in Hz',v => v + ' of 15',0,15]].map(r => ({ label:r[1], sub:r[2], val:r[3](s.sub[r[0]]), dec:() => setSub(r[0], -1, r[4], r[5]), inc:() => setSub(r[0], 1, r[4], r[5]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     // auto-tune
     // no working microphone: the head-unit microphone gives silence to apps on this unit (test 2026-12-12), or no USB microphone is connected
     const micDead = s.mic === 'int' || !s.usbIn;
-    const steps = ['Microphone','Level','Measure','Review'].map((l, i) => ({ label:l, num:String(i + 1), cur: s.step === i ? 'step' : 'false', done: s.step > i, todo: s.step <= i, cls: s.step > i ? 'done' : '', off: (i === 3 && s.meas < 5) || ((i === 1 || i === 2) && micDead && s.step === 0), go:() => this.setState({ step:i, sigDone:false }) }));
+    const steps = ['Microphone','Level','Measure','Review'].map((l, i) => ({ label:l, num:String(i + 1), cur: s.step === i ? 'step' : 'false', done: s.step > i, todo: s.step <= i, cls: s.step > i ? 'done' : '', off: (i === 3 && s.meas < 5) || ((i === 1 || i === 2) && micDead && s.step === 0) || (i === 2 && s.step < 2 && !s.levOk), go:() => this.setState({ step:i, sigDone:false }) }));
     // a radio group is one tab stop: the checked radio takes the focus, arrows move it (COMP-30)
     // the sub line is the result of a 1 s level check when the step opens (TELL-67); the app shows the time of that check.
     // On this head unit Android gets silence from the head-unit microphone with every source and both mic-switch positions (test 2026-12-12)
@@ -353,11 +384,15 @@ class Component extends DCLogic {
       menuKey: e => { const its = [...document.querySelectorAll('#pmenu .mitem')], i = its.indexOf(document.activeElement);
         if (e.key === 'Escape') { e.preventDefault(); menuClose(); } else if (e.key === 'ArrowDown') { e.preventDefault(); menuFocus(i + 1); } else if (e.key === 'ArrowUp') { e.preventDefault(); menuFocus(i - 1); }
         else if (e.key === 'Home') { e.preventDefault(); menuFocus(0); } else if (e.key === 'End') { e.preventDefault(); menuFocus(-1); } else if (e.key === 'Tab') menuClose(); },
-      menuItems: s.presets.map(p => ({ name:nm(p), meta: p.id === s.activeId ? (dirty ? 'In use, changed' : 'In use') : '', on:pr(p.id === s.activeId), dis: linkLost, go:() => { if (linkLost) return; this.setState({ menu:false }); askLoad(p.id); } })), menuLink: linkLost,
+      // Full: each row has "Load to B", so B is filled in 2 taps (J3); the row on B says "On B"
+      menuItems: s.presets.map(p => ({ name:nm(p), meta:[p.id === s.activeId ? (dirty ? 'In use, changed' : 'In use') : '', p.id === s.bId ? 'On B' : ''].filter(Boolean).join(', '), on:pr(p.id === s.activeId), dis: linkLost, go:() => { if (linkLost) return; this.setState({ menu:false }); askLoad(p.id); },
+        bOn: full, bLabel: p.id === s.bId ? 'On B' : 'Load to B', bDis: linkLost || p.id === s.bId, bAria: p.id === s.bId ? '“' + nm(p) + '” is on B' : 'Load “' + nm(p) + '” to B', toB:() => { if (linkLost || p.id === s.bId) return; menuClose(); this.setState({ bId:p.id, bHint:false }); } })), menuLink: linkLost, menuCls: 'menu' + (s.menuOut ? ' out' : ''),
       menuManage:() => this.setState({ menu:false, screen:'pre', preSel:s.activeId }) };
-    const presets = s.screen === 'pre' ? s.presets.map(p => { const on = p.id === s.activeId, ps = p.id === s.preSel;
-      const stt = on ? (dirty ? 'In use, changed' : 'In use') : (p.kind === 'stock' ? 'Read-only' : '');
-      return { name:midCut(nm(p), 28), full:nm(p), stateA: stt ? ', ' + stt : '', meta:p.meta, state: on ? (dirty ? 'In use, changed' : 'In use') : (p.kind === 'stock' ? 'Read-only' : ''), on:pr(ps), cls:'prow' + (ps ? ' sel' : ''),
+    // J8: more than 8 presets: a search field above the list; the count says the part shown and the total (DATA-44); no "No results" alone (STATE-44)
+    const manyP = s.presets.length > 8, pqN = manyP ? String(s.pq || '').trim().toLowerCase() : '', pShown = s.presets.filter(p => !pqN || nm(p).toLowerCase().includes(pqN));
+    const presets = s.screen === 'pre' ? pShown.map(p => { const on = p.id === s.activeId, ps = p.id === s.preSel;
+      const stt = [on ? (dirty ? 'In use, changed' : 'In use') : (p.kind === 'stock' ? 'Read-only' : ''), p.id === s.bId ? 'On B' : ''].filter(Boolean).join(', ');
+      return { name:nm(p), full:nm(p), stateA: stt ? ', ' + stt : '', meta:p.meta, state: stt, on:pr(ps), cls:'prow' + (ps ? ' sel' : ''),
         path:this.path(f => this.eqAt(cp(p.bands), f) * 1.6, 120), pick:() => this.setState({ preSel:p.id }) }; }) : [];
     const P0 = s.presets.find(x => x.id === s.preSel) || act, pOn = P0.id === s.activeId, nb = P0.bands.length;
     const pd = { name:nm(P0),
@@ -367,8 +402,10 @@ class Component extends DCLogic {
       toB:() => this.setState({ bId:P0.id, bHint:false }), toBLabel: s.bId === P0.id ? 'On B' : 'Load to B', toBDis: s.bId === P0.id,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:nm(P0) === 'this preset' ? '' : P0.name } }), stock: P0.kind === 'stock',
       share:() => this.setState({ dlg:{ kind:'qr', name:nm(P0), changed: pOn && dirty } }), delDis: P0.kind === 'stock' || pOn || drv,
+      // J8: a preset made for another car says what differs, in place; it still loads
+      other: !!P0.car, otherText: P0.car ? 'Made for another car: ' + P0.car + '. It still loads.' : '',
       // Delete is always there; off for read-only and in-use presets, with the reason under it (NAV-43)
-      hasDelWhy: P0.kind === 'stock' || pOn, delWhy: P0.kind === 'stock' ? 'Off: a read-only preset cannot be deleted' : 'Off: the preset in use cannot be deleted',
+      hasDelWhy: P0.kind === 'stock' || pOn, delWhy: P0.kind === 'stock' ? 'Off: a read-only preset cannot be deleted' : 'Off: the preset in use cannot be deleted', delWhyCls: 'why' + (P0.kind === 'stock' || pOn ? '' : ' hid'),
       del:() => { if (P0.kind === 'stock' || pOn) return; const idx = s.presets.findIndex(x => x.id === P0.id); this.setState(st => Object.assign({ presets:st.presets.filter(x => x.id !== P0.id), preSel:st.activeId, deleted:st.deleted.concat([{ p:P0, idx }]) }, this.flash('Deleted “' + nm(P0) + '”', { kind:'preset', p:P0, idx }))); } };
     pd.loadDis = pd.loadDis || linkLost; pd.renameDis = pd.stock || drv;
     // deleted presets stay for the session at the end of the list (STATE-07)
@@ -381,13 +418,15 @@ class Component extends DCLogic {
     const B_ = (label, go, pri, rec) => ({ label, go, cls: pri ? 'btn pri' : 'btn', rec:!!rec });
     // Back on a name dialog with changed text asks once (COMP-11)
     const backNamed = () => { if (D.init != null && String(D.value || '') !== D.init && !D.asked) this.setState({ dlg:{ kind:'discard', prev:Object.assign({}, D, { asked:true }) } }); else close(); };
+    // the proposed name is unique: "Auto-tune 13 Dec", then "Auto-tune 13 Dec 2" (J4)
+    const autoName = (() => { const d = new Date(), b = 'Auto-tune ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()], has = t => s.presets.some(p => p.name === t); if (!has(b)) return b; let k = 2; while (has(b + ' ' + k)) k++; return b + ' ' + k; })();
     const AUTO = [{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:3000,g:2.5,q:3,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}];
     // name dialogs: the primary button stays on; an empty name says the rule under the field, 40 characters say the count (COMP-25, COPY-08)
     const named = (title, text, label, done, field = 'Name') => ({ title, text, hasInput:true, fieldLabel:field, value:D.value, onInput:setV, back:backNamed,
       buttons:[B_('Cancel', backNamed), B_(label, () => { const v = (D.value || '').trim(); if (!v) { this.setState({ dlg:Object.assign({}, D, { err:field + ': 1 to 40 characters.' }) }); return; } done(v); }, true)] });
     if (D && D.kind === 'unsaved') { const t = s.presets.find(x => x.id === D.target);
       dlg = { title:'Unsaved changes', text:'Loading “' + nm(t) + '” loses the changes to “' + nm(act) + '” that are not saved.', hasInput:false, value:'',
-        buttons:[B_('Keep editing', close, false, true), B_('Discard changes', () => loadP(D.target)), act.kind === 'stock' ? B_('Save as new', () => this.setState({ dlg:{ kind:'saveas', value:'My preset' } }), true) : B_('Save and load', () => { writeActive(); loadP(D.target); }, true)] }; }
+        buttons:[B_('Keep editing', close, false, true), B_('Discard changes', () => loadP(D.target)), act.kind === 'stock' ? B_('Save copy', () => this.setState({ dlg:{ kind:'saveas', src:act.id, value:nm(act) + ' (copy)' } }), true) : B_('Save and load', () => { writeActive(); loadP(D.target); }, true)] }; }
     else if (D && D.kind === 'discard') dlg = { title:'Discard the name?', text:'', hasInput:false, value:'',
         buttons:[B_('Keep editing', () => this.setState({ dlg:D.prev }), false, true), B_('Discard name', close, true)] };
     // the volume and system checks ask once; the owner can stop the question (CALM-10)
@@ -396,15 +435,23 @@ class Component extends DCLogic {
         hasNoAsk:true, noAskS:pr(!!D.noAsk), noAskLabel: D.noAsk ? 'On' : 'Off', toggleNoAsk:() => this.setState({ dlg:Object.assign({}, D, { noAsk:!D.noAsk }) }),
         buttons:[B_('Cancel', close, false, true), B_(v ? 'Start volume check' : 'Start system check', () => { this.setState(v ? { dlg:null, vNoAsk:!!D.noAsk } : { dlg:null, sNoAsk:!!D.noAsk }); (v ? runV : runCheck)(); }, true)] }; }
     // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
-    else if (D && D.kind === 'qr') dlg = { title:D.name, text:(D.changed ? 'Shares the saved version. Save first to share the changes. ' : '') + 'Take a photo of this code with a phone. On the other head unit, open Presets. Tap Import QR image. Then choose the photo.', hasInput:false, value:'', qr:true,
+    else if (D && D.kind === 'qr') dlg = { title:D.name, text:(D.changed ? 'Shares the saved version. Save first to share the changes. ' : '') + 'Take a photo of this code with a phone. On the other head unit, open Presets. Tap Import QR image. Then choose the photo.', hasInput:false, value:'', qr:true, qrAria:'QR code of “' + D.name + '”',
         buttons:[B_('Close', close), B_('Share as file', close, true)] };
     // a speaker model is entered, not read (TELL-12, DATA-10): Change opens a name dialog; Save keeps it, and the passive-filter choice uses it
     else if (D && D.kind === 'model') dlg = named('Speaker in the ' + D.place.toLowerCase(), '', 'Save model', v => this.setState(st => ({ spk:Object.assign({}, st.spk, { [D.key]:v }), spkEdited:Object.assign({}, st.spkEdited, { [D.key]:true }), dlg:null })), 'Model');
     else if (D && D.kind === 'rename') dlg = named('Rename preset', '', 'Rename preset', v => this.setState(st => ({ presets:st.presets.map(x => x.id === D.id ? Object.assign({}, x, { name:v }) : x), dlg:null })));
-    else if (D && D.kind === 'saveas') dlg = named('Save as new preset', 'The preset in use is saved as a new preset and stays in use.', 'Save as new', v => newPreset(v, s.bands, 'Saved from Tune', true, s.eqMode === 'split' ? s.bandsR : null));
-    else if (D && D.kind === 'autoname') dlg = named('Save the auto-tune result', D.dest === 'B' ? 'The result goes on B as a new preset. The preset in use stays on A.' : 'The result becomes the preset in use, on A, as a new preset.', 'Save result',
-        v => { newPreset(v, AUTO, 'Measured at 5 microphone positions, ±1.3' + NB + 'dB', D.dest === 'B' ? 'B' : true); if (D.dest !== 'B') this.setState({ screen:'tune' }); });
+    // one verb for a copy (COPY-12): "Save a copy…" copies the selected preset; the copy of the preset in use keeps its changes and is then in use
+    else if (D && D.kind === 'saveas') { const src = s.presets.find(x => x.id === D.src) || act, inUse = src.id === s.activeId;
+      dlg = named('Save a copy', inUse ? 'The preset in use, with its changes, will be saved as a new preset. The copy will then be in use.' : '“' + nm(src) + '” will be saved as a new preset.', 'Save copy',
+        v => inUse ? newPreset(v, s.bands, 'Copy of “' + nm(src) + '”', true, s.eqMode === 'split' ? s.bandsR : null) : newPreset(v, src.bands, 'Copy of “' + nm(src) + '”', false, src.rear)); }
+    // J4: the body says what will happen (future tense); after saving, Review says "Saved as" and offers no second save
+    else if (D && D.kind === 'autoname') dlg = named('Save the auto-tune result', D.dest === 'B' ? 'The result will be saved as a new preset and loaded on B. The preset in use will stay on A.' : 'The result will be saved as a new preset and loaded on A.', 'Save result',
+        v => { newPreset(v, AUTO, 'Measured at 5 microphone positions, ±1.3' + NB + 'dB', D.dest === 'B' ? 'B' : true); this.setState(D.dest !== 'B' ? { screen:'tune', autoSaved:v } : { autoSaved:v }); });
     // number entry for a value tile (COMP-27): digits keyboard, the range under the field, Cancel and Set
+    // number entry for a distance (J5): the limits under the label, Set distance
+    else if (D && D.kind === 'num' && D.p === 'd') { const range = '30 to 300' + NB + 'cm';
+      const set = () => { const v = parseFloat(String(D.value || '').trim().replace(',', '.')); if (!isFinite(v) || v < 30 || v > 300) { this.setState({ dlg:Object.assign({}, D, { err:'Not in the range: enter ' + range + '.' }) }); return; } this.setState({ dlg:null, [D.key]:Math.round(v), distEdited:true }); };
+      dlg = { title:'Enter ' + D.name.toLowerCase(), text:'', hasInput:false, hasNum:true, numLabel:D.name + ' in cm', range, value:D.value, onInput:setV, buttons:[B_('Cancel', close), B_('Set distance', set, true)] }; }
     else if (D && D.kind === 'num' && bsel) { const k = D.p, lo = k === 'f' ? 20 : k === 'g' ? -12 : QR[bsel.t][0], hi = k === 'f' ? 20000 : k === 'g' ? 12 : QR[bsel.t][1];
       const range = k === 'f' ? '20' + NB + 'Hz to 20' + NB + 'kHz' : k === 'g' ? MINUS + '12' + NB + 'dB to +12' + NB + 'dB' : lo + ' to ' + hi;
       const set = () => { const t = String(D.value || '').trim().replace(',', '.').replace(MINUS, '-').toLowerCase(), kk = /k$/.test(t), v = parseFloat(t) * (kk ? 1000 : 1);
@@ -413,7 +460,8 @@ class Component extends DCLogic {
       dlg = { title: k === 'f' ? 'Enter frequency' : k === 'g' ? 'Enter gain' : 'Enter width (Q)', text:'', hasInput:false, hasNum:true, numLabel: k === 'f' ? 'Frequency in Hz' : k === 'g' ? 'Gain in dB' : 'Width (Q)', range, value:D.value, onInput:setV,
         buttons:[B_('Cancel', close)].concat(k === 'g' ? [B_('Set to 0' + NB + 'dB', () => { this.setState({ dlg:null }); this.upd(sel, { g:0 }); })] : []).concat([B_('Set ' + (k === 'f' ? 'frequency' : k === 'g' ? 'gain' : 'width'), set, true)]) }; }
     if (D) { const v = String(D.value || ''), pri = dlg.buttons.find(x => x.cls === 'btn pri');
-      Object.assign(dlg, { hasErr:!!D.err, errText:D.err || '', invalid: D.err ? 'true' : 'false', hasCount: dlg.hasInput && !D.err && v.length >= 40, countText:v.length + ' of 40 characters',
+      // a required name says "Required" under the field until an error or the count takes the line (COMP-45)
+      Object.assign(dlg, { hasErr:!!D.err, errText:D.err || '', invalid: D.err ? 'true' : 'false', hasCount: dlg.hasInput && !D.err && v.length >= 40, countText:v.length + ' of 40 characters', hasReq: dlg.hasInput && !D.err && v.length < 40, noQr: !dlg.qr,
         // Done on the keyboard presses the primary button; Enter while an input method composes does nothing (COMP-49, COMP-51)
         key:e => { if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; e.preventDefault(); pri && pri.go(); } }); }
     // processing
@@ -428,10 +476,12 @@ class Component extends DCLogic {
     const P2F = [0,54,68,86,108,134,172,214];
     const setP2 = (k, d, lo, hi) => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { [k]:cl(st.p2b[k] + d, lo, hi) }) }));
     // with the HK amp only the front pair is heard: one gain, no rear row (audit P6)
-    const p2bRows = [['gf', s.amp === 'hk' ? 'Gain' : 'Front gain',v => '+' + v,0,12,'dB'],['gr','Rear gain',v => '+' + v,0,12,'dB'],['freq','Frequency',v => v ? String(P2F[v]) : 'Full range',0,7,'Hz']].filter(r => !(s.amp === 'hk' && r[0] === 'gr')).map((r, i) => ({ label:r[1], val:r[2](s.p2b[r[0]]), unit: r[0] === 'freq' && !s.p2b[r[0]] ? '' : r[5], hasWhy:!s.p2b.on && i === 0, why:'Used with Bass enhance on', dec:() => setP2(r[0], -1, r[3], r[4]), inc:() => setP2(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
+    // one dB formatter: zero has no sign (DATA-03)
+    const fmtDb = v => sg(v, 0);
+    const p2bRows = [['gf', s.amp === 'hk' ? 'Gain' : 'Front gain',fmtDb,0,12,'dB'],['gr','Rear gain',fmtDb,0,12,'dB'],['freq','Frequency',v => v ? String(P2F[v]) : 'Full range',0,7,'Hz']].filter(r => !(s.amp === 'hk' && r[0] === 'gr')).map((r, i) => ({ label:r[1], val:r[2](s.p2b[r[0]]), unit: r[0] === 'freq' && !s.p2b[r[0]] ? '' : r[5], hasWhy:!s.p2b.on && i === 0, why:'Used with Bass enhance on', dec:() => setP2(r[0], -1, r[3], r[4]), inc:() => setP2(r[0], 1, r[3], r[4]), decA:r[1] + ' down', incA:r[1] + ' up' }));
     const spdRows = [
       { label:'Boost amount', val:s.spdAmt + '%', unit:'', hasWhy:!spdOn, why:'Used with Road noise on', dec:() => this.setState({ spdAmt:cl(s.spdAmt - 10, 0, 100) }), inc:() => this.setState({ spdAmt:cl(s.spdAmt + 10, 0, 100) }), decA:'Less', incA:'More' },
-      { label:'Maximum boost', val:'+' + s.spdMax, unit:'dB', hasWhy:false, why:'Used with Road noise on', dec:() => this.setState({ spdMax:cl(s.spdMax - 1, 0, 10) }), inc:() => this.setState({ spdMax:cl(s.spdMax + 1, 0, 10) }), decA:'Lower limit', incA:'Higher limit' } ];
+      { label:'Maximum boost', val:fmtDb(s.spdMax), unit:'dB', hasWhy:false, why:'Used with Road noise on', dec:() => this.setState({ spdMax:cl(s.spdMax - 1, 0, 10) }), inc:() => this.setState({ spdMax:cl(s.spdMax + 1, 0, 10) }), decA:'Lower limit', incA:'Higher limit' } ];
     // a "Used with" line that comes and goes keeps its height, so the next stepper does not move (review 2026-12-13)
     const resv = rows => rows.forEach(r => { r.whyT = r.canWhy ? r.why : ''; r.whyCls = 'why' + (r.hasWhy ? '' : ' hid'); });
     loudRows.forEach((r, i) => { r.canWhy = i === 0; }); p2bRows.forEach((r, i) => { r.canWhy = i === 0; }); spdRows.forEach((r, i) => { r.canWhy = i === 0; });
@@ -441,8 +491,11 @@ class Component extends DCLogic {
       // a text that names a place in Android Settings has a button that opens it (COPY-30)
       { n:'2', label:'Head-unit volume', sub:'Steering wheel and quick settings, 0 to 36', val:s.vol + ' of 36' },
       { n:'3', label:'Volume offset', sub:'Settings, then Sound, then Volume', val:s.offUi + '%', unit:'', open:true },
-      { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Vehicle app, over the car network (CAN), 0 to 63', val:s.hk.vol + ' of 63' } ];
-    volRows.forEach(r => { r.unit = r.unit || ''; r.open = !!r.open; });
+      { n:'4', label:'Harman Kardon (HK) amp volume', sub:'Speakers, HK amp, over the car network (CAN), 0 to 63', val:s.hk.vol + ' of 63', hk:true } ];
+    // J7: after the check each stage that can be lowered says how, next to its own action; the offset says before the write what the volume becomes
+    const vFix = [ '', s.vchk >= 4 && !s.vApplied ? 'Keep it at 30 or less.' : '', s.vchk < 4 ? 'Run the volume check first.' : (s.vApplied ? 'Applied: no clipping up to volume 36 (calculated).' : 'Apply 70%: volume 36 becomes as loud as volume 30 was.'), s.vchk >= 4 && !s.vApplied ? 'Lower it in Speakers, HK amp.' : '' ];
+    const vFixHold = ['', 'Keep it at 30 or less.', 'Run the volume check first.', 'Lower it in Speakers, HK amp.'];
+    volRows.forEach((r, i) => { r.unit = r.unit || ''; r.open = !!r.open; r.hk = !!r.hk; r.apply = i === 2; r.fix = vFix[i] || vFixHold[i]; r.fixCls = 'why' + (vFix[i] ? '' : ' hid'); });
     // volume check (J7): a low tone (63 Hz) at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
     const SR = (k, src, v, m) => ({ k, src, v, ok:m === 'ok', cau:m === 'cau', dan:m === 'dan', wait:m === 'wait', none:m === 'none', stCls:'st ' + m });
     const VL = [12, 20, 28, 36], VD = ['0.3', '0.8', '1.9', '4'], vDone = s.vchk >= VL.length;
@@ -451,13 +504,20 @@ class Component extends DCLogic {
         : SR('Volume ' + v, '', now ? 'Measuring' : 'Not measured', now ? 'wait' : 'none'); });
     const runV = () => { if (!this._vRun && micDead) { this.setState({ vNoMic:true }); return; } if (!this._vRun && s.fault === 'nosound') { this.setState({ sndErr:true }); return; } if (this._vRun) { this._vRun = false; this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 }); return; } this._vRun = true; const g = this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 });
       const tick = () => this._vGen === g && this.setState(st => { const n = st.vchk + 1; if (n >= VL.length) this._vRun = false; else setTimeout(tick, 700); return { vchk:n }; }); setTimeout(tick, 700); };
+    const applyVNow = () => { clearTimeout(this._vc); if (!s.vConfirm) { this.setState({ vConfirm:true }); this._vc = setTimeout(() => this.setState({ vConfirm:false }), 5000); return; }
+      this.setState(st => ({ vConfirm:false, vApplied:true, vBefore:{ off:st.offUi, hkVol:st.hk.vol, date:'9 Dec' }, offUi:70 })); };
+    // road-noise live line (simulated): speed and boost; Hold freezes it and counts the changes not shown (DATA-54)
+    const rT = Math.floor((s.roadN || 0) / 3), rSpd = Math.round(62 + 18 * Math.sin(rT / 9)), rBoost = Math.round(s.spdAmt / 100 * s.spdMax * Math.min(1, rSpd / 120) * 10) / 10;
+    const roadVals = { roadNow: spdOn ? rSpd + NB + 'km/h, boost ' + sg(rBoost, 1) + NB + 'dB' : 'Off', roadCue: 'livev' + (spdOn && !s.roadHold && rT ? (rT % 2 ? ' cue-a' : ' cue-b') : ''),
+      roadSub: s.roadHold ? 'Held at ' + (s.roadHeldAt || '') + ', ' + cnt(s.roadHid || 0, 'change', 'changes') + ' not shown' : 'Live, simulated data', roadHoldLabel: s.roadHold ? 'Resume' : 'Hold',
+      toggleRoadHold:() => { const d = new Date(), z = q => String(q).padStart(2, '0'); this.setState({ roadHold:!s.roadHold, roadHid:0, roadHeldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) }); } };
     const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter at −1' + NB + 'dB full scale (dBFS)']];
     const fxOnNames = FXD.filter(f => s.fx[f[0]]).map(f => f[0] === 'lim' ? 'Limiter' : f[1]);
     const fxList = FXD.map(f => ({ name:f[1], onS:pr(s.fx[f[0]]), label: s.fx[f[0]] ? 'On' : 'Off', go:() => this.setState(st => ({ fx:Object.assign({}, st.fx, { [f[0]]:!st.fx[f[0]] }) })) }));
     // system
     // tab rows are one tab list: the selected tab takes the focus, arrows move it (A11Y-21)
     const tabs = (list, cur, key, id) => list.map(t => ({ label:t[1], on:pr(cur === t[0]), ti: cur === t[0] ? '0' : '-1', id:id + '-' + t[0], go:() => this.setState({ [key]:t[0] }) }));
-    const sysTabs = tabs([['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display']], s.sysTab, 'sysTab', 'sys');
+    const sysTabs = tabs([['car','This car'],['hu','Head unit'],['check','System check'],['disp','Display and driving']], s.sysTab, 'sysTab', 'sys');
     // the speaker names and driver values are examples until the owner changes one (TELL-12, DATA-41)
     const pfAny = Object.keys(s.pfEdited).length > 0;
     // a model name keeps its hyphen on one line (U+2011): "C1-650x" never splits at a large font scale (A11Y-13)
@@ -469,6 +529,8 @@ class Component extends DCLogic {
     const ampSel = !s.ampPicked && noHk ? null : s.amp, ampCaption = s.ampPicked ? '' : (noHk ? 'Choose the amplifier' : 'Found by the system check');
     const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map((a, i) => ({ label:a[1], on:pr(ampSel === a[0]), ti: ampSel === a[0] || (ampSel == null && i === 0) ? '0' : '-1', go:() => this.setState(a[0] === 'hk' ? { amp:'hk', ampPicked:true, eqMode:'linked', bank:'front', sel:0 } : { amp:a[0], ampPicked:true }) }));
     const detect = [
+      // J9: the software version and the date it changed stay visible here after the start view
+      { k:'Head-unit software', v:'Built 4 Dec 2026; changed on 13 Dec 2026', src:'ro.build.date' },
       { k:'Sound chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
       { k:'Equalizer', v:'16 bands, or 32 front and rear; any frequency; Q 0.7 to 100; 1\u00a0dB steps', src:'module 4: 9, 18, 20, 37' },
       { k:'Delays', v:'4 speakers, 0 to 8\u00a0ms; only with surround on', src:'module 4, update 34' },
@@ -479,19 +541,20 @@ class Component extends DCLogic {
       { k:'Effects on CarPlay and Android Auto', v: s.chk >= 6 ? 'Yes, on both' : 'Not checked yet', src:'audiofx.DynamicsProcessing' } ];
     const paths = [
       { k:'Head-unit service', v:'Connected', ok:true, cau:false },
-      { k:'Direct chip access', v: !s.i2cOk ? 'Not writable since the update' : (s.exactChip ? 'In use' : 'Available'), ok:s.i2cOk, cau:!s.i2cOk },
+      { k:'Direct chip access', v: s.probe === 'checking' ? 'Checking' : (!s.i2cOk ? 'Not writable since the update' : (s.exactChip ? 'In use' : 'Available')), ok: s.i2cOk || s.probe === 'checking', cau: !s.i2cOk && s.probe !== 'checking' },
       { k:'Android effects', v:'Available', ok:true, cau:false } ];
     const usbMic = s.mic === 'usb' && s.usbIn, noUsb = 'Needs the USB microphone.';
-    const CH = [['Left and right routing','Left only, then right only','Both sides play, 1.5' + NB + 'dB apart.'], hkAmp ? ['Harman Kardon (HK) amp fade','Front, then rear','Fades 9.0' + NB + 'dB between front and rear.'] : ['Head-unit fade','Front, then rear','Fades 12.0' + NB + 'dB between front and rear.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['Step size of the HK amp','Balance, 3 steps', usbMic ? 'About 1.5' + NB + 'dB per step.' : noUsb],['Volume chain','Noise at 4 volume settings', s.vApplied ? 'No clipping heard up to volume 36.' : 'The head unit clips first above volume 30 with the HK amp at 38.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08' + NB + 'ms per step confirmed.'],['Equalizer model check','Flat, then +6' + NB + 'dB at 1' + NB + 'kHz', usbMic ? 'The model agrees with 1 measurement to ±0.4' + NB + 'dB.' : noUsb]];
+    const CH = [['Left and right routing','Left only, then right only','Both sides play, 1.5' + NB + 'dB apart.'], hkAmp ? ['Harman Kardon (HK) amp fade','Front, then rear','Fades 9.0' + NB + 'dB between front and rear.'] : ['Head-unit fade','Front, then rear','Fades 12.0' + NB + 'dB between front and rear.'],['Head-unit sub output','Level up, then down','No change, so the HK amp makes the sub signal.'],['Step size of the HK amp','Balance, 3 steps', usbMic ? 'About 1.5' + NB + 'dB per step.' : noUsb],['Volume chain','Noise at 4 volume settings', s.vApplied ? 'No clipping up to volume 36 (calculated).' : 'The whole chain clips above volume 30.'],['Effects on CarPlay and Android Auto','Global effect on, then off','Yes. Post-processing works on both.'],['Delay calibration','Click on one side, measure the arrival','0.08' + NB + 'ms per step confirmed.'],['Equalizer model check','Flat, then +6' + NB + 'dB at 1' + NB + 'kHz', usbMic ? 'The model agrees with 1 measurement to ±0.4' + NB + 'dB.' : noUsb]];
     // a result that needs attention has the caution mark; a pass is plain (CALM-31); routing 1.5 dB apart and the volume chain clipping need attention
     const attn = i => i === 0 || (i === 4 && !s.vApplied) || CH[i][2] === noUsb;
-    const checks = CH.map((c, i) => { const done = s.chk > i, now = s.chk === i && this._chkRun, bad = done && attn(i); return { n:String(i + 1), name:c[0], res: done ? c[2] : (now ? 'Measuring' : c[1]), done, bad, plain:!bad, todo:!done }; });
+    const checks = CH.map((c, i) => { const done = s.chk > i, now = s.chk === i && this._chkRun, bad = done && attn(i); return { n:String(i + 1), name:c[0], res: done ? c[2] : (now ? 'Measuring' : c[1]), done, bad, plain:!bad, todo:!done, open: done && i === 4 && !s.vApplied }; });
     // the end says the count and one next step (STATE-20)
     const nBad = CH.filter((c, i) => attn(i)).length, chkSum = (CH.length - nBad) + ' of ' + CH.length + ' pass, ' + nBad + (PL.select(nBad) === 'one' ? ' needs' : ' need') + ' attention';
     const chkNext = !usbMic ? 'Next: connect the USB microphone. Then check again.' : 'Next: run the volume check to find where the sound distorts.', chkNextGo = usbMic;
     // the owner's own Stop is not a fault: the list keeps the checks done and says so plainly (CALM-03)
     const askCheck = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._chkRun || s.sNoAsk) runCheck(); else this.setState({ dlg:{ kind:'chk', which:'s', noAsk:false } }); };
-    const askV = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._vRun || s.vNoAsk) runV(); else this.setState({ dlg:{ kind:'chk', which:'v', noAsk:false } }); };
+    // the USB microphone need is said before the warning dialog (J7)
+    const askV = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (!this._vRun && micDead) { this.setState({ vNoMic:true }); return; } if (this._vRun || s.vNoAsk) runV(); else this.setState({ dlg:{ kind:'chk', which:'v', noAsk:false } }); };
     // running checks: the step, a bar and the minutes left, in minutes only (STATE-05)
     const mins = k => k < 1 ? 'Less than 1' + NB + 'minute left' : k === 1 ? 'About 1' + NB + 'minute left' : 'About ' + k + NB + 'minutes left';
     const vpOn = !!this._vRun && s.vchk < VL.length, vpN = Math.min(VL.length, s.vchk + 1), cpOn = !!this._chkRun && s.chk < CH.length, cpN = Math.min(CH.length, s.chk + 1);
@@ -512,7 +575,7 @@ class Component extends DCLogic {
       let Zp = Zs; if (withF && P.L > 0) { const ZL = C(0, w * P.L / 1000); Zp = dv(mul(Zs, ZL), add(Zs, ZL)); }
       const Zc = withF && P.C > 0 ? dv(one, C(0, w * P.C * 1e-6)) : C(0, 0);
       return { h:mul(C(0, w), mul(dv(Zp, add(Zp, Zc)), dv(Zmot, Zs))) }; };
-    let pfOut = '', pfDrv = '', pfIdeal = '', pfStats = [];
+    let pfOut = '', pfDrv = '', pfIdeal = '', pfStats = [], pfLabels = [];
     if (s.screen === 'sys' && s.sysTab === 'car') {
       const ref = Math.hypot(resp(5000, false).h.re, resp(5000, false).h.im), mag = (f, wf) => { const r = resp(f, wf).h; return 20 * Math.log10(Math.hypot(r.re, r.im) / ref); };
       const yP = db => (50 - Math.max(-34, Math.min(12, db)) * 5).toFixed(1), mk = fn => this.PTS.map((f, i) => (i ? 'L' : 'M') + (this.X(f) * 1000).toFixed(1) + ' ' + yP(fn(f))).join(' ');
@@ -520,6 +583,14 @@ class Component extends DCLogic {
       const fcLabel = P.C > 0 ? 1 / (2 * Math.PI * 4 * P.C * 1e-6) : 0; pfIdeal = P.C > 0 ? mk(f => -10 * Math.log10(1 + Math.pow(fcLabel / f, 2))) : '';
       let f3 = null; for (const f of this.PTS) { if (f3 === null && mag(f, true) > -3 && f > 60) f3 = f; }
       const ph = (() => { const a = resp(700, true).h, b = resp(700, false).h, q = dv(a, b); return Math.atan2(q.im, q.re) * 180 / Math.PI; })();
+      // DATA-29: direct labels on the curves, where they are farthest apart (100 Hz to 3 kHz); one label when the lines are the same
+      { const yy = db => (50 - Math.max(-34, Math.min(12, db)) * 5) / 200, ideal = f => -10 * Math.log10(1 + Math.pow(fcLabel / f, 2));
+        let bx = null; for (const f of this.PTS) { if (f < 100 || f > 3000) continue; const v = [yy(mag(f, true)), yy(mag(f, false))].concat(P.C > 0 ? [yy(ideal(f))] : []), g = Math.min.apply(null, v.flatMap((a, i) => v.slice(i + 1).map(b => Math.abs(a - b)))); if (!bx || g > bx.g) bx = { f, g, v }; }
+        const xp = (this.X(bx.f) * 100).toFixed(1) + '%', same = P.C <= 0 && P.L <= 0;
+        // labels that would touch move apart (at least 26 % of the plot height), in the order of their lines
+        const L = [{ t:'With filter', v:bx.v[0], cls:'dl' }].concat(same ? [] : [{ t:'Driver alone', v:bx.v[1], cls:'dl sec' }]).concat(P.C > 0 ? [{ t:'Label value', v:bx.v[2], cls:'dl sec' }] : []).sort((a, b) => a.v - b.v), G = 0.26;
+        L.forEach((l, i) => { l.p = Math.max(0.13, i ? Math.max(l.v, L[i - 1].p + G) : l.v); }); const over = L.length ? L[L.length - 1].p - 0.87 : 0; if (over > 0) L.forEach(l => { l.p -= over; });
+        pfLabels = L.map(l => ({ t:l.t, cls:l.cls, x:xp, y:(l.p * 100).toFixed(1) + '%' })); }
       pfStats = [{ k:'Estimated −3' + NB + 'dB point', v: f3 ? Math.round(f3) + NB + 'Hz' : 'No −3' + NB + 'dB point from 20' + NB + 'Hz to 20' + NB + 'kHz' }, { k:'Label value', v: P.C > 0 ? Math.round(fcLabel) + NB + 'Hz at 4' + NB + 'Ω' : 'No label value: the label shows no filter' }, { k:'Estimated phase at 700' + NB + 'Hz', v:sg(ph, 0) + '°' }]; }
     const PFR = [['C','Capacitor','µF',1,0,300,0],['L','Coil','mH',0.05,0,5,2],['Le','Coil inductance (Le)','mH',0.01,0,2,2],['Re','Coil resistance (Re)','Ω',0.1,1,10,1],['Fs','Resonance (Fs)','Hz',5,20,2000,0],['Qts','Total Q (Qts)','',0.1,0.2,4,1]];
     // the Thiele–Small short names come with their meaning (audit N17); the unit is set apart from the value (P16)
@@ -535,43 +606,60 @@ class Component extends DCLogic {
     const openStock = () => this.setState({ conn:'ok', screen:'tune', activeId:'stock', preSel:'stock', bands:cp(stockB), bandsR:cp(stockB), sel:0, eqMode:'linked', bank:'front' });
     const svc = SR('Head-unit service', 'com.syu.ms, module 4', 'Connected', 'ok'), chip6 = SR('Sound chip', 'persist.sys.syu.audio', 'C32107', 'ok');
     const svcNow = s.boot < -4 ? SR('Head-unit service', '', 'Connecting', 'wait') : svc, chipNow = s.boot < 0 ? SR('Sound chip', '', 'Reading', 'wait') : chip6;
-    const B2 = (label, go, pri, dis, rec) => ({ label, go, cls: pri ? 'btn pri' : 'btn', dis:!!dis, rec:!!rec });
+    const B2 = (label, go, pri, dis, rec, ghost) => ({ label, go, cls: pri ? 'btn pri' : 'btn', dis:!!dis, rec:!!rec, ghost: ghost || label });
+    // Try again shows "Trying again" for at least 600 ms, then the result; a failure again shows the count (J1, STATE-02)
+    const tryN = (s.startTry || 0) + 1, tryX = tryN > 1 ? ' (' + tryN + '×)' : '';
+    const tryAgain = then => { if (s.tryBusy) return; clearTimeout(this._try); this.setState({ tryBusy:true }); this._try = setTimeout(() => { this.setState(st => ({ tryBusy:false, startTry:(st.startTry || 0) + 1 })); if (then) then(); }, 600); };
+    const BT = (then, pri) => B2(s.tryBusy ? 'Trying again' : 'Try again', () => tryAgain(then), pri, s.tryBusy, false, 'Trying again');
+    // J9: after a failed read, the view says what it knows about the software and opens the head-unit details
+    const swRow = SR('Head-unit software', 'ro.build.date', 'Changed: built 20 Nov to built 4 Dec 2026', 'none'), showHu = B2('Show the head-unit details', () => this.setState({ conn:'ok', screen:'sys', sysTab:'hu', startTry:0 }));
+    const probeRow = s.probe === 'checking' ? SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Checking', 'wait') : null;
     // the count is the real one: 32 bands in front/rear mode (DATA-15)
     const NBk = s.eqMode === 'split' ? 32 : 16;
     const ST = {
       reading: s.boot < 16 ? { title:'Reading the sound chip', lead:'Nothing changes until the head-unit equalizer is read. This takes about 2\u00a0seconds.',
-          rows:[svcNow, chipNow, s.boot < 0 ? SR('Head-unit equalizer', '', 'Not read yet', 'none') : SR('Head-unit equalizer', 'module 4, update 1', 'Reading: ' + Math.round(s.boot * NBk / 16) + ' of ' + NBk + ' bands', 'wait'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none')],
+          rows:[svcNow, chipNow, s.boot < 0 ? SR('Head-unit equalizer', '', 'Not read yet', 'none') : SR('Head-unit equalizer', 'module 4, update 1', 'Reading: ' + Math.round(s.boot * NBk / 16) + ' of ' + NBk + ' bands', 'wait'), s.boot < 0 ? SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked yet', 'none') : SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Checking', 'wait')],
           note:'', buttons:[] }
         : { title:'Head-unit equalizer read', lead:'Nothing was changed. Tune shows the head-unit equalizer as it is now: ' + NBk + ' bands, each cut 1 to 4\u00a0dB.',
           rows:[svc, chip6, SR('Head-unit equalizer', 'module 4, update 1', NBk + ' bands, loudness, high-pass, delays', 'ok'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Writable', 'ok')],
           note:'These settings stay as the read-only preset “Head-unit equalizer”, so you can always go back to them.', buttons:[B2('Show the head-unit equalizer', openStock, true)] },
-      noms:{ title:'Head-unit service missing', lead:'Without the FYT service, the sound chip cannot be read or changed. Nothing was changed. Make sure the head unit has its stock FYT software. Then try again.',
-          rows:[SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found', 'dan'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit equalizer', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
-          note:'Looked for the service at 14:02. No other way to the sound chip is used, because only the service saves settings in the head unit.', buttons:[B2('Try again', startReading, true)] },
+      // COPY-28: 3 sentences
+      noms:{ title:'Head-unit service missing', lead:'Without the FYT service, the app cannot read or change the sound chip. Nothing was changed. The head-unit software may have changed: put the stock FYT software back, then try again.',
+          rows:[swRow, SR('Head-unit service', 'com.syu.ms.toolkit', 'Not found' + tryX, 'dan'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit equalizer', 'module 4, update 1', 'Not checked', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
+          note:'Looked for the service at 14:02. No other way to the sound chip is used, because only the service saves settings in the head unit.', buttons:[BT(startReading, true), showHu] },
+      // J1: "Connecting" ends after 10 s
+      noconn:{ title:'Head-unit service not connected', lead:'The head-unit service did not answer in 10\u00a0seconds. Nothing was changed. The head-unit software may have changed: try again in a moment.',
+          rows:[swRow, SR('Head-unit service', 'com.syu.ms, module 4', 'No answer in 10\u00a0s' + tryX, 'cau'), SR('Sound chip', 'persist.sys.syu.audio', 'Not checked', 'none'), SR('Head-unit equalizer', 'module 4, update 1', 'Not checked', 'none')],
+          note:'', buttons:[BT(startReading, true), showHu] },
       chip:{ title:'Different sound chip in this head unit', lead:'Only the C32107 sound chip is supported, so nothing is written to this one. The head-unit equalizer stays as it is.',
           rows:[svc, SR('Sound chip', 'persist.sys.syu.audio', 'Not the C32107 (reports 3)', 'cau'), SR('Head-unit equalizer', 'module 4, update 1', 'Not read: other sound chip', 'none'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not used: other sound chip', 'none')],
-          note:'Each sound chip has its own registers. A setting for the C32107 can change a different setting on another sound chip.', buttons:[B2('Try again', startReading), B2('Close the app', () => this.setState({ conn:'ok' }), true)] },
-      noupd:{ title:'Sound chip did not reply', lead:'Head-unit service connected, but the head-unit equalizer did not come in 5\u00a0seconds. Nothing was changed. Try again in a moment.',
-          rows:[svc, chip6, SR('Head-unit equalizer', 'module 4, update 1', 'No reply in 5\u00a0seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
-          note:'', buttons:[B2('Try again', startReading, true)] },
-      restore:{ title:'Head-unit software changed', lead:'After the update, the head unit uses its own equalizer, not your preset. Load your preset again. Or keep the head-unit equalizer.',
+          note:'Each sound chip has its own registers. A setting for the C32107 can change a different setting on another sound chip.', buttons:[BT(startReading), B2('Close the app', () => this.setState({ conn:'ok' }), true)] },
+      noupd:{ title:'Sound chip did not reply', lead:'The head-unit service is connected, but the head-unit equalizer did not come in 5\u00a0seconds. Nothing was changed. The head-unit software may have changed: try again in a moment.',
+          rows:[swRow, svc, chip6, SR('Head-unit equalizer', 'module 4, update 1', 'No reply in 5\u00a0seconds', 'cau'), SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not checked', 'none')],
+          note:'', buttons:[BT(startReading, true), showHu] },
+      restore:{ title:'Head-unit software changed', lead:'After the update, the head unit uses its own equalizer, not your preset. Load your preset again, or keep the head-unit equalizer. Both keep your unsaved changes.',
           rows:[SR('Head-unit software', 'ro.build.date', 'Changed: built 20 Nov to built 4 Dec 2026', 'none'), SR('Head-unit service', 'com.syu.ms 3.1 to 3.2', 'Connected, same commands', 'ok'), chip6,
-            SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not writable: exact filters off, 1\u00a0dB steps', 'cau'), SR('Your preset', nm(recP), 'Not in the head unit', 'cau')],
+            probeRow || SR('Direct chip access', '/dev/i2c-4, address 0x40', 'Not writable: exact filters off, 1\u00a0dB steps', 'cau'), SR('Your preset', nm(recP), 'Not in the head unit', 'cau')],
           note:'Each command in use was checked with the new service. Without direct chip access, shelves use two sound chip bands and gain uses 1\u00a0dB steps.',
           // both choices in the same secondary style: the app does not push one (ETHIC-04)
           buttons:[B2('Keep the head-unit equalizer', () => { openStock(); this.setState({ i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }))] } };
     const su = ST[s.conn] || ST.reading;
     const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
-    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['driving','Driving'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
       go:() => { if (o[0] === 'call') { // a call starts: stop a running check through the normal stop path (volume and tune are restored), keep the choice of spectrum
+          if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; }
           const was = !!(this._chkRun || this._vRun); this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this._vGen = (this._vGen || 0) + 1; const vWas = this._vRun; this._vRun = false;
           this.setState(Object.assign({ fault:'call', callStop:was, callBlock:false }, vWas ? { vchk:0 } : {})); return; }
+        // the app returns from the background: A is put back; a note says so when B was on (J3)
+        if (o[0] === 'bg') { this.setState({ fault:'none', ab: s.ab === 'B' ? 'A' : s.ab, bgNote: s.ab === 'B', callStop:false, callBlock:false }); return; }
+        if (o[0] === 'noread') { this.setState({ fault:'noread', hkAskAt:Date.now(), now:Date.now(), callStop:false, callBlock:false }); return; }
         this.setState(o[0] === 'link' ? { fault:'link', linkAt:Date.now() - 12000, now:Date.now(), callStop:false, callBlock:false } : { fault:o[0], callStop:false, callBlock:false }); } }));
     const calms = [[false,'Follow music'],[true,'Still']].map(o => ({ label:o[1], on:pr(!!s.calm === o[0]), go:() => this.setState(o[0] ? { calm:true, amb:0.6 } : { calm:false }) }));
     const calmS = pr(s.calm), calmLabel = s.calm ? 'On' : 'Off', toggleCalm = () => this.setState(s.calm ? { calm:false } : { calm:true, amb:0.6 });
     const locStates = [['unasked','Not asked'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr(s.fault === 'noloc' && s.locPerm === o[0]), go:() => this.setState({ fault:'noloc', locPerm:o[0] }) }));
     const contrasts = [['standard','Standard'],['more','More']].map(o => ({ label:o[1], on:pr((s.contrast || 'standard') === o[0]), go:() => this.setState({ contrast:o[0] }) }));
-    const textSps = [['standard','Standard'],['wider','Wider']].map(o => ({ label:o[1], on:pr((s.textSp || 'standard') === o[0]), go:() => this.setState({ textSp:o[0] }) }));
+    // A11Y-35: Normal, Wider, Widest (WCAG 1.4.12)
+    const textSps = [['standard','Normal'],['wider','Wider'],['widest','Widest']].map(o => ({ label:o[1], on:pr((s.textSp || 'standard') === o[0]), go:() => this.setState({ textSp:o[0] }) }));
     const motions = [['system','System'],['reduced','Reduced'],['off','Off']].map(o => ({ label:o[1], on:pr(s.motion === o[0]), go:() => this.setState({ motion:o[0] }) }));
     const micStates = [['unasked','Not asked'],['ok','Allowed'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr(s.micPerm === o[0]), go:() => this.setState({ micPerm:o[0] }) }));
     // microphone refused (PLAT-26): Ask again once; after 2 refusals Android does not ask, so the button opens the app details
@@ -584,7 +672,7 @@ class Component extends DCLogic {
     let mLo = 0, mHi = 0; if (isAuto && s.step === 3) this.PTS.forEach(f => { const v = this.meas(f); mLo = Math.min(mLo, v); mHi = Math.max(mHi, v); });
     const autoAria = 'Response at the driver’s seat, 20\u00a0Hz to 20\u00a0kHz. Measured from ' + f05(mLo) + ' to ' + f05(mHi) + NB + 'dB; after correction within ±1.3\u00a0dB of the target.';
     const pfAria = 'Passive filter, ' + (s.pfSel === 'dash' ? 'dash KSC270' : 'door C1-650x') + ', 20\u00a0Hz to 20\u00a0kHz, from −30 to 0\u00a0dB. ' + pfStats.map(t => t.k + ' ' + t.v).join(', ') + '.';
-    const startStates = [['reading','Reading'],['noms','No service'],['chip','Other chip'],['noupd','No reply'],['restore','After update']].map(o => ({ label:o[1], on:'false', go:() => o[0] === 'reading' ? startReading() : this.setState({ conn:o[0] }) }));
+    const startStates = [['reading','Reading'],['noconn','Not connected'],['noms','No service'],['chip','Other chip'],['noupd','No reply'],['restore','After update']].map(o => ({ label:o[1], on:'false', go:() => { if (o[0] === 'reading') { startReading(); return; } this.setState({ conn:o[0], startTry:0, tryBusy:false }); if (o[0] === 'restore') this.startProbe('no'); } }));
     // car diagram follows the settings: fade, balance and tone change each speaker's level (mark size), the sound
     // image (rings) moves with fade and balance, ring size follows the HK amp volume, delays show as rings on the
     // speakers that wait (dashed and faint while the surround stage is off, because then they are not applied)
@@ -612,7 +700,9 @@ class Component extends DCLogic {
     if (!D && this._dlgOpen) { const o = this._opener; this._opener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus(); }, 0); }
     this._dlgOpen = !!D;
     // the dialog keeps the focus inside it; Escape closes it (A11Y-21)
-    const dlgKey = e => { if (e.key === 'Escape') { e.preventDefault(); (dlg.back || close)(); return; } if (e.key !== 'Tab') return;
+    // MOT-25: a closing dialog takes no input: no taps (CSS), no keys, no Back; it is inert until it is removed
+    if (D && doc) setTimeout(() => { const sc = doc.querySelector('.scrim'); if (sc) sc.inert = !!this.state.dlgOut; }, 0);
+    const dlgKey = e => { if (this.state.dlgOut) { e.preventDefault(); return; } if (e.key === 'Escape') { e.preventDefault(); (dlg.back || close)(); return; } if (e.key !== 'Tab') return;
       const f = Array.from(e.currentTarget.querySelectorAll('input,button:not([disabled])'));
       if (!f.length) return; const i = f.indexOf(doc.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1); e.preventDefault(); f[n].focus(); };
     // arrows move the selection inside a radio group or a tab list; Home and End go to the first and the last (COMP-30, A11Y-21, A11Y-22)
@@ -622,41 +712,83 @@ class Component extends DCLogic {
     // cautions above the graph change only when a drag ends, so the graph does not resize under the finger (review 2026-12-13)
     const czNow = { lc: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), rb: readoutBad };
     if (s.drag === null || !this._cz) this._cz = czNow; const cz = this._cz;
+    const DEF = { layer:['basic','Basic'], motion:['system','System'], calm:[false,'Follow music'], theme:['auto','Automatic'], contrast:['standard','Standard'], textSp:['standard','Normal'], side:['left','Left'], lock:[true,'On'] };
+    const CUR = { layer:s.layer, motion:s.motion, calm:!!s.calm, theme:s.theme, contrast:s.contrast || 'standard', textSp:s.textSp || 'standard', side:s.side, lock:!!s.lockDrv };
+    const RESET = { layer:{ layer:'basic', ab:'A', hold:false, fine:false }, motion:{ motion:'system' }, calm:{ calm:false }, theme:{ theme:'auto' }, contrast:{ contrast:'standard' }, textSp:{ textSp:'standard' }, side:{ side:'left' }, lock:{ lockDrv:true } };
+    const ch = {}; Object.keys(DEF).forEach(k => { const c = CUR[k] !== DEF[k][0], off = drv && ['motion','theme','side','lock'].includes(k);
+      ch[k] = { why:'Changed. Default: ' + DEF[k][1], whyCls:'why' + (c ? '' : ' hid'), rCls:'tbtn' + (c ? '' : ' ghost'), rTi: c && !off ? '0' : '-1', rAh: c ? 'false' : 'true', reset:() => { if (!c || off) return; this.setState(RESET[k]); } }; });
+    const NP = { unasked:['Allow notification', () => this.setState({ notifPerm:'ok' })], ok:['Open notification settings', () => {}], refused:['Ask again', () => this.setState({ notifPerm:'blocked' })], blocked:['Open app settings', () => {}] }[s.notifPerm || 'unasked'];
+    const notifVals = { notifLabel:NP[0], notifGo:NP[1], notifWhy: (s.notifPerm === 'refused' || s.notifPerm === 'blocked' ? 'Refused. ' : '') + 'Shows that the app keeps your preset on the head unit.',
+      notifStates:[['unasked','Not asked'],['ok','Allowed'],['refused','Refused'],['blocked','Refused twice']].map(o => ({ label:o[1], on:pr((s.notifPerm || 'unasked') === o[0]), go:() => this.setState({ notifPerm:o[0] }) })) };
+    // the QR code of the share dialog: a drawn example with the 3 finder marks (the app draws the real code); dark modules on --qr-light (COL-37)
+    const qrCells = (() => { if (!D || D.kind !== 'qr') return []; const N = 29, out = [], fin = (x, y) => [[0,0],[N - 7,0],[0,N - 7]].some(([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7);
+      let h = 0; for (const ch of String(D.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 16) & 1; };
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let on;
+        if (fin(x, y)) { const [a, b] = [[0,0],[N - 7,0],[0,N - 7]].find(([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7), u = x - a, v = y - b; on = u === 0 || v === 0 || u === 6 || v === 6 || (u >= 2 && u <= 4 && v >= 2 && v <= 4); }
+        else if ((x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8)) on = false; else if (x === 6 || y === 6) on = (x + y) % 2 === 0; else on = !!rnd();
+        if (on) out.push({ x:String(x), y:String(y) }); } return out; })();
     const n = s.presets.length, SC = { tune:'Tune', spk:'Speakers', auto:'Auto-tune', fx:'Loudness', pre:'Presets', sys:'Car setup' };
+    const onB = s.ab === 'B' && !!presB, shownP = onB ? presB : act, revOn = dirty && !onB, unconfNow = isTune && abA && s.fault === 'unconf' && B.length > 3;
+    // header message (TELL-55, STATE-07, STATE-28): one message at a time; cautions are an assertive alert, the rest polite;
+    // the text wraps to 2 lines, else its short form shows; a repeat of the same caution shows a count
+    const saveN = Math.max(1, s.saveErrN || 0), cntT = saveN > 1 ? ' (' + saveN + '×)' : '';
+    const toastShort = t => /^Deleted band/.test(t) ? 'Band deleted' : /^Deleted “/.test(t) ? 'Preset deleted' : t === 'Reverted to saved' ? 'Reverted' : t;
+    const MS = linkLost ? { k:'link', key:'link', cau:true, full:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', short:'Link lost', say:'Link lost: reconnecting', alert:true }
+      : s.fault === 'save' ? { k:'save', key:'save' + saveN, cau:true, full:'Not saved' + cntT + '. Tap Save preset to try again.', short:'Not saved' + cntT + '.', alert:true }
+      // at font scale 1.2 and more the header has its own message line: "not confirmed" goes there, so the graph keeps its height (J2)
+      : (fsBig && unconfNow) ? { k:'unconf', key:'unconf', cau:true, full:'2 bands not confirmed by the head unit.', short:'2 bands not confirmed.', alert:true }
+      : (s.bHint && !presB && s.screen !== 'pre') ? { k:'bhint', key:'bhint', full:'B is empty: no preset is on B.', short:'B is empty.' }
+      : s.bgNote ? { k:'bg', key:'bg', full:'Back on A: the app was in the background.', short:'Back on A.' }
+      : s.toast ? { k:'toast', key:'t:' + s.toast, full:s.toast, short:toastShort(s.toast) } : null;
+    const msgK = MS ? MS.k : '', msgShortNow = !!MS && s.msgShort === MS.key;
+    if (MS) setTimeout(() => this.fitMsg(), 0);
+    setTimeout(() => this.fitName(), 0);
+    const msgVals = { msgOn:!!MS, msgCau: !!MS && !!MS.cau, msgCls: MS && MS.cau ? 'st cau' : 'tm', msgKey: MS ? MS.key : '', msgText: MS ? (msgShortNow ? MS.short : MS.full) : '',
+      msgAlert: MS && MS.alert ? (MS.say || MS.full) : '', msgStatus: MS && !MS.alert ? MS.full : '' };
+    // direct labels at the right end of the Total and sound chip curves, kept apart (DATA-22, DATA-29)
+    const wellH = (() => { try { return document.querySelector('.gcard>.well').clientHeight || 300; } catch (e) { return 300; } })();
+    const yTot = cl(this.Y(this.eqAt(shown, 19000)), 0.04, 0.96), yChip = cl(this.Y(this.chipAt(chip, 19000)), 0.04, 0.96), gapL = Math.min(0.45, 26 / wellH);
+    const dlTot = (yTot * 100).toFixed(1) + '%', dlChip = ((Math.abs(yChip - yTot) < gapL ? (yChip >= yTot ? Math.min(0.96, yTot + gapL) : Math.max(0.04, yTot - gapL)) : yChip) * 100).toFixed(1) + '%';
     return {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
-      title:SC[s.screen], presetName:nm(act), presetShort:midCut(nm(act), 24), presetState: dirty ? 'changed' : '', revertOn: dirty, revertHold: hBig && !dirty, headCls: 'head' + (hBig ? ' big' : ''), revertDis: !dirty || linkLost, revert, presetStateA: (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : (s.ab === 'B' ? ', on B' : '')),
+      // the chooser names the preset that plays: on B the B preset with "on B" (J3); the name wraps to 2 lines, never cut
+      title:SC[s.screen], presetName:nm(shownP), presetShort:nm(shownP), cnameCls:'cname' + (s.nameSmall === nm(shownP) ? ' small' : ''), presetState: onB ? 'on B' : (dirty ? 'changed' : ''), revertOn: revOn, revertHold: !revOn && (hBig || dirty), headCls: 'head' + (hBig ? ' hbig' : ''), revertDis: !dirty || linkLost, revert, presetStateA: onB ? ', on B' : (dirty ? ', changed' : '') + (s.ab === 'off' ? ', bypassed' : ''),
+      drvName: s.ab === 'off' ? 'Bypass: the equalizer is off' : (onB ? 'B: ' + nm(presB) : 'A: ' + nm(act)),
+      ...msgVals,
       ab:[['A','A'],['B','B'],['off','Bypass']].map(o => ({ label:o[1], on:pr(s.ab === o[0] && (o[0] !== 'B' || !!presB)), dis:linkLost,
         // B with nothing on it opens Presets and says what to do (no disabled button without a reason)
         // B with nothing on it: said in the header, at the control (audit T23)
         go:() => { if (o[0] === 'B' && !presB) this.setState({ bHint:true }); else this.setState({ ab:o[0] }); } })),
-      bHint:!!s.bHint && !presB, openPreB:() => this.setState({ screen:'pre' }), closeBHint:() => this.setState({ bHint:false }),
+      bHint:!!s.bHint && !presB, openPreB:() => this.setState({ screen:'pre' }), closeBHint:() => this.setState({ bHint:false }), closeBg:() => this.setState({ bgNote:false }),
       abA, abOther:!abA, abText: s.ab === 'off' ? 'Bypass: the equalizer is off' : (presB ? 'B: ' + nm(presB) : ''), backToA:() => this.setState({ ab:'A' }),
-      save:() => { if (s.saving) return; if (s.fault === 'save') this.setState({ fault:'none' }); if (act.kind === 'stock' && !dirty) return; if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', value:'My preset' } }); return; } if (!dirty) return; this.slow('saving', 900, writeActive, '_sv1', '_sv2'); },
-      saveLabel: s.saving === 'show' ? 'Saving' : (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving ? 'Preset saved' : 'Save preset'), saveDis: !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
-      saveAs:() => this.setState({ dlg:{ kind:'saveas', value:act.name + ' (copy)' } }),
+      save:() => { if (s.saving || onB) return; if (s.fault === 'save') { this.setState({ saveErrN:Math.max(1, s.saveErrN || 0) + 1 }); return; } if (act.kind === 'stock' && !dirty) return; if (act.kind === 'stock') { this.setState({ dlg:{ kind:'saveas', src:act.id, value:'My preset' } }); return; } if (!dirty) return; this.slow('saving', 900, writeActive, '_sv1', '_sv2'); },
+      // on B, Save acts on the B preset, which has no changes (J3)
+      saveLabel: s.saving === 'show' ? 'Saving' : (onB || (act.kind !== 'stock' && !dirty && s.fault !== 'save' && !s.saving) ? 'Preset saved' : 'Save preset'), saveDis: onB || !!s.saving || (!dirty && s.fault !== 'save') || (drv && act.kind === 'stock'),
+      saveAs:() => this.setState({ dlg:{ kind:'saveas', src:P0.id, value:nm(P0) + ' (copy)' } }),
       split, dlgOn:!!D, dlg:Object.assign(dlg, { hasText:!!dlg.text }),
-      preSaveCls: s.dlg || !dirty ? 'btn' : 'btn pri', saveCls: !dirty && !s.saving ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 || s.sigSeen ? ' sig-short' : ''),
+      preSaveCls: s.dlg || !dirty ? 'btn' : 'btn pri', saveCls: onB || (!dirty && !s.saving) ? 'btn' : s.screen === 'tune' ? 'btn pri' : 'btn', wellCls:'well' + (s.sigDone ? ' sig-done' : '') + (s.sigCount > 10 || s.sigSeen ? ' sig-short' : ''),
       isTune, isSpk:s.screen === 'spk', isAuto, isPre:s.screen === 'pre', isFx:s.screen === 'fx', isSys:s.screen === 'sys',
       vgrid, hgrid, ylabels, readoutVal, readoutBad: cz.rb,
       eqPath, chipPath, showChip:abA && !s.exactChip && maxErr > 0.05,
-      exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk, exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState(s.exactChip && s.spec === 'chip' ? { exactChip:false, spec:'off', hold:false } : { exactChip:!s.exactChip }); },
+      exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk && s.probe !== 'checking', exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState(s.exactChip && s.spec === 'chip' ? { exactChip:false, spec:'off', hold:false } : { exactChip:!s.exactChip }); },
       measPath, targetPath, afterPath, dlBefore, dlTarget,
       nodes, specOn, specPath, specLine, specModes, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display (Automatic, Night, Day)
-      themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'day' : 'night') + (s.theme === 'auto' ? ', automatic' : '') + '. Open Car setup, Display',
-      toggleTheme:() => this.setState({ screen:'sys', sysTab:'disp' }),
+      // one tap switches Night and Day (PLAT-31); Automatic stays in Car setup, Display and driving
+      themeLabel: (s.theme === 'day' ? 'Day' : 'Night'), themeAria: 'Theme: ' + (s.theme === 'day' ? 'day' : 'night') + (s.theme === 'auto' ? ', automatic' : '') + '. Switch to ' + (s.theme === 'day' ? 'night' : 'day'),
+      toggleTheme:() => this.setState({ theme: s.theme === 'day' ? 'night' : 'day' }),
       showBanksHere:isTune && !hkAmp, micNote, capAsk, capBlocked, capStates, faults,
       // no frame for 1 s: the trace is cleared and the well says so (audit T1)
       capIdle: isTune && s.spec !== 'off' && s.cap === 'idle' && !callNow, specLive, specLegend, specCls: specIdle ? 'spec-stale' : '', chipSpecOff: isTune && chipSpecOff && full, idleText: specSrc === 'chip' ? 'The sound chip sends no data. Choose Media or Microphone.' : (s.spec === 'post' ? 'No sound, or the app that plays blocks capture.' : 'No sound from the microphone'),
       tuneWellCls:'well' + (specLive ? ' live' : ''), specHeld, specSmooth: specOn && specSrc !== 'chip', capCall: isTune && callNow && s.spec !== 'off',
-      unconfOn: isTune && abA && s.fault === 'unconf' && B.length > 3, unconfText:'2 bands not confirmed by the head unit.', resend:() => this.setState({ fault:'none' }),
-      saveErr: s.fault === 'save', lcOver: cz.lc, lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
-      bHintHdr: !!s.bHint && !presB && s.screen !== 'pre', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
-      bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + '–' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
+      unconfOn: unconfNow && !fsBig, clineOn: !fsBig, unconfHdr: msgK === 'unconf', unconfText:'2 bands not confirmed by the head unit.', resend:() => this.setState({ fault:'none' }),
+      saveErr: s.fault === 'save', lcOver: cz.lc, unconfGhost:'2 bands not confirmed by the head unit.', probeWait: isTune && s.probe === 'checking', dlTot, dlChip, lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
+      bHintHdr: msgK === 'bhint', bgNoteHdr: msgK === 'bg', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
+      // "to" in ranges, no dash (TELL-47, COPY-25)
+      bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + ' to ' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
       chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
       hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { const from = split ? s.bank : 'front', to = o[0] === 'linked' ? 'front' : o[0], mem = Object.assign({ front:s.sel, rear:s.sel }, s.selBk, { [from]:s.sel }), n = (to === 'rear' ? s.bandsR : s.bands).length, ns = Math.max(0, Math.min(mem[to], n - 1)); this.setState({ eqMode: o[0] === 'linked' ? 'linked' : 'split', bank:to, sel:ns, selBk:mem }); } })),
@@ -665,7 +797,8 @@ class Component extends DCLogic {
       typeNote: basic && bsel && bsel.t !== 'pk' ? TN[bsel.t] : '', typeTip: tip('type'), exactTip: tip('exact'), capTip: tip('cap'), loudTip: tip('loud'),
       ...menuVals, full, basic, micSpecDead, vNoMic: !!s.vNoMic && micDead, vNoMicText:'Needs the USB microphone. Connect one, then run the check again.',
       // 13: the count of the controls that Basic hides on this screen; A, B and Bypass are in the header on every screen
-      hidnText: (n => n + (n === 1 ? ' control hidden' : ' controls hidden'))({ tune:7, auto:2, pre:2, fx:2, spk:1, sys:1 }[s.screen] || 1),
+      // the count names A/B, the hidden control the owner looks for first (J3)
+      hidnText: (n => n === 1 ? 'A/B in Full' : 'A/B and ' + (n - 1) + ' more in Full')({ tune:7, auto:2, pre:2, fx:2, spk:1, sys:1 }[s.screen] || 1),
       layers:[['basic','Basic'],['full','Full']].map(o => ({ label:o[1], on:pr(s.layer === o[0]), go:() => this.setState(o[0] === 'basic' ? { layer:'basic', ab:'A', hold:false, fine:false, bHint:false, fxTab: s.fxTab === 'media' ? 'loud' : s.fxTab, spec: s.spec === 'mic' || s.spec === 'chip' ? (s.cap === 'blocked' ? 'off' : 'post') : s.spec } : { layer:'full' }) })),
       usbStates:[[true,'Connected'],[false,'Not connected']].map(o => ({ label:o[1], on:pr(s.usbIn === o[0]), go:() => this.setState({ usbIn:o[0] }) })),
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'Band on' : 'Band off', onGhost:'Band off', onAria:'Band ' + (sel + 1) + ' on', delAria:'Delete band ' + (sel + 1) }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
@@ -686,16 +819,26 @@ class Component extends DCLogic {
         else if (u.kind === 'hk') this.setState({ hk:u.hk, undo:null, toast:'', toastUndo:false });
         else if (u.kind === 'revert') this.setState({ bands:u.bands, bandsR:u.bandsR, eqMode:u.eqMode, bank:u.bank, sel:u.sel, noHist:true, undo:null, toast:'', toastUndo:false });
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, deleted:st.deleted.filter(x => x.p.id !== u.p.id), undo:null, toast:'', toastUndo:false }; }); },
-      closeToast:() => this.setState({ undo:null, toast:'', toastUndo:false }), tCls: s.toast || (!!s.bHint && !presB && s.screen !== 'pre') ? 'toast' : 'tline',
+      closeToast:() => this.setState({ undo:null, toast:'', toastUndo:false }), tCls: ['toast','bhint','bg'].includes(msgK) ? 'toast' : 'tline',
       spkPins, pinInfo, spkScroll, keepScroll, fieldX:String(imgX), fieldY:String(imgY), seatX:'350', seatY:String(seatY), fieldRings, spkTabs, seats, distRows, tabAlign:spkTab === 'align', tabHpf:spkTab === 'hpf', tabHk:spkTab === 'hk', tabSub:spkTab === 'sub',
-      surrS:pr(s.surround), surrLabel: s.surround ? 'On' : 'Off', toggleSurr:() => this.setState({ surround:!s.surround }),
-      dL:(s.surround ? dLr * 0.08 : 0).toFixed(2), dR:(s.surround ? dRr * 0.08 : 0).toFixed(2), delayIdle: !s.surround && (dLr > 0 || dRr > 0), delayIdleL: !s.surround && dLr > 0, delayIdleR: !s.surround && dRr > 0,
-      dLTarget:'Target ' + (dLr * 0.08).toFixed(2) + NB + 'ms (+' + (dLr * 0.08).toFixed(2) + NB + 'ms)', dRTarget:'Target ' + (dRr * 0.08).toFixed(2) + NB + 'ms (+' + (dRr * 0.08).toFixed(2) + NB + 'ms)',
+      surrS:pr(s.surround && !noRead), surrLabel: noRead ? 'Not read' : (s.surround ? 'On' : 'Off'), toggleSurr:() => this.setState({ surround:!s.surround }),
+      // J5: a delay that differs from its target: the target under the value, and one line with the cause and the next step
+      dL:(dlyOn ? Math.max(0, dLr - dlyLag) * 0.08 : 0).toFixed(2), dR:(dlyOn ? Math.max(0, dRr - dlyLag) * 0.08 : 0).toFixed(2),
+      dLTarget:'Target ' + (dLr * 0.08).toFixed(2) + NB + 'ms', dRTarget:'Target ' + (dRr * 0.08).toFixed(2) + NB + 'ms',
+      dLTCls:'t-cap sec num' + (dlyMis && dLr > 0 ? '' : ' hid'), dRTCls:'t-cap sec num' + (dlyMis && dRr > 0 ? '' : ' hid'),
+      dlyCau: dlyMis, dlySend: dlyMis && dlyUnconf, dlyText: noRead ? 'Not known if applied: the surround stage is not read yet. Tap Read again in Car setup, Head unit.' : (dlyUnconf ? 'The sound chip has not confirmed the target delay. Tap Send again.' : 'Not applied: the surround stage is off. Turn it on to apply the delays.'),
+      hkWaitOn: noRead && spkTab === 'hk', hkWaiting: hkT < 15, hkGone: hkT >= 15, hkWaitText:'Waiting for the HK amp: ' + hkT + NB + 's', hkGoneText:'No answer from the HK amp in 15' + NB + 's. Check that the car is on. Then tap Read again.',
+      hkReadOn: hkT >= 5, hkReadHold: hkT < 5, hkRead:() => this.setState({ hkAskAt:Date.now(), now:Date.now() }),
       hpfRows, rearHpfWarn: !hkAmp && s.hpf.rear > 60, subHpfWarn: hkAmp && s.hpf.front > 30, frontHpf:String(s.hpf.front), rearHpf:String(s.hpf.rear), hkRows,
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on || wOff, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
       vpOn, vpStep:'Step ' + vpN + ' of ' + VL.length, vpLeft:mins(Math.ceil((VL.length - s.vchk) / 2)), vpName:'Volume check progress', vpNow:String(Math.round(vpN / VL.length * 100)), vpPct:(vpN / VL.length * 100) + '%',
       cpOn, cpStep:'Step ' + cpN + ' of ' + CH.length, cpLeft:mins(Math.ceil((CH.length - s.chk) / 3)), cpName:'System check progress', cpNow:String(Math.round(cpN / CH.length * 100)), cpPct:(cpN / CH.length * 100) + '%', wcRows,
-      steps, revNo:s.meas < 5, st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
+      // the Measure step tab has the same level gate as the Measure button, with its reason under it (J4, NAV-01)
+      steps, revNo:s.meas < 5, measNo: s.step < 2 && !s.levOk,
+      levWhy: !s.noise ? 'Play pink noise first' : noSig ? 'No signal from the microphone' : !s.levOk ? 'Bring the bar between the marks' : 'Play pink noise first', levWhyCls:'why lw' + (!s.levOk || noSig ? '' : ' hid'), meterOn: !!s.noise,
+      drvX: s.side === 'right' ? '284' : '116', drvAnchor: s.side === 'right' ? 'start' : 'end',
+      mLeftOn: isAuto && s.step === 2 && !!s.mLeft && !this._running && s.meas < 5, mLeftText: !s.mLeft ? '' : (s.mLeft.n === 0 ? 'Measurement stopped. No position is measured yet.' : s.mLeft.n === 1 ? 'Measurement stopped. Position 1 is kept.' : 'Measurement stopped. Positions 1 to ' + s.mLeft.n + ' are kept.'),
+      autoNotSaved: !s.autoSaved, autoIsSaved: !!s.autoSaved, autoSavedText:'Saved as “' + (s.autoSaved || '') + '”', st0:s.step === 0, st1:s.step === 1, st2:s.step === 2, st3:s.step === 3, mics, targets,
       loadCal:() => this.setState(s.fault === 'badcal' ? { calErr:true } : { cal:'UMIK-1 7023456.txt', calErr:false }), calName: s.cal || '', hasCal: !!s.cal, noCal: !s.cal, removeCal:() => this.setState({ cal:'' }),
       calErr: !!s.calErr && !s.cal, calErrText:'The file cannot be read or is larger than 1\u00a0MB. Choose a smaller text file.',
       micWarn: micDead, micWarnText: s.mic === 'int' ? 'No sound from the head-unit microphone. Connect a USB microphone.' : 'No USB microphone. Connect one to a USB port.', micTip: tip('mic'), micTipOn: micDead && s.mic === 'int', nextDis: micDead, calUsbOnly: !!s.cal && s.mic === 'int', next:() => this.setState({ step:Math.min(3, s.step + 1), sigDone:false }),
@@ -704,7 +847,7 @@ class Component extends DCLogic {
       meterWarn: mv != null && s.mWarn, meterWarnText: s.mHi ? 'Too loud. Turn the volume down.' : 'Too quiet. Turn the volume up.',
       noSigLevel: s.noise && noSig, noSigText: sigText(usbMic), sndRefused: !!s.sndErr && s.fault === 'nosound', sndText:'Android refused the test sound. Close other audio apps. Then try again.',
       noiseLabel: s.noise ? 'Stop the noise' : 'Play pink noise', noiseGhost:'Play pink noise',
-      levHoldLabel: s.levHold ? 'Resume' : 'Hold', levHoldGhost:'Resume', levHeld: !!s.levHold, levHeldText:'Held at ' + (s.levHeldAt || ''), levHoldOn: !!s.noise, toggleLevHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this.setState({ levHold:!s.levHold, levHeldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) }); },
+      levHoldLabel: s.levHold ? 'Resume' : 'Hold', levHoldGhost:'Resume', levHeld: !!s.levHold, levHeldText:'Held at ' + (s.levHeldAt || ''), levHoldOn: !!s.noise, levHoldDis: !s.noise, toggleLevHold:() => { if (!s.noise) return; const d = new Date(), z = n => String(n).padStart(2, '0'); this.setState({ levHold:!s.levHold, levHeldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) }); },
       noise:() => { if (s.noise) { clearInterval(this._ni); this.setState({ noise:false, meter:null, mWarn:false, levHold:false }); return; } if (s.fault === 'nosound') { this.setState({ sndErr:true }); return; }
         this.setState({ noise:true, meter:null, sndErr:false, mWarn:false, levOk:false }); clearInterval(this._ni); this._mOut = this._mIn = 0;
         this._ni = setInterval(() => this.setState(st => { if (st.levHold) return null; const m = st.meter == null ? 24 : st.meter < 66 ? Math.min(66, st.meter + 5) : 64 + Math.round(Math.random() * 4), t = Date.now();
@@ -713,34 +856,42 @@ class Component extends DCLogic {
           else { this._mOut = 0; if (inner) { this._mIn = this._mIn || t; if (t - this._mIn >= 1000) w = false; } else this._mIn = 0; }
           return { meter:m, mWarn:w, mHi: out ? m > 77 : st.mHi, levOk: st.levOk || (m >= 55 && m <= 77) }; }), 400); },
       // each position waits for the driver (STATE-39); the owner's Stop keeps the measured positions (STATE-05)
-      pos, meas:String(s.meas), measText: s.meas >= 5 ? 'All 5 measured' : (this._running ? 'Measuring position ' + (s.meas + 1) + ' of 5' : s.meas + ' of 5 measured'), measPct:(s.meas / 5 * 100) + '%',
-      measLabel: s.meas >= 5 ? 'Review the result' : (this._running ? 'Stop' : (s.micPerm === 'refused' || s.micPerm === 'blocked' ? micFixLabel : (s.meas === 0 ? 'Start measurement' : 'Measure position ' + (s.meas + 1)))), measGhost:'Measure position 5', measCls: this._running ? 'btn' : 'btn pri',
+      pos, meas:String(s.meas), measText: s.meas >= 5 ? 'All 5 measured' : (callNow ? 'Paused: ' + s.meas + ' of 5 measured' : (this._running ? 'Measuring position ' + (s.meas + 1) + ' of 5' : s.meas + ' of 5 measured')), measPct:(s.meas / 5 * 100) + '%',
+      measLabel: s.meas >= 5 ? 'Review the result' : (this._running ? 'Stop' : (s.micPerm === 'refused' || s.micPerm === 'blocked' ? micFixLabel : (s.mErr ? 'Measure again' : (s.meas === 0 ? 'Start measurement' : 'Measure position ' + (s.meas + 1))))), measGhost:'Measure position 5', measCls: this._running ? 'btn' : 'btn pri',
       levNextDis: !s.levOk || noSig, measDis: !this._running && s.meas < 5 && (wOff || callNow || micDead), measNoMic: micDead && s.meas < 5, measNoMicText: s.mic === 'int' ? 'No sound from the head-unit microphone. Connect a USB microphone.' : 'No USB microphone. Connect one to a USB port.',
       micAsk: s.micPerm === 'unasked' && s.meas < 5 && !this._running, micNo: (s.micPerm === 'refused' || s.micPerm === 'blocked') && s.meas < 5,
       mStopped: !!s.mErr && !this._running && s.meas < 5, mStopText:'Measurement stopped. Start it again.',
       measure:() => { if (micDead && s.meas < 5 && !this._running) return; if (s.meas < 5 && !this._running && s.micPerm !== 'ok') { if (s.micPerm === 'unasked') this.setState({ micPerm:'ok' }); else micFix(); return; }
         if (s.meas >= 5) { this.setState({ step:3, sigDone:false }); return; } if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false }); return; }
-        this._running = true; const g = this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false });
-        setTimeout(() => { if (this._mGen !== g) return; this._running = false; this.setState(st => s.fault === 'mstop' ? { mErr:true } : { meas:Math.min(5, st.meas + 1) }); }, 900); },
-      applyA:() => this.setState({ dlg:{ kind:'autoname', dest:'A', value:'Auto-tune 5 Dec' } }), applyB:() => this.setState({ dlg:{ kind:'autoname', dest:'B', value:'Auto-tune 5 Dec' } }),
+        if (callNow) return; this._running = true; const g = this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false, mLeft:null, autoSaved:'' });
+        setTimeout(() => { if (this._mGen !== g) return; this._running = false; this.setState(st => st.fault === 'call' ? {} : s.fault === 'mstop' ? { mErr:true } : { meas:Math.min(5, st.meas + 1) }); }, 900); },
+      applyA:() => this.setState({ dlg:{ kind:'autoname', dest:'A', value:autoName } }), applyB:() => this.setState({ dlg:{ kind:'autoname', dest:'B', value:autoName } }),
       autoLead:'5 positions, about 4\u00a0minutes. You need a USB measurement microphone.', autoDiff:'5.5' + NB + 'dB less error', autoLimits:'8 bands at most, boost at most +3' + NB + 'dB, scored 60' + NB + 'Hz to 12' + NB + 'kHz',
       fxTabs, fxLoud:s.fxTab === 'loud' || (basic && s.fxTab === 'media'), fxRoad:s.fxTab === 'road', fxVol:s.fxTab === 'vol', fxMedia:full && s.fxTab === 'media', fxHid: basic && fxOnNames.length > 0, fxHidText:'Media effects on: ' + fxOnNames.join(', ') + '.', showFxMedia:() => this.setState({ layer:'full', fxTab:'media' }),
       loudModes, loudRows, loudDis: !loudApp || wOff,
       p2bS:pr(s.p2b.on), p2bLabel: s.p2b.on ? 'On' : 'Off', p2bDis: !s.p2b.on || wOff, toggleP2b:() => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { on:!st.p2b.on }) })), p2bRows,
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, spdLoc: locNo, spdLocOk: !locNo,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: spdOn && s.speedVol > 0,
-      volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'The radio or Bluetooth source stops. The check plays a low tone at each volume below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
-      vResult: s.vApplied ? 'Applied. Volume 36 stays below 3' + '% distortion (calculated).' : 'Distortion goes above 3' + '% after volume 30. Example result.',
-      // a difference carries its sign (DATA-49)
-      vSug:[{ k:'Volume offset', v:'78% to 70% (' + MINUS + '8%)' }],
+      ...roadVals, ...notifVals, ch, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'Needs the USB microphone. Plays a low tone at the 4 volumes below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
+      // J7: the result names what the check can tell and what it cannot
+      vResult: s.vApplied ? 'Applied: the offset is 70%. No clipping up to volume 36 (calculated).' : 'The whole chain clips above volume 30. The check cannot tell which stage. Lower one of the stages 2 to 4.',
+      applyVCls: vDone && !s.vApplied ? 'btn pri' : 'btn', applyVDis: !vDone || wOff, openHkAmp:() => this.setState({ screen:'spk', spkTab:'hk' }),
       // Apply asks a second time in the button for 5 s; the before values are kept with the date, so Restore stays (STATE-51)
-      applyVLabel: s.vConfirm ? 'Apply offset 70' + '%?' : 'Apply this offset', applyVGhost:'Apply offset 70' + '%?',
-      applyV:() => { clearTimeout(this._vc); if (!s.vConfirm) { this.setState({ vConfirm:true }); this._vc = setTimeout(() => this.setState({ vConfirm:false }), 5000); return; }
-        this.setState(st => ({ vConfirm:false, vApplied:true, vBefore:{ off:st.offUi, hkVol:st.hk.vol, date:'9 Dec' }, offUi:70, hk:Object.assign({}, st.hk, { vol:42 }) })); },
+      applyVLabel: s.vApplied ? 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec') : (s.vConfirm ? 'Apply offset 70' + '%?' : 'Apply this offset'), applyVGhost:'Apply offset 70' + '%?',
+      applyVGo:() => s.vApplied ? this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })) : applyVNow(),
+      applyV:() => applyVNow(),
       restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
       restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })),
-      presets, pd, presetCount: cnt(n, 'preset', 'presets') + ', in the order added', importF:() => this.setState({ imported:'Recommended v3, WRX HK, a second copy' }), importedText:'Imported “' + (s.imported || '') + '”.', scanQr:() => {},
-      imported: !!s.imported && s.screen === 'pre', preSlot: (!!s.imported || (!!s.bHint && !presB)) && s.screen === 'pre', importedName: s.imported || '', huReading: s.huReading === 'show', readAgain:() => { if (!s.huReading) this.slow('huReading', 1200, () => {}, '_hr1', '_hr2'); }, readDis: !!s.huReading, chkFail: s.fault === 'chkfail', chkFailText: sigText(usbMic), chkCall: callNow && (s.callStop || s.callBlock), chkCallText: s.callStop ? 'Stopped: a call started. Run the check again after the call.' : 'Not during a call. Run the check after the call.', callOn: callNow, callAutoText:'Paused during the call',
+      presets, pd, presetCount: (pqN ? pShown.length + ' of ' + cnt(n, 'preset', 'presets') : cnt(n, 'preset', 'presets')) + ', in the order added',
+      // J8: a same-name import is named "name (2)"; this example file was made in a car with other speakers and the built-in amplifier
+      importF:() => { const base = 'Recommended v3, WRX HK'; let k = 2; while (s.presets.some(p => p.name === base + ' (' + k + ')')) k++; const nmI = base + ' (' + k + ')', id = 'p' + s.nextId;
+        this.setState(st => ({ nextId:st.nextId + 1, presets:st.presets.concat([{ id, name:nmI, meta:'Imported from a file', kind:'user', bands:cp(recP.bands), car:'built-in amplifier, other door speakers' }]), preSel:id, imported:nmI, exported:'' })); },
+      importedText:'Imported “' + (s.imported || '') + '”.', scanQr:() => {},
+      exportAll:() => { const d = new Date(); this.setState({ exported:'Soundstage presets ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + '.soundstage.json', imported:'' }); },
+      exportedOn: !!s.exported && s.screen === 'pre', exportedText:'Exported ' + cnt(n, 'preset', 'presets') + ' to “' + (s.exported || '') + '”.',
+      manyP, pq:s.pq || '', setPq:e => this.setState({ pq:e.target.value }), clearPq:() => this.setState({ pq:'' }), noMatch: manyP && pqN && !pShown.length, noMatchText:'No preset name has “' + (s.pq || '').trim() + '”.',
+      presetSets:[[false,'5'],[true,'12']].map(o => ({ label:o[1], on:pr(s.presets.length > 8 === o[0]), go:() => this.setState(st => o[0] ? { presets: st.presets.length > 8 ? st.presets : st.presets.concat([1,2,3,4,5,6,7].map(k => ({ id:'ex' + k, name:'Example preset ' + k, meta:'Example', kind:'user', bands:[{ t:'pk', f:100 * k, g:k % 2 ? 2 : -2, q:1, on:true }] }))) } : { presets:st.presets.filter(p => !/^ex/.test(p.id)), pq:'' }) })),
+      imported: !!s.imported && s.screen === 'pre', preSlot: (!!s.imported || (!!s.bHint && !presB)) && s.screen === 'pre', importedName: s.imported || '', huReading: s.huReading === 'show', readAgain:() => { if (!s.huReading) { this.slow('huReading', 1200, () => {}, '_hr1', '_hr2'); this.startProbe(s.i2cOk ? 'ok' : 'no'); } }, readDis: !!s.huReading, chkFail: s.fault === 'chkfail', chkFailText: sigText(usbMic), chkCall: callNow && (s.callStop || s.callBlock), chkCallText: s.callStop ? 'Stopped: a call started. Run the check again after the call.' : 'Not during a call. Run the check after the call.', callOn: callNow, callAutoText:'Paused during the call',
       // the cause names the screens where the other measurement runs, and a button opens each (COPY-30)
       chkBusy: s.fault === 'busy', chkBusyText:'Another measurement is running. Stop it first.',
       openSndSettings:() => {}, // on the car: Android Settings, Sound (outside this prototype)
@@ -749,8 +900,8 @@ class Component extends DCLogic {
       sysTabs, sysCar:s.sysTab === 'car', sysHu:s.sysTab === 'hu', sysCheck:s.sysTab === 'check', sysDisp:s.sysTab === 'disp',
       spkList, amps, ampCaption, detect, paths, checks, runCheck:askCheck, sNoAsk: s.sNoAsk && !this._chkRun, sChip:() => this.setState({ dlg:{ kind:'chk', which:'s', noAsk:true } }), chkSum, chkNext, chkNextGo, openVol:() => this.setState({ screen:'fx', fxTab:'vol' }),
       topology, chkDone: s.chk >= CH.length, checkGhost:'Run system check', checkLabel: this._chkRun ? 'Stop' : (s.chk >= CH.length || s.chkStopped ? 'Check again' : 'Run system check'), checkCls: this._chkRun ? 'btn' : 'btn pri',
-      pfOut, pfDrv, pfIdeal, pfStats, pfRowsA:pfRows.slice(0, 3), pfRowsB:pfRows.slice(3), pfSpk,
-      toast:!!s.toast, toastText:s.toast, toastUndo:s.toastUndo,
+      pfOut, pfDrv, pfIdeal, pfStats, pfLabels, pfRowsA:pfRows.slice(0, 3), pfRowsB:pfRows.slice(3), pfSpk,
+      toast: msgK === 'toast', toastText:s.toast, toastUndo:s.toastUndo,
       appOn:s.conn === 'ok', startOn:s.conn !== 'ok', su, startStates,
       // pack 1 (HighBar 13.4.2 audit)
       scrimCls: s.dlgOut ? 'scrim out' : 'scrim', motionAttr: rmNow ? 'reduced' : 'system', motions, contrasts, textSps, contrastAttr:s.contrast || 'standard', textAttr:s.textSp || 'standard', calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,

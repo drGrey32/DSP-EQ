@@ -1,6 +1,8 @@
 /* Night drive: CarPlay structure, car-OEM surfaces, pro-audio graph, cabin ambient light. Frame 1333 x 640 dp.
    Only custom properties hold literal values; every rule below uses var(--...). DESIGN.md, Night drive. */
 @font-face{font-family:"Inter";src:url(/_blob/821b77b05b01bc5e899d0f54e8219bb5) format("woff2");font-weight:100 900;font-display:swap}
+/* TYPE-28: the fallback face takes the metrics of Inter, so nothing moves when Inter arrives */
+@font-face{font-family:"Inter fallback";src:local("Arial"),local("Roboto"),local("Helvetica");size-adjust:107.1%;ascent-override:90.5%;descent-override:22.6%;line-gap-override:0%}
 /* PLAT-41: one cascade order; later layers win over earlier ones */
 @layer reset,tokens,base,components,screens;
 
@@ -25,6 +27,12 @@ body{margin:0}
   /* dialog in 200 ms, out 150 ms = 75 % (MOT-02, MOT-46); curves are tokens, each transition names one (MOT-04) */
   --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:4px;--nudge:1px;
+  /* tracking per role (TYPE-18, DESIGN.md 10.5): 0 at 15, 18 and 22; sub-value -0.02 em; value -0.03 em; text spacing adds --tr-add and --ws-add (A11Y-35) */
+  --tr-head:0em;--tr-sub:-.02em;--tr-value:-.03em;--tr-add:0em;--ws-add:0em;
+  /* the note style: toggletips and status sentences, 15 sp at line height 1.5 (TYPE-11) */
+  --lh-note:1.5;
+  /* menu and toggletip fade 150 ms in and out (MOT-05); a pressed fill returns in 120 ms (MOT-23); a changed value keeps its cue 1.1 s, then fades it in 400 ms: 1.5 s in all (DATA-40, MOT-02) */
+  --dur-menu:150ms;--dur-release:120ms;--dur-cue-fade:400ms;--cue-hold:1100ms;
   /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
   --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
@@ -35,37 +43,37 @@ body{margin:0}
   /* copy line heights in sp: they scale with the font size (TYPE-14) */
   --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
   /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
-  --sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;
+  --sp-tight:4px;--sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 48 row (one line), 64 row2 (two lines), 64 driving row; segments 44 inside a 48 track */
   --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px;--h-drive:64px}
 /* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
    accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
    spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
 .app[data-theme=night]{color-scheme:dark;
-  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .62);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
-  --text-1:oklch(.94 .003 265);--text-2:oklch(.80 .005 265);--text-3:oklch(.72 .006 265);
+  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
+  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .50);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
+  --text-1:oklch(.94 .003 265);--text-2:oklch(.845 .005 265);--text-3:oklch(.765 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
-  --caution:oklch(.80 .12 80);--danger:oklch(.70 .18 25);
+  --caution:oklch(.80 .13 72);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
-  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);
+  --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);--qr-light:oklch(.88 .004 265);--qr-dark:oklch(.15 .004 265);
   /* hover and pressed are solid steps up the surface ramp (COL-05): hv-N and pr-N for a control on surface N (0 page, 2 control, 3 selected); a-hv and a-pr for the primary fill */
   --hv-0:oklch(.215 .008 265);--pr-0:oklch(.27 .009 265);--hv-2:oklch(.33 .010 265);--pr-2:oklch(.38 .010 265);--hv-3:oklch(.38 .010 265);--pr-3:oklch(.43 .010 265);--a-hv:oklch(.50 .170 256);--a-pr:oklch(.46 .155 256);
-  /* band hues (DATA-28): 350, 100, 135, 175, 225, 285, 315, 50 = 30 to 65 degrees apart; b1 is 35 from danger (25), b2 is 20 from caution (80), b8 is 25 from danger and 30 from caution */
-  --b1:oklch(.76 .14 350);--b2:oklch(.82 .14 100);--b3:oklch(.82 .15 135);--b4:oklch(.78 .12 175);
-  --b5:oklch(.74 .12 225);--b6:oklch(.72 .14 285);--b7:oklch(.74 .16 315);--b8:oklch(.80 .09 50);--on-band:oklch(.15 .004 265)}
+  /* band hues (DATA-28): 350, 100, 140, 175, 212, 295, 322, 50; b5 and b6 are 40 and 43 degrees from the accent (252, COL-26); b2 and b3 differ in lightness (.90 / .66), so they stay apart under protan and deutan vision (COL-28); caution 72 is 28 from b2; Day caution 62 is 38 from b2 and keeps 3:1 on s2 (2026-12-13) */
+  --b1:oklch(.76 .14 350);--b2:oklch(.90 .14 100);--b3:oklch(.66 .15 140);--b4:oklch(.78 .12 175);
+  --b5:oklch(.70 .11 212);--b6:oklch(.68 .15 295);--b7:oklch(.79 .14 322);--b8:oklch(.80 .09 50);--on-band:oklch(.15 .004 265)}
 /* ---- tokens: colour, Day */
 .app[data-theme=day]{color-scheme:light;
-  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
+  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--sel-fill:oklch(.985 .002 265);--float:oklch(.985 .002 265);--diag-part:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
   --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
   --text-1:oklch(.18 .004 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
   --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 .002 265);
-  --caution:oklch(.58 .12 80);--danger:oklch(.54 .19 25);
+  --caution:oklch(.58 .13 62);--danger:oklch(.54 .19 25);
   --amb-1:oklch(.80 .10 250 / .35);--amb-2:oklch(.85 .08 310 / .25);--amb-3:oklch(.86 .07 200 / .20);
-  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:transparent;
+  --spec-top:oklch(.60 .10 200 / .45);--spec-bottom:oklch(.60 .10 200 / .02);--spec-edge:oklch(.46 .078 200);--dlg-ring:oklch(.2 .01 265 / .16);--qr-light:oklch(1 0 0);--qr-dark:oklch(.15 .004 265);
   --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.995 .001 265);--pr-3:oklch(1 0 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
-  --b1:oklch(.52 .17 350);--b2:oklch(.52 .10 100);--b3:oklch(.50 .14 140);--b4:oklch(.50 .09 180);
-  --b5:oklch(.50 .105 235);--b6:oklch(.50 .17 285);--b7:oklch(.50 .17 315);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
+  --b1:oklch(.52 .17 350);--b2:oklch(.55 .105 100);--b3:oklch(.39 .11 140);--b4:oklch(.50 .09 180);
+  --b5:oklch(.47 .08 212);--b6:oklch(.46 .17 295);--b7:oklch(.55 .17 322);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
 
 /* ---- COL-34: the tokens above are inside sRGB at their L and hue (chroma lowered to the sRGB edge). Only Day accent-fill
    gains 10 % or more chroma in P3 (0.177 to 0.20, 13 %), so only it has a P3 value. */
@@ -75,9 +83,11 @@ body{margin:0}
 @layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
 .app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
-  font-family:"Inter",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none}
+  font-family:"Inter","Inter fallback",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none;letter-spacing:var(--tr-add);word-spacing:var(--ws-add)}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
+/* COL-10: the ambient light mixes in OKLab where the browser has gradient colour spaces (Baseline 2024) */
+@supports (background:linear-gradient(in oklab,red,blue)){.amb{background:radial-gradient(60% 75% at 0% 0% in oklab, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100% in oklab, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0% in oklab, var(--amb-3), transparent 70%)}} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
 .app[data-side=right]{flex-direction:row-reverse}
 .app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg h2:focus{outline:2px solid var(--accent);outline-offset:2px}
@@ -92,8 +102,8 @@ body{margin:0}
 @layer components{
 /* ---- rail: CarPlay app tiles on the driver's side */
 /* LAYOUT-07: the rail is as wide as its longest label (a label may wrap to 2 lines) plus 12 dp each side */
-.rail{width:fit-content;max-width:calc(120px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px;overflow-y:auto}
-.tile{width:auto;min-width:calc(72px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:4px 0}
+.rail{width:fit-content;max-width:calc(120px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:var(--sp-control-inset);overflow-y:auto}
+.tile{width:auto;min-width:calc(72px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-tight);padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:var(--sp-tight) 0}
 .tile .ib{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
 .tile .ib .ic{width:20px;height:20px;stroke-width:1.75}
 .tile[aria-current=page]{color:var(--text-1)}
@@ -103,7 +113,7 @@ body{margin:0}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-group);padding:var(--inset-top) var(--inset-win)}
 .head{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-related)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.head h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em;margin-right:4px}
+.head h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
 .card{background:transparent;border-radius:0;box-shadow:none}
 .card.pad{padding:0}
 .screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:var(--sp-panel)}
@@ -111,19 +121,20 @@ body{margin:0}
 .cols2:has(>.card){gap:0}
 
 /* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
-.btn{min-height:var(--h-control);min-width:120px;padding:4px var(--sp-panel);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn .ic{width:20px;height:20px}
+.btn{min-height:var(--h-control);min-width:120px;padding:var(--sp-tight) var(--sp-panel);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-related)}
 .btn.pri{border-color:transparent;background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
-.chooser{min-height:var(--h-control);padding:0 var(--sp-control-inset) 0 var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);display:inline-flex;align-items:center;gap:12px;font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
+.chooser{min-height:var(--h-control);padding:0 var(--sp-control-inset) 0 var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);display:inline-flex;align-items:center;gap:var(--sp-control-inset);font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
 .chooser .ic{color:var(--text-3)}
 .head .chooser{min-width:0;flex:0 1 auto}
-.chooser>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chooser>span{min-width:0}
 .btn[disabled]{color:var(--text-3)}
 .head>.btn{min-width:96px}
-.seg{display:inline-flex;gap:2px;padding:2px 4px;border-radius:var(--r-4);border:0;box-shadow:inset 0 0 0 1px var(--edge);background:var(--s2)}
-.seg button{min-height:44px;min-width:48px;padding:2px 12px;border:1px solid transparent;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15}
-.seg button[aria-pressed=true]{background:var(--s3);border-color:var(--text-2);color:var(--text-1)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:2px var(--sp-tight);border-radius:var(--r-4);border:0;box-shadow:inset 0 0 0 1px var(--edge);background:var(--s2)}
+.seg button{min-height:44px;min-width:48px;padding:2px var(--sp-related);border:1px solid transparent;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15}
+.seg button[aria-pressed=true]{background:var(--sel-fill);border-color:var(--text-2);color:var(--text-1)}
 .seg button[disabled]{color:var(--text-3)}
-.sw{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
+.sw{display:inline-flex;align-items:center;gap:var(--sp-related);height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
 .sw .trk{position:relative;width:48px;height:28px;flex-shrink:0;border-radius:var(--r-2);border:1px solid var(--edge);background:var(--trk)}
 .sw .knb{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1)}
 .sw[aria-checked=true],.swrow[aria-checked=true] .sw{color:var(--text-1)}
@@ -151,46 +162,47 @@ body{margin:0}
 .node .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--bc);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
 .node.sel .dot{width:34px;height:34px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .node.off .dot,.node[disabled] .dot{background:var(--bco);color:var(--text-1)}
-.over{position:absolute;z-index:3;top:12px;display:flex;align-items:center;gap:16px}
-.lg{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);color:var(--text-2)}
+.over{position:absolute;z-index:3;top:12px;display:flex;align-items:center;gap:var(--sp-group)}
+.lg{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);color:var(--text-2)}
 .lg i{display:block;width:20px;border-top:3px solid var(--text-1)}
 .lg i.chip,.lg i.dot{border-top:2px dotted var(--text-3)}
 .lg i.spec{width:16px;height:12px;border:0;background:var(--spec-top)}
-.readout{display:flex;align-items:baseline;gap:12px;white-space:nowrap;font-size:var(--fs-cap);color:var(--text-3)}
+.readout{display:flex;align-items:baseline;gap:var(--sp-control-inset);white-space:nowrap;font-size:var(--fs-cap);color:var(--text-3)}
 .readout b{font-size:var(--fs-body);color:var(--text-1);font-weight:var(--fw-strong)}
 
 /* ---- bands and inspector */
-.bcard{height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:12px 0 0;border-top:1px solid var(--sep)}
-.blist{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bcard{height:calc(157px + 150px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:var(--sp-panel);padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep)}
+.blist{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0}
 .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:var(--sp-related);overflow:auto;align-content:start}
 .bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:1px solid var(--edge);border-radius:var(--r-1);background:transparent;display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .bchip .gv{margin-left:auto;color:var(--text-2)}
 /* COMP-43: a band chip has a 1 px edge and no fill at rest; only the selected chip is filled */
-.bchip.add{border-style:dashed;color:var(--text-2);justify-content:center;gap:8px}
+.bchip.add{border-style:dashed;color:var(--text-2);justify-content:center;gap:var(--sp-related)}
 .bchip.add .ic{width:20px;height:20px}
-.cntline{display:flex;align-items:center;gap:var(--sp-group);min-height:24px}
+.cntline{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:24px}
+.cntrow{display:flex;align-items:center;gap:var(--sp-group);min-height:24px}
 /* the band toolbar link: a 44 px box with negative margins, so the count line keeps its height (A11Y-02) */
-.lnk{position:relative;min-height:44px;min-width:48px;margin-block:-12px;padding:0 4px;border:0;background:transparent;color:var(--text-1);text-decoration:underline;text-underline-offset:3px;font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.lnk{position:relative;min-height:44px;min-width:48px;margin-block:-12px;padding:0 var(--sp-tight);border:0;background:transparent;color:var(--text-1);text-decoration:underline;text-underline-offset:3px;font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 .app .btn,.app .seg button{white-space:nowrap}
-.bchip.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
+.bchip.sel{background:var(--sel-fill);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .bchip.off{color:var(--text-3)}
 .insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-related)}
-.vt{min-height:calc(56px*var(--fsk));border-radius:var(--r-2);background:var(--s2);padding:4px 8px;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:4px}
+.vt{min-height:calc(56px*var(--fsk));border-radius:var(--r-2);background:var(--s2);padding:var(--sp-tight) var(--sp-related);display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:var(--sp-tight)}
 .vt .vc{display:flex;flex-direction:column;align-items:center;line-height:var(--lh-value);min-width:0}
 .vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
 .vt .round{width:48px;height:48px}
 .insp .head2{font-size:var(--fs-head);font-weight:var(--fw-strong);white-space:nowrap}
 /* the filter type in the band row: caption size, so the row fits at font scale 1.25 (the row holds type, Band on and Delete band) */
-.seg.compact button{padding:0 8px;font-size:var(--fs-cap)}
+.seg.compact button{padding:0 var(--sp-related);font-size:var(--fs-cap)}
 .over.legend{max-width:60%}
-.vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:4px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.03em;line-height:var(--lh-value);white-space:nowrap}
-.vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:0;white-space:nowrap}
+.vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:var(--sp-tight);text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));line-height:var(--lh-value);white-space:nowrap}
+.vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:var(--tr-add);white-space:nowrap}
 
 
 /* ---- tabs inside a screen: the segmented look, role tab */
-.seg button[aria-selected=true]{background:var(--s3);border-color:var(--text-2);color:var(--text-1)}
+.seg button[aria-selected=true]{background:var(--sel-fill);border-color:var(--text-2);color:var(--text-1)}
 .seg.full{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 
 /* ---- screen layout helpers */
@@ -203,29 +215,29 @@ body{margin:0}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-group)}
 
 /* ---- grouped rows (CarPlay list style) */
-.row{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:4px 0;border-top:1px solid var(--sep)}
+.row{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:var(--sp-tight) 0;border-top:1px solid var(--sep)}
 .row:first-child{border-top:0}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
-.vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;white-space:nowrap}
-.vs .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
-.kv{display:flex;justify-content:space-between;gap:16px;font-size:var(--fs-cap);padding:4px 0}
+.vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));white-space:nowrap}
+.vs .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:var(--sp-tight);letter-spacing:var(--tr-add)}
+.kv{display:flex;justify-content:space-between;gap:var(--sp-group);font-size:var(--fs-cap);padding:var(--sp-tight) 0}
 .kv>span:first-child{color:var(--text-3)}
 .note{font-size:var(--fs-cap);color:var(--text-2);max-width:72ch;line-height:var(--lh-copy)}
-.big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:-.03em}
-.big .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:4px;letter-spacing:0}
+.big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-value) + var(--tr-add))}
+.big .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:var(--sp-tight);letter-spacing:var(--tr-add)}
 
 /* ---- radio rows and presets */
-.radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:8px 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
+.radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:var(--sp-related) 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
 .radio:first-child{border-top:0}
 .radio .mk{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:2px solid var(--edge);background:transparent}
 .radio[aria-checked=true] .mk{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 5px var(--bg)}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:var(--sp-group);align-items:center;width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:var(--sp-related) var(--sp-group);border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
-.prow.sel{background:var(--s3);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
+.prow.sel{background:var(--sel-fill);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
 .thumb{width:180px;height:44px}
 
 /* ---- status marks: shape + word */
-.st{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
+.st{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
 .st svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .st.cau svg{stroke:var(--caution)}.st.dan svg{stroke:var(--danger)}.st.ok svg{stroke:var(--text-2)}
 .st.wait svg{stroke:var(--text-1)}.st.none{color:var(--text-3)}.st.none svg{stroke:var(--text-3)}
@@ -233,9 +245,9 @@ body{margin:0}
 /* ---- steps, level bar, microphone positions */
 .steps{list-style:none;margin:0;padding:1px;display:flex;gap:2px;border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2)}
 .steps li{flex:1}
-.steps button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 12px;border:1px solid transparent;line-height:1.15;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
+.steps button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:var(--sp-related);padding:2px var(--sp-control-inset);border:1px solid transparent;line-height:1.15;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
 .steps button.done{color:var(--text-2)}
-.steps button[aria-current=step]{background:var(--s3);border-color:var(--text-2);color:var(--text-1)}
+.steps button[aria-current=step]{background:var(--sel-fill);border-color:var(--text-2);color:var(--text-1)}
 .ord{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s2)}
 .ord svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s2);overflow:hidden}
@@ -245,12 +257,12 @@ body{margin:0}
 .bar.bullet .fill{top:7px;bottom:7px;border-radius:var(--r-1)}
 .pos{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--fw-strong);background:var(--s2);color:var(--text-2)}
 .pos.done{background:var(--text-1);color:var(--bg)}
-.pos.now{background:var(--s3);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
+.pos.now{background:var(--sel-fill);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
 
 /* ---- dialog */
 .scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
-.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
-.inp{min-height:56px;padding:0 16px;border-radius:var(--r-1);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
+.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);padding:var(--sp-panel);display:flex;flex-direction:column;gap:var(--sp-group);background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
+.inp{min-height:56px;padding:0 var(--sp-group);border-radius:var(--r-1);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
 .l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
 .l-2{fill:none;stroke:var(--text-3);stroke-width:2}
@@ -261,13 +273,15 @@ body{margin:0}
 /* ---- layers */
 /* toast: a slot in the header row, so it never covers a control; only for Undo (STATE-13) */
 .tslot{flex:1 1 0;min-width:0;display:flex;justify-content:flex-start;align-items:center}
-.tline{display:flex;align-items:center;gap:12px;min-width:0}
-.tlive{display:flex;align-items:center;gap:12px;min-width:0}
-.toast{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 16px;border-radius:var(--r-3);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
-.toast button{min-height:44px;min-width:48px;padding:0 12px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
+.tline{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0}
+.tlive{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;line-height:var(--lh-label)}
+.toast{display:flex;align-items:center;gap:var(--sp-tight);min-height:44px;padding:0 var(--sp-tight) 0 var(--sp-control-inset);border-radius:var(--r-3);background:var(--float);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.toast button{min-height:44px;min-width:48px;padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
 .toast button.q{color:var(--text-2);font-weight:var(--fw-medium);text-decoration:none}
-.toast .tlive{margin-right:8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
-/* the toast stays inside its header slot; its buttons keep their size (LAYOUT-06: only the free text is cut) */
+.toast .tlive{flex:1 1 auto;padding-right:var(--sp-tight);min-width:0}
+.tmsg{display:contents}
+.tslot .st{white-space:normal}
+/* the message stays inside its header slot; its buttons keep their size; the text wraps to at most 2 lines and is never cut (LAYOUT-06, TELL-55) */
 .toast{max-width:100%;min-width:0}.toast button{flex-shrink:0;font-size:inherit}
 /* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
 .sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
@@ -276,13 +290,12 @@ body{margin:0}
 
 /* 2026-12-07 audit */
 .railsep{width:56px;height:1px;background:var(--sep);margin:0 auto}
-.chooser .muted{margin-left:12px}
-.prow .muted{margin-left:12px;font-size:var(--fs-cap)}
+.prow .muted{font-size:var(--fs-cap)}
 .bchip .cd{width:calc(24px*var(--fsk));height:calc(24px*var(--fsk));display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band)}
 .bchip .cd{background:var(--bc)}
 .bchip.off .cd{background:var(--bco);color:var(--text-1)}
 .bchip .cw{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
-.chipcol{display:flex;flex-direction:column;gap:4px;min-height:0}
+.chipcol{display:flex;flex-direction:column;gap:var(--sp-tight);min-height:0}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk));flex-shrink:0}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
 
@@ -292,9 +305,9 @@ body{margin:0}
 .main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
 /* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
 /* recently deleted presets: one row each, with Restore */
-.drow{display:flex;align-items:center;gap:16px;min-height:var(--h-row);padding:4px 16px;color:var(--text-2)}
-.drow .rlbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dhead{padding:12px 16px 4px;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-3);border-top:1px solid var(--sep);margin-top:8px}
+.drow{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:var(--sp-tight) var(--sp-group);color:var(--text-2)}
+.drow .rlbl{min-width:0}
+.dhead{padding:var(--sp-control-inset) var(--sp-group) var(--sp-tight);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-3);border-top:1px solid var(--sep)}
 .prow[disabled]{color:var(--text-3)}
 
 /* 2026-12-09 pack 2 (HighBar 13.4.2 audit, S3 rows) */
@@ -310,12 +323,12 @@ body{margin:0}
 .vt .vc[disabled]{color:inherit}
 .fhint{font-size:var(--fs-cap);color:var(--text-3)}
 /* DATA-42 / DATA-17: level bar with its number at the end, the limit labels at the marks, and Live */
-.meter{display:flex;align-items:center;gap:16px}
+.meter{display:flex;align-items:center;gap:var(--sp-group)}
 .meter .bar{flex:1}
 .meter .num{min-width:64px;font-size:var(--fs-head);font-weight:var(--fw-strong);text-align:right}
 .marks{position:relative;height:20px;font-size:var(--fs-cap);color:var(--text-3)}
 .marks span{position:absolute;top:0;transform:translateX(-50%)}
-.live{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
+.live{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
 .live i{display:block;width:8px;height:8px;border-radius:50%;background:var(--text-1)}
 .lg i.spec{background:var(--spec-top)}
 /* MOT-15: no data for 1 s: the last frame fades to text-3 in 200 ms */
@@ -325,13 +338,13 @@ body{margin:0}
 /* COL-24: unconfirmed band: a caution badge on the handle */
 .node .nbadge{position:absolute;right:-2px;top:-2px;width:20px;height:20px;fill:var(--well);stroke:var(--caution);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 /* SURF-24: graph cautions on an opaque well-coloured plate */
-.plate,.over.legend>.st,.over.legend>.lg{background:var(--well);border-radius:var(--r-1);padding:4px 8px}
+.plate,.over.legend>.st,.over.legend>.lg{background:var(--well);border-radius:var(--r-1);padding:var(--sp-tight) var(--sp-related)}
 /* LAYOUT-08: status lines in a reserved slot */
-.sline{min-height:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sline{min-height:28px;display:flex;align-items:center;gap:var(--sp-control-inset);flex-wrap:wrap}
 /* TYPE-42: a status line that carries an instruction is body size */
 .sline .st,.drvline,.drvp .st{font-size:var(--fs-body)}
 /* NAV-43: a control and the reason it is off */
-.offr{display:flex;flex-direction:column;gap:4px}
+.offr{display:flex;flex-direction:column;gap:var(--sp-tight)}
 /* recently deleted as a heading (A11Y-16) */
 .app h2.dhead{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 /* COMP-25: dialog field caution and count */
@@ -350,7 +363,7 @@ body{margin:0}
 /* MOT-51: the reveal plays in full once per session (and until 10 reveals are stored); later ones use the dialog duration */
 .sig-short .sig-after{transition-duration:var(--dur-dialog)}
 /* SPACE-12: dialog title 32 dp from the top (24 + 8), 12 dp to the body */
-.dlg>h2{margin-top:8px;margin-bottom:-4px}
+.dlg{padding-top:var(--sp-wide)} /* SPACE-12: the title 32 dp from the top; title and body 12 dp apart in .dhd, the groups 16 dp (SPACE-02: gaps on the parent) */
 /* SURF-21: inner radius inside the dialog */
 .dlg .inp{border-radius:var(--r-field)}
 /* COMP-03 / COMP-08 / COMP-39: one footer: secondary left, primary right, right-aligned, 8 dp, one width */
@@ -358,21 +371,21 @@ body{margin:0}
 .foot.start{justify-content:flex-start}
 .fgrid{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-related);align-items:start;max-width:100%}
 .fgrid .btn{width:100%}
-.fcell{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.fcell{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-tight)}
 .fcell .why{text-align:center}
 /* COMP-41: a button keeps its width while its action runs: the longer label holds the width */
 .stk{display:inline-grid}
 .stk>*{grid-area:1/1}
 .stk>.ghost{visibility:hidden}
 /* COMP-42: a switch row: the whole row is the target, label included */
-.swrow{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);padding:4px 0;border:0;border-top:1px solid var(--sep);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
+.swrow{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);padding:var(--sp-tight) 0;border:0;border-top:1px solid var(--sep);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
 .swrow:first-child{border-top:0}
 .swrow .sw{pointer-events:none}
 .swrow[disabled]{color:var(--text-3)}
 .swrow[disabled] .sw{color:var(--text-3)}
 .swrow[disabled] .trk{opacity:.45}
 /* TELL-37: a quiet text button, set apart */
-.tbtn{text-decoration:underline;min-height:48px;padding:4px 16px;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:4px}
+.tbtn{text-decoration:underline;min-height:48px;padding:var(--sp-tight) var(--sp-group);border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:var(--sp-related);align-self:flex-start;margin-top:var(--sp-tight)}
 .tbtn[disabled]{color:var(--text-3)}
 /* SURF-30, COL-05: pressed: a solid fill two steps up the ramp and the content 1 dp lower */
 .btn:not(.pri):active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:not([aria-pressed=true]):not([aria-selected=true]):active,.steps button:not([aria-current=step]):active{background:var(--pr-2)}
@@ -397,11 +410,11 @@ body{margin:0}
 .t-body-s{font-size:var(--fs-body);font-weight:var(--fw-medium)}
 .t-head-s{font-size:var(--fs-head);font-weight:var(--fw-strong)}
 /* LAYOUT-09: delay values in the sub-value size */
-.big.sv{font-size:var(--fs-sub)}
+.big.sv{font-size:var(--fs-sub);letter-spacing:calc(var(--tr-sub) + var(--tr-add))}
 /* DATA-02, TYPE-13: value and unit on one baseline; the unit changes size only, not colour or weight */
-.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:4px}
+.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:var(--sp-tight)}
 /* CALM-10: the caution chip at a check button when the question is not asked again */
-.cchip{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 12px;border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
+.cchip{display:inline-flex;align-items:center;gap:var(--sp-related);min-height:48px;padding:var(--sp-tight) var(--sp-group) var(--sp-tight) var(--sp-control-inset);border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
 .cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* DATA-23 / DATA-18: held values while the link is lost */
 .main.stale .meter .num,.main.stale .kv .num{color:var(--text-3)}
@@ -425,17 +438,16 @@ body{margin:0}
 /* SURF-08: the well has a 1 px --sep edge in both themes (Day well is dE2000 2.48 from the page) */
 .app[data-theme] .well,.app[data-theme] .diag{border:1px solid var(--sep)}
 /* A11Y-03: the focus ring sits 2 dp outside the edge of every control; scroll areas keep 4 dp of room, so no ring is clipped */
-.chips,.scroll:not(.card){padding:4px;margin:-4px}
-.card.scroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
-.screen>.card.scroll:first-child{padding-left:4px;margin-left:-4px}
-.screen>.card.scroll:last-child{padding-right:4px;margin-right:-4px}
+.chips,.scroll:not(.card){padding:var(--sp-tight);margin:-4px}
+.card.scroll{padding-top:var(--sp-tight);padding-bottom:var(--sp-tight);margin-top:-4px;margin-bottom:-4px}
+.screen>.card.scroll:first-child{padding-left:var(--sp-tight);margin-left:-4px}
+.screen>.card.scroll:last-child{padding-right:var(--sp-tight);margin-right:-4px}
 .chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}
 
 /* 2026-12-12 HighBar 17.2.0 audit */
 /* DATA-29: a direct label at the right end of a line, on a well plate */
-.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 4px}
-/* DATA-17: the live spectrum has a second cue beside the word Live: a 1 px top edge line in text-2; held and off have none */
-.well.live{box-shadow:inset 0 1px 0 var(--text-2)}
+.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 var(--sp-tight)}
+/* SURF-31 (2026-12-13): the live well has no inset highlight; "Live" keeps the word and the dot */
 /* LAYOUT-17: pane headings sit on one baseline: one style, one 48 dp line box */
 /* MOT-08: with the system setting, nothing animates (stronger than any transition above) */
 @media (prefers-reduced-motion: reduce){.app[data-theme] *{transition:none;animation:none}}
@@ -451,8 +463,8 @@ body{margin:0}
 .car-wheel{fill:var(--trk)}
 .car-glass{fill:var(--trk);opacity:.6}
 .car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
-.car-trim{fill:var(--s3);stroke:var(--sep);stroke-width:1}
-.car-seat{fill:var(--s3);stroke:var(--text-3);stroke-width:1}
+.car-trim{fill:var(--diag-part);stroke:var(--sep);stroke-width:1}
+.car-seat{fill:var(--diag-part);stroke:var(--text-3);stroke-width:1}
 .car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
 .car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
 .field{fill:none;stroke:var(--text-2);stroke-width:2}
@@ -466,8 +478,8 @@ body{margin:0}
 .pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
 .pin .dly.off{opacity:.35}
-.key{display:flex;gap:16px;font-size:var(--fs-cap);color:var(--text-2)}
-.key span{display:inline-flex;align-items:center;gap:8px}
+.key{display:flex;gap:var(--sp-group);font-size:var(--fs-cap);color:var(--text-2)}
+.key span{display:inline-flex;align-items:center;gap:var(--sp-related)}
 .key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
 .key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
 .key i.H{background:transparent;border:2px solid var(--text-2)}
@@ -475,13 +487,13 @@ body{margin:0}
 
 /* start view, driving panel, Car setup */
 .start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
-.start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:12px}
-.start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:-.02em}
+.start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:var(--sp-control-inset)}
+.start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
 .lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
-.drvp{display:flex;align-items:center;gap:24px;min-height:calc(133px + 120px*(var(--fsk) - 1));flex-shrink:0;padding:12px 0 0;border-top:1px solid var(--sep)}
-.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:-.02em;min-width:0}
+.drvp{display:flex;align-items:center;gap:var(--sp-panel);min-height:calc(157px + 150px*(var(--fsk) - 1));flex-shrink:0;padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep)}
+.drvp .dname{font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));min-width:0;min-height:calc(2em*var(--lh-value))}
 .seg.tall button{min-height:62px;min-width:96px;font-size:var(--fs-head)}
-.drvline{padding:0 0 4px}
+.drvline{padding:0 0 var(--sp-tight)}
 .main.drive .prow{min-height:var(--h-drive)}
 .setcol{max-width:calc(var(--w-form)*var(--fsk))}
 /* LAYOUT-31: Display rows in labelled groups; the label is the gallery .dhead, aligned with the rows, the first row under it has no hairline */
@@ -500,9 +512,11 @@ body{margin:0}
 /* Contrast "More" (COL-19): text 2 takes text 1, muted takes text 2, edges one step; Text spacing "Wider" (A11Y-35). Set under Car setup, Display. */
 .app[data-contrast=more][data-theme=night]{--text-2:var(--text-1);--text-3:oklch(.80 .005 265);--edge:oklch(.66 .010 265)}
 .app[data-contrast=more][data-theme=day]{--text-2:var(--text-1);--text-3:oklch(.36 .008 265);--edge:oklch(.48 .010 265)}
-.app[data-text=wider]{--lh-copy:1.74;--lh-label:1.5;--lh-cap-copy:calc(1.65rem*var(--fsk));--lh-body-copy:calc(1.95rem*var(--fsk));letter-spacing:.02em}
+.app[data-text=wider]{--lh-copy:1.74;--lh-label:1.4;--lh-note:1.74;--lh-cap-copy:calc(1.65rem*var(--fsk));--lh-body-copy:calc(1.95rem*var(--fsk));--tr-add:.06em;--ws-add:.08em}
+/* Widest = WCAG 1.4.12: line height 1.5 x the size on labels and more on copy, letter +0.12 em, word +0.16 em; line height 2.0 is not reached (fixed 48 dp rows and the 133 dp bands area) */
+.app[data-text=widest]{--lh-copy:1.8;--lh-label:1.5;--lh-note:1.8;--lh-cap-copy:calc(1.6875rem*var(--fsk));--lh-body-copy:calc(2.025rem*var(--fsk));--tr-add:.12em;--ws-add:.16em}
 .wc{display:flex;flex-direction:column}
-.wc .wr{display:grid;grid-template-columns:1fr repeat(3,112px);gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--sep)}
+.wc .wr{display:grid;grid-template-columns:1fr repeat(3,112px);gap:var(--sp-control-inset);align-items:center;min-height:48px;border-top:1px solid var(--sep)}
 .wc .wr>span:not(:first-child){text-align:end}
 .wc .wr.hd{border-top:0;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
 .wc .wr>span:first-child{display:flex;flex-direction:column;min-width:0}
@@ -510,15 +524,14 @@ body{margin:0}
 /* ---- review 2026-12-12 */
 /* Tune: the source, its key, the cautions and the spectrum controls in a line above the well; nothing covers the curve */
 .gcard{display:flex;flex-direction:column;gap:var(--sp-related)}
-.gcard>.well{flex:1;height:auto;min-height:calc(120px*var(--fsk))}
+.gcard>.well{flex:1;height:auto;min-height:calc(88px*var(--fsk))}
 .gtools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sp-related) var(--sp-group)}
-.gtools .legend{flex:1;min-width:min(100%,270px);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.gtools .gtr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.gtools .legend{flex:1;min-width:min(100%,270px);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight)}
+.gtools .gtr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-tight)}
 .gtools .plate{background:transparent;padding:0}
-/* a band chip: the caution triangle under the number, never over it; a handle: the triangle above it */
+/* a band chip: the caution triangle after the value, in the bottom-right corner under the text line (digits have no descenders), so the badge and the value keep one baseline (LAYOUT-17); a handle: the triangle above it */
 .bchip:has(.cw){position:relative}
-.bchip .cw{position:absolute;left:calc(12px*var(--fsk));bottom:1px}
-.bchip:has(.cw) .cd{margin-bottom:16px}
+.bchip .cw{position:absolute;right:3px;bottom:2px;width:14px;height:14px}
 .node .nbadge{right:auto;left:50%;top:-22px;transform:translateX(-50%)}
 /* the header A/B keeps its room while the driving panel shows the large one: Save does not move */
 .slot-hidden{visibility:hidden}
@@ -534,9 +547,9 @@ body{margin:0}
 @container (min-width:720px) and (min-height:360px){.stage{width:720px}}
 .pos svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* "More below": the cue under a region that scrolls */
-.more{display:flex;align-items:center;gap:4px;min-height:24px;border-top:1px solid var(--sep);font-size:var(--fs-cap);color:var(--text-2)}
+.more{display:flex;align-items:center;gap:var(--sp-tight);min-height:24px;border-top:1px solid var(--sep);font-size:var(--fs-cap);color:var(--text-2)}
 .more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.more button{min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:transparent;color:var(--text-1);font:inherit;font-weight:var(--fw-medium);text-decoration:underline}
+.more button{min-height:44px;margin:-10px 0;padding:0 var(--sp-tight);border:0;background:transparent;color:var(--text-1);font:inherit;font-weight:var(--fw-medium);text-decoration:underline}
 
 /* 2026-12-12 intuitiveness pass (HighBar 17.2.0) */
 /* COMP-35: a toggletip opens on a tap or Enter and closes on Escape, on a second tap or on a tap elsewhere; NAV-10: the detail is the second and last level */
@@ -545,13 +558,13 @@ body{margin:0}
 .tip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .tip[aria-expanded=true]{color:var(--text-1);background:var(--s2)}
 /* SURF-04: a floating layer, so it has the small shadow and the ring; above the well labels (.over is 3) */
-.tipbox{position:absolute;z-index:5;top:calc(100% + 4px);left:0;width:max-content;max-width:min(42ch,70vw);padding:12px 16px;border-radius:var(--r-1);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);font-size:var(--fs-cap);font-weight:var(--fw-normal);line-height:var(--lh-copy);color:var(--text-1);white-space:normal;text-align:left;text-decoration:none}
+.tipbox{position:absolute;z-index:5;top:calc(100% + 4px);left:0;width:max-content;max-width:min(42ch,70vw);padding:var(--sp-control-inset) var(--sp-group);border-radius:var(--r-1);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);font-size:var(--fs-cap);font-weight:var(--fw-normal);line-height:var(--lh-copy);color:var(--text-1);white-space:normal;text-align:left;text-decoration:none}
 .tipbox.end{left:auto;right:0}
 .tipbox.up{top:auto;bottom:calc(100% + 4px)}
 .lnk[aria-expanded=true]{text-decoration-thickness:2px}
 /* NAV-11, NAV-62: Basic says how many controls it hides; Display lists them by task */
-.hidn{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-size:var(--fs-cap);color:var(--text-2);white-space:nowrap}
-.hlist{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:4px;padding:4px 0 12px;font-size:var(--fs-cap);color:var(--text-2)}
+.hidn{display:inline-flex;align-items:center;gap:var(--sp-related);flex-shrink:0;font-size:var(--fs-cap);color:var(--text-2);white-space:nowrap}
+.hlist{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:var(--sp-group);row-gap:var(--sp-tight);padding:var(--sp-tight) 0 var(--sp-control-inset);font-size:var(--fs-cap);color:var(--text-2)}
 .hlist dt{font-weight:var(--fw-medium);color:var(--text-1)}.hlist dd{margin:0}
 .radio .msub{display:block;font-size:var(--fs-cap);color:var(--text-2);font-weight:var(--fw-normal)}
 @media (hover:hover){.tip:hover{background:var(--hv-0);color:var(--text-1)}}
@@ -563,22 +576,22 @@ body{margin:0}
 .menuw{position:relative;display:inline-flex;min-width:0}
 .head .menuw{flex:0 1 auto}
 .menuw .chooser{max-width:100%}
-.chooser[aria-expanded=true]{background:var(--s3)}
-.menu{position:absolute;z-index:6;top:calc(100% + 4px);left:0;min-width:max(100%,calc(360px*var(--fsk)));max-width:min(calc(560px*var(--fsk)),80vw);max-height:calc(100vh - 120px);overflow-y:auto;padding:8px;border-radius:var(--r-2);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);display:flex;flex-direction:column}
-.mitem{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:var(--h-row);padding:0 12px;border:0;border-radius:var(--r-1);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
-.mitem .mname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chooser[aria-expanded=true]{background:var(--sel-fill)}
+.menu{position:absolute;z-index:6;top:calc(100% + 4px);left:0;min-width:max(100%,calc(360px*var(--fsk)));max-width:min(calc(560px*var(--fsk)),80vw);max-height:calc(100vh - 120px);overflow-y:auto;padding:var(--sp-related);border-radius:var(--r-2);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);display:flex;flex-direction:column}
+.mitem{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-control-inset);min-height:var(--h-row);padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-1);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
+.mitem .mname{min-width:0;padding:var(--sp-tight) 0;line-height:var(--lh-label)}
 .mitem .mk svg{width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
 .mitem[aria-checked=true] .mk svg{visibility:visible}
 .mitem[aria-checked=true] .mname{font-weight:var(--fw-medium)}
 .mitem:active{background:var(--pr-2)}
-.msep{height:1px;margin:4px 12px;background:var(--sep)}
+.msep{height:1px;margin:var(--sp-tight) var(--sp-control-inset);background:var(--sep)}
 @media (hover:hover){.mitem:hover{background:var(--hv-2)}}
 .mitem[disabled]{color:var(--text-3)}.mitem[disabled]:active{background:transparent}
 
 /* header stability (owner 2026-12-13): the chooser has a fixed width and Save keeps the width of its widest label in the strong weight, so no control moves when the state changes (NAV-43, COMP-41) */
-.head .menuw{flex:0 0 auto;width:calc(var(--fsk) * 340px)}
+.head .menuw{flex:0 0 auto;width:calc(var(--fsk) * 300px)}
 .head .menuw .chooser{width:100%}
-.chooser .cname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.chooser .cname{flex:1 1 auto;min-width:0;text-align:start;line-height:var(--lh-value);overflow-wrap:anywhere}
 .chooser .muted{flex-shrink:0;margin-left:0}
 .stk>.ghost{font-weight:var(--fw-strong)}
 .why.hid,.rsub.hid{visibility:hidden}
@@ -589,9 +602,9 @@ body{margin:0}
 .tiles>.sw.ghost{grid-column:4}
 /* Tune with Linked/Front/Rear (both views): the chooser takes the room left, Revert keeps its room, and the slot has its own
    reserved line (as the app; 10.26) */
-.head.big{flex-wrap:wrap;row-gap:var(--sp-related)}
-.head.big .menuw{flex:1 1 0;min-width:0;width:auto}
-.head.big .tslot{order:99;flex:1 0 100%;min-height:var(--h-control)}
+.head.hbig{flex-wrap:wrap;row-gap:var(--sp-related)}
+.head.hbig .menuw{flex:1 1 0;min-width:0;width:auto}
+.head.hbig .tslot{order:99;flex:1 0 100%;min-height:var(--h-control)}
 /* Basic: the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26) */
 .hidw{flex-shrink:0}
 .hidw>.hidn{align-self:center;justify-self:end}
@@ -599,11 +612,96 @@ body{margin:0}
 /* a larger font size takes the chip inset and gap down one step, so frequency and gain both fit (DATA-45, as the app) */
 .bchip{padding:0 calc(var(--sp-control-inset) - 16px*(var(--fsk) - 1));gap:calc(var(--sp-related) - 16px*(var(--fsk) - 1))}
 /* 10.26: 4 px side padding, so type, Band on and Delete band fit in one row in Full at font scale 1.25 */
-.seg.compact button{padding:0 4px;min-width:44px}
+.seg.compact button{padding:0 var(--sp-tight);min-width:44px}
 /* one value column for the HK amp rows: "Rear 9", "Centre" and "38 of 63" keep the steppers in place (NAV-43) */
 .vs.vs-hk{min-width:calc(144px*var(--fsk))}
 .insp>.hstack{gap:var(--sp-related)}
 .insp .tipw{margin-inline:0 -24px}
 /* the key wraps by item, never inside one ("Mark size: level" on one line), as the app (A11Y-13) */
-.key{flex-wrap:wrap;row-gap:4px}.key span{white-space:nowrap}
-.insp .btn{gap:4px}
+.key{flex-wrap:wrap;row-gap:var(--sp-tight)}.key span{white-space:nowrap}
+.insp .btn{gap:var(--sp-related)}
+
+/* ---- 2026-12-13 fix pass (fix spec of the 2026-12-13 audits); unlayered, as the blocks above ---- */
+/* SPACE-02: the preset row name and its state: the gap is on the parent */
+.pname{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-control-inset);min-width:0}
+/* floating layers on the float fill (COL-01), with the ring in both themes (SURF-28) */
+.menu,.tipbox{background:var(--float)}
+@media (hover:hover){.toast button:hover,.mitem:hover{background:var(--hv-3)}}
+.toast button:active,.mitem:active{background:var(--pr-3)}
+/* MOT-05: menu and toggletip fade in and out in 150 ms; the leaving layer takes no input */
+.menu,.tipbox{opacity:1;transition:opacity var(--dur-menu) var(--ease-out)}
+@starting-style{.menu,.tipbox{opacity:0}}
+.menu.out,.tipbox.out{opacity:0;pointer-events:none;transition-timing-function:var(--ease-io)}
+/* MOT-25: a closing dialog takes no input */
+.scrim.out{pointer-events:none}
+/* MOT-23: the pressed fill shows at once and returns in 120 ms on ease-out */
+.btn,.chooser,.round,.vt .vc,.toast button,.seg button,.steps button,.tbtn,.cchip,.swrow,.radio,.bchip,.prow,.tile .ib,.mitem,.tip,.lnk{transition:background-color var(--dur-release) var(--ease-out)}
+.btn:active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:active,.steps button:active,.tbtn:active,.cchip:active,.swrow:active,.radio:active,.bchip:active,.prow:active,.tile:active .ib,.mitem:active,.tip:active{transition-duration:0s}
+/* TYPE-11: the note style (15 sp, line height 1.5) for toggletips, notes and status sentences */
+.note,.tipbox{font-size:var(--fs-cap);line-height:var(--lh-note)}
+.st{line-height:var(--lh-note)}
+/* the header message: an icon-only Close (spoken "Close") gives the text the room */
+.toast button.x{min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.toast button.x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* Tune key: one row of keys (spectrum, Total, sound chip) above the reserved caution line */
+.keyrow{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-group);row-gap:var(--sp-tight)}
+.lg i.chip,.lg i.dot{border-top:2px solid var(--text-3);width:20px}
+.lg i.tot{border-top:3px solid var(--text-1)}
+/* DATA-29: the sound chip curve and the passive "Label value" curve are solid, thinner, in text 3, with a direct label */
+.l-chip,.l-dot{stroke-dasharray:none;stroke-width:1.5}
+.dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
+/* the reserved caution line on Tune ("N bands not confirmed"): its twin keeps the room, so the graph never moves */
+.cline{display:grid;min-height:28px}
+.cline>*{grid-area:1/1;align-self:center}
+.cline .ghost{visibility:hidden}
+/* menu: a row of the preset and its "Load to B" (Full) */
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-tight)}
+.mitem.mb{display:inline-flex;grid-template-columns:none;align-items:center;justify-content:center;min-width:var(--h-control);padding:0 var(--sp-control-inset);font-size:var(--fs-cap);font-weight:var(--fw-medium);text-decoration:underline;white-space:nowrap}
+.mitem.mb[disabled]{text-decoration:none}
+/* a value that opens the number entry: a button with the value style */
+.vs.vbtn{min-height:var(--h-control);padding:0;border:0;border-radius:var(--r-1);background:transparent;color:inherit;font-family:inherit;line-height:var(--lh-value)}
+.vs.vbtn:active{background:var(--pr-0)}
+@media (hover:hover){.vs.vbtn:not([disabled]):hover{background:var(--hv-0)}}
+.vs.vbtn[disabled]{color:inherit}
+/* DATA-40: a changed live value: a neutral fill that stays 1.1 s and then fades in 400 ms (two names, so each change starts it again) */
+.cue-a{animation:cue-a var(--dur-cue-fade) var(--ease-out) both;animation-delay:var(--cue-hold)}.cue-b{animation:cue-b var(--dur-cue-fade) var(--ease-out) both;animation-delay:var(--cue-hold)}
+@keyframes cue-a{from{background:var(--sel-fill)}to{background:transparent}}
+@keyframes cue-b{from{background:var(--sel-fill)}to{background:transparent}}
+.livev{border-radius:var(--r-1);padding:0 var(--sp-tight)}
+/* QR code (COL-37): light modules at L .88 in Night */
+.qr{width:176px;height:176px;flex-shrink:0;border-radius:var(--r-1);background:var(--qr-light);padding:var(--sp-related)}
+.qr svg{display:block;width:100%;height:100%}
+.qr rect{fill:var(--qr-dark)}
+.dhd{display:flex;flex-direction:column;gap:var(--sp-control-inset)}
+/* a Display setting with a changed mark and a Reset (COMP-28); both keep their room */
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:var(--sp-group)}
+.setrow .tbtn{margin-top:0;align-self:center}
+.tbtn.ghost{visibility:hidden}
+/* Auto-tune: the off reasons under the Measure and Review steps */
+.stepwhy>.c3{grid-column:3}.stepwhy>.c4{grid-column:4}
+/* HK amp: the wait line with its time, Read again and the end state, in one reserved block */
+.hkwait{display:flex;flex-direction:column;align-items:flex-start;row-gap:var(--sp-related);min-height:calc(2*var(--lh-note)*var(--fs-cap) + var(--h-control) + var(--sp-related) + 2*var(--sp-related));padding:var(--sp-related) 0}
+/* Presets: the search field and the bottom bar */
+.pfind{display:flex;flex-direction:column;gap:var(--sp-tight)}
+.pbar{display:flex;flex-wrap:wrap;gap:var(--sp-related);border-top:1px solid var(--sep);padding-top:var(--sp-control-inset)}
+/* MOT-08, MOT-09: reduced motion and the system setting stop every transition and animation above (same weight as .tile:active .ib, and later) */
+@media (prefers-reduced-motion: reduce){.app[data-theme][data-side] *{transition:none;animation:none}}
+.app[data-motion=reduced][data-theme] *{transition:none;animation:none}
+/* HK amp: "Sent, not confirmed" under the value until the amp reads it back (J6); its line keeps its room */
+.vsub{display:block;font-size:var(--fs-cap);font-weight:var(--fw-normal);letter-spacing:var(--tr-add);line-height:var(--lh-label);color:var(--text-3)}
+.vsub.hid{visibility:hidden}
+/* the preset menu: the state under the name, so a long name keeps its width */
+.mitem{grid-template-columns:24px minmax(0,1fr)}
+.mmeta{display:block}
+.mmeta:empty{display:none}
+.menu{min-width:max(100%,calc(440px*var(--fsk)))}
+.col.scroll>.pfwell{min-height:calc(72px*var(--fsk))}
+/* the reason under Measure (level step) wraps inside the button width and keeps 2 lines, so no button moves (J4) */
+.fcell>.why.lw{width:0;min-width:100%;min-height:calc(2*var(--lh-label)*var(--fs-cap))}
+/* the spectrum source and Hold in the caption size, as the tab rows: with equal segment widths (COMP-15) the cautions beside them keep one line at font scale 1.25 */
+.gtr .seg button{font-size:var(--fs-cap)}
+.chooser .cname.small{font-size:var(--fs-cap)}
+/* a reserved line that is empty in this state keeps its room (NAV-43) */
+.hid{visibility:hidden}
+/* the HK amp wait text keeps 2 lines, so Read again does not move at the end state */
+.hkwait>.st{min-height:calc(2*var(--lh-note)*var(--fs-cap))}
