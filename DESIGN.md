@@ -10,9 +10,9 @@ the colour table from `design/nightdrive/style.css`, and records the type, space
 decisions of that audit. Revision 12 (2026-12-12, section 10.24) adds the Basic and Full views, the toggletip and the
 microphone facts of the head-unit test. Where a newer revision and an older row disagree, the newer revision wins.
 
-This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 17.2.0
+This file says what Soundstage DSP looks like and how it behaves. It follows HighBar 19.0.0
 (https://github.com/drGrey32/HighBar, a git submodule in `highbar/`; `highbar/VERSION` names the version; the design
-was made with HighBar 4.0.1, commit `64efd86`, and audited with 13.4.2 and 17.2.0). The device facts are in
+was made with HighBar 4.0.1, commit `64efd86`, and audited with 13.4.2, 17.2.0 and 19.0.0). The device facts are in
 `docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md` and `docs/APP_INTEGRATION.md`. This file is binding for every person
 and agent that changes the interface.
 
