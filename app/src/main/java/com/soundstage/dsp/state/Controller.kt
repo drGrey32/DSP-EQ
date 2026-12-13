@@ -651,7 +651,8 @@ class Controller(private val ctx: Context) {
     private fun editBands(resort: Boolean = true, undoKey: Int? = null, f: (List<Band>) -> List<Band>) {
         undoKey?.let { remember(it) }
         set { s -> val nb = f(s.editBands).map { it.clamped() }.let { l -> if (resort) l.sortedBy { it.freq } else l }
-            (if (!s.linked && s.rear) s.copy(bandsRear = nb) else s.copy(bands = nb)).copy(unconfirmed = emptySet()) }
+            // an edit ends the header Undo and the B hint: a stale Undo never wipes later edits (review 2026-12-13, as the design)
+            (if (!s.linked && s.rear) s.copy(bandsRear = nb) else s.copy(bands = nb)).copy(unconfirmed = emptySet(), toast = null, bHint = false) }
         schedulePush(); scheduleDraft()
     }
     // ---------- band Undo for the session (STATE-07): at least 20 steps; a drag or a held stepper on one band is one step
@@ -702,13 +703,20 @@ class Controller(private val ctx: Context) {
     /** An exact value from the number field (COMP-27): Hz, dB or Q, kept in range. */
     fun setValue(i: Int, param: Char, v: Double) { val b = _state.value.editBands.getOrNull(i) ?: return
         updateBand(i, when (param) { 'f' -> b.copy(freq = v.coerceIn(20.0, 20_000.0)); 'g' -> b.copy(gain = (Math.round(v * 10) / 10.0).coerceIn(-12.0, 12.0))
-            else -> b.copy(q = (Math.round(v * 100) / 100.0).coerceIn(0.7, 100.0)) }); set { it.copy(dialog = null) } }
+            else -> b.copy(q = (Math.round(v * 100) / 100.0).coerceIn(Band.qRange(b.type))) }); set { it.copy(dialog = null) } }
+    /** "Set to 0 dB" in the gain entry: one step, with band Undo (review 2026-12-13). */
+    fun setGainZero(i: Int) = setValue(i, 'g', 0.0)
     fun toggleBand(i: Int) { val b = _state.value.editBands.getOrNull(i) ?: return; updateBand(i, b.copy(on = !b.on)) }
     /** False when the 16 chip bands are full (the tune plus loudness and road-noise bands). */
     fun canAddBand(s: UiState = _state.value) = chipBandsNeeded(s, s.editBands + Band()) <= 16
     fun addBand() {
         if (!canAddBand()) return
-        val nb = Band(); editBands(undoKey = -1) { it + nb }; set { st -> st.copy(sel = st.editBands.indexOf(nb).coerceAtLeast(0)) }
+        // the new band goes to the middle of the widest free gap (log scale, 20 Hz to 20 kHz), so it never covers a band
+        val bands = _state.value.editBands
+        val nb = Band(freq = freeGapCentre(bands.map { it.freq }))
+        editBands(undoKey = -1) { it + nb }
+        // selected by place, not by value: the sort is stable, so the new band is the last one at its frequency
+        set { st -> st.copy(sel = st.editBands.indexOfLast { it.freq == nb.freq }.coerceAtLeast(0)) }
     }
     fun deleteBand(i: Int) {
         val s0 = _state.value; val before = s0.editBands; if (i !in before.indices) return
@@ -732,6 +740,12 @@ class Controller(private val ctx: Context) {
         b?.let { x -> set { st -> st.copy(sel = st.editBands.indexOf(x).coerceAtLeast(0)) } }
     }
     fun setFine(on: Boolean) = set { it.copy(fine = on) }
+    /** The geometric centre of the widest gap between [freqs] and the ends 20 Hz and 20 kHz, to a whole Hz (review 2026-12-13). */
+    fun freeGapCentre(freqs: List<Double>): Double {
+        val e = (listOf(20.0, 20_000.0) + freqs.map { it.coerceIn(20.0, 20_000.0) }).sorted().map { Math.log(it) }
+        val i = (0 until e.size - 1).maxByOrNull { e[it + 1] - e[it] } ?: 0
+        return Math.round(Math.exp((e[i] + e[i + 1]) / 2)).toDouble().coerceIn(20.0, 20_000.0)
+    }
     fun setEqBank(linked: Boolean, rear: Boolean) {
         // the band Undo stays: it restores into its own bank (STATE-07)
         set { s -> s.copy(linked = linked, rear = rear && !linked, sel = 0, bandsRear = if (!linked && s.linked) s.bands else s.bandsRear) }
@@ -740,8 +754,9 @@ class Controller(private val ctx: Context) {
     /** B with nothing on it opens Presets and says what to do. */
     fun setAb(ab: Ab) {
         // B with nothing on it: say so in the header, at the control (audit T23); Presets says it again
-        if (ab == Ab.B && _state.value.presetB == null) { set { it.copy(bHint = true) }; scope.launch { delay(4000); set { s -> s.copy(bHint = s.bHint && s.screen == Screen.PRESETS) } }; return }
-        set { it.copy(ab = ab, unconfirmed = emptySet()) }; schedulePush()          // marks belong to the curve that was sent (T2-9)
+        // the hint stays until the next action or Close, so a driver who looks back still finds it (review 2026-12-13)
+        if (ab == Ab.B && _state.value.presetB == null) { set { it.copy(bHint = true) }; return }
+        set { it.copy(ab = ab, unconfirmed = emptySet(), bHint = false) }; schedulePush()          // marks belong to the curve that was sent (T2-9)
     }
 
     /**
@@ -776,6 +791,9 @@ class Controller(private val ctx: Context) {
         set { it.copy(full = false, ab = Ab.A, fine = false, bHint = false, spectrumHold = false, spectrumHeldAt = 0L, spectrumHidden = 0,
             fxTab = if (it.fxTab == FX_MEDIA_TAB) 0 else it.fxTab) }
         if (s0.ab != Ab.A) schedulePush()
+        // Basic has Off and Media only: a microphone or sound chip spectrum becomes Media (Off without capture consent), so the
+        // spectrum control never shrinks under the finger (review 2026-12-13)
+        if (s0.spectrum == SpectrumKind.MIC || s0.spectrum == SpectrumKind.CHIP) setSpectrum(if (s0.captureAllowed) SpectrumKind.MEDIA else SpectrumKind.OFF)
     }
 
     // ================= presets
@@ -800,7 +818,8 @@ class Controller(private val ctx: Context) {
 
     fun requestLoad(id: String) {
         val s = _state.value
-        if (id == s.activeId && !s.dirty) return
+        // the preset in use with changes: a pick reverts it with Undo, no dialog (STATE-07, owner 2026-12-13)
+        if (id == s.activeId) { if (s.dirty) revert(); return }
         if (s.dirty) { warningShown("W01"); set { it.copy(dialog = Dialog.Unsaved(id)) } } else load(id)
     }
 
@@ -817,7 +836,8 @@ class Controller(private val ctx: Context) {
 
     /** "Revert to saved": the edits come back with Undo. */
     fun revert() {
-        val s = _state.value; val front = s.bands; val rear = s.bandsRear; val id = s.activeId
+        val s = _state.value; if (!s.dirty) return
+        val front = s.bands; val rear = s.bandsRear; val id = s.activeId
         load(id)
         toast("Reverted to saved") { set { st -> if (st.activeId == id) st.copy(bands = front, bandsRear = rear) else st }; schedulePush(); scheduleDraft() }
     }
@@ -839,7 +859,9 @@ class Controller(private val ctx: Context) {
         if (bands != null) { settings.autoResult = null; settings.autoProgress = null }   // the auto-tune result is saved now
         set { it.copy(presets = it.presets + p, dialog = null) }
         persist()
-        when { thenLoad != null -> load(thenLoad); toB -> loadToB(id); else -> { load(id); if (bands != null) go(Screen.TUNE) } }
+        // an auto-tune result with unsaved Tune changes goes through the unsaved-changes dialog, like a pick (review 2026-12-13)
+        when { thenLoad != null -> load(thenLoad); toB -> loadToB(id); bands != null && s.dirty -> { go(Screen.TUNE); requestLoad(id) }
+            else -> { load(id); if (bands != null) go(Screen.TUNE) } }
         return true
     }
 
@@ -945,7 +967,7 @@ class Controller(private val ctx: Context) {
     /** A preset from "Recently deleted" comes back at its place. */
     fun restore(id: String) {
         val t = _state.value.trash.firstOrNull { it.second.id == id } ?: return
-        set { st -> st.copy(presets = st.presets.toMutableList().apply { add(t.first.coerceAtMost(size), t.second) }, trash = st.trash - t,
+        set { st -> st.copy(presets = st.presets.toMutableList().apply { add(t.first.coerceAtMost(size), t.second) }, trash = st.trash - t, restored = id to System.nanoTime(),
             toast = if (st.toast?.text == "Deleted “${t.second.name}”") null else st.toast) }
         persist()
     }

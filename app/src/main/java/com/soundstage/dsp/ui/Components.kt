@@ -329,7 +329,10 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
         .tap(on, primary = primary && on, onClick = onClick).padding(horizontal = S.section, vertical = S.tight), contentAlignment = Alignment.Center) {
         // the primary's emphasis is the strong style of the pair, not an ad hoc weight (TYPE-40)
         val st = (if (primary) T.bodyStrong else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (alt != null) Txt(alt, st, Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
+        // the reserved width is the other label in the strong style, so the button keeps one width when it turns primary and
+        // back (owner 2026-12-13: "Saved" to "Save" moved the controls beside it)
+        if (alt != null) Txt(alt, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
+        if (alt != null) Txt(label, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
         val fg = when { !on -> p.muted; primary -> p.onAccent; else -> p.text1 }
         if (icon == null) Txt(label, st, color = fg, maxLines = 2)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) { Icon(icon, fg); Txt(label, st, color = fg, maxLines = 2) }
@@ -443,11 +446,15 @@ fun tabKey(key: androidx.compose.ui.input.key.Key, from: Int, count: Int, off: S
 
 /** Switch with its word (On/Off or a name); the knob carries the only shadow on the control. */
 @Composable
-fun Toggle(on: Boolean, name: String, word: String = if (on) "On" else "Off", enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun Toggle(on: Boolean, name: String, word: String = if (on) "On" else "Off", enabled: Boolean = true,
+           /** The other word it takes: the word keeps the wider width, so the switch never moves (review 2026-12-13). */
+           alt: String? = null, onChange: (Boolean) -> Unit) {
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
     Row(Modifier.heightIn(min = S.h48).focusRing().clip(RoundedCornerShape(Rad.r1)).semantics { contentDescription = name; toggleableState = ToggleableState(on); role = Role.Switch; if (!enabled) disabled() }
         .tap(enabled, Role.Switch, ground = Ground.PAGE) { onChange(!on) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-        SwitchTrack(on, enabled); SwitchWord(on, enabled, word)
+        SwitchTrack(on, enabled)
+        if (alt == null) SwitchWord(on, enabled, word)
+        else Box { Txt(alt, T.bodyMedium.trim(), Color.Transparent, modifier = Modifier.clearAndSetSemantics {}); SwitchWord(on, enabled, word) }
     }
 }
 
@@ -558,7 +565,9 @@ const val NOT_READ_WHY = "The head unit has not sent it yet"
 
 /** Label, − value +. [name] is the spoken name of the steppers when the label is short (Le, Re). */
 @Composable
-fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, valueWidth: Dp? = null, onDec: () -> Unit, onInc: () -> Unit) {
+fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, valueWidth: Dp? = null,
+               /** Keeps the room of a sub line that comes and goes, so the rows under it never move (review 2026-12-13). */
+               reserveSub: Boolean = false, onDec: () -> Unit, onInc: () -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
     // a value that is not read says why under the label, unless the label has its own line (COPY-10)
@@ -568,7 +577,7 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
         Column {
             if (!first) Hairline()
             Column(Modifier.fillMaxWidth().padding(vertical = S.tight)) {
-                Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted)
+                Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) else if (reserveSub) Txt(" ", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (small) S.related else S.group, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc)
                 }
@@ -576,8 +585,8 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
         }
         return
     }
-    ListRow(first, minHeight = if (why != null) S.rowTwo else S.rowOne, gap = if (small) S.related else S.group) {
-        Column(Modifier.weight(1f)) { Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) }
+    ListRow(first, minHeight = if (why != null || reserveSub) S.rowTwo else S.rowOne, gap = if (small) S.related else S.group) {
+        Column(Modifier.weight(1f)) { Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) else if (reserveSub) Txt(" ", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {}) }
         StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc)
     }
 }

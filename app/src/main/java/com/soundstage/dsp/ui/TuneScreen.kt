@@ -40,6 +40,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -122,6 +124,10 @@ fun sgn(v: Double, d: Int = 1) = signed(v, d)
 @Composable
 fun CountShown(c: Controller, id: String, on: Boolean) { LaunchedEffect(on) { if (on) c.warningShown(id) } }
 
+/** [v], but held at its last value while [hold] is true: a caution does not come or go during a drag (review 2026-12-13). */
+@Composable
+fun frozenWhile(v: Boolean, hold: Boolean): Boolean { val last = remember { BooleanArray(1) { v } }; if (!hold) last[0] = v; return last[0] }
+
 /**
  * Tune. At a very large font size the screen scrolls and the graph keeps a fixed, usable height; "More below" says that
  * the bands follow (A11Y-13, review 2026-12-12). Otherwise the graph takes the room the bands area leaves.
@@ -152,12 +158,16 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
     // ---- the line above the graph: the spectrum source and its key, every caution, Live or Held, the source and Hold. Nothing
     // is drawn over the curve or a handle (SURF-24; review 2026-12-12: a plate covered band 1 at font size 1.25)
     val notes = ArrayList<@Composable () -> Unit>()
+    // a caution that a drag can cause comes or goes only when the drag ends, so the graph never changes height under the
+    // finger (review 2026-12-13)
+    var dragging by remember { mutableStateOf(false) }
     // cautions only, in order of what the owner can act on; at most two, then "and N more" (second review T2-11)
     val unconfHere = s.editBands.indices.count { s.unconfKey(it) in s.unconfirmed }
     // each caution is counted once per appearance (STATE-50; DESIGN.md 10.10)
     val askCapture = s.spectrum == SpectrumKind.MEDIA && !s.captureAllowed && s.spectrumPaused == null
     val lc = Eq.lowCut(s.editBands); val hp = if (!s.linked && s.rear) s.speakers.hpfRear else s.speakers.hpfFront
-    val lcOver = editing && lc != null && hp > lc
+    val lcOver = frozenWhile(editing && lc != null && hp > lc, dragging)
+    val roundOver = frozenWhile(s.chipError > 1, dragging)
     CountShown(c, "W13", editing && unconfHere > 0); CountShown(c, "W14", s.chipError > 1); CountShown(c, "W15", !s.chipWritable && s.exact)
     CountShown(c, "W18", lcOver); CountShown(c, "W21", s.dynamicDropped); CountShown(c, "W25", askCapture)
     // a caution and its button: the button keeps its width, the caution wraps (A11Y-13)
@@ -172,7 +182,7 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
         Txt(ANALYSED_HERE, T.cap, p.text2) } }
     // a call: the spectrum stops, said in words where the trace was (section 0)
     s.spectrumPaused?.let { why -> if (s.spectrum != SpectrumKind.OFF) notes += { Status(Mark.NONE, why) } }
-    if (s.chipError > 1) notes += { Status(Mark.CAUTION, "The head unit rounds this equalizer by up to ${db(s.chipError, false)}") }
+    if (roundOver) notes += { Status(Mark.CAUTION, "The head unit rounds this equalizer by up to ${db(s.chipError, false)}") }
     // the limit in plain words; the technical cause closed in a toggletip (CALM-12, NAV-10)
     if (!s.chipWritable && s.exact) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
         Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, CHIP_STEPS) }; Toggletip("exact", CHIP_DETAILS, link = "Details") } }
@@ -205,8 +215,12 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                         cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx()))) }
                     Txt("Rounded by the head unit", T.cap, p.text2, maxLines = 1) }
             }
-            notes.take(2).forEach { it() }
-            if (notes.size > 2) Txt("and ${notes.size - 2} more", T.cap, p.muted)
+            // "and N more" opens the rest, with their buttons, in place (review 2026-12-13: it could not be opened)
+            var allNotes by remember { mutableStateOf(false) }
+            (if (allNotes) notes else notes.take(2)).forEach { it() }
+            if (notes.size > 2) Box(Modifier.heightIn(min = S.h48).focusRing(Rad.r1).clip(RoundedCornerShape(Rad.r1)).semantics(mergeDescendants = true) { stateDescription = if (allNotes) "Expanded" else "Collapsed" }
+                .tap(ground = Ground.PAGE) { allNotes = !allNotes }.padding(horizontal = S.tight), contentAlignment = Alignment.CenterStart) {
+                Txt(if (allNotes) "Show fewer" else "Show ${notes.size - 2} more", T.capMedium.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), p.text1, maxLines = 1) }
         }
         // live data has a steady dot and the word; held data says since when and how many changes it hides (DATA-17, DATA-54);
         // then the source and Hold (pause); Off removes the trace (DATA-54); the order of the design
@@ -221,7 +235,8 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                         // the microphone is asked for on this tap, never when the screen opens (NAV-26, A11Y-20)
                         if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
                     disabled = if (s.chipWritable) emptySet() else setOf(kinds.indexOf(SpectrumKind.CHIP)).filter { it >= 0 }.toSet(), name = "Spectrum", whileDriving = true)
-                if (s.full && s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true,
+                // Hold stays in its place in Full, off when there is no trace (review 2026-12-13, as the design)
+                if (s.full) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true, enabled = s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null,
                     modifier = Modifier.semantics { stateDescription = if (s.spectrumHold) "Held" else "Live" }) { c.setSpectrumHold(!s.spectrumHold) }
             }
             // the off segment says why, under the control (COMP-06)
@@ -261,7 +276,8 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                         if ((ch.position - o).getDistance() > slop) break
                     }
                     c.select(cur)
-                    drag(down.id) { change ->
+                    dragging = true
+                    try { drag(down.id) { change ->
                         change.consume()
                         val b = edit.getOrNull(cur) ?: return@drag
                         val fx = ((change.position.x + gx) / wPx).coerceIn(0f, 1f); val fy = ((change.position.y + gy) / hPx).coerceIn(0f, 1f)
@@ -269,7 +285,7 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                         val flat = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
                         cur = c.updateBand(cur, b.copy(freq = (20 * 1000.0.pow(fx.toDouble())).roundToInt().toDouble(),
                             gain = if (flat) b.gain else ((0.5 - fy) * 30 * step).roundToInt() / step), resort = false)
-                    }
+                    } } finally { dragging = false }
                     c.sortBands()
                 }
             }) {
@@ -429,7 +445,7 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                 Spacer(Modifier.weight(1f))
                 if (b != null) {
                     // the band switch says what it is, not only its state (audit T9); Fine sits with the steppers it changes
-                    Toggle(b.on, "Band ${s.sel + 1} on", if (b.on) "Band on" else "Band off") { c.toggleBand(s.sel) }
+                    Toggle(b.on, "Band ${s.sel + 1} on", if (b.on) "Band on" else "Band off", alt = if (b.on) "Band off" else "Band on") { c.toggleBand(s.sel) }
                     // a text label next to the icon (COMP-60); Add band is in the chip list, away from Delete (audit T14)
                     Pill("Delete band", icon = Ic.trash, modifier = Modifier.semantics { contentDescription = "Delete band ${s.sel + 1}" }) { c.deleteBand(s.sel) }
                 }

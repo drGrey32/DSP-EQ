@@ -62,6 +62,7 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     val list = LocalMemory.current.presetList
     // an imported preset is selected and scrolled into view (audit N11)
     // an app-made scroll glides in 250 ms, at once with reduced motion (MOT-30)
+    androidx.compose.runtime.LaunchedEffect(s.restored) { s.restored?.let { r -> if (s.presets.any { it.id == r.first }) selId = r.first } }
     androidx.compose.runtime.LaunchedEffect(s.imported) { if (s.imported != null) { selId = s.presets.last().id; list.glideTo(s.presets.lastIndex, s.reducedMotion) } }
     val sel = s.presets.firstOrNull { it.id == selId } ?: s.active ?: return
     Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -131,14 +132,16 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             Box(Modifier.heightIn(min = S.h48), contentAlignment = Alignment.CenterStart) {
                 Txt(sel.name.ifBlank { "this preset" }, T.head, maxLines = 2, modifier = Modifier.semantics { heading() }) }
             Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
-                // Load is the primary; "In use" is said once, at the row (TELL-37, TELL-48); the preset in use has no Load button,
-                // only Revert to saved when it has changes: a state is not a button (review 2026-12-12: "Loaded")
-                if (!inUse || s.dirty) Pill(if (inUse) "Revert to saved" else "Load", primary = !inUse, modifier = Modifier.weight(1f), whileDriving = !inUse) { if (inUse) c.revert() else c.requestLoad(sel.id) }
+                // Load is the primary; "In use" is said once, at the row (TELL-37, TELL-48). The first button always holds its place,
+                // so Load to B, Rename and Share never move (NAV-43, owner 2026-12-13): for the preset in use it is Revert to saved,
+                // off when nothing changed
+                val canAct = !inUse || s.dirty
+                Pill(if (inUse) "Revert to saved" else "Load", primary = canAct, enabled = canAct, modifier = Modifier.weight(1f), whileDriving = true) { if (inUse) c.revert() else c.requestLoad(sel.id) }
                 if (s.full) Pill(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id, modifier = Modifier.weight(1f), whileDriving = true) { c.loadToB(sel.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(S.related)) {
                 Pill("Rename", enabled = !sel.readOnly, modifier = Modifier.weight(1f)) { c.dialog(Dialog.Rename(sel.id, sel.name)) }
-                Pill("Share", modifier = Modifier.weight(1f)) { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it)) } }
+                Pill("Share", modifier = Modifier.weight(1f)) { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it, changed = sel.id == s.activeId && s.dirty)) } }
             }
             // an off control says why, next to it (COMP-06)
             if (sel.readOnly) Txt("Read-only preset: save a copy to rename it.", T.cap, p.muted)

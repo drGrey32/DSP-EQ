@@ -993,7 +993,8 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Remove | Take away a reference without deleting its file (the calibration file) | Delete |
 | Rename | Change a preset name | Save as |
 | Restore | Bring back a deleted preset or the earlier offset | Undo (the last action only) |
-| Revert to saved | Go back to the saved preset; "Revert" in the header next to the word "changed" (spoken "Revert to saved") | Restore, Undo |
+| Revert | The short form of "Revert to saved" in the header, next to the word "changed" (spoken "Revert to saved") | Restore, Undo |
+| Revert to saved | Go back to the saved preset | Restore, Undo |
 | Run | Start a check from the screen ("Run the system check", "Run the volume check") | Check again |
 | Save | Write the preset in use; "Save as new" makes a new preset; "Save to B", "Save and use", "Save result" keep the auto-tune result; "Save speaker" keeps a model name | Apply |
 | Send again | Write unconfirmed bands to the head unit again | Try again |
@@ -1647,7 +1648,7 @@ the rest.
 | Topic | Decision | Rule |
 |---|---|---|
 | Save width | The reserved width is the widest label ("Saving") in the strong weight, so Save keeps one width in rest, primary and busy states | COMP-41, NAV-43 |
-| Preset chooser | One fixed width (300 dp × font scale); the name is cut with an ellipsis; only "changed" shows in it (A, B and Bypass show in their own switch; a screen reader still hears them) | NAV-43 |
+| Preset chooser | One fixed width (340 dp × font scale); the name is cut with an ellipsis; only "changed" shows in it (A, B and Bypass show in their own switch; a screen reader still hears them) | NAV-43 |
 | Revert | "Revert" in the header right of the chooser, only while the preset in use has changes; it takes room from the slot, so nothing else moves. One step back to the saved curve with Undo "Reverted to saved". Also "Revert to saved" in the preset menu, and a pick of the preset in use with changes reverts it (no dialog: Undo is the friction) | STATE-07, STATE-09 |
 | Presets pane | The first button always holds its place: Load, or Revert to saved (off when nothing changed) | NAV-43 |
 | Review fixes | Stale Undo cleared on edit; slot line reserved when it has its own line; cautions above the graph frozen during a drag; Save off for an unchanged read-only preset; "Set to 0 dB" in the gain entry; a new band in the widest free gap; Basic sets the spectrum to Media; rear bank and Linked state count as changes; Auto-tune "Save and use" asks about unsaved edits; reserved sub lines; a Basic line for media effects that are on; Flat read-only; Share says it shares the saved version; "B is empty" stays until the next action; "Check again" after Apply; Band on/off one width; app dialog words as the design; Notch width 2 to 20 in the app | NAV-43, STATE-07, STATE-26, COMP-41, TELL-67 |

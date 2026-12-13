@@ -226,4 +226,56 @@ class ViewsTest {
         assertEquals(Msg.MIC_NO_USB, s.spectrumNote)
         assertTrue(shows(Msg.MIC_NO_USB))
     }
+
+    // ======================================================== header stability and revert (owner 2026-12-13)
+
+    private fun box(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+    private fun edit() = set { st -> st.copy(bands = st.bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b }) }
+
+    @Test fun `NAV-43 the header controls keep their place when the tune changes, Basic`() = headerStays(false)
+    @Test fun `NAV-43 the header controls keep their place when the tune changes, Full`() = headerStays(true)
+    private fun headerStays(full: Boolean) {
+        run {
+            start { it.copy(full = full) }
+            val keys = listOf("Basic", "Full", "Saved") + if (full) listOf("A", "Bypass") else listOf("7 controls hidden")
+            val before = keys.associateWith { box(it) }
+            val chooser = rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot
+            edit(); assertTrue(s.dirty)
+            keys.filter { it != "Saved" }.forEach { assertEquals("$it moved (full=$full)", before[it], box(it)) }
+            assertEquals("the chooser keeps its width", chooser, rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot)
+        }
+    }
+
+    @Test fun `STATE-07 Revert in the header goes back to the saved curve in one step, with Undo`() {
+        start()
+        assertFalse("no Revert without changes", shows("Revert"))
+        val saved = s.bands
+        repeat(3) { edit() }
+        assertTrue(shows("changed")); assertTrue(shows("Revert"))
+        tapDesc("Revert to saved")
+        assertEquals(saved, s.bands); assertFalse(s.dirty)
+        assertTrue(shows("Reverted to saved"))
+        tap("Undo")
+        assertTrue("Undo brings the edits back", s.dirty)
+    }
+
+    @Test fun `STATE-07 the preset menu reverts the preset in use with no dialog`() {
+        start()
+        val saved = s.bands
+        edit()
+        tapDesc("Preset:")
+        tap("Revert to saved")
+        assertEquals(saved, s.bands); assertEquals(null, s.dialog)
+        edit()
+        c.requestLoad(s.activeId); rule.waitForIdle()
+        assertEquals("a pick of the preset in use reverts it", saved, s.bands); assertEquals(null, s.dialog)
+    }
+
+    @Test fun `NAV-43 on Presets the first button holds its place for the preset in use`() {
+        start { it.copy(screen = Screen.PRESETS) }
+        assertTrue(shows("Revert to saved"))
+        val r = box("Rename")
+        edit()
+        assertEquals(r, box("Rename"))
+    }
 }

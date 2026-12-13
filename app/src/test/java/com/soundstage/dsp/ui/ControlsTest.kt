@@ -134,10 +134,11 @@ class ControlsTest {
         tap("A")
         tap("Rename"); check("Rename opens a dialog", s.dialog != null)
         try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
-        tap("Rename", 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
+        // the dialog primary says "Rename preset", as the design (review 2026-12-13); the title has the same words, the button is last
+        tap("Rename preset", rule.onAllNodesWithText("Rename preset", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
         tapDesc("Delete “Renamed tune”"); check("Delete preset", s.presets.none { it.id == "p9" }); tap("Undo"); check("Undo restores the preset", s.presets.any { it.id == "p9" })
         tap("Flat"); tap("Load"); check("Load with unsaved changes asks first", s.dialog != null)
-        tap("Discard"); check("Discard and load", s.activeId == "flat")
+        tap("Discard changes"); check("Discard and load", s.activeId == "flat")
         tap("Save a copy of the preset in use"); check("Save as new opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         // ---------- Speakers
@@ -357,7 +358,7 @@ class ControlsTest {
 
     @Test fun `COMP-25 an empty name is said at the field`() {
         start(); c.dialog(Dialog.Rename("p9", "")); rule.waitForIdle()
-        tap("Rename", rule.onAllNodesWithText("Rename", useUnmergedTree = true).fetchSemanticsNodes().size - 1); assertTrue("dialog stays and says why", s.dialog != null && shows("Name: 1 to 40 characters"))
+        tap("Rename preset", rule.onAllNodesWithText("Rename preset", useUnmergedTree = true).fetchSemanticsNodes().size - 1); assertTrue("dialog stays and says why", s.dialog != null && shows("Name: 1 to 40 characters"))
     }
 
     @Test fun `NAV-43 Delete is shown off with its reason`() {
@@ -416,7 +417,7 @@ class ControlsTest {
 
     @Test fun `COMP-08 one dialog footer, right-aligned, 8 dp apart, the primary last`() {
         start(); c.setStateForTest(s.copy(bands = listOf(Band()), screen = Screen.PRESETS)); c.dialog(Dialog.Unsaved("flat")); rule.waitForIdle()
-        val keep = button("Keep editing"); val discard = button("Discard"); val save = button("Save and load")
+        val keep = button("Keep editing"); val discard = button("Discard changes"); val save = button("Save and load")
         val gap = with(rule.density) { 8.dp.toPx() }
         assertTrue("one row", keep.top == discard.top && discard.top == save.top)
         assertTrue("secondary first, primary last", keep.left < discard.left && discard.left < save.left)

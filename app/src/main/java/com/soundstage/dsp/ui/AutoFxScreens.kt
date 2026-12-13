@@ -406,6 +406,11 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
     // Basic hides Media effects (NAV-11): a tab saved in Full shows as Loudness and bass
     val tab = if (!s.full && s.fxTab == Controller.FX_MEDIA_TAB) 0 else s.fxTab
     Seg(listOf("Loudness and bass", "Road noise", "Volume chain", "Media effects").let { if (s.full) it else it.dropLast(1) }, tab, { c.setTab(Screen.FX, it) }, name = "Loudness", tabs = true)
+    // Basic hides the Media effects tab: an effect that is on says so here, with the way to it (review 2026-12-13)
+    val hiddenOn = if (s.full) emptyList() else listOfNotNull(if (fx.compressor) "Night compressor" else null)
+    if (hiddenOn.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        Box(Modifier.weight(1f, false)) { Status(Mark.NONE, "Media effects on: ${hiddenOn.joinToString(", ")}.") }
+        Pill("Show in Full view", whileDriving = true) { c.setFull(true); c.setTab(Screen.FX, Controller.FX_MEDIA_TAB) } }
     Row(Modifier.weight(1f).fillMaxWidth()) {
         when (tab) {
             0 -> {
@@ -418,10 +423,11 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                     // the consequence first (COPY-60); counted per appearance (STATE-50)
                     val twice = fx.loudMode == "app" && fx.chipLoudness == true
                     CountShown(c, "W19", twice)
-                    if (twice) Box(Modifier.padding(vertical = S.related)) { Status(Mark.CAUTION, "The bass rises twice: the sound chip loudness is also on. Choose App again.") }
-                    // "Used with …" once, under the first row of the group (TELL-48)
-                    StepperRow("Loudness amount", pct(fx.loudAmt), sub = if (fx.loudMode == "app") null else "Used with Loudness: App", enabled = fx.loudMode == "app", onDec = { c.setLoud(amount = fx.loudAmt - 10) }, onInc = { c.setLoud(amount = fx.loudAmt + 10) })
+                    // "Used with …" once, under the first row of the group (TELL-48); its room stays, and the caution comes after
+                    // the last row, so no stepper moves when the mode changes (review 2026-12-13)
+                    StepperRow("Loudness amount", pct(fx.loudAmt), sub = if (fx.loudMode == "app") null else "Used with Loudness: App", enabled = fx.loudMode == "app", reserveSub = true, onDec = { c.setLoud(amount = fx.loudAmt - 10) }, onInc = { c.setLoud(amount = fx.loudAmt + 10) })
                     StepperRow("Flat at head-unit volume", "${fx.refVol}", sub = "Louder than this: no loudness", enabled = fx.loudMode == "app", onDec = { c.setLoud(refVol = fx.refVol - 1) }, onInc = { c.setLoud(refVol = fx.refVol + 1) })
+                    if (twice) Box(Modifier.padding(vertical = S.related)) { Status(Mark.CAUTION, "The bass rises twice: the sound chip loudness is also on. Choose App again.") }
                 }
                 Box(Modifier.padding(horizontal = S.section)) { Hairline(true) }
                 ScrollPane(Modifier.weight(1f).padding(vertical = S.related), rememberScrollState()) {
@@ -430,7 +436,7 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                     else SwitchRow("Bass enhance", fx.p2bOn, first = true) { c.setP2b(on = it) }
                     val on = fx.p2bOn == true; val hk = s.amp == "hk"
                     // with the HK amp only the front pair is heard: one gain, no rear row (audit P6)
-                    StepperRow(if (hk) "Gain" else "Front gain", if (fx.p2bGainF < 0) "Not read" else "+${fx.p2bGainF}\u00A0dB", sub = if (on) null else "Used with Bass enhance on", enabled = on && fx.p2bGainF >= 0, onDec = { c.setP2b(gainF = fx.p2bGainF - 1) }, onInc = { c.setP2b(gainF = fx.p2bGainF + 1) })
+                    StepperRow(if (hk) "Gain" else "Front gain", if (fx.p2bGainF < 0) "Not read" else "+${fx.p2bGainF}\u00A0dB", sub = if (on) null else "Used with Bass enhance on", enabled = on && fx.p2bGainF >= 0, reserveSub = true, onDec = { c.setP2b(gainF = fx.p2bGainF - 1) }, onInc = { c.setP2b(gainF = fx.p2bGainF + 1) })
                     if (!hk) StepperRow("Rear gain", if (fx.p2bGainR < 0) "Not read" else "+${fx.p2bGainR}\u00A0dB", enabled = on && fx.p2bGainR >= 0, onDec = { c.setP2b(gainR = fx.p2bGainR - 1) }, onInc = { c.setP2b(gainR = fx.p2bGainR + 1) })
                     StepperRow("Frequency", if (fx.p2bFreq < 0) "Not read" else freqs[fx.p2bFreq.coerceIn(0, 7)], enabled = on && fx.p2bFreq >= 0, onDec = { c.setP2b(freq = fx.p2bFreq - 1) }, onInc = { c.setP2b(freq = fx.p2bFreq + 1) })
                 }
@@ -443,11 +449,15 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                     // one line before the Android request says why it comes; after 2 refusals, Android's app page (PLAT-26)
                     sub = if (located || s.locRefusals > 0) null else ({ Txt("Android asks for the location. Only the speed is used.", T.cap, p.muted) }),
                     extra = if (located) null else ({ if (s.locRefusals >= 2) Pill("Open app settings") { host.openAppSettings() } else Pill("Allow location") { host.askLocationPermission { c.setRoad(on = true) } } })) { c.setRoad(on = it) }
-                // a refusal (location or GPS) is shown here, at the switch, also while the switch is off
-                if (!fx.roadOn && fx.speedNote != null) Box(Modifier.padding(top = S.related)) { Status(Mark.CAUTION, fx.speedNote) }
-                // "Used with …" once, under the first row of the group (TELL-48)
-                StepperRow("Boost amount", pct(fx.roadAmt), sub = if (fx.roadOn) null else "Used with Road-noise compensation on", enabled = fx.roadOn, onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
+                // "Used with …" once, under the first row of the group (TELL-48); its room stays (review 2026-12-13)
+                StepperRow("Boost amount", pct(fx.roadAmt), sub = if (fx.roadOn) null else "Used with Road-noise compensation on", enabled = fx.roadOn, reserveSub = true, onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
                 StepperRow("Maximum boost", "+${fx.roadMax}\u00A0dB", enabled = fx.roadOn, onDec = { c.setRoad(max = fx.roadMax - 1) }, onInc = { c.setRoad(max = fx.roadMax + 1) })
+                // the head unit's own speed volume sits here, next to the caution about it (design; audit P14)
+                StepperRow("Stock speed volume", when { fx.speedVol < 0 -> "Not read"; fx.speedVol == 0 -> "Off"; else -> "${fx.speedVol} of 10" }, enabled = fx.speedVol >= 0,
+                    onDec = { c.setSpeedVol(fx.speedVol - 1) }, onInc = { c.setSpeedVol(fx.speedVol + 1) })
+                // the status lines come after the last row, so no stepper moves when the switch changes (review 2026-12-13); a
+                // refusal (location or GPS) shows also while the switch is off
+                if (!fx.roadOn && fx.speedNote != null) Box(Modifier.padding(top = S.related)) { Status(Mark.CAUTION, fx.speedNote) }
                 if (fx.roadOn) Box(Modifier.padding(top = S.related)) {
                     when {
                         fx.speedNote != null -> Status(Mark.CAUTION, fx.speedNote)
@@ -456,9 +466,6 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                         else -> Box(Modifier.changeHighlight(fx.speedKmh.toInt() to fx.roadBoost())) { Txt("${num(fx.speedKmh)}\u00A0km/h (GPS): ${db(fx.roadBoost())} below 120\u00A0Hz", T.body.num(), p.text2) }
                     }
                 }
-                // the head unit's own speed volume sits here, next to the caution about it (design; audit P14)
-                StepperRow("Stock speed volume", when { fx.speedVol < 0 -> "Not read"; fx.speedVol == 0 -> "Off"; else -> "${fx.speedVol} of 10" }, enabled = fx.speedVol >= 0,
-                    onDec = { c.setSpeedVol(fx.speedVol - 1) }, onInc = { c.setSpeedVol(fx.speedVol + 1) })
                 // the consequence first (COPY-60); counted per appearance (STATE-50)
                 CountShown(c, "W20", fx.roadOn && fx.speedVol > 0)
                 if (fx.roadOn && fx.speedVol > 0) Box(Modifier.padding(top = S.related)) { Status(Mark.CAUTION, "The bass rises twice with speed: the stock speed volume is also on.") }
@@ -517,7 +524,9 @@ fun ColumnScope.FxScreen(c: Controller, s: UiState, host: Host) {
                             v.running -> Pill("Stop", alt = "Run volume check") { c.stopRun() }
                             !v.done -> { Pill("Run volume check", primary = true) { c.requestVolumeCheck() }
                                 if (s.skipVolumeWarning) Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, "Sound source does not come back", label = true) } }
-                            v.applied -> { v.before?.first?.takeIf { it >= 0 }?.let { b -> Pill("Restore ${pct(b)}" + if (v.beforeAt > 0) " from " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(v.beforeAt)) else "") { c.restoreVolume() } } }
+                            v.applied -> { v.before?.first?.takeIf { it >= 0 }?.let { b -> Pill("Restore ${pct(b)}" + if (v.beforeAt > 0) " from " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(v.beforeAt)) else "") { c.restoreVolume() } }
+                                // a new measure needs no Restore first (review 2026-12-13)
+                                Pill("Check again") { c.requestVolumeCheck() } }
                             v.sending || v.restoring -> Unit
                             // a second tap applies: the first one names the value (STATE-51); at most 3 words (COPY-04)
                             else -> {

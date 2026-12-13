@@ -19,7 +19,11 @@ enum class BandType(val label: String) { BELL("Bell"), LOW_SHELF("Low shelf"), H
 data class Band(val type: BandType = BandType.BELL, val freq: Double = 500.0, val gain: Double = 0.0, val q: Double = 1.4, val on: Boolean = true) {
     /** Inside the chip's ranges; a value that is not a number becomes the default (never NaN or infinity). */
     fun clamped() = copy(freq = (if (freq.isFinite()) freq else 500.0).coerceIn(20.0, 20_000.0), gain = (if (gain.isFinite()) gain else 0.0).coerceIn(-12.0, 12.0),
-        q = (if (q.isFinite()) q else 1.4).coerceIn(0.7, 100.0))
+        q = (if (q.isFinite()) q else 1.4).coerceIn(qRange(type)))
+    companion object {
+        /** Width (Q) range of a type: a notch 2 to 20 (design QR), the others 0.7 to 100. */
+        fun qRange(t: BandType) = if (t == BandType.NOTCH) 2.0..20.0 else 0.7..100.0
+    }
     val finite get() = freq.isFinite() && gain.isFinite() && q.isFinite()
 }
 

@@ -81,13 +81,18 @@ class PresetStore(context: Context) {
         if (!base.exists()) return defaults().also { added = defaults().map { it.id }.toSet() }
         return try {
             val a = JSONArray(String(file.readFully()))
-            val own = (0 until a.length()).mapNotNull { runCatching { PresetJson.fromJson(a.getJSONObject(it)) }.getOrNull() }.filter { it.kind == PresetKind.USER }
+            val own0 = (0 until a.length()).mapNotNull { runCatching { PresetJson.fromJson(a.getJSONObject(it)) }.getOrNull() }.filter { it.kind == PresetKind.USER }
+            // "Flat" is read-only since 2026-12-13 (review 13): a stored empty Flat becomes the read-only one at its place;
+            // a Flat the owner changed stays theirs under its own id
+            val flatAt = own0.indexOfFirst { it.id == "flat" }
+            val own = own0.mapNotNull { if (it.id != "flat") it else if (it.bands.isEmpty() && it.rear == null) null else it.copy(id = "flat-own") }
+                .let { l -> if (flatAt >= 0) l.toMutableList().apply { add(flatAt.coerceAtMost(size), FLAT) } else l }
             // a default preset that came with a later version is added once (the owner's presets stay as they are;
             // a default the owner deleted does not come back)
             val new = defaults().filter { d -> d.id !in added && own.none { it.id == d.id } }
             if (new.isNotEmpty()) save(new + own)                    // stored first, so it is not lost before the next save
             added = added + defaults().map { it.id }
-            new + own
+            (new + own).let { l -> if (l.none { it.id == "flat" }) l + FLAT else l }
         } catch (e: Exception) {
             runCatching { base.renameTo(File(base.parentFile, "presets.bad-${System.currentTimeMillis()}.json")) }
             defaults()
@@ -111,7 +116,9 @@ class PresetStore(context: Context) {
             Preset("rec3", "Recommended v3, WRX HK", PresetKind.USER, listOf(
                 Band(BandType.BELL, 55.0, 4.5, 0.9), Band(BandType.BELL, 140.0, -3.5, 1.2), Band(BandType.BELL, 900.0, -2.5, 0.9),
                 Band(BandType.BELL, 3500.0, -2.0, 1.4), Band(BandType.BELL, 7000.0, -3.0, 2.5), Band(BandType.HIGH_SHELF, 10_000.0, -2.5, 0.7))),
-            Preset("flat", "Flat", PresetKind.USER, emptyList()))
+            FLAT)
+        /** Read-only, so it always means flat (review 2026-12-13: it could be saved over and keep the name "Flat"). */
+        val FLAT = Preset("flat", "Flat", PresetKind.STOCK, emptyList())
     }
 }
 

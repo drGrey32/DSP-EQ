@@ -156,7 +156,7 @@ sealed class Dialog {
     object SystemCheckWarning : Dialog()
     /** An exact value for band [i]: 'f' Hz, 'g' dB, 'q' Q (COMP-27). */
     data class Number(val param: Char, val i: Int) : Dialog()
-    data class Qr(val name: String, val json: String) : Dialog()
+    data class Qr(val name: String, val json: String, val changed: Boolean = false) : Dialog()
     /** The speaker model at place [key] of [SPEAKER_PLACES] (DATA-10, TELL-12). */
     data class SpeakerModel(val key: String, val value: String) : Dialog()
 }
@@ -260,6 +260,8 @@ data class UiState(
         "door" to com.soundstage.dsp.dsp.PassiveModel(0.0, 0.0, 3.4, 65.0, 0.7, 0.3)),
     val balFade: Pair<Int, Int> = 8 to 8,
     val toast: Toast? = null,
+    /** The preset that Undo or Restore brought back, so Presets selects it again (review 2026-12-13). */
+    val restored: Pair<String, Long>? = null,
     val dialog: Dialog? = null,
     val importError: String? = null,
     /** The name of the last imported preset, for the inline "Imported" line (audit N11). */
@@ -295,7 +297,9 @@ data class UiState(
     val editBands get() = if (!linked && rear) bandsRear else bands
     /** The key of band [i] of the bank being edited in [unconfirmed]. */
     fun unconfKey(i: Int) = if (!linked && rear) 1000 + i else i
-    val dirty get() = active?.let { bands != it.bands || (!linked && it.rear != null && bandsRear != it.rear) } ?: false
+    // the rear bank and the Linked / Front and rear choice count too (review 2026-12-13): a split tune whose rear differs
+    // from the saved one, or Linked on a preset saved with its own rear bank
+    val dirty get() = active?.let { bands != it.bands || (!linked && bandsRear != (it.rear ?: it.bands)) || (linked && it.rear != null) } ?: false
     val night get() = when (theme) { ThemeMode.NIGHT -> true; ThemeMode.DAY -> false; ThemeMode.AUTO -> lightsOn }
     /** The curve that is on the chip now: A (edited), B (a preset), or none (bypass). */
     val shownBands get() = when { ab == Ab.BYPASS -> emptyList(); ab == Ab.B && presetB != null -> presetB!!.bands; else -> editBands }

@@ -216,7 +216,7 @@ private fun AlignmentTab(c: Controller, s: UiState) {
     // one meaning per line: while the rows are off, only the reason, once; while they are on, only Example or Entered
     // (review 2026-12-12)
     StepperRow("Left distance", "${sp.distL}\u00A0cm", sub = if (seat) origin else "Used with Driver seat", enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = if (seat) origin else null, enabled = seat, valueWidth = 112.dp, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
+    StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = if (seat) origin else null, enabled = seat, valueWidth = 112.dp, reserveSub = true, onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
     // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
     val (l, r) = sp.delaySteps()
     @Composable fun delay(label: String, ch: Int, target: Int, m: Modifier) = Column(m) {
