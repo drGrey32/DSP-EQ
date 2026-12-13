@@ -103,9 +103,9 @@ class ReviewFixesTest {
 
     @Test fun `COMP-02 Save is off on a read-only preset with no changes, primary after an edit`() {
         start { it.copy(activeId = "stock", bands = presets[0].bands, savedBands = presets[0].bands) }
-        assertTrue(shows("Save")); assertTrue(rule.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isEmpty())
+        assertTrue(shows("Save")); assertTrue(rule.onAllNodes(hasText("Save preset") and isEnabled()).fetchSemanticsNodes().isEmpty())
         edit()
-        assertTrue(rule.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasText("Save preset") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun `STATE-07 Set to 0 dB in the gain entry, in one step with band Undo`() {

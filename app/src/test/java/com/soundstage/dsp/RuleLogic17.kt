@@ -516,7 +516,7 @@ class RuleLogic17 {
         val table = design.substring(design.indexOf("**Action labels (COPY-46).**"), design.indexOf("Dialog buttons (COPY-04"))
         val verbs = Regex("""^\| ([A-Z][\w ]*?) \|""", RegexOption.MULTILINE).findAll(table).map { it.groupValues[1] }.filter { it != "Verb" }.toSet()
         assertTrue("list of 20–70: ${verbs.size}", verbs.size in 20..70)
-        val states = setOf("Saved", "Saving", "On B", "In use", "Loaded")
+        val states = setOf("Saved", "Preset saved", "Saving", "On B", "In use", "Loaded")
         val labels = sources().filter { it.parentFile.name == "ui" }.flatMap { f -> code(f).flatMap { l ->
             Regex("""(?:Pill|TextBtn)\((?:if \([^)]*\) )?"([^"$]+)"(?: else "([^"$]+)")?|\bB\("([^"$]+)"|LabeledRound\([^,]+, "([^"$]+)"""").findAll(l).flatMap { m -> m.groupValues.drop(1).filter { it.isNotEmpty() } }.toList() } }
         assertTrue("labels found: ${labels.size}", labels.size > 40)

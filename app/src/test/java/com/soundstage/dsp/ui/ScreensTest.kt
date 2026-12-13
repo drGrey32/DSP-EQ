@@ -121,6 +121,13 @@ open class ScreensTest {
     @Test fun tuneUnconfirmed() = shot("tune-unconfirmed", base(true).copy(unconfirmed = setOf(1, 3)))
     @Test fun tuneLowCut() = shot("tune-lowcut", base(true).copy(bands = PresetStore.defaults()[0].bands + Band(BandType.LOW_CUT, 25.0, 0.0, 0.7), sel = 6,
         speakers = KNOWN_SPEAKERS.copy(hpfFront = 40)))
+    // Full view at each font size: the band row and the header must fit (10.26)
+    @Test fun tuneFull() = shot("tune-full", base(true).copy(full = true, sel = 1))
+    @Test fun tuneFullExt() = shot("tune-full-ext", base(true).copy(full = true, amp = "ext", sel = 1, bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b }))
+    // the Undo toast in the header slot of a screen with Revert: Undo and Close must show (10.26)
+    @Test fun speakersToast() = shot("speakers-toast", base(true).copy(screen = Screen.SPEAKERS, amp = "hk", spkTab = 2, bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b },
+        toast = com.soundstage.dsp.state.Toast("Deleted “Night drive, wide stage 3”") {}))
+    @Test fun speakersHk() = shot("speakers-hk", base(true).copy(screen = Screen.SPEAKERS, amp = "hk", spkTab = 2))
     @Test fun tuneNotchKhz() = shot("tune-notch", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.4), Band(BandType.NOTCH, 3150.0, 0.0, 4.0),
         Band(BandType.BELL, 12_500.0, -12.0, 1.4), Band(BandType.LOW_CUT, 1120.0, 0.0, 0.7)), sel = 1, chipWritable = false, exact = false))
     @Test fun tuneHeaderOther() = shot("tune-header-ext", base(true).copy(amp = "ext", activeId = "long", presets = base(true).presets + com.soundstage.dsp.data.Preset("long",

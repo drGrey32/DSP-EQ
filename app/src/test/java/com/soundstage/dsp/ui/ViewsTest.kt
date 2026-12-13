@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -86,8 +87,10 @@ class ViewsTest {
     @Test fun `NAV-11 Basic hides the expert controls and Full shows them in their places`() {
         start()
         assertTrue("no A/B in Basic", named("Compare A, B or bypass").isEmpty())
-        assertFalse("no width in Basic", shows(WIDTH_Q)); assertFalse("no Fine", shows("Fine"))
-        assertFalse("no Hold", shows("Hold")); assertFalse("no Microphone source", shows("Microphone"))
+        // the merged tree, as a screen reader reads it: the unseen twins that keep the room are not in it (10.26)
+        val heard = { t: String -> rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse("no width in Basic", heard(WIDTH_Q)); assertFalse("no Fine", heard("Fine"))
+        assertFalse("no Hold", heard("Hold")); assertFalse("no Microphone source", heard("Microphone"))
         assertTrue("the view switch", named("Controls").isNotEmpty())
         tap("Full")
         assertTrue("Full", s.full)
@@ -237,11 +240,11 @@ class ViewsTest {
     private fun headerStays(full: Boolean) {
         run {
             start { it.copy(full = full) }
-            val keys = listOf("Basic", "Full", "Saved") + if (full) listOf("A", "Bypass") else listOf("7 controls hidden")
+            val keys = listOf("Basic", "Full", "Preset saved") + if (full) listOf("A", "Bypass") else listOf("7 controls hidden")
             val before = keys.associateWith { box(it) }
             val chooser = rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot
             edit(); assertTrue(s.dirty)
-            keys.filter { it != "Saved" }.forEach { assertEquals("$it moved (full=$full)", before[it], box(it)) }
+            keys.filter { it != "Preset saved" }.forEach { assertEquals("$it moved (full=$full)", before[it], box(it)) }
             assertEquals("the chooser keeps its width", chooser, rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot)
         }
     }
@@ -277,5 +280,52 @@ class ViewsTest {
         val r = box("Rename")
         edit()
         assertEquals(r, box("Rename"))
+    }
+
+    // ======================================================== open items (owner 2026-12-13: "fix the not-done items too")
+
+    @Test fun `COPY-04 Save names the preset, so on other screens it cannot read as their settings`() {
+        start { it.copy(screen = Screen.SPEAKERS) }
+        assertTrue(shows("Preset saved"))
+        edit(); assertTrue(shows("Save preset"))
+    }
+
+    @Test fun `STATE-07 HK amp rows go back to the centre in one tap, with Undo`() {
+        start { it.copy(screen = Screen.SPEAKERS, amp = "hk", hk = com.soundstage.dsp.state.HkAmp(true, 38, 13, 10, 10, 10, 10)) }
+        c.setTab(Screen.SPEAKERS, 2); rule.waitForIdle()
+        tapDesc("Centre fade")
+        assertEquals(10, s.hk.fade); assertTrue(shows("Fade centred"))
+        tap("Undo"); assertEquals(13, s.hk.fade)
+        // the balance is at the centre: its button is off, never hidden
+        rule.onAllNodes(hasContentDescription("Centre balance"))[0].assertIsNotEnabled()
+    }
+
+    @Test fun `NAV-43 each bank keeps its own selected band`() {
+        start { it.copy(amp = "ext", full = true) }
+        c.setEqBank(false, false); c.select(2); rule.waitForIdle()
+        c.setEqBank(false, true); assertEquals(0, s.sel)
+        c.select(4); c.setEqBank(false, false); assertEquals("front comes back on band 3", 2, s.sel)
+        c.setEqBank(false, true); assertEquals("rear comes back on band 5", 4, s.sel)
+    }
+
+    @Test fun `NAV-43 Basic and Full keep every shared control in place, HK amp`() = viewsStay("hk")
+    @Test fun `NAV-43 Basic and Full keep every shared control in place, Linked Front Rear`() = viewsStay("ext")
+    private fun viewsStay(amp: String) {
+        start { it.copy(amp = amp, full = false) }
+        val keys = listOf("Basic", "Full", "Preset saved", "Off", "Media", "Frequency", "Gain") + if (amp == "ext") listOf("Linked", "Rear") else emptyList()
+        val chooser = { rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot }
+        val before = keys.associateWith { box(it) }; val ch = chooser()
+        c.setFull(true); rule.waitForIdle()
+        keys.forEach { assertEquals("$it moved to Full ($amp)", before[it], box(it)) }
+        assertEquals("the chooser keeps its place and width", ch, chooser())
+        edit(); keys.filter { it != "Preset saved" }.forEach { assertEquals("$it moved on an edit ($amp)", before[it], box(it)) }
+        assertEquals(ch, chooser())
+    }
+
+    @Test fun `NAV-43 the capture consent takes one line, its reason is in Details`() {
+        start { it.copy(captureAllowed = false, spectrum = SpectrumKind.MEDIA) }
+        assertTrue(shows("Allow capture"))
+        assertFalse(shows(ANALYSED_HERE))
+        tap("Details"); assertTrue(shows(ANALYSED_HERE))
     }
 }

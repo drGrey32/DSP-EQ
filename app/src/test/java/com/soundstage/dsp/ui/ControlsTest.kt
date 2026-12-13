@@ -435,7 +435,7 @@ class ControlsTest {
 
     @Test fun `COMP-41 Save keeps its width while saving`() {
         start(); c.step(0, 'g', 1); rule.waitForIdle()
-        val w0 = button("Save").width
+        val w0 = button("Save preset").width
         val gate = java.util.concurrent.CountDownLatch(1)
         c.saveHook = { gate.await(5, java.util.concurrent.TimeUnit.SECONDS) }
         c.save(); rule.waitForIdle()
@@ -449,9 +449,9 @@ class ControlsTest {
         val gate = java.util.concurrent.CountDownLatch(1)
         c.saveHook = { gate.await(5, java.util.concurrent.TimeUnit.SECONDS) }
         c.save(); rule.waitForIdle()
-        assertTrue("Saving while the write runs", s.saving && shows("Saving") && !shows("Saved"))
+        assertTrue("Saving while the write runs", s.saving && shows("Saving") && !shows("Preset saved"))
         gate.countDown(); Thread.sleep(300); rule.waitForIdle()
-        assertTrue("Saved after it", !s.saving && shows("Saved"))
+        assertTrue("Saved after it", !s.saving && shows("Preset saved"))
     }
 
     @Test fun `STATE-03 a quick read shows no loading line, a slow one shows it for 500 ms or more`() {

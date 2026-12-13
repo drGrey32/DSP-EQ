@@ -746,9 +746,16 @@ class Controller(private val ctx: Context) {
         val i = (0 until e.size - 1).maxByOrNull { e[it + 1] - e[it] } ?: 0
         return Math.round(Math.exp((e[i] + e[i + 1]) / 2)).toDouble().coerceIn(20.0, 20_000.0)
     }
+    /** The selected band of the front (0) and the rear (1) bank. */
+    private val bankSel = intArrayOf(0, 0)
     fun setEqBank(linked: Boolean, rear: Boolean) {
         // the band Undo stays: it restores into its own bank (STATE-07)
-        set { s -> s.copy(linked = linked, rear = rear && !linked, sel = 0, bandsRear = if (!linked && s.linked) s.bands else s.bandsRear) }
+        // each bank keeps its own selected band, so a switch back finds the band the user left (owner 2026-12-13)
+        val s0 = _state.value
+        bankSel[if (!s0.linked && s0.rear) 1 else 0] = s0.sel
+        val toRear = rear && !linked
+        set { s -> val n = (if (toRear) (if (!linked && s.linked) s.bands else s.bandsRear) else s.bands).size
+            s.copy(linked = linked, rear = toRear, sel = bankSel[if (toRear) 1 else 0].coerceIn(0, (n - 1).coerceAtLeast(0)), bandsRear = if (!linked && s.linked) s.bands else s.bandsRear) }
         schedulePush()
     }
     /** B with nothing on it opens Presets and says what to do. */
@@ -1006,6 +1013,13 @@ class Controller(private val ctx: Context) {
             subLevel = if (sp.subLevel >= 0) level?.coerceIn(0, 10) ?: s.speakers.subLevel else s.speakers.subLevel,
             subLpf = if (sp.subLpf >= 0) lpf?.coerceIn(0, 15) ?: s.speakers.subLpf else s.speakers.subLpf,
             subHpf = if (sp.subHpf >= 0) hpf?.coerceIn(0, 15) ?: s.speakers.subHpf else s.speakers.subHpf)) }
+    }
+    /** One tap back to the centre (10) of an HK amp row, with Undo (owner 2026-12-13; STATE-07). */
+    fun centreHk(item: Int, label: String) {
+        val hk = _state.value.hk; if (!hk.itemKnown(item) || item == Syu.HK_ITEM_VOL) return
+        val old = hk.item(item); if (old == 10) return
+        setHk(item, 10)
+        toast("$label centred") { setHk(item, old) }
     }
     /** HK amp over CAN (module 7 cmd 1). Clamped here (the service checks nothing); never from an unread value; never item 1. */
     fun setHk(item: Int, value: Int) {

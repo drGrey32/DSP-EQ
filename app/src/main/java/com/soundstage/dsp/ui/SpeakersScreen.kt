@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.soundstage.dsp.ipc.Syu
 import com.soundstage.dsp.state.Controller
@@ -188,8 +190,14 @@ private fun HkTab(c: Controller, s: UiState) {
         else -> {
             fun side(v: Int, a: String, b: String) = if (v < 1) "Not read" else if (v == 10) "Centre" else if (v < 10) "$a ${10 - v}" else "$b ${v - 10}"
             fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
+            // "Centre" after each centred row, one tap back with Undo (owner 2026-12-13); off at the centre, never hidden, so
+            // nothing moves (NAV-43). Volume has no centre: an unseen twin keeps its steppers in line with the rows under it
             @Composable fun row(item: Int, label: String, text: String, first: Boolean = false) =
-                StepperRow(label, text, first, enabled = hk.itemKnown(item), onDec = { c.setHk(item, hk.item(item) - 1) }, onInc = { c.setHk(item, hk.item(item) + 1) })
+                StepperRow(label, text, first, enabled = hk.itemKnown(item), onDec = { c.setHk(item, hk.item(item) - 1) }, onInc = { c.setHk(item, hk.item(item) + 1) },
+                    trailing = {
+                        if (item == Syu.HK_ITEM_VOL) Unseen { Pill("Centre", enabled = false) {} }
+                        else Pill("Centre", enabled = hk.itemKnown(item) && hk.item(item) != 10, modifier = Modifier.semantics { contentDescription = "Centre ${label.lowercase()}" }) { c.centreHk(item, label) }
+                    })
             row(Syu.HK_ITEM_VOL, "Volume", if (hk.vol < 0) "Not read" else "${hk.vol} of 63", true)
             row(Syu.HK_ITEM_FADE, "Fade", side(hk.fade, "Front", "Rear"))
             row(Syu.HK_ITEM_BAL, "Balance", side(hk.bal, "Left", "Right"))

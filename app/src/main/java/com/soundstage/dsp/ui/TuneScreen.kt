@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -176,10 +177,10 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
         Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, if (unconfHere == 1) "1 band not confirmed by the head unit" else "$unconfHere bands not confirmed by the head unit") }
         Pill("Send again") { c.warningAccepted("W13"); c.resendUnconfirmed() } } }
     // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it, and where the sound goes (COPY-61)
-    if (askCapture) notes += { Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-            Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "Media spectrum needs the capture consent") }; Pill("Allow capture") { c.warningAccepted("W25"); host.askCapture() } }
-        Txt(ANALYSED_HERE, T.cap, p.text2) } }
+    // one line: where the sound goes is in "Details", so the graph does not move when the consent comes (10.26)
+    if (askCapture) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "Media spectrum needs the capture consent") }; Pill("Allow capture") { c.warningAccepted("W25"); host.askCapture() }
+        Toggletip("cap", ANALYSED_HERE, link = "Details") } }
     // a call: the spectrum stops, said in words where the trace was (section 0)
     s.spectrumPaused?.let { why -> if (s.spectrum != SpectrumKind.OFF) notes += { Status(Mark.NONE, why) } }
     if (roundOver) notes += { Status(Mark.CAUTION, "The head unit rounds this equalizer by up to ${db(s.chipError, false)}") }
@@ -230,11 +231,18 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                 // the words in full: "Microphone", "Sound chip" (COPY-12, COPY-44)
                 // Basic offers Off and Media; a source chosen in Full stays visible until it is changed (NAV-11)
                 val kinds = spectrumKinds(s)
+                // Basic: the Full sources and Hold stay as an unseen twin under Off and Media, so these keep their place when the
+                // view changes (10.26)
+                Box(contentAlignment = Alignment.CenterStart) {
+                if (!s.full) Unseen { Row(horizontalArrangement = Arrangement.spacedBy(S.related), verticalAlignment = Alignment.CenterVertically) {
+                    Seg(SpectrumKind.entries.map { SPEC_LABEL.getValue(it) }, -1, {}, disabled = SpectrumKind.entries.indices.toSet(), name = "")
+                    Pill("Hold", alt = "Resume", enabled = false) {} } }
                 Seg(kinds.map { SPEC_LABEL.getValue(it) }, kinds.indexOf(s.spectrum).coerceAtLeast(0),
                     { val k = kinds[it]
                         // the microphone is asked for on this tap, never when the screen opens (NAV-26, A11Y-20)
                         if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
                     disabled = if (s.chipWritable) emptySet() else setOf(kinds.indexOf(SpectrumKind.CHIP)).filter { it >= 0 }.toSet(), name = "Spectrum", whileDriving = true)
+                }
                 // Hold stays in its place in Full, off when there is no trace (review 2026-12-13, as the design)
                 if (s.full) Pill(if (s.spectrumHold) "Resume" else "Hold", alt = "Resume", whileDriving = true, enabled = s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null,
                     modifier = Modifier.semantics { stateDescription = if (s.spectrumHold) "Held" else "Live" }) { c.setSpectrumHold(!s.spectrumHold) }
@@ -438,12 +446,15 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                 // Full: the filter type and its toggletip; Basic shows the type of a band that is not a bell as text (NAV-11)
                 if (b != null && s.full) Row(verticalAlignment = Alignment.CenterVertically) {
                     Seg(BandType.entries.map { it.label }, b.type.ordinal, { c.setType(s.sel, BandType.entries[it]) }, name = "Filter type of band ${s.sel + 1}", compact = true)
-                    Toggletip("type", TYPE_TIP, name = "About type and width", above = true) }
+                    // the 48 dp target counts 24 dp in the row and hangs into the free room after it, never over the filter type, so the row
+                    // holds in Full at font scale 1.25 (10.26)
+                    Box(Modifier.width(24.dp).wrapContentWidth(Alignment.Start, unbounded = true)) { Toggletip("type", TYPE_TIP, name = "About type and width", above = true) } }
                 else if (b != null && b.type != BandType.BELL) Box(Modifier.heightIn(min = S.h48), contentAlignment = Alignment.CenterStart) { Txt(b.type.label, T.cap, p.text2, maxLines = 1) }
                 // no bands: the way out, with a labelled button (STATE-16)
                 else if (b == null) { Txt("No bands. Add the first band", T.head); Pill("Add band", primary = false, enabled = c.canAddBand(s)) { c.addBand() } }   // not primary: Save is the one primary on Tune (TELL-37)
-                Spacer(Modifier.weight(1f))
-                if (b != null) {
+                // the switch and Delete band are one group at the end: one gap less than two loose items, so the row holds in Full
+                // at font scale 1.25 (10.26)
+                if (b != null) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(S.related, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     // the band switch says what it is, not only its state (audit T9); Fine sits with the steppers it changes
                     Toggle(b.on, "Band ${s.sel + 1} on", if (b.on) "Band on" else "Band off", alt = if (b.on) "Band off" else "Band on") { c.toggleBand(s.sel) }
                     // a text label next to the icon (COMP-60); Add band is in the chip list, away from Delete (audit T14)
@@ -467,7 +478,11 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
                 if (s.full) ValueTile(if (lowCut) "Slope (estimate)" else WIDTH_Q, if (lowCut) "24" else num(b.q, 2).let { if (it.endsWith("0")) it.dropLast(1) else it },
                     if (lowCut) "dB/oct" else "", !lowCut, null, { c.step(s.sel, 'q', -1) }, { c.step(s.sel, 'q', 1) }, tileM,
                     "Wider", "Narrower", b.q > 0.7, b.q < 100.0, onEdit = if (lowCut) null else ({ c.dialog(com.soundstage.dsp.state.Dialog.Number('q', s.sel)) }))
-                if (s.full) Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) }
+                if (s.full) Box(Modifier.align(Alignment.CenterVertically)) { Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) } }
+                // Basic keeps the room of the width tile and Fine, so Frequency and Gain keep their place and size in both
+                // views (10.26)
+                else { Unseen(tileM) { ValueTile(WIDTH_Q, "0.9", "", false, null, {}, {}, Modifier.fillMaxWidth(), canDec = false, canInc = false) }
+                    Unseen { Toggle(false, "Fine steps", "Fine", enabled = false) {} } }
             }
         }
     }

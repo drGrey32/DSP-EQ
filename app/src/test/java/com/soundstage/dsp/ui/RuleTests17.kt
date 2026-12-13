@@ -285,7 +285,7 @@ class RuleTests17 {
 
     @Test fun `COMP-38 buttons are 48 dp, a step of the height ladder, with the capsule radius`() {
         start()
-        val b = nodes(hasText("Saved"), merged = true).single().boundsInRoot.dp()
+        val b = nodes(hasText("Preset saved"), merged = true).single().boundsInRoot.dp()
         assertEquals(48f, b.height, 0.6f)
         assertTrue("a step of the ladder", listOf(S.h40.value, S.h48.value, S.h64.value).any { Math.abs(it - b.height) < 0.6f })
         val comp = java.io.File("src/main/java/com/soundstage/dsp/ui/Components.kt").readText()
@@ -507,7 +507,7 @@ class RuleTests17 {
 
     @Test fun `LAYOUT-04 the header stays one row`() {
         start()
-        val save = nodes(hasText("Saved"), merged = true).single().boundsInRoot
+        val save = nodes(hasText("Preset saved"), merged = true).single().boundsInRoot
         val chooser = nodes(hasContentDescription("Preset: ", substring = true), merged = true).single().boundsInRoot
         val ab = nodes(hasContentDescription("Compare A, B or bypass"), merged = false).first().boundsInRoot
         listOf(chooser, ab).forEach { assertTrue("one row", Math.abs(it.center.y - save.center.y) < 2f) }
@@ -586,7 +586,7 @@ class RuleTests17 {
         c.go(Screen.TUNE); c.step(0, 'g', 1); c.save(); Thread.sleep(500); rule.waitForIdle()
         assertTrue("save failed, with the next step", s.saveError != null && shows("Not saved: tap Save to try again"))
         c.saveHook = null; c.save(); Thread.sleep(500); rule.waitForIdle()
-        assertTrue("done", s.saveError == null && shows("Saved"))
+        assertTrue("done", s.saveError == null && shows("Preset saved"))
     }
 
     @Test fun `STATE-08 Undo restores the exact earlier bands, and goes when its history goes`() {
@@ -617,7 +617,7 @@ class RuleTests17 {
         rule.mainClock.advanceTimeBy(30_000); rule.waitForIdle()
         assertTrue("no timer", shows("Not saved: tap Save to try again"))
         // in the header next to Save, which is its cause and its retry
-        val err = textNodes("Not saved").first().boundsInRoot; val save = rule.onNode(hasText("Save") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        val err = textNodes("Not saved").first().boundsInRoot; val save = rule.onNode(hasText("Save preset") and hasClickAction()).fetchSemanticsNode().boundsInRoot
         // in the same row, or (Full view on Tune with Linked/Front/Rear, where the row has no room) right under Save
         val under = err.top >= save.bottom - 1f && err.top - save.bottom < 24f * rule.density.density && err.right >= save.left
         assertTrue("same row or under Save", Math.abs(err.center.y - save.center.y) < 24f * rule.density.density || under)

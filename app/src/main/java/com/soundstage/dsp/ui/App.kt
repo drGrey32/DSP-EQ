@@ -247,7 +247,10 @@ private fun Header(c: Controller, s: UiState) {
     // at a very large font size the slot (a status or the Undo toast) takes its own line under the header, and the chooser
     // takes the room the other controls leave, so nothing in the header is cut (A11Y-13)
     // also in Full view on Tune with Linked/Front/Rear: the header row has no room left for the slot (Undo toast)
-    val big = large() || (s.full && s.screen == Screen.TUNE && s.amp != "hk")
+    // in both views: the view switch then moves nothing (10.26), and Basic with Linked/Front/Rear fits at font size 1.25
+    // and from font size 1.25 (the owner's setting) on every screen: the header row has no room left for an Undo toast there
+    // (10.26: "Undo" wrapped on Speakers)
+    val big = fsk() >= 1.2f || (s.screen == Screen.TUNE && s.amp != "hk")
     Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
     Row(Modifier.fillMaxWidth().heightIn(min = S.h48), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
         Txt(s.screen.title, T.cap, Color.Transparent, maxLines = 1, modifier = Modifier.width(1.dp).semantics { heading() })   // for screen readers only
@@ -256,7 +259,10 @@ private fun Header(c: Controller, s: UiState) {
         if (big) Box(Modifier.weight(1f)) { chooser(Modifier) }
         // one step back to the saved curve, next to the word "changed" it acts on (owner 2026-12-13: no Undo presses one by one);
         // it shows only with changes and takes room from the slot, so nothing else moves
-        val revertHere = @Composable { if (s.dirty) Pill("Revert", enabled = !s.linkLost, whileDriving = true, modifier = Modifier.semantics { contentDescription = "Revert to saved" }) { c.revert() } }
+        // where the chooser takes the room left (big), Revert keeps its room unseen when there is nothing to revert, so the
+        // chooser keeps one width (10.26)
+        val revertHere = @Composable { if (s.dirty) Pill("Revert", enabled = !s.linkLost, whileDriving = true, modifier = Modifier.semantics { contentDescription = "Revert to saved" }) { c.revert() }
+            else if (big) Unseen { Pill("Revert", enabled = false) {} } }
         if (big) revertHere()
         else {
             // one fixed width, so the controls beside it never move when it shows "changed" (NAV-43, owner 2026-12-13)
@@ -273,7 +279,10 @@ private fun Header(c: Controller, s: UiState) {
         // Save does not move and A/B shows once (review 2026-12-12)
         val abHeld = s.moving && s.screen == Screen.TUNE
         // Basic shows how many controls it hides on this screen; Full shows A, B and Bypass in that place (NAV-11)
-        if (!s.full) { val n = s.hiddenCount(); Txt("$n ${if (n == 1) "control" else "controls"} hidden", T.cap, p.text2, maxLines = 1) }
+        // the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26)
+        if (!s.full) Box(contentAlignment = Alignment.CenterEnd) {
+            Unseen { Seg(listOf("A", "B", "Bypass"), 0, {}, disabled = setOf(0, 1, 2), name = "") }
+            val n = s.hiddenCount(); Txt("$n ${if (n == 1) "control" else "controls"} hidden", T.cap, p.text2, maxLines = 1) }
         else Box(if (abHeld) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier) {
             Seg(listOf("A", "B", "Bypass"), s.ab.ordinal, { c.setAb(Ab.entries[it]) }, name = "Compare A, B or bypass", whileDriving = !abHeld) }
         // the view switch stays in one place in both views, before Save (NAV-43); it changes no setting of the car
@@ -286,7 +295,8 @@ private fun Header(c: Controller, s: UiState) {
         val primaryHere = !saved && !idleStock && !s.saving && s.screen == Screen.TUNE
         // Save writes the file, not the chip: it stays on when the link is lost or the car moves
         CompositionLocalProvider(LocalHold provides null) {
-            Pill(when { s.saving -> "Saving"; saved -> "Saved"; else -> "Save" }, primary = primaryHere, enabled = !saved && !idleStock && !s.saving, alt = "Saving") { if (s.saveError != null && !s.dirty) c.retrySave() else c.save() } }
+            // the label names its object, so on Speakers or Loudness it cannot read as their settings (owner 2026-12-13; COPY-04)
+            Pill(when { s.saving -> "Saving"; saved -> "Preset saved"; else -> "Save preset" }, primary = primaryHere, enabled = !saved && !idleStock && !s.saving, alts = listOf("Saving", "Save preset", "Preset saved")) { if (s.saveError != null && !s.dirty) c.retrySave() else c.save() } }
     }
     // the own line is reserved all the time, so a toast or a caution never pushes the graph down (review 2026-12-13)
     if (big) HeaderSlot(c, s, Modifier.fillMaxWidth().heightIn(min = S.h48), ownLine = true)
@@ -387,7 +397,8 @@ private fun HeaderSlot(c: Controller, s: UiState, modifier: Modifier, ownLine: B
             // a floating layer: its shadow and the 1 px ring (SURF-23)
             if (s.toast != null) Row(Modifier.heightIn(min = S.h48).shadow(6.dp, RoundedCornerShape(Rad.r3), clip = false).background(p.raised, RoundedCornerShape(Rad.r3)).border(1.dp, p.ring, RoundedCornerShape(Rad.r3))
                 .padding(start = S.group, end = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-                Txt(s.toast.text, T.capMedium, maxLines = 1)
+                // the text gives way first (cut with an ellipsis), so Undo and Close always show in a narrow slot (10.26)
+                Txt(s.toast.text, T.capMedium, maxLines = 1, modifier = Modifier.weight(1f, false))
                 s.toast.undo?.let { u -> Box(Modifier.heightIn(min = S.h48).focusRing().clip(RoundedCornerShape(Rad.r1)).semantics { contentDescription = "Undo" }.tap(ground = Ground.RAISED, onClick = u).padding(horizontal = S.inset), contentAlignment = Alignment.Center) {
                     Txt("Undo", T.capStrong.copy(textDecoration = TextDecoration.Underline), p.text1) } }
                 // no timer: the toast stays until Close, the next Undo, a load or a bank change (A11Y-26)

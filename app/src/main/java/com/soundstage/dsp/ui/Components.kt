@@ -314,6 +314,8 @@ fun Modifier.focusRing(radius: Dp = Rad.r1): Modifier = this.composed {
 fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, whileDriving: Boolean = false,
          /** The other label this button takes while its action runs: the button keeps the wider width (COMP-41). */
          alt: String? = null,
+         /** More labels the button can take (Save: "Save preset", "Preset saved", "Saving"): it keeps the widest. */
+         alts: List<String> = emptyList(),
          /** An icon before the label (design .btn .ic, 24 dp, 8 dp gap): only where the design shows one (Delete band). */
          icon: ImageVector? = null, onClick: () -> Unit) {
     val p = LocalPal.current
@@ -331,11 +333,13 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
         val st = (if (primary) T.bodyStrong else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         // the reserved width is the other label in the strong style, so the button keeps one width when it turns primary and
         // back (owner 2026-12-13: "Saved" to "Save" moved the controls beside it)
-        if (alt != null) Txt(alt, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
-        if (alt != null) Txt(label, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
+        val reserve = listOfNotNull(alt) + alts
+        reserve.forEach { Txt(it, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {}) }
+        if (reserve.isNotEmpty()) Txt(label, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
         val fg = when { !on -> p.muted; primary -> p.onAccent; else -> p.text1 }
         if (icon == null) Txt(label, st, color = fg, maxLines = 2)
-        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) { Icon(icon, fg); Txt(label, st, color = fg, maxLines = 2) }
+        // 4 dp from the icon to its word: one unit, and the band row holds in Full at font scale 1.25 (10.26)
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.tight)) { Icon(icon, fg); Txt(label, st, color = fg, maxLines = 2) }
     }
 }
 
@@ -402,7 +406,7 @@ fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, whileDri
 @Composable
 fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, disabled: Set<Int> = emptySet(), fill: Boolean = false, name: String = "", tabs: Boolean = false,
         whileDriving: Boolean = tabs, height: Dp = S.hSeg,
-        /** Caption size and 8 dp side padding (design .seg.compact): the filter type in the band row, so the row fits at font scale 1.25. */
+        /** Caption size and 4 dp side padding (design .seg.compact; 10.26: the band row fits in Full at font scale 1.25): the filter type in the band row, so the row fits at font scale 1.25. */
         compact: Boolean = false) {
     val p = LocalPal.current
     val held = !live(true, whileDriving)
@@ -415,13 +419,13 @@ fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier:
         val n = tabKey(e.key, selected, options.size, disabled) ?: return@onPreviewKeyEvent false
         if (n != selected) onSelect(n); runCatching { reqs[n].requestFocus() }; true }
     Row(modifier.background(p.control, RoundedCornerShape(Rad.r4)).border(1.dp, p.edge, RoundedCornerShape(Rad.r4)).then(keys).padding(horizontal = S.tight, vertical = S.segInset)
-        .semantics { contentDescription = name }.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(S.tight)) {
+        .semantics { contentDescription = name }.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else S.tight)) {
         options.forEachIndexed { i, o ->
             val on = i == selected; val dis = i in disabled || held
-            Box((if (fill) Modifier.weight(1f) else Modifier).heightIn(min = height).defaultMinSize(minWidth = S.h48).focusRing(Rad.r3).focusRequester(reqs[i]).clip(RoundedCornerShape(Rad.r3))
+            Box((if (fill) Modifier.weight(1f) else Modifier).heightIn(min = height).defaultMinSize(minWidth = if (compact) 44.dp else S.h48).focusRing(Rad.r3).focusRequester(reqs[i]).clip(RoundedCornerShape(Rad.r3))
                 .background(if (on) p.raised else Color.Transparent).then(if (on) Modifier.border(1.dp, p.text2, RoundedCornerShape(Rad.r3)) else Modifier)
                 .semantics { this.selected = on; if (dis) disabled() }
-                .tap(!dis, if (tabs) Role.Tab else Role.Button, ground = if (on) Ground.RAISED else Ground.CONTROL) { onSelect(i) }.padding(horizontal = if (compact) S.related else S.inset), contentAlignment = Alignment.Center) {
+                .tap(!dis, if (tabs) Role.Tab else Role.Button, ground = if (on) Ground.RAISED else Ground.CONTROL) { onSelect(i) }.padding(horizontal = if (compact) S.tight else S.inset), contentAlignment = Alignment.Center) {
                 // tabs inside a screen in the caption size, medium: below the rail and the controls (NAV-55)
                 Txt(o, (if (tabs || compact) T.capMedium else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = if (dis) p.muted else if (on) p.text1 else p.text2, maxLines = 2)
             }
@@ -567,7 +571,9 @@ const val NOT_READ_WHY = "The head unit has not sent it yet"
 @Composable
 fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, valueWidth: Dp? = null,
                /** Keeps the room of a sub line that comes and goes, so the rows under it never move (review 2026-12-13). */
-               reserveSub: Boolean = false, onDec: () -> Unit, onInc: () -> Unit) {
+               reserveSub: Boolean = false,
+               /** An action after the steppers, such as "Centre"; a row without one passes a twin with no alpha, so the steppers line up. */
+               trailing: (@Composable () -> Unit)? = null, onDec: () -> Unit, onInc: () -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
     // a value that is not read says why under the label, unless the label has its own line (COPY-10)
@@ -580,6 +586,7 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
                 Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) else if (reserveSub) Txt(" ", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (small) S.related else S.group, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc)
+                    trailing?.invoke()
                 }
             }
         }
@@ -588,6 +595,7 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
     ListRow(first, minHeight = if (why != null || reserveSub) S.rowTwo else S.rowOne, gap = if (small) S.related else S.group) {
         Column(Modifier.weight(1f)) { Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) else if (reserveSub) Txt(" ", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {}) }
         StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc)
+        trailing?.invoke()
     }
 }
 
@@ -819,3 +827,10 @@ private class TipPosition(val above: Boolean, val dy: Int) : androidx.compose.ui
     }
 }
 
+
+/**
+ * An unseen twin that keeps the room of a control that shows in another state or view, so nothing beside it moves
+ * (NAV-43, 10.26). Pass the twin off (enabled = false): it takes no tap and no focus, and a screen reader skips it.
+ */
+@Composable
+fun Unseen(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}) { content() }
