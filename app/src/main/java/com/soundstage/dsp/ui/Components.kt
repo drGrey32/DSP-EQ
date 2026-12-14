@@ -458,7 +458,10 @@ fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier:
                 .semantics { this.selected = on; if (dis) disabled() }
                 .tap(!dis, if (tabs) Role.Tab else Role.Button, ground = if (on) Ground.RAISED else Ground.CONTROL) { onSelect(i) }.padding(horizontal = if (compact) S.tight else S.related), contentAlignment = Alignment.Center) {
                 // tabs inside a screen in the caption size, medium: below the rail and the controls (NAV-55)
-                Txt(o, (if (tabs || compact || caption) T.capMedium else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = if (dis) p.muted else if (on) p.text1 else p.text2, maxLines = 2)
+                // a compact segment whose name breaks between its words (the filter type, 2026-12-14) keeps 2 lines in its 44 dp at
+                // font size 1.25: the value line height 1.15 (design .btype .seg button)
+                Txt(o, (if (tabs || compact || caption) T.capMedium else T.bodyMedium).let { if (compact) it.copy(lineHeight = it.fontSize * 1.15f) else it }.trim()
+                    .copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = if (dis) p.muted else if (on) p.text1 else p.text2, maxLines = 2)
             }
         }
     }
@@ -553,13 +556,15 @@ fun sentence(t: String): String = if (t.isBlank() || t.trim().split(Regex("\\s+"
  * size (TYPE-42). Numbers in the text get tabular figures (DATA-06).
  */
 @Composable
-fun Status(mark: Mark, text: String, oneLine: Boolean = false, label: Boolean = false, instruction: Boolean = false) {
+fun Status(mark: Mark, text: String, oneLine: Boolean = false, label: Boolean = false, instruction: Boolean = false,
+           /** Caption lines at the caption line height (20 sp): a caution in the row at the top of the Tune graph, where 2 lines fit a 48 dp control row (head unit 2026-12-14). */
+           tight: Boolean = false) {
     val p = LocalPal.current
     val (ic, tint) = when (mark) {
         Mark.OK -> Ic.check to p.text2; Mark.CAUTION -> Ic.caution to p.caution; Mark.DANGER -> Ic.danger to p.danger
         Mark.WAIT -> Ic.wait to p.text1; Mark.NONE -> Ic.ring to p.muted
     }
-    val st = when { instruction -> if (oneLine) T.labelMedium else T.bodyMedium; oneLine -> T.capMedium; else -> T.capCopyMedium }
+    val st = when { instruction -> if (oneLine) T.labelMedium else T.bodyMedium; oneLine || tight -> T.capMedium; else -> T.capCopyMedium }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
         Icon(ic, tint, 20.dp)                                   // icons only at 20 and 24 dp (ICON-06)
         Txt(if (label) text else sentence(text), st.numIn(text), color = if (mark == Mark.NONE) p.muted else p.text1, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
@@ -674,7 +679,9 @@ private fun StepperControls(label: String, value: String, enabled: Boolean, smal
 /** Value tile: −, label over value, +. */
 @Composable
 fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caution: String?, onDec: () -> Unit, onInc: () -> Unit, modifier: Modifier = Modifier,
-              decName: String = "Less ${label.lowercase()}", incName: String = "More ${label.lowercase()}", canDec: Boolean = true, canInc: Boolean = true, onEdit: (() -> Unit)? = null) {
+              decName: String = "Less ${label.lowercase()}", incName: String = "More ${label.lowercase()}", canDec: Boolean = true, canInc: Boolean = true, onEdit: (() -> Unit)? = null,
+              /** One 56 dp row: the steppers, the label and the value in the body size (the Tune bands area up to font size 1.3, owner 2026-12-14). */
+              compact: Boolean = false) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
     // at a very large font size the label goes above the steppers, over the full tile width, so it is not cut (A11Y-13)
@@ -684,12 +691,15 @@ fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caut
         else Txt(label, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), p.muted, maxLines = 1, modifier = m)          // never broken inside a word
     }
     // the unit is never cut (DATA-45): a long unit is set smaller; value and unit on one baseline (DATA-02, TYPE-13)
-    @Composable fun number(m: Modifier) = ValueUnit(value, unit, T.sub, if (enabled) p.text1 else p.muted, m)
+    @Composable fun number(m: Modifier) = ValueUnit(value, unit, if (compact) tileValueStyle(fsk()).trim() else T.sub, if (enabled) p.text1 else p.muted, m)
     // a tap on the value opens a number field for an exact value (COMP-27)
     val edit = if (onEdit != null && enabled) Modifier.focusRing().clip(RoundedCornerShape(Rad.r1)).tap(onClick = onEdit).semantics { contentDescription = "Enter ${label.lowercase()}: $value $unit" } else Modifier
     // radius 18 with 8 dp padding: the round buttons inside stay circles (SURF-21)
-    Column(modifier.heightIn(min = S.h64 * fsk()).background(p.control, RoundedCornerShape(Rad.r2)).padding(horizontal = S.related, vertical = S.tight), verticalArrangement = Arrangement.Center) {
-    if (above) {
+    // compact: 56 dp, the 48 dp steppers and 4 dp above and under them; the label and the value in the body size fit 2 caption
+    // lines at font size 1.25 (owner 2026-12-14)
+    Column(modifier.heightIn(min = if (compact) S.h48 + S.related else S.h64 * fsk()).background(p.control, RoundedCornerShape(Rad.r2))
+        .padding(horizontal = S.related, vertical = if (compact) 0.dp else S.tight), verticalArrangement = Arrangement.Center) {
+    if (above && !compact) {
         // the label and the value over the full tile width, the steppers under them: a kHz value or "dB/oct" never runs
         // into a button (DATA-45, A11Y-13)
         label(Modifier.fillMaxWidth())
@@ -700,11 +710,22 @@ fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caut
     } else Row(verticalAlignment = Alignment.CenterVertically) {
         // a stepper at its limit is off (audit T15)
         RoundBtn(Ic.minus, decName, enabled && canDec, onClick = onDec)
-        Column(Modifier.weight(1f).then(edit), horizontalAlignment = Alignment.CenterHorizontally) { label(); number(Modifier) }
+        // the value is the 48 dp target of the number entry (A11Y-02)
+        Column(Modifier.weight(1f).heightIn(min = S.h48).then(edit), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            if (compact && caution == null) Txt(label, T.cap.trim(), p.muted, maxLines = 1) else label(); number(Modifier) }
         RoundBtn(Ic.plus, incName, enabled && canInc, onClick = onInc)
     }
     }
 }
+
+/** The font size (sp × font size) a value that must be read without error needs: a cap height of 16 arcmin at 60 cm (TYPE-36, DESIGN.md 1). */
+const val READ_SP = 26f
+/**
+ * The value style of a compact tile (Tune up to font size 1.3, owner 2026-12-14): the heading size where it reaches [READ_SP]
+ * at the font size (1.25: 27.5 dp), else the sub-value size; so the value is read without error (TYPE-36) and the tile keeps
+ * 56 dp at the owner's font size.
+ */
+fun tileValueStyle(fsk: Float) = if (T.head.fontSize.value * fsk >= READ_SP) T.head else T.sub
 
 /** A unit as it is said: "dB/oct" is "dB per octave" (COPY-36). */
 fun spokenUnit(u: String) = when (u) { "dB/oct" -> "dB per octave"; else -> u }

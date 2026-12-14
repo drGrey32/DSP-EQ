@@ -158,15 +158,22 @@ open class NoReservedLineTest {
         val model = File("src/main/java/com/soundstage/dsp/state/Model.kt").readText()
         assertFalse(model.contains("val moving") || model.contains("driveLock"))
     }
-    /** Head unit 2026-12-14: the first view on the device (no capture consent, Basic) showed the caution one word per line,
-     *  and the axis labels on top of each other. The caution takes the column width, and the graph keeps 3 labels at least. */
+    /** Head unit 2026-12-14: the first view on the device (no capture consent, Basic and Full) showed the caution one word per
+     *  line, and the axis labels on top of each other. The caution is in the row at the top of the graph: at most 2 lines, never
+     *  one word per line, and the graph keeps its labels. */
     @Test fun `LAYOUT-06 first use the capture caution wraps between lines, not one word per line`() {
         start { it.copy(captureAllowed = false, full = false, spectrum = com.soundstage.dsp.audio.SpectrumKind.MEDIA) }
-        val r = text("Media spectrum needs the capture consent.")
-        val dp = 1.5f // hdpi
-        assertTrue("caution at least 300 dp wide: ${r.width / dp}", r.width / dp >= 300f)
-        assertTrue("caution at most 2 lines: ${r.height / dp} dp", r.height / dp <= 2 * 28f * fontScale)
-        listOf("+12", "0", "\u221212").forEach { assertTrue("axis label $it", shows(it)) }
+        for (full in listOf(false, true)) {
+            set { it.copy(full = full) }
+            val r = text("Media capture not allowed.")
+            val dp = 1.5f // hdpi
+            // "Media capture" on one line at least: 2 words a line
+            assertTrue("caution at least 2 words wide (Full $full): ${r.width / dp}", r.width / dp >= 100f * fontScale)
+            assertTrue("caution at most 2 lines (Full $full): ${r.height / dp} dp", r.height / dp <= 2 * 20f * fontScale + 1f)
+            listOf("+12", "0", "\u221212").forEach { assertTrue("axis label $it", shows(it)) }
+            // no spectrum is drawn without the consent: no spectrum key (head unit 2026-12-14)
+            assertFalse("no Media key", shows("Media, with this equalizer"))
+        }
     }
 }
 

@@ -14,7 +14,8 @@
 /*@STYLE@*/
 </style>
 </helmet>
-<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}" data-contrast="{{contrastAttr}}" data-text="{{textAttr}}">
+/*@HUTOP@*/
+<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}" data-contrast="{{contrastAttr}}" data-text="{{textAttr}}" style="--fsk:{{fskVar}}">
   <div class="amb" style="opacity:{{ambOp}}" aria-hidden="true"></div>
 
   <!-- ============ START: first open (J1), its error paths, first start after an update (J9) ============ -->
@@ -56,7 +57,7 @@
       </sc-if>
       <sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><span class="stk hidw"><span class="hidn">{{hidnText}}</span><span class="seg ghost" aria-hidden="true"><button tabindex="-1">A</button><button tabindex="-1">B</button><button tabindex="-1">Bypass</button></span></span></sc-if>
       <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><div class="{{abHeadCls}}" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div></sc-if>
-      <div class="seg" role="group" aria-label="Controls"><sc-for list="{{layers}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+      <div class="seg compact" role="group" aria-label="Controls"><sc-for list="{{layers}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
       <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}"><span class="stk"><span>{{saveLabel}}</span><span class="ghost" aria-hidden="true">Save preset</span><span class="ghost" aria-hidden="true">Preset saved</span></span></button>
     </header>
 
@@ -503,6 +504,7 @@
             <div class="row"><div class="rlbl">Notification<div class="why">{{notifWhy}}</div></div><button class="btn" onClick="{{notifGo}}"><span class="stk"><span>{{notifLabel}}</span><span class="ghost" aria-hidden="true">Open notification settings</span></span></button></div>
             </div>
             <div class="col grp" role="group" aria-labelledby="dg-rev"><h2 class="dhead" id="dg-rev">Design review only</h2>
+            <div class="row" style="flex-wrap:wrap"><div class="rlbl">Font size</div><div class="seg" role="group" aria-label="Font size"><sc-for list="{{fontSizes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Media capture</div><div class="seg" role="group" aria-label="Media capture"><sc-for list="{{capStates}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Faults</div><div class="seg" role="group" aria-label="Faults"><sc-for list="{{faults}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Location</div><div class="seg" role="group" aria-label="Location permission"><sc-for list="{{locStates}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
@@ -535,6 +537,7 @@
     </div>
   </sc-if>
 </div>
+/*@HUBOT@*/
 </x-dc>
 /*@SCRIPT@*/
 </body>

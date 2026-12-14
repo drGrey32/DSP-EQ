@@ -725,9 +725,109 @@ body{margin:0}
 /* the HK amp wait text keeps 2 lines, so Read again does not move at the end state */
 .hkwait>.st{min-height:calc(2*var(--lh-note)*var(--fs-cap))}
 
+/* ---- 2026-12-14: the head unit as the owner sees it, and Tune takes the room (owner, head-unit photos at font size 1.25) ---- */
+/* the review frame: the 1333 × 800 dp panel; the FYT status bar (67 dp) and dock (93 dp) are the system's (PLAT-33), around the app area */
+.hu{--hu-bar:oklch(.04 .002 265);--hu-ink:oklch(.93 .003 265);--hu-ink2:oklch(.78 .005 265);--hu-tile:oklch(.24 .006 265);--hu-top:67px;--hu-app:640px;--hu-dock:93px;--hu-ic:28px;--hu-tile-s:60px;--hu-t1:1.5rem;--hu-t2:1.125rem;
+  --hu-gap:24px;--hu-gap-s:8px;--hu-r:18px;--hu-fw:560;--hu-fw-n:450;
+  width:1333px;height:800px;display:grid;grid-template-rows:var(--hu-top) var(--hu-app) var(--hu-dock);background:var(--hu-bar);color:var(--hu-ink);font-weight:var(--hu-fw-n);
+  font-family:"Inter","Inter fallback",sans-serif;font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
+.hu-bar{display:flex;align-items:center;gap:var(--hu-gap);padding:0 var(--hu-gap)}
+.hu-grow{flex:1}
+.hu-ic,.hu-t2{display:inline-flex;align-items:center;gap:var(--hu-gap-s)}
+.hu-bar svg{width:var(--hu-ic);height:var(--hu-ic);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.hu-t1{font-size:var(--hu-t1);font-weight:var(--hu-fw)}
+.hu-t2{font-size:var(--hu-t2);color:var(--hu-ink2)}
+.hu-dock{display:flex;align-items:center;justify-content:center;gap:var(--hu-gap)}
+.hu-dock i{width:var(--hu-tile-s);height:var(--hu-tile-s);border-radius:var(--hu-r);background:var(--hu-tile)}
+/* Tune up to font size 1.3 (.tcomp): no scroll; the graph well takes the room the 2 band rows leave. The spectrum row is at the top of the
+   well, above the plot; it has one height for the font size and the car (2 caption lines or a control; one more row for Linked/Front/Rear
+   and for the sound chip reason), so the plot never moves */
+.gcard{--lh-cap:calc(1.25rem*var(--fsk));--hs-bank:0px;--hs-chip:0px;--hs0:max(var(--h-control),calc(2*var(--lh-cap)));--hs:calc(var(--hs0) + var(--hs-bank) + var(--hs-chip));--hr:20px;
+  --ptop:calc(var(--sp-tight) + var(--hs) + var(--hr));--pbot:max(var(--hr),calc(var(--lh-cap) + var(--sp-tight)/2));--gut:calc(48px*var(--fsk))}
+.tbank .gcard{--hs-bank:calc(var(--sp-tight) + var(--h-control))}
+.tchipoff .gcard{--hs-chip:calc(var(--sp-tight) + var(--lh-cap))}
+.tcomp .gcard{flex:1 1 0;min-height:0;display:block;padding:0 0 0 var(--gut);margin-bottom:calc(var(--sp-control-inset) - var(--sp-group))}
+.tcomp .gcard>.well{height:100%;min-height:0}
+.tcomp .gtools{position:absolute;z-index:3;top:var(--sp-tight);left:calc(var(--gut) + var(--sp-tight));right:var(--sp-tight);flex-wrap:nowrap;gap:var(--sp-group)}
+.tcomp .gtools .legend{min-width:0;min-height:var(--hs0);justify-content:center}
+.gtools .mline{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight);min-width:0}
+.gtools .keyrow{row-gap:0}
+.gtools .st{line-height:var(--lh-cap)}
+/* a caution and its buttons on one line: the buttons keep their width, the text wraps between words in the room they leave */
+.cact{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;max-width:100%}
+.cact>.st{flex:0 1 auto;min-width:0}
+.cact>.btn,.cact>.tipw{flex-shrink:0}
+/* the plot box is the +15 to −15 dB box: the +12 to −12 dB plot is --ptop under the well top and --pbot over its bottom */
+.twell{container-type:size}
+.pclip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.pbox{--ph:calc(100cqh - var(--ptop) - var(--pbot));position:absolute;left:0;right:0;top:calc(var(--ptop) - var(--ph)/8);height:calc(var(--ph)*1.25)}
+/* the svg is the plot itself (+12 to −12 dB: 40 to 360 of the 400 units of the curve box); the curves and the spectrum draw past it, clipped by the well */
+.pplot{position:absolute;left:0;right:0;top:var(--ptop);bottom:var(--pbot)}
+.pplot>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.twell>.ax.x{bottom:calc(var(--sp-tight)/2)}
+.twell>.ax.x[style*="transform:none"]{margin-left:var(--sp-related)}
+.twell>.ax.x[style*="translateX(-100%)"]{margin-left:calc(0px - var(--sp-related))}
+/* from font size 1.3 (.tscroll) the screen scrolls; the controls are above the well and the plot keeps 300 dp (A11Y-13) */
+.main.tscroll{overflow-y:auto}
+.tscroll .gcard{flex:0 0 auto;gap:var(--sp-group);padding-bottom:0;--hr:calc(20px*var(--fsk));--ptop:calc(var(--sp-tight) + var(--hr));--plot-l:300px}
+.tscroll .gcard>.well{flex:0 0 auto;height:calc(var(--ptop) + var(--plot-l) + var(--pbot))}
+.tscroll .bcard{flex-shrink:0}
+.tscroll .brow{flex-wrap:wrap}
+/* the bands area: 2 rows, a hairline and 12 dp above and under it (the graph's margin) */
+.bcard{height:auto;flex-shrink:0;display:flex;flex-direction:column;gap:var(--sp-related);padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep);--hair:1px;
+  --chipw:calc(2*(var(--sp-control-inset) - 16px*(var(--fsk) - 1)) + 24px*var(--fsk) + 3*(var(--sp-related) - 16px*(var(--fsk) - 1)) + var(--sp-tight) + 6.1*var(--fs-body))}
+.brow{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
+.b1{min-height:max(var(--h-control),calc(2*var(--lh-cap,calc(1.25rem*var(--fsk)))))}
+.b2{min-height:calc(var(--h-control) + var(--sp-related));gap:var(--sp-related)}
+.b2>.tiles{flex:1 1 0;min-width:0;margin-left:var(--sp-related)}
+.bcard .cntline{flex:0 0 auto;min-height:0}
+.bcard .cntrow{min-height:0}
+.lnk.ghost{visibility:hidden}
+.chipw{flex:1 1 0;min-width:0}
+.chips{display:flex;flex-wrap:nowrap;gap:var(--sp-related);overflow-x:auto;overflow-y:hidden;height:var(--h-control);max-width:100%}
+@supports (width:round(down,100px,7px)){.chips{width:calc(round(down,100% + var(--sp-related),var(--chipw) + var(--sp-related)) - var(--sp-related) + var(--hair))}}
+.chips>.bchip{flex:0 0 var(--chipw);width:var(--chipw);min-height:0;height:var(--h-control)}
+.btype{display:flex;align-items:center;flex-shrink:0}
+/* the type names break between their words; 5 equal segments as wide as the longest word ("shelf", "Notch"; COMP-15), as the app */
+.btype .seg{width:calc(5*(3.1*var(--fs-cap) + 2*var(--sp-tight)) + 2*var(--sp-tight));grid-auto-columns:minmax(0,1fr)}
+.btype .seg button{white-space:normal;line-height:var(--lh-value)}
+.b2 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:var(--sp-related);align-items:center}
+.b2 .vt{min-height:calc(var(--h-control) + var(--sp-related));padding:0 var(--sp-related)}
+.b2 .vt .vc{min-height:var(--h-control)}
+.tvhead .b2 .vt .vnum{font-size:var(--fs-head);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
+.tvhead .b2 .vt .u{font-size:var(--fs-cap)}
+.spst>.seg{justify-self:start}
+/* the caption line height (the app's T.cap, 20 sp × font size) for every Tune part */
+.app{--lh-cap:calc(1.25rem*var(--fsk))}
+/* the type toggletip opens above the frequency labels at the bottom of the well, at the right edge (a floating layer over the plot only) */
+.btype .tipbox{left:auto;right:0}
+.btype .tipbox.up{bottom:calc(100% + 2*var(--sp-control-inset) + var(--lh-cap) + var(--sp-tight))}
+/* the rail keeps its own 12 dp inset: the work area starts at the rail, as the app (window inset only at the far side; 2026-12-14) */
+.app[data-side=left] .main{padding-left:0}
+.app[data-side=right] .main{padding-right:0}
+/* the chooser name in 2 lines keeps the 48 dp header (the browser sets the name about 5 % wider than the head unit, which keeps it on one line) */
+.head.hbig .chooser .cname{line-height:calc(var(--lh-value) - .15)}
+
 </style>
 </helmet>
-<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}" data-contrast="{{contrastAttr}}" data-text="{{textAttr}}">
+<!-- the head unit as the owner sees it (2026-12-14): the 2000 × 1200 px panel at density 240 is 1333 × 800 dp; the FYT status bar (67 dp)
+     and the dock (93 dp) are the system's, around the 1333 × 640 dp app area. A review frame only: generic outline icons, placeholder tiles,
+     example values; not part of the app and hidden from screen readers -->
+<div class="hu">
+  <div class="hu-bar" aria-hidden="true">
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"></path></svg></span>
+    <span class="hu-grow"></span>
+    <span class="hu-t2"><svg viewBox="0 0 24 24"><path d="M4 8h16v11H4zM7 8V6h3v2M14 8V6h3v2M6.5 13.5h3M15.5 12v3M14 13.5h3"></path></svg>12.4&nbsp;V</span>
+    <span class="hu-t1">14:32</span>
+    <span class="hu-grow"></span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"></path></svg></span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0M12 20h.01"></path></svg></span>
+    <span class="hu-t2"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"></path></svg>14</span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg></span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M10 7 5 12l5 5M5 12h10a4 4 0 0 1 0 8h-3"></path></svg></span>
+  </div>
+
+<div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}" data-contrast="{{contrastAttr}}" data-text="{{textAttr}}" style="--fsk:{{fskVar}}">
   <div class="amb" style="opacity:{{ambOp}}" aria-hidden="true"></div>
 
   <!-- ============ START: first open (J1), its error paths, first start after an update (J9) ============ -->
@@ -769,92 +869,106 @@ body{margin:0}
       </sc-if>
       <sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><span class="stk hidw"><span class="hidn">{{hidnText}}</span><span class="seg ghost" aria-hidden="true"><button tabindex="-1">A</button><button tabindex="-1">B</button><button tabindex="-1">Bypass</button></span></span></sc-if>
       <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><div class="{{abHeadCls}}" role="group" aria-label="Compare A, B or bypass"><sc-for list="{{ab}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div></sc-if>
-      <div class="seg" role="group" aria-label="Controls"><sc-for list="{{layers}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+      <div class="seg compact" role="group" aria-label="Controls"><sc-for list="{{layers}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
       <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}"><span class="stk"><span>{{saveLabel}}</span><span class="ghost" aria-hidden="true">Save preset</span><span class="ghost" aria-hidden="true">Preset saved</span></span></button>
     </header>
 
 <!-- ============ TUNE ============ -->
     <sc-if value="{{isTune}}" hint-placeholder-val="{{true}}">
     <section class="card gcard" aria-label="Response at the driver’s seat">
-      <!-- the source, its key and every caution in a line above the well: nothing covers the curve or a handle (SURF-24, review 2026-12-12) -->
+      <!-- 2026-12-14 (owner, head-unit photos: the graph was 60 to 145 dp tall at font size 1.25): up to font size 1.3 the source, its key,
+           every caution and the spectrum controls are one row at the top of the well, above the plot, so the plot takes the room (STATE-30);
+           the row has one height for the font size and the car, so the plot never moves when a caution or a message comes. From 1.3 they are
+           above the well. Nothing covers a handle (SURF-24) -->
       <div class="gtools">
         <div class="legend">
-          <!-- the key line: the spectrum and the curves (DATA-22, DATA-29), always present (Total), and the design-only note. Where the header
-               has no room, a message takes the place of this line while it shows; nothing moves (no reserved line, owner 2026-12-13, LAYOUT-14) -->
-          <div class="{{mpCls}}"><div class="keyrow mline">
+          <!-- the key line: what is drawn (DATA-22, DATA-29) and the design-only note; with no spectrum and a caution, the caution takes its place.
+               Where the header has no room, a message takes the place of this block while it shows; nothing moves (LAYOUT-14) -->
+          <div class="{{mpCls}}"><div class="mline">
+            <sc-if value="{{keyOn}}" hint-placeholder-val="{{true}}"><div class="keyrow">
             <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><span class="lg"><i class="spec"></i>{{specLegend}}</span></sc-if>
             <sc-if value="{{specSmooth}}" hint-placeholder-val="{{true}}"><span class="why plate">Smoothed 1/24 octave</span></sc-if>
             <span class="lg"><i class="tot"></i>Total</span><sc-if value="{{chipDashed}}" hint-placeholder-val="{{false}}"><span class="lg"><i class="chip"></i>Sound chip, after processing</span></sc-if>
             <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><span class="why">Simulated data</span></sc-if>
-          </div><sc-if value="{{msgIn}}" hint-placeholder-val="{{false}}"><div class="tslot"><div class="{{tCls}}"><span class="tlive"><span class="vh" role="alert">{{msgAlert}}</span><span class="vh" role="status">{{msgStatus}}</span><sc-if value="{{msgOn}}" hint-placeholder-val="{{false}}"><span class="{{msgCls}}" aria-hidden="true" data-k="{{msgKey}}"><sc-if value="{{msgCau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></sc-if>{{msgText}}</span></sc-if></span><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><button onClick="{{openPreB}}">Open Presets</button><button class="q x" onClick="{{closeBHint}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if><sc-if value="{{unconfHdr}}" hint-placeholder-val="{{false}}"><button class="lnk" onClick="{{resend}}">Send again</button></sc-if><sc-if value="{{bgNoteHdr}}" hint-placeholder-val="{{false}}"><button class="q x" onClick="{{closeBg}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q x" onClick="{{closeToast}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if></div></div></sc-if></div>
+            </div></sc-if>
             <sc-if value="{{capCall}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span></sc-if>
             <sc-if value="{{readoutBad}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>The head unit rounds this equalizer by up to {{readoutVal}}.</span></sc-if>
-            <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><div class="hstack" style="flex-wrap:wrap;column-gap:var(--sp-group)"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Media spectrum needs the capture consent.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button><span class="tipw"><button class="lnk" onClick="{{capTip.go}}" aria-expanded="{{capTip.exp}}" aria-controls="{{capTip.id}}">Details</button><sc-if value="{{capTip.open}}" hint-placeholder-val="{{false}}"><span class="{{capTip.cls}}" id="{{capTip.id}}" role="status">The sound is analysed on this head unit. Nothing is recorded or sent.</span></sc-if></span></div></sc-if>
+            <sc-if value="{{capAsk}}" hint-placeholder-val="{{false}}"><div class="cact"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Media capture not allowed.</span><button class="btn" onClick="{{allowCap}}">Allow capture</button><span class="tipw"><button class="lnk" onClick="{{capTip.go}}" aria-expanded="{{capTip.exp}}" aria-controls="{{capTip.id}}">Details</button><sc-if value="{{capTip.open}}" hint-placeholder-val="{{false}}"><span class="{{capTip.cls}}" id="{{capTip.id}}" role="status">The sound is analysed on this head unit. Nothing is recorded or sent.</span></sc-if></span></div></sc-if>
             <sc-if value="{{capBlocked}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>This app blocks capture: sound chip spectrum shown.</span></sc-if>
             <sc-if value="{{probeWait}}" hint-placeholder-val="{{false}}"><span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Checking direct chip access</span></sc-if>
-            <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><span class="hstack" style="gap:var(--sp-related)"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Steps of 1&nbsp;dB: the head unit limits the equalizer.</span><span class="tipw"><button class="lnk" onClick="{{exactTip.go}}" aria-expanded="{{exactTip.exp}}" aria-controls="{{exactTip.id}}">Details</button><sc-if value="{{exactTip.open}}" hint-placeholder-val="{{false}}"><span class="{{exactTip.cls}}" id="{{exactTip.id}}" role="status">The head unit refused direct access to the sound chip, so exact filters are off. Bands use the head-unit equalizer: bells only, a shelf as two bells.</span></sc-if></span></span></sc-if>
-            <sc-if value="{{lcOver}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>{{lcOverText}}</span><button class="btn" onClick="{{openHpf}}">Open Speakers</button></sc-if>
-            <sc-if value="{{micNoSpec}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn" onClick="{{micFix}}">{{micFixLabel}}</button></sc-if>
+            <sc-if value="{{exactDis}}" hint-placeholder-val="{{false}}"><div class="cact"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Steps of 1&nbsp;dB: the head unit limits the equalizer.</span><span class="tipw"><button class="lnk" onClick="{{exactTip.go}}" aria-expanded="{{exactTip.exp}}" aria-controls="{{exactTip.id}}">Details</button><sc-if value="{{exactTip.open}}" hint-placeholder-val="{{false}}"><span class="{{exactTip.cls}}" id="{{exactTip.id}}" role="status">The head unit refused direct access to the sound chip, so exact filters are off. Bands use the head-unit equalizer: bells only, a shelf as two bells.</span></sc-if></span></div></sc-if>
+            <sc-if value="{{lcOver}}" hint-placeholder-val="{{false}}"><div class="cact"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>{{lcOverText}}</span><button class="btn" onClick="{{openHpf}}">Open Speakers</button></div></sc-if>
+            <sc-if value="{{micNoSpec}}" hint-placeholder-val="{{false}}"><div class="cact"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn" onClick="{{micFix}}">{{micFixLabel}}</button></div></sc-if>
             <sc-if value="{{micSpecDead}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>No sound from the microphone. Connect a USB microphone.</span></sc-if><sc-if value="{{capIdle}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>{{idleText}}</span></sc-if>
+          </div><sc-if value="{{msgIn}}" hint-placeholder-val="{{false}}"><div class="tslot"><div class="{{tCls}}"><span class="tlive"><span class="vh" role="alert">{{msgAlert}}</span><span class="vh" role="status">{{msgStatus}}</span><sc-if value="{{msgOn}}" hint-placeholder-val="{{false}}"><span class="{{msgCls}}" aria-hidden="true" data-k="{{msgKey}}"><sc-if value="{{msgCau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></sc-if>{{msgText}}</span></sc-if></span><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><button onClick="{{openPreB}}">Open Presets</button><button class="q x" onClick="{{closeBHint}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if><sc-if value="{{unconfHdr}}" hint-placeholder-val="{{false}}"><button class="lnk" onClick="{{resend}}">Send again</button></sc-if><sc-if value="{{bgNoteHdr}}" hint-placeholder-val="{{false}}"><button class="q x" onClick="{{closeBg}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q x" onClick="{{closeToast}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if></div></div></sc-if></div>
         </div>
         <div class="gtr">
           <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live plate"><i></i>Live</span></sc-if><sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live plate num">Held at {{heldAt}}</span><span class="why plate num">{{heldCount}}</span></sc-if>
-          <div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specModes}}" as="o" hint-placeholder-count="4"><button class="{{o.cls}}" onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}" tabindex="{{o.ti}}" aria-hidden="{{o.ah}}">{{o.label}}</button></sc-for></div>
+          <span class="stk spst"><sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><span class="seg ghost" aria-hidden="true"><button tabindex="-1">Off</button><button tabindex="-1">Media</button><button tabindex="-1">Microphone</button><button tabindex="-1">Sound chip</button></span></sc-if><div class="seg" role="group" aria-label="Spectrum"><sc-for list="{{specVis}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{o.dis}}">{{o.label}}</button></sc-for></div></span>
           <sc-if value="{{full}}" hint-placeholder-val="{{true}}"><div class="seg"><button onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div></sc-if><sc-if value="{{basic}}" hint-placeholder-val="{{false}}"><div class="seg ghost" aria-hidden="true"><button tabindex="-1">Hold</button></div></sc-if></div>
           <!-- from font size 1.2, Linked/Front/Rear is here, under the spectrum controls: the header keeps room for the chooser (LAYOUT-06) -->
           <sc-if value="{{banksInTools}}" hint-placeholder-val="{{false}}"><div class="seg" role="group" aria-label="Equalizer mode"><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></sc-if>
-          <sc-if value="{{chipSpecOff}}" hint-placeholder-val="{{false}}"><span class="why plate">Needs exact filters</span></sc-if>
+          <sc-if value="{{chipOffRow}}" hint-placeholder-val="{{false}}"><span class="{{chipOffCls}}">Sound chip: needs exact filters</span></sc-if>
         </div>
       </div>
+      <!-- the plot box is the +15 to −15 dB box of the curve; the +12 to −12 dB plot sits --ptop under the top of the well and --pbot over its
+           bottom, where the frequency labels are; the drag maps the finger 1:1 to this box and takes every touch, so nothing scrolls -->
       <div class="{{tuneWellCls}}" onPointerMove="{{gMove}}" onPointerUp="{{gUp}}" onPointerCancel="{{gUp}}">
-        <svg viewBox="0 0 1000 400" preserveAspectRatio="none" role="img" aria-label="{{eqAria}}">
-          <defs><linearGradient id="specfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--spec-top)"></stop><stop offset=".5" style="stop-color:color-mix(in oklab, var(--spec-top), var(--spec-bottom))"></stop><stop offset="1" style="stop-color:var(--spec-bottom)"></stop></linearGradient></defs>
-          <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
-          <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
-          <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><g class="{{specCls}}"><path class="spec" d="{{specPath}}"></path><path class="spec-line" d="{{specLine}}" vector-effect="non-scaling-stroke"></path></g></sc-if>
-          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><path class="f-band" d="{{n.bfill}}" style="{{n.fcol}}"></path><path class="l-band" d="{{n.bpath}}" style="{{n.scol}}" vector-effect="non-scaling-stroke"></path></sc-for>
-          <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
-          <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
-        </svg>
-        <div class="dl" style="top:{{dlTot}}" aria-hidden="true">Total</div><sc-if value="{{showChip}}" hint-placeholder-val="{{false}}"><div class="dl sec" style="top:{{dlChip}}" aria-hidden="true">Sound chip</div></sc-if>
-        <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
+        <div class="pclip"><div class="pplot">
+          <svg viewBox="0 40 1000 320" preserveAspectRatio="none" role="img" aria-label="{{eqAria}}">
+            <defs><linearGradient id="specfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--spec-top)"></stop><stop offset=".5" style="stop-color:color-mix(in oklab, var(--spec-top), var(--spec-bottom))"></stop><stop offset="1" style="stop-color:var(--spec-bottom)"></stop></linearGradient></defs>
+            <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
+            <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
+            <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><g class="{{specCls}}"><path class="spec" d="{{specPath}}"></path><path class="spec-line" d="{{specLine}}" vector-effect="non-scaling-stroke"></path></g></sc-if>
+            <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><path class="f-band" d="{{n.bfill}}" style="{{n.fcol}}"></path><path class="l-band" d="{{n.bpath}}" style="{{n.scol}}" vector-effect="non-scaling-stroke"></path></sc-for>
+            <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
+            <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
+          </svg>
+        </div></div>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="ax x" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
-        <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.cls}}" role="slider" onPointerDown="{{n.down}}" onClick="{{n.tap}}" onKeyDown="{{n.key}}" aria-label="{{n.hname}}" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="{{n.fnow}}" aria-valuetext="{{n.vt}}" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></sc-if></button>
-        </sc-for>
+        <div class="pbox pn">
+          <div class="dl" style="top:{{dlTot}}" aria-hidden="true">Total</div><sc-if value="{{showChip}}" hint-placeholder-val="{{false}}"><div class="dl sec" style="top:{{dlChip}}" aria-hidden="true">Sound chip</div></sc-if>
+          <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
+          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
+            <button class="{{n.cls}}" role="slider" onPointerDown="{{n.down}}" onClick="{{n.tap}}" onKeyDown="{{n.key}}" aria-label="{{n.hname}}" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="{{n.fnow}}" aria-valuetext="{{n.vt}}" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" disabled="{{nodeOff}}" style="left:{{n.x}};top:{{n.y}}"><span class="dot" style="{{n.col}}">{{n.num}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></sc-if></button>
+          </sc-for>
+        </div>
       </div>
     </section>
 
     <section class="card bcard" aria-label="Bands">
       <sc-if value="{{abOther}}" hint-placeholder-val="{{false}}">
-        <div class="hstack" style="grid-column:1 / 3;align-self:start"><span class="head2 grow">{{abText}}</span><button class="btn" onClick="{{backToA}}">Back to A</button></div>
+        <div class="hstack" style="align-self:stretch;align-items:flex-start"><span class="head2 grow">{{abText}}</span><button class="btn" onClick="{{backToA}}">Back to A</button></div>
       </sc-if>
+      <!-- 2026-12-14: 2 rows, so the graph takes the room. Row 1: the units, Undo and the count; the band chips in one row that scrolls sideways
+           (whole chips only; one width, so no chip moves when a value changes); the filter type (Full). Row 2: Band on, Delete band, the tiles
+           and Fine; Basic keeps the room of the width tile and Fine (10.26) -->
       <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
-      <div class="chipcol"><div class="chips" role="group" aria-label="Bands, from low to high frequency" onScroll="{{chipScroll}}">
+      <div class="brow b1">
+        <div class="cntline"><span class="cntrow"><span class="t-cap sec">Frequency in Hz, gain in dB</span><button class="{{undoCls}}" onClick="{{undoBand}}" disabled="{{wOff}}" tabindex="{{undoTi}}" aria-hidden="{{undoAh}}">Undo</button></span><span class="t-cap sec num">{{bandCount}}</span></div>
+        <div class="chipw"><div class="chips" role="group" aria-label="Bands, from low to high frequency" onScroll="{{chipScroll}}">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
           <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></sc-if></button>
         </sc-for>
         <sc-if value="{{addOn}}" hint-placeholder-val="{{true}}"><button class="bchip add" onClick="{{addBand}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></sc-if>
-      </div><div class="cntline"><span class="t-cap sec">Frequency in Hz, gain in dB</span><span class="cntrow"><span class="t-cap sec num">{{bandCount}}</span><sc-if value="{{canUndoBand}}" hint-placeholder-val="{{false}}"><button class="lnk" onClick="{{undoBand}}" disabled="{{wOff}}">Undo</button></sc-if></span></div></div>
-      <div class="insp">
-        <div class="hstack">
-          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
-            <sc-if value="{{full}}" hint-placeholder-val="{{true}}">
+        </div></div>
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
+          <sc-if value="{{full}}" hint-placeholder-val="{{true}}">
+          <div class="btype">
             <div class="seg compact" role="group" aria-label="Filter type">
               <sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" aria-pressed="{{t.on}}" disabled="{{wOff}}">{{t.label}}</button></sc-for>
             </div>
             <span class="tipw"><button class="tip" onClick="{{typeTip.go}}" aria-expanded="{{typeTip.exp}}" aria-controls="{{typeTip.id}}" aria-label="About type and width"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 12.2v4.3M12 7.4v.2"></path></svg></button><sc-if value="{{typeTip.open}}" hint-placeholder-val="{{false}}"><span class="{{typeTip.cls}}" id="{{typeTip.id}}" role="status">Bell changes the sound near one frequency; a shelf changes all the sound below (low) or above (high) it. A higher width number (Q) makes a narrower band.</span></sc-if></span>
-            </sc-if>
-            <sc-if value="{{typeNote}}" hint-placeholder-val="{{false}}"><span class="t-cap sec">{{typeNote}}</span></sc-if>
+          </div>
           </sc-if>
-          <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="copy">No bands. Add the first band.</span><button class="btn" onClick="{{addBand}}" disabled="{{addDis}}">Add band</button></sc-if>
-          <div class="grow"></div>
-          <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
+          <sc-if value="{{typeNote}}" hint-placeholder-val="{{false}}"><span class="t-cap sec">{{typeNote}}</span></sc-if>
+        </sc-if>
+      </div>
+      <div class="brow b2">
+        <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><span class="copy">No bands. Add the first band.</span><button class="btn" onClick="{{addBand}}" disabled="{{addDis}}">Add band</button></sc-if>
+        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
             <button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span><span class="stk"><span>{{sel.onLabel}}</span><span class="ghost" aria-hidden="true">{{sel.onGhost}}</span></span></button>
             <button class="btn" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg>Delete band</button>
-          </sc-if>
-        </div>
-        <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <div class="{{tilesCls}}">
             <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
               <div class="vt">
@@ -1309,6 +1423,7 @@ body{margin:0}
             <div class="row"><div class="rlbl">Notification<div class="why">{{notifWhy}}</div></div><button class="btn" onClick="{{notifGo}}"><span class="stk"><span>{{notifLabel}}</span><span class="ghost" aria-hidden="true">Open notification settings</span></span></button></div>
             </div>
             <div class="col grp" role="group" aria-labelledby="dg-rev"><h2 class="dhead" id="dg-rev">Design review only</h2>
+            <div class="row" style="flex-wrap:wrap"><div class="rlbl">Font size</div><div class="seg" role="group" aria-label="Font size"><sc-for list="{{fontSizes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Media capture</div><div class="seg" role="group" aria-label="Media capture"><sc-for list="{{capStates}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Faults</div><div class="seg" role="group" aria-label="Faults"><sc-for list="{{faults}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="row" style="flex-wrap:wrap"><div class="rlbl">Location</div><div class="seg" role="group" aria-label="Location permission"><sc-for list="{{locStates}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
@@ -1341,8 +1456,11 @@ body{margin:0}
     </div>
   </sc-if>
 </div>
+  <div class="hu-dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":640}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":800}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -1380,8 +1498,12 @@ class Component extends DCLogic {
       layer:'basic', tip:null, usbIn:true, menu:false,
       // 2026-12-13 fix pass: header message repeat count and short form (TELL-55, STATE-28); direct chip access probe (J1, J9);
       // HK amp wait (J6); notification permission (NAV-26); auto-tune save (J4); presets search and backup (J8, J9)
-      saveErrN:0, msgShort:null, bgNote:false, probe:'ok', hkAskAt:0, hkSent:{}, notifPerm:'unasked', autoSaved:'', mLeft:null, manyP:false, pq:'', exported:'', startTry:0, tryBusy:false, roadHold:false
+      saveErrN:0, msgShort:null, bgNote:false, probe:'ok', hkAskAt:0, hkSent:{}, notifPerm:'unasked', autoSaved:'', mLeft:null, manyP:false, pq:'', exported:'', startTry:0, tryBusy:false, roadHold:false,
+      // 2026-12-14 (owner, head-unit photos): the Android font size of the owner's head unit is the start state; Design review can set 1.0, 1.25 or 2.0
+      fsk:1.25
     };
+    // the review tools set the font size the same way as the Design review control (no style override, so the layout follows it)
+    try { if (typeof window !== 'undefined') window.__ndFsk = k => this.setState({ fsk:+k }); } catch (e) {}
     // Undo has no timer (A11Y-26): the toast stays until the next edit, a preset load or Close. A bank change keeps it (STATE-07).
     const QUIET = ['nameSmall','specT','amb','now','heldN','tip','tipOut','menu','menuOut','sigDone','sigCount','sigSeen','dlgOut','msgShort','probe','roadN'];
     const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','surround','seat','pf','amp','exactChip'];
@@ -1433,9 +1555,9 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearTimeout(this._mT); clearTimeout(this._tT); clearTimeout(this._pr); clearTimeout(this._try); clearInterval(this._iv); clearInterval(this._li); clearInterval(this._ni); clearInterval(this._bt); clearTimeout(this._t); clearTimeout(this._sig); clearTimeout(this._vc); clearTimeout(this._sv1); clearTimeout(this._sv2); clearTimeout(this._hr1); clearTimeout(this._hr2); }
   // app-made scrolls animate 250 ms ease-in-out; instant with reduced motion (MOT-30)
-  scrollEl(el, top) { if (!el) return; const rm = this._rm || this.state.motion !== 'system', from = el.scrollTop, d = top - from;
-    if (rm || !d || typeof requestAnimationFrame === 'undefined') { el.scrollTop = top; return; } const t0 = Date.now();
-    const step = () => { const k = Math.min(1, (Date.now() - t0) / 250), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el.scrollTop = from + d * e; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  scrollEl(el, top, x) { if (!el) return; const P = x ? 'scrollLeft' : 'scrollTop', rm = this._rm || this.state.motion !== 'system', from = el[P], d = top - from;
+    if (rm || !d || typeof requestAnimationFrame === 'undefined') { el[P] = top; return; } const t0 = Date.now();
+    const step = () => { const k = Math.min(1, (Date.now() - t0) / 250), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el[P] = from + d * e; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
   // header message (TELL-55): the text has at most 2 lines; when the full text needs more, the short form shows (the full text stays the spoken text);
   // when the slot grows again, the full text is tried again
   fitMsg() { if (typeof document === 'undefined') return; const el = document.querySelector('.tslot [data-k]'), sl = document.querySelector('.tslot'); if (!el || !sl) return;
@@ -1447,8 +1569,9 @@ class Component extends DCLogic {
   // direct chip access: "Checking" until the probe answers (J1, J9); the design answers after 2.5 s
   startProbe(result) { clearTimeout(this._pr); this.setState({ probe:'checking' }); this._pr = setTimeout(() => this.setState({ probe:result }), 2500); }
   // the selected band's chip comes into view after an add or a pick on the graph
+  // the band chips are one row that scrolls sideways (2026-12-14): the chip comes into view, the row moves only when it is not
   showChip(i) { setTimeout(() => { const box = typeof document !== 'undefined' && document.querySelector('.chips'); if (!box || !box.children[i]) return;
-    const c = box.children[i], top = c.offsetTop - box.offsetTop; if (top < box.scrollTop) this.scrollEl(box, top); else if (top + c.offsetHeight > box.scrollTop + box.clientHeight) this.scrollEl(box, top + c.offsetHeight - box.clientHeight); }, 0); }
+    const c = box.children[i], x = c.offsetLeft - box.offsetLeft; if (x < box.scrollLeft) this.scrollEl(box, x, true); else if (x + c.offsetWidth > box.scrollLeft + box.clientWidth) this.scrollEl(box, x + c.offsetWidth - box.clientWidth, true); }, 0); }
   // a loading state shows only after 500 ms, then for at least 500 ms (STATE-03); work takes ms
   slow(key, ms, done, t1, t2) { this.setState({ [key]:'wait' }); clearTimeout(this[t1]); clearTimeout(this[t2]); let shownAt = 0;
     this[t1] = setTimeout(() => { shownAt = Date.now(); this.setState({ [key]:'show' }); }, 500);
@@ -1634,9 +1757,11 @@ class Component extends DCLogic {
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
     const specShown = o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec, SPM = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']], specGhost = SPM.filter(o => !specShown(o)).map(o => o[1]);
-    // Basic keeps the hidden sources as unseen buttons in the same control, so every segment keeps the widest width and nothing moves (COMP-15, NAV-43)
+    // Basic shows Off and Media (and a source chosen in Full) over an unseen twin of the Full control, so the controls after it keep their
+    // place (NAV-43); each control has equal segments (COMP-15), as the app (2026-12-14: the twin's empty track showed in Basic)
     const specModes = SPM.map(o => ({ cls: specShown(o) ? '' : 'ghost', ti: specShown(o) ? '0' : '-1', ah: specShown(o) ? 'false' : 'true', label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
+    const specVis = specModes.filter(o => o.cls !== 'ghost');
     // strip content by screen
     let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
     if (isAuto && s.step === 3) {
@@ -1652,12 +1777,14 @@ class Component extends DCLogic {
     // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
     // the chooser takes the room left on Tune with Linked/Front/Rear and from font size 1.2 (10.26). No reserved message line (owner 2026-12-13, LAYOUT-14):
     // the header has room for a message only when the chooser has its fixed width; else the message takes a place in the screen (msgIn)
-    const fsBig = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.2; } catch (e) { return false; } })();
+    const fsBig = s.fsk >= 1.2;
     const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
     const hBig = fsBig || (isTune && !hkAmp), msgHead = !hBig, msgIn = hBig;
     // LAYOUT-06 (2026-12-13): from font size 1.2 the header has no room for Linked/Front/Rear: it goes under the spectrum controls;
     // from font size 1.5 the header has 2 rows (the chooser and Revert, then A/B, the view and Save), so the chooser keeps its longest word
-    const fsHuge = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.5; } catch (e) { return false; } })();
+    const fsHuge = s.fsk >= 1.5;
+    // Tune fits the app area up to font size 1.3 and never scrolls there; from 1.3 it scrolls (owner 2026-12-14, A11Y-13)
+    const fsScroll = s.fsk > 1.3;
     // each scroll area keeps its place per screen and tab (NAV-04): Speakers tabs, the Presets list, the System tabs
     this._sc = this._sc || {}; const scKey = s.screen + '/' + (s.screen === 'spk' ? spkTab : s.screen === 'sys' ? s.sysTab : s.screen === 'fx' ? s.fxTab : '');
     if (scKey !== this._scLast) setTimeout(() => { if (typeof document === 'undefined') return; document.querySelectorAll('.app .scroll[id]').forEach(el => { el.scrollTop = this._sc[scKey + '#' + el.id] || 0; }); }, 0);
@@ -2094,10 +2221,12 @@ class Component extends DCLogic {
     const msgVals = { msgOn:!!MS, msgCau: !!MS && !!MS.cau, msgCls: MS && MS.cau ? 'st cau' : 'tm', msgKey: MS ? MS.key : '', msgText: MS ? (msgShortNow ? MS.short : MS.full) : '',
       msgAlert: MS && MS.alert ? (MS.say || MS.full) : '', msgStatus: MS && !MS.alert ? MS.full : '' };
     // direct labels at the right end of the Total and sound chip curves, kept apart (DATA-22, DATA-29)
-    const wellH = (() => { try { return document.querySelector('.gcard>.well').clientHeight || 300; } catch (e) { return 300; } })();
+    const wellH = (() => { try { return document.querySelector('.gcard .pn').clientHeight || 300; } catch (e) { return 300; } })();
+    // whole chips in the chip row (it shows no cut chip; 2026-12-14)
+    const nVis = (() => { try { const el = document.querySelector('.chips'), c = el && el.children[0]; return c && c.offsetWidth ? Math.max(1, Math.floor((el.clientWidth + 8) / (c.offsetWidth + 8))) : 4; } catch (e) { return 4; } })();
     const yTot = cl(this.Y(this.eqAt(shown, 19000)), 0.04, 0.96), yChip = cl(this.Y(this.chipAt(chip, 19000)), 0.04, 0.96), gapL = Math.min(0.45, 26 / wellH);
     const dlTot = (yTot * 100).toFixed(1) + '%', dlChip = ((Math.abs(yChip - yTot) < gapL ? (yChip >= yTot ? Math.min(0.96, yTot + gapL) : Math.max(0.04, yTot - gapL)) : yChip) * 100).toFixed(1) + '%';
-    return {
+    const V = {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
@@ -2121,7 +2250,7 @@ class Component extends DCLogic {
       eqPath, chipPath, showChip:abA && !s.exactChip && maxErr > 0.05,
       exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk && s.probe !== 'checking', exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState(s.exactChip && s.spec === 'chip' ? { exactChip:false, spec:'off', hold:false } : { exactChip:!s.exactChip }); },
       measPath, targetPath, afterPath, dlBefore, dlTarget,
-      nodes, specOn, specPath, specLine, specModes, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
+      nodes, specOn, specPath, specLine, specModes, specVis, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display (Automatic, Night, Day)
       // one tap switches Night and Day (PLAT-31); Automatic stays in Car setup, Display and driving
@@ -2135,8 +2264,9 @@ class Component extends DCLogic {
       saveErr: s.fault === 'save', lcOver: cz.lc, probeWait: isTune && s.probe === 'checking', dlTot, dlChip, lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
       bHintHdr: msgK === 'bhint', bgNoteHdr: msgK === 'bg', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
       // "to" in ranges, no dash (TELL-47, COPY-25)
-      bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + ' to ' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
-      chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
+      // the chips in view of one row that scrolls sideways, in the frequency order (DATA-44, COMP-67), as the app
+      bandCount: (B.length > nVis ? 'Bands ' + (Math.min(s.chipRow, B.length - nVis) + 1) + ' to ' + Math.min(B.length, Math.min(s.chipRow, B.length - nVis) + nVis) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (B.length > 1 ? ', by frequency' : '') + (used >= 16 ? ': the chip is full' : ''),
+      chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollLeft / (c.offsetWidth + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
       hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { const from = split ? s.bank : 'front', to = o[0] === 'linked' ? 'front' : o[0], mem = Object.assign({ front:s.sel, rear:s.sel }, s.selBk, { [from]:s.sel }), n = (to === 'rear' ? s.bandsR : s.bands).length, ns = Math.max(0, Math.min(mem[to], n - 1)); this.setState({ eqMode: o[0] === 'linked' ? 'linked' : 'split', bank:to, sel:ns, selBk:mem }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls:'tiles',
@@ -2153,9 +2283,11 @@ class Component extends DCLogic {
       gMove:e => { if (s.drag === null) return; const gr = this._grab || { x0:e.clientX, y0:e.clientY, dx:0, dy:0, go:true };
         // touch slop: 8 dp before the band moves; then the handle keeps the point where the finger took it
         if (!gr.go) { if (Math.hypot(e.clientX - gr.x0, e.clientY - gr.y0) < 8) return; gr.go = true; this._dragged = true; this.setState({ sel:s.drag }); }
-        const r = e.currentTarget.getBoundingClientRect(); const fx = cl((e.clientX - gr.dx - r.left) / r.width, 0, 1), fy = cl((e.clientY - gr.dy - r.top) / r.height, 0, 1);
+        // 1:1 in the plot box (+15 to −15 dB, the handles' box): the point is where the finger is, plus the offset it was taken at
+        const r = (e.currentTarget.querySelector('.pn') || e.currentTarget).getBoundingClientRect(); const fx = cl((e.clientX - gr.dx - r.left) / r.width, 0, 1), fy = cl((e.clientY - gr.dy - r.top) / r.height, 0.1, 0.9);
         this.upd(s.drag, { f:cl(Math.round(20 * Math.pow(1000, fx)), 20, 20000), g:cl(Math.round((0.5 - fy) * 30 * (exact ? 10 : 1)) / (exact ? 10 : 1), -12, 12) }); },
-      gUp:() => { this._grab = null; if (s.drag !== null) this.setState({ drag:null }); },
+      // the chip row moves to the dragged band only when the drag ends: nothing moves under the finger (owner 2026-12-14)
+      gUp:() => { this._grab = null; if (s.drag !== null) { const d = s.drag; this.setState({ drag:null }); this.showChip(d); } },
       addDis: used >= 16, addOn: B.length > 0 && used < 16, addBand:() => { const ed = [20].concat(B.map(b => b.f).sort((a, b) => a - b), [20000]); let gi = 0; for (let i = 1; i < ed.length - 1; i++) if (ed[i + 1] / ed[i] > ed[gi + 1] / ed[gi]) gi = i;
         // the new band goes in the middle of the widest free gap (log scale), so it never covers another band (review 2026-12-13)
         const nb2 = { t:'pk', f:Math.round(Math.sqrt(ed[gi] * ed[gi + 1])), g:0, q:1.4, on:true }; if (used + 1 > 16) return; const r = this.sortB(B.concat([nb2]), [nb2]); this.setState({ [bkey]:r.bands, sel:r.idx[0] }); this.showChip(r.idx[0]); },
@@ -2253,7 +2385,8 @@ class Component extends DCLogic {
       // pack 1 (HighBar 13.4.2 audit)
       scrimCls: s.dlgOut ? 'scrim out' : 'scrim', motionAttr: rmNow ? 'reduced' : 'system', motions, contrasts, textSps, contrastAttr:s.contrast || 'standard', textAttr:s.textSp || 'standard', calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
       linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, nodeOff,
-      mainCls:'main' + (linkLost ? ' stale' : ''), abHead: full, hidnHead: basic, abHeadCls: 'seg',
+      mainCls:'main' + (linkLost ? ' stale' : '') + (isTune ? (fsScroll ? ' tscroll' : ' tcomp') : '') + (isTune && !hkAmp && fsBig ? ' tbank' : '') + (isTune && chipSpecOff ? ' tchipoff' : '') + (s.fsk * 22 >= 26 ? ' tvhead' : ''), abHead: full, hidnHead: basic, abHeadCls: 'seg',
+      fskVar: String(s.fsk), fontSizes: [[1,'1.0'],[1.25,'1.25'],[2,'2.0']].map(o => ({ label:o[1], on:pr(s.fsk === o[0]), go:() => this.setState({ fsk:o[0] }) })),
       vDis: wOff, applyADis: wOff, deleted, hasDeleted: deleted.length > 0 && s.screen === 'pre',
       locNo, locText, locAsk, allowLoc:() => { if (s.locPerm === 'unasked') this.setState({ fault:'none' }); else if (s.locPerm === 'refused') this.setState({ locPerm:'blocked' }); }, locPre, locPreText, locFixLabel,
       eqAria, autoAria, pfAria, meterVT: (mv == null ? 'No reading' : mv + '%') + ', target 55 to 77' + '%', measVT: s.meas + ' of 5 positions',
@@ -2262,6 +2395,15 @@ class Component extends DCLogic {
       noHk: noHk && spkTab === 'hk', noHkText:'No factory Harman Kardon (HK) amp found. Check Car setup, then This car, then Amplifier.', hkOk: !(noHk && spkTab === 'hk'),
       p2bOff: !s.p2b.on, spdOff: !spdOn || wOff, spdWhy: !spdOn
     };
+    // the key line shows what is drawn; with no spectrum and a caution, the caution takes its place (the curves have direct
+    // labels; head unit 2026-12-14: no spectrum key without the capture consent)
+    V.keyOn = V.specOn || !(V.capCall || V.readoutBad || V.capAsk || V.capBlocked || V.probeWait || V.exactDis || V.lcOver || V.micNoSpec || V.micSpecDead || V.capIdle);
+    // band Undo keeps its room when there is nothing to undo, so nothing moves (NAV-43)
+    // the reason of the off Sound chip segment keeps its line in both views (10.26), as the app
+    V.chipOffRow = V.isTune && !this.state.exactChip; V.chipOffCls = 'why plate' + (V.full ? '' : ' hid');
+    V.tuneWellCls = V.tuneWellCls + ' twell';
+    V.undoCls = 'lnk' + (V.canUndoBand ? '' : ' ghost'); V.undoTi = V.canUndoBand ? '0' : '-1'; V.undoAh = V.canUndoBand ? 'false' : 'true';
+    return V;
   }
 }
 </script>

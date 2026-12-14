@@ -120,13 +120,16 @@ class UiMemory { val speakerScroll = List(4) { androidx.compose.foundation.Scrol
 val LocalMemory = androidx.compose.runtime.staticCompositionLocalOf { UiMemory() }
 
 @Composable
-fun AppRoot(c: Controller, s: UiState, host: Host) {
+fun AppRoot(c: Controller, s: UiState, host: Host,
+            /** The scroll positions that outlive a screen; a test passes its own to read them (no scroll during a drag, 2026-12-14). */
+            memoryForTest: UiMemory? = null) {
     // Contrast "More" (or Android's high contrast) and Text spacing "Wider" are variants of the same tokens (COL-19, A11Y-35)
     NightDrive(s.night, more = s.contrastHigh, spacing = s.textSpacing) {
         val p = LocalPal.current
         // read in the draw phase only: the cabin light redraws at the spectrum rate without recomposing the screens
         val amb = c.ambient.collectAsState()
-        val memory = remember { UiMemory() }
+        val own = remember { UiMemory() }
+        val memory = memoryForTest ?: own
         val tip = remember { mutableStateOf<String?>(null) }
         // focus goes back to the control that opened a dialog when it closes (COMP-09, A11Y-21)
         var opener by remember { mutableStateOf<androidx.compose.ui.focus.FocusRequester?>(null) }

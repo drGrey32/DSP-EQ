@@ -80,6 +80,19 @@ open class ScreensTest {
     @Test fun presetsTrash() = shot("presets-trash", base(true).copy(screen = Screen.PRESETS, trash = listOf(3 to Preset("x", "Old night drive", PresetKind.USER, emptyList()))))
     @Test fun tuneDay() = shot("tune-day", base(false))
     @Test fun tuneNoCapture() = shot("tune-nocapture", base(true).copy(captureAllowed = false))
+    /** The first view on the head unit (2026-12-14): no capture consent, in Full and with an Undo message, Basic and Full. */
+    @Test fun tuneNoCaptureFull() = shot("tune-nocapture-full", base(true).copy(captureAllowed = false, full = true))
+    @Test fun tuneNoCaptureUndo() = shot("tune-nocapture-undo", base(true).copy(captureAllowed = false, toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun tuneNoCaptureFullUndo() = shot("tune-nocapture-full-undo", base(true).copy(captureAllowed = false, full = true, toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun tuneUndoBasic() = shot("tune-undo-basic", base(true).copy(toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    /** The states of the design comparison (2026-12-14): consent with a live Media spectrum, Basic and Full; band 1 deleted with its
+     *  Undo message (the preset is changed). */
+    private val media get() = com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(240) { 20 * Math.pow(1000.0, it / 239.0) },
+        FloatArray(240) { (-34 - 10 * Math.log10(1 + it / 40.0) + 6 * Math.sin(it / 7.0) + 3 * Math.sin(it * 1.7)).toFloat() })
+    @Test fun tuneCapBasic() = shot("tune-cap-basic", base(true), media)
+    @Test fun tuneCapFull() = shot("tune-cap-full", base(true).copy(full = true), media)
+    @Test fun tuneDelUndoBasic() = shot("tune-del-undo-basic", base(true).copy(bands = base(true).bands.drop(1), toast = com.soundstage.dsp.state.Toast("Deleted band 1") {}, undoCount = 1), media)
+    @Test fun tuneDelUndoFull() = shot("tune-del-undo-full", base(true).copy(full = true, bands = base(true).bands.drop(1), toast = com.soundstage.dsp.state.Toast("Deleted band 1") {}, undoCount = 1), media)
     /** CarPlay blocks capture: Media stays chosen and the sound chip's 16 bands are drawn, with their key (review 2026-12-12). */
     @Test fun tuneCaptureBlocked() = shot("tune-blocked", base(true).copy(spectrumNote = "This app blocks capture: sound chip spectrum shown."),
         com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.CHIP, DoubleArray(16) { Controller.DEFAULT_FC[it].toDouble() }, FloatArray(16) { -30f - 2f * it }))

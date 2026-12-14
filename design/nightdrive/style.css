@@ -711,3 +711,86 @@ body{margin:0}
 .hid{visibility:hidden}
 /* the HK amp wait text keeps 2 lines, so Read again does not move at the end state */
 .hkwait>.st{min-height:calc(2*var(--lh-note)*var(--fs-cap))}
+
+/* ---- 2026-12-14: the head unit as the owner sees it, and Tune takes the room (owner, head-unit photos at font size 1.25) ---- */
+/* the review frame: the 1333 × 800 dp panel; the FYT status bar (67 dp) and dock (93 dp) are the system's (PLAT-33), around the app area */
+.hu{--hu-bar:oklch(.04 .002 265);--hu-ink:oklch(.93 .003 265);--hu-ink2:oklch(.78 .005 265);--hu-tile:oklch(.24 .006 265);--hu-top:67px;--hu-app:640px;--hu-dock:93px;--hu-ic:28px;--hu-tile-s:60px;--hu-t1:1.5rem;--hu-t2:1.125rem;
+  --hu-gap:24px;--hu-gap-s:8px;--hu-r:18px;--hu-fw:560;--hu-fw-n:450;
+  width:1333px;height:800px;display:grid;grid-template-rows:var(--hu-top) var(--hu-app) var(--hu-dock);background:var(--hu-bar);color:var(--hu-ink);font-weight:var(--hu-fw-n);
+  font-family:"Inter","Inter fallback",sans-serif;font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
+.hu-bar{display:flex;align-items:center;gap:var(--hu-gap);padding:0 var(--hu-gap)}
+.hu-grow{flex:1}
+.hu-ic,.hu-t2{display:inline-flex;align-items:center;gap:var(--hu-gap-s)}
+.hu-bar svg{width:var(--hu-ic);height:var(--hu-ic);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.hu-t1{font-size:var(--hu-t1);font-weight:var(--hu-fw)}
+.hu-t2{font-size:var(--hu-t2);color:var(--hu-ink2)}
+.hu-dock{display:flex;align-items:center;justify-content:center;gap:var(--hu-gap)}
+.hu-dock i{width:var(--hu-tile-s);height:var(--hu-tile-s);border-radius:var(--hu-r);background:var(--hu-tile)}
+/* Tune up to font size 1.3 (.tcomp): no scroll; the graph well takes the room the 2 band rows leave. The spectrum row is at the top of the
+   well, above the plot; it has one height for the font size and the car (2 caption lines or a control; one more row for Linked/Front/Rear
+   and for the sound chip reason), so the plot never moves */
+.gcard{--lh-cap:calc(1.25rem*var(--fsk));--hs-bank:0px;--hs-chip:0px;--hs0:max(var(--h-control),calc(2*var(--lh-cap)));--hs:calc(var(--hs0) + var(--hs-bank) + var(--hs-chip));--hr:20px;
+  --ptop:calc(var(--sp-tight) + var(--hs) + var(--hr));--pbot:max(var(--hr),calc(var(--lh-cap) + var(--sp-tight)/2));--gut:calc(48px*var(--fsk))}
+.tbank .gcard{--hs-bank:calc(var(--sp-tight) + var(--h-control))}
+.tchipoff .gcard{--hs-chip:calc(var(--sp-tight) + var(--lh-cap))}
+.tcomp .gcard{flex:1 1 0;min-height:0;display:block;padding:0 0 0 var(--gut);margin-bottom:calc(var(--sp-control-inset) - var(--sp-group))}
+.tcomp .gcard>.well{height:100%;min-height:0}
+.tcomp .gtools{position:absolute;z-index:3;top:var(--sp-tight);left:calc(var(--gut) + var(--sp-tight));right:var(--sp-tight);flex-wrap:nowrap;gap:var(--sp-group)}
+.tcomp .gtools .legend{min-width:0;min-height:var(--hs0);justify-content:center}
+.gtools .mline{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight);min-width:0}
+.gtools .keyrow{row-gap:0}
+.gtools .st{line-height:var(--lh-cap)}
+/* a caution and its buttons on one line: the buttons keep their width, the text wraps between words in the room they leave */
+.cact{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;max-width:100%}
+.cact>.st{flex:0 1 auto;min-width:0}
+.cact>.btn,.cact>.tipw{flex-shrink:0}
+/* the plot box is the +15 to −15 dB box: the +12 to −12 dB plot is --ptop under the well top and --pbot over its bottom */
+.twell{container-type:size}
+.pclip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.pbox{--ph:calc(100cqh - var(--ptop) - var(--pbot));position:absolute;left:0;right:0;top:calc(var(--ptop) - var(--ph)/8);height:calc(var(--ph)*1.25)}
+/* the svg is the plot itself (+12 to −12 dB: 40 to 360 of the 400 units of the curve box); the curves and the spectrum draw past it, clipped by the well */
+.pplot{position:absolute;left:0;right:0;top:var(--ptop);bottom:var(--pbot)}
+.pplot>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.twell>.ax.x{bottom:calc(var(--sp-tight)/2)}
+.twell>.ax.x[style*="transform:none"]{margin-left:var(--sp-related)}
+.twell>.ax.x[style*="translateX(-100%)"]{margin-left:calc(0px - var(--sp-related))}
+/* from font size 1.3 (.tscroll) the screen scrolls; the controls are above the well and the plot keeps 300 dp (A11Y-13) */
+.main.tscroll{overflow-y:auto}
+.tscroll .gcard{flex:0 0 auto;gap:var(--sp-group);padding-bottom:0;--hr:calc(20px*var(--fsk));--ptop:calc(var(--sp-tight) + var(--hr));--plot-l:300px}
+.tscroll .gcard>.well{flex:0 0 auto;height:calc(var(--ptop) + var(--plot-l) + var(--pbot))}
+.tscroll .bcard{flex-shrink:0}
+.tscroll .brow{flex-wrap:wrap}
+/* the bands area: 2 rows, a hairline and 12 dp above and under it (the graph's margin) */
+.bcard{height:auto;flex-shrink:0;display:flex;flex-direction:column;gap:var(--sp-related);padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep);--hair:1px;
+  --chipw:calc(2*(var(--sp-control-inset) - 16px*(var(--fsk) - 1)) + 24px*var(--fsk) + 3*(var(--sp-related) - 16px*(var(--fsk) - 1)) + var(--sp-tight) + 6.1*var(--fs-body))}
+.brow{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
+.b1{min-height:max(var(--h-control),calc(2*var(--lh-cap,calc(1.25rem*var(--fsk)))))}
+.b2{min-height:calc(var(--h-control) + var(--sp-related));gap:var(--sp-related)}
+.b2>.tiles{flex:1 1 0;min-width:0;margin-left:var(--sp-related)}
+.bcard .cntline{flex:0 0 auto;min-height:0}
+.bcard .cntrow{min-height:0}
+.lnk.ghost{visibility:hidden}
+.chipw{flex:1 1 0;min-width:0}
+.chips{display:flex;flex-wrap:nowrap;gap:var(--sp-related);overflow-x:auto;overflow-y:hidden;height:var(--h-control);max-width:100%}
+@supports (width:round(down,100px,7px)){.chips{width:calc(round(down,100% + var(--sp-related),var(--chipw) + var(--sp-related)) - var(--sp-related) + var(--hair))}}
+.chips>.bchip{flex:0 0 var(--chipw);width:var(--chipw);min-height:0;height:var(--h-control)}
+.btype{display:flex;align-items:center;flex-shrink:0}
+/* the type names break between their words; 5 equal segments as wide as the longest word ("shelf", "Notch"; COMP-15), as the app */
+.btype .seg{width:calc(5*(3.1*var(--fs-cap) + 2*var(--sp-tight)) + 2*var(--sp-tight));grid-auto-columns:minmax(0,1fr)}
+.btype .seg button{white-space:normal;line-height:var(--lh-value)}
+.b2 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:var(--sp-related);align-items:center}
+.b2 .vt{min-height:calc(var(--h-control) + var(--sp-related));padding:0 var(--sp-related)}
+.b2 .vt .vc{min-height:var(--h-control)}
+.tvhead .b2 .vt .vnum{font-size:var(--fs-head);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
+.tvhead .b2 .vt .u{font-size:var(--fs-cap)}
+.spst>.seg{justify-self:start}
+/* the caption line height (the app's T.cap, 20 sp × font size) for every Tune part */
+.app{--lh-cap:calc(1.25rem*var(--fsk))}
+/* the type toggletip opens above the frequency labels at the bottom of the well, at the right edge (a floating layer over the plot only) */
+.btype .tipbox{left:auto;right:0}
+.btype .tipbox.up{bottom:calc(100% + 2*var(--sp-control-inset) + var(--lh-cap) + var(--sp-tight))}
+/* the rail keeps its own 12 dp inset: the work area starts at the rail, as the app (window inset only at the far side; 2026-12-14) */
+.app[data-side=left] .main{padding-left:0}
+.app[data-side=right] .main{padding-right:0}
+/* the chooser name in 2 lines keeps the 48 dp header (the browser sets the name about 5 % wider than the head unit, which keeps it on one line) */
+.head.hbig .chooser .cname{line-height:calc(var(--lh-value) - .15)}

@@ -323,7 +323,10 @@ class RuleLogic17 {
         assertTrue("sub-value ${arcmin(T.sub.fontSize.value)}", arcmin(T.sub.fontSize.value) >= 16)
         assertTrue("value ${arcmin(T.value.fontSize.value)}", arcmin(T.value.fontSize.value) >= 16)
         val comp = ui("Components.kt")
-        assertTrue("value tiles at the sub-value size", comp.contains("ValueUnit(value, unit, T.sub,"))
+        assertTrue("value tiles at the sub-value size", comp.contains("ValueUnit(value, unit, if (compact) tileValueStyle(fsk()).trim() else T.sub,"))
+        // the compact tile (Tune up to font size 1.3): 16 arcmin or more at every Android font size (owner 2026-12-14)
+        listOf(1f, 1.1f, 1.15f, 1.25f, 1.3f).forEach { k -> val sp = com.soundstage.dsp.ui.tileValueStyle(k).fontSize.value * k
+            assertTrue("compact tile at font size $k: ${arcmin(sp)}", arcmin(sp) >= 16) }
         assertTrue("stepper values at the sub-value size", comp.contains("if (small) T.head else T.sub"))
     }
 
@@ -494,7 +497,8 @@ class RuleLogic17 {
 
     @Test fun `DATA-39 the graph has a fixed gain axis`() {
         val tune = ui("TuneScreen.kt")
-        assertTrue("±15 dB, not from the data", tune.contains("private fun yOf(db: Double) = (0.5 - db / 30).toFloat()"))
+        // +12 to −12 dB over the plot, not from the data (the plot takes the room of the well, owner 2026-12-14)
+        assertTrue("±12 dB, not from the data", tune.contains("private fun yOf(db: Double) = (0.5 - db / 24).toFloat()"))
         assertTrue("fixed axis labels", tune.contains("listOf(12, 6, 0, -6, -12).filter { all || it % 12 == 0 }.forEach"))
         assertTrue("fixed frequency axis 20 Hz to 20 kHz", tune.contains("private fun xOf(f: Double) = (log10(f / 20) / 3).toFloat()"))
     }
@@ -558,11 +562,13 @@ class RuleLogic17 {
 
     @Test fun `SURF-24 text over the spectrum sits on a solid plate`() {
         val tune = ui("TuneScreen.kt")
-        // no text over the spectrum at all (review 2026-12-12): the source, its key, the cautions and Live sit in the line above
-        // the well; inside the well only the handle numbers, on their band colour
-        val well = tune.substring(tune.indexOf("// ---- graph well"), tune.indexOf("// axis labels"))
-        assertTrue("the line above the graph comes first", tune.indexOf("the line above the graph") in 0 until tune.indexOf("// ---- graph well"))
-        listOf("Status(", "notes", "LiveTag(", "legend").forEach { assertTrue("no $it inside the well", !well.contains(it)) }
+        // no text over the spectrum (review 2026-12-12): inside the plot only the handle numbers, on their band colour, and the
+        // direct labels on a well plate. The spectrum row (key, cautions, Live) is at the top of the well, above the plot
+        // (owner 2026-12-14): the spectrum reaches at most the +12 dB line (0 dBFS), so the row stands on the well colour only
+        val plot = tune.substring(tune.indexOf("// the plot: grid, spectrum, curves"), tune.indexOf("// the frequency labels in the room under"))
+        listOf("Status(", "notes", "LiveTag(", "legend", "overlay").forEach { assertTrue("no $it inside the plot", !plot.contains(it)) }
+        assertTrue("the row is above the plot: ptop = the row and a handle", tune.contains("ptop = S.tight + hs + r"))
+        assertTrue("0 dBFS at the +12 dB line", tune.contains("val h15 = size.height * 1.25f; val top15 = -size.height * 0.125f"))
         themes.forEach { (th, p) -> assertEquals("$th well opaque", 1f, p.well.alpha, 0f)
             assertTrue("$th captions on the plate", ratio(p.muted, p.well) >= 4.5 && ratio(p.text2, p.well) >= 4.5) }
     }

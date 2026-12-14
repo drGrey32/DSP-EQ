@@ -1,4 +1,4 @@
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":640}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1333,"height":800}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -36,8 +36,12 @@ class Component extends DCLogic {
       layer:'basic', tip:null, usbIn:true, menu:false,
       // 2026-12-13 fix pass: header message repeat count and short form (TELL-55, STATE-28); direct chip access probe (J1, J9);
       // HK amp wait (J6); notification permission (NAV-26); auto-tune save (J4); presets search and backup (J8, J9)
-      saveErrN:0, msgShort:null, bgNote:false, probe:'ok', hkAskAt:0, hkSent:{}, notifPerm:'unasked', autoSaved:'', mLeft:null, manyP:false, pq:'', exported:'', startTry:0, tryBusy:false, roadHold:false
+      saveErrN:0, msgShort:null, bgNote:false, probe:'ok', hkAskAt:0, hkSent:{}, notifPerm:'unasked', autoSaved:'', mLeft:null, manyP:false, pq:'', exported:'', startTry:0, tryBusy:false, roadHold:false,
+      // 2026-12-14 (owner, head-unit photos): the Android font size of the owner's head unit is the start state; Design review can set 1.0, 1.25 or 2.0
+      fsk:1.25
     };
+    // the review tools set the font size the same way as the Design review control (no style override, so the layout follows it)
+    try { if (typeof window !== 'undefined') window.__ndFsk = k => this.setState({ fsk:+k }); } catch (e) {}
     // Undo has no timer (A11Y-26): the toast stays until the next edit, a preset load or Close. A bank change keeps it (STATE-07).
     const QUIET = ['nameSmall','specT','amb','now','heldN','tip','tipOut','menu','menuOut','sigDone','sigCount','sigSeen','dlgOut','msgShort','probe','roadN'];
     const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','surround','seat','pf','amp','exactChip'];
@@ -89,9 +93,9 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearTimeout(this._mT); clearTimeout(this._tT); clearTimeout(this._pr); clearTimeout(this._try); clearInterval(this._iv); clearInterval(this._li); clearInterval(this._ni); clearInterval(this._bt); clearTimeout(this._t); clearTimeout(this._sig); clearTimeout(this._vc); clearTimeout(this._sv1); clearTimeout(this._sv2); clearTimeout(this._hr1); clearTimeout(this._hr2); }
   // app-made scrolls animate 250 ms ease-in-out; instant with reduced motion (MOT-30)
-  scrollEl(el, top) { if (!el) return; const rm = this._rm || this.state.motion !== 'system', from = el.scrollTop, d = top - from;
-    if (rm || !d || typeof requestAnimationFrame === 'undefined') { el.scrollTop = top; return; } const t0 = Date.now();
-    const step = () => { const k = Math.min(1, (Date.now() - t0) / 250), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el.scrollTop = from + d * e; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  scrollEl(el, top, x) { if (!el) return; const P = x ? 'scrollLeft' : 'scrollTop', rm = this._rm || this.state.motion !== 'system', from = el[P], d = top - from;
+    if (rm || !d || typeof requestAnimationFrame === 'undefined') { el[P] = top; return; } const t0 = Date.now();
+    const step = () => { const k = Math.min(1, (Date.now() - t0) / 250), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; el[P] = from + d * e; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
   // header message (TELL-55): the text has at most 2 lines; when the full text needs more, the short form shows (the full text stays the spoken text);
   // when the slot grows again, the full text is tried again
   fitMsg() { if (typeof document === 'undefined') return; const el = document.querySelector('.tslot [data-k]'), sl = document.querySelector('.tslot'); if (!el || !sl) return;
@@ -103,8 +107,9 @@ class Component extends DCLogic {
   // direct chip access: "Checking" until the probe answers (J1, J9); the design answers after 2.5 s
   startProbe(result) { clearTimeout(this._pr); this.setState({ probe:'checking' }); this._pr = setTimeout(() => this.setState({ probe:result }), 2500); }
   // the selected band's chip comes into view after an add or a pick on the graph
+  // the band chips are one row that scrolls sideways (2026-12-14): the chip comes into view, the row moves only when it is not
   showChip(i) { setTimeout(() => { const box = typeof document !== 'undefined' && document.querySelector('.chips'); if (!box || !box.children[i]) return;
-    const c = box.children[i], top = c.offsetTop - box.offsetTop; if (top < box.scrollTop) this.scrollEl(box, top); else if (top + c.offsetHeight > box.scrollTop + box.clientHeight) this.scrollEl(box, top + c.offsetHeight - box.clientHeight); }, 0); }
+    const c = box.children[i], x = c.offsetLeft - box.offsetLeft; if (x < box.scrollLeft) this.scrollEl(box, x, true); else if (x + c.offsetWidth > box.scrollLeft + box.clientWidth) this.scrollEl(box, x + c.offsetWidth - box.clientWidth, true); }, 0); }
   // a loading state shows only after 500 ms, then for at least 500 ms (STATE-03); work takes ms
   slow(key, ms, done, t1, t2) { this.setState({ [key]:'wait' }); clearTimeout(this[t1]); clearTimeout(this[t2]); let shownAt = 0;
     this[t1] = setTimeout(() => { shownAt = Date.now(); this.setState({ [key]:'show' }); }, 500);
@@ -290,9 +295,11 @@ class Component extends DCLogic {
     // the chip spectrum needs direct chip access (exact filters): off with its reason (COMP-06)
     const chipSpecOff = !s.exactChip;
     const specShown = o => full || o[0] === 'off' || o[0] === 'post' || o[0] === s.spec, SPM = [['off','Off'],['post','Media'],['mic','Microphone'],['chip','Sound chip']], specGhost = SPM.filter(o => !specShown(o)).map(o => o[1]);
-    // Basic keeps the hidden sources as unseen buttons in the same control, so every segment keeps the widest width and nothing moves (COMP-15, NAV-43)
+    // Basic shows Off and Media (and a source chosen in Full) over an unseen twin of the Full control, so the controls after it keep their
+    // place (NAV-43); each control has equal segments (COMP-15), as the app (2026-12-14: the twin's empty track showed in Basic)
     const specModes = SPM.map(o => ({ cls: specShown(o) ? '' : 'ghost', ti: specShown(o) ? '0' : '-1', ah: specShown(o) ? 'false' : 'true', label:o[1], on:pr(s.spec === o[0]), dis: o[0] === 'chip' && chipSpecOff,
       go:() => this.setState(o[0] === 'mic' && s.micPerm === 'unasked' ? { spec:'mic', micPerm:'ok' } : (o[0] === 'off' ? { spec:'off', hold:false } : { spec:o[0] })) }));
+    const specVis = specModes.filter(o => o.cls !== 'ghost');
     // strip content by screen
     let readoutVal = '', readoutBad = false, measPath = '', targetPath = '', afterPath = '', dlBefore = '', dlTarget = '';
     if (isAuto && s.step === 3) {
@@ -308,12 +315,14 @@ class Component extends DCLogic {
     // with the HK amp the head-unit sub output does nothing (owner test 2026-12-06): no Sub tab
     // the chooser takes the room left on Tune with Linked/Front/Rear and from font size 1.2 (10.26). No reserved message line (owner 2026-12-13, LAYOUT-14):
     // the header has room for a message only when the chooser has its fixed width; else the message takes a place in the screen (msgIn)
-    const fsBig = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.2; } catch (e) { return false; } })();
+    const fsBig = s.fsk >= 1.2;
     const hkAmp = s.amp === 'hk', spkTab = hkAmp && s.spkTab === 'sub' ? 'align' : s.spkTab;
     const hBig = fsBig || (isTune && !hkAmp), msgHead = !hBig, msgIn = hBig;
     // LAYOUT-06 (2026-12-13): from font size 1.2 the header has no room for Linked/Front/Rear: it goes under the spectrum controls;
     // from font size 1.5 the header has 2 rows (the chooser and Revert, then A/B, the view and Save), so the chooser keeps its longest word
-    const fsHuge = (() => { try { return parseFloat(getComputedStyle(document.querySelector('.app')).getPropertyValue('--fsk')) >= 1.5; } catch (e) { return false; } })();
+    const fsHuge = s.fsk >= 1.5;
+    // Tune fits the app area up to font size 1.3 and never scrolls there; from 1.3 it scrolls (owner 2026-12-14, A11Y-13)
+    const fsScroll = s.fsk > 1.3;
     // each scroll area keeps its place per screen and tab (NAV-04): Speakers tabs, the Presets list, the System tabs
     this._sc = this._sc || {}; const scKey = s.screen + '/' + (s.screen === 'spk' ? spkTab : s.screen === 'sys' ? s.sysTab : s.screen === 'fx' ? s.fxTab : '');
     if (scKey !== this._scLast) setTimeout(() => { if (typeof document === 'undefined') return; document.querySelectorAll('.app .scroll[id]').forEach(el => { el.scrollTop = this._sc[scKey + '#' + el.id] || 0; }); }, 0);
@@ -750,10 +759,12 @@ class Component extends DCLogic {
     const msgVals = { msgOn:!!MS, msgCau: !!MS && !!MS.cau, msgCls: MS && MS.cau ? 'st cau' : 'tm', msgKey: MS ? MS.key : '', msgText: MS ? (msgShortNow ? MS.short : MS.full) : '',
       msgAlert: MS && MS.alert ? (MS.say || MS.full) : '', msgStatus: MS && !MS.alert ? MS.full : '' };
     // direct labels at the right end of the Total and sound chip curves, kept apart (DATA-22, DATA-29)
-    const wellH = (() => { try { return document.querySelector('.gcard>.well').clientHeight || 300; } catch (e) { return 300; } })();
+    const wellH = (() => { try { return document.querySelector('.gcard .pn').clientHeight || 300; } catch (e) { return 300; } })();
+    // whole chips in the chip row (it shows no cut chip; 2026-12-14)
+    const nVis = (() => { try { const el = document.querySelector('.chips'), c = el && el.children[0]; return c && c.offsetWidth ? Math.max(1, Math.floor((el.clientWidth + 8) / (c.offsetWidth + 8))) : 4; } catch (e) { return 4; } })();
     const yTot = cl(this.Y(this.eqAt(shown, 19000)), 0.04, 0.96), yChip = cl(this.Y(this.chipAt(chip, 19000)), 0.04, 0.96), gapL = Math.min(0.45, 26 / wellH);
     const dlTot = (yTot * 100).toFixed(1) + '%', dlChip = ((Math.abs(yChip - yTot) < gapL ? (yChip >= yTot ? Math.min(0.96, yTot + gapL) : Math.max(0.04, yTot - gapL)) : yChip) * 100).toFixed(1) + '%';
-    return {
+    const V = {
       themeAttr: s.theme === 'auto' ? 'night' : s.theme, side:s.side, themes, sides,
       goTune:go('tune'), goFx:go('fx'), goSpk:go('spk'), goAuto:go('auto'), goPre:go('pre'), goSys:go('sys'),
       cur:{ tune:s.screen === 'tune' ? 'page' : 'false', spk:s.screen === 'spk' ? 'page' : 'false', auto:s.screen === 'auto' ? 'page' : 'false', fx:s.screen === 'fx' ? 'page' : 'false', pre:s.screen === 'pre' ? 'page' : 'false', sys:s.screen === 'sys' ? 'page' : 'false' },
@@ -777,7 +788,7 @@ class Component extends DCLogic {
       eqPath, chipPath, showChip:abA && !s.exactChip && maxErr > 0.05,
       exactS:pr(s.exactChip), exactLabel: s.exactChip ? 'On' : 'Off', exactDis:!s.i2cOk && s.probe !== 'checking', exactSwDis:!s.i2cOk || wOff, toggleExact:() => { if (s.i2cOk) this.setState(s.exactChip && s.spec === 'chip' ? { exactChip:false, spec:'off', hold:false } : { exactChip:!s.exactChip }); },
       measPath, targetPath, afterPath, dlBefore, dlTarget,
-      nodes, specOn, specPath, specLine, specModes, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
+      nodes, specOn, specPath, specLine, specModes, specVis, specGhost, specGhostOn: specGhost.length > 0, ambOp:(0.45 + 0.55 * (s.amb || 0.6)).toFixed(3),
       isNight: (s.theme === 'auto' ? 'night' : s.theme) === 'night', isDay: (s.theme === 'auto' ? 'night' : s.theme) === 'day',
       // one theme control (NAV-07): the tile shows the current theme and opens Car setup, Display (Automatic, Night, Day)
       // one tap switches Night and Day (PLAT-31); Automatic stays in Car setup, Display and driving
@@ -791,8 +802,9 @@ class Component extends DCLogic {
       saveErr: s.fault === 'save', lcOver: cz.lc, probeWait: isTune && s.probe === 'checking', dlTot, dlChip, lcOverText:'The Speakers high-pass (' + s.hpf.front + NB + 'Hz) is higher than the Low cut.',
       bHintHdr: msgK === 'bhint', bgNoteHdr: msgK === 'bg', notPre: s.screen !== 'pre', retrySave:() => this.setState({ fault:'none' }), chipDashed: abA && !s.exactChip && maxErr > 0.05,
       // "to" in ranges, no dash (TELL-47, COPY-25)
-      bandCount: (B.length > 4 ? 'Bands ' + (Math.min(s.chipRow * 2, B.length - 4) + 1) + ' to ' + Math.min(B.length, s.chipRow * 2 + 4) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (used >= 16 ? ': the chip is full' : ''),
-      chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollTop / (c.offsetHeight + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
+      // the chips in view of one row that scrolls sideways, in the frequency order (DATA-44, COMP-67), as the app
+      bandCount: (B.length > nVis ? 'Bands ' + (Math.min(s.chipRow, B.length - nVis) + 1) + ' to ' + Math.min(B.length, Math.min(s.chipRow, B.length - nVis) + nVis) + ' of ' + B.length : cnt(B.length, 'band', 'bands')) + (B.length > 1 ? ', by frequency' : '') + (used >= 16 ? ': the chip is full' : ''),
+      chipScroll:e => { const el = e.currentTarget, c = el.children[0]; if (!c) return; const r = Math.round(el.scrollLeft / (c.offsetWidth + 8)); if (r !== s.chipRow) this.setState({ chipRow:r }); },
       hold:pr(s.hold), holdDis: s.spec === 'off' || !isTune, heldAt: s.heldAt || '', heldCount: (s.heldN || 0) === 1 ? '1 change not shown' : (s.heldN || 0) + ' changes not shown', toggleHold:() => { const d = new Date(), z = n => String(n).padStart(2, '0'); this._hc = 0; this.setState({ hold:!s.hold, heldAt:z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()), heldN:0 }); }, allowCap:() => this.setState({ cap:'ok' }), eqBanks:[['linked','Linked'],['front','Front'],['rear','Rear']].map(o => ({ label:o[1], on:pr(o[0] === 'linked' ? !split : split && s.bank === o[0]),
         go:() => { const from = split ? s.bank : 'front', to = o[0] === 'linked' ? 'front' : o[0], mem = Object.assign({ front:s.sel, rear:s.sel }, s.selBk, { [from]:s.sel }), n = (to === 'rear' ? s.bandsR : s.bands).length, ns = Math.max(0, Math.min(mem[to], n - 1)); this.setState({ eqMode: o[0] === 'linked' ? 'linked' : 'split', bank:to, sel:ns, selBk:mem }); } })),
       hasBand:!!bsel, noBand:!bsel, types, params: full ? params : params.slice(0, 2), tilesCls:'tiles',
@@ -809,9 +821,11 @@ class Component extends DCLogic {
       gMove:e => { if (s.drag === null) return; const gr = this._grab || { x0:e.clientX, y0:e.clientY, dx:0, dy:0, go:true };
         // touch slop: 8 dp before the band moves; then the handle keeps the point where the finger took it
         if (!gr.go) { if (Math.hypot(e.clientX - gr.x0, e.clientY - gr.y0) < 8) return; gr.go = true; this._dragged = true; this.setState({ sel:s.drag }); }
-        const r = e.currentTarget.getBoundingClientRect(); const fx = cl((e.clientX - gr.dx - r.left) / r.width, 0, 1), fy = cl((e.clientY - gr.dy - r.top) / r.height, 0, 1);
+        // 1:1 in the plot box (+15 to −15 dB, the handles' box): the point is where the finger is, plus the offset it was taken at
+        const r = (e.currentTarget.querySelector('.pn') || e.currentTarget).getBoundingClientRect(); const fx = cl((e.clientX - gr.dx - r.left) / r.width, 0, 1), fy = cl((e.clientY - gr.dy - r.top) / r.height, 0.1, 0.9);
         this.upd(s.drag, { f:cl(Math.round(20 * Math.pow(1000, fx)), 20, 20000), g:cl(Math.round((0.5 - fy) * 30 * (exact ? 10 : 1)) / (exact ? 10 : 1), -12, 12) }); },
-      gUp:() => { this._grab = null; if (s.drag !== null) this.setState({ drag:null }); },
+      // the chip row moves to the dragged band only when the drag ends: nothing moves under the finger (owner 2026-12-14)
+      gUp:() => { this._grab = null; if (s.drag !== null) { const d = s.drag; this.setState({ drag:null }); this.showChip(d); } },
       addDis: used >= 16, addOn: B.length > 0 && used < 16, addBand:() => { const ed = [20].concat(B.map(b => b.f).sort((a, b) => a - b), [20000]); let gi = 0; for (let i = 1; i < ed.length - 1; i++) if (ed[i + 1] / ed[i] > ed[gi + 1] / ed[gi]) gi = i;
         // the new band goes in the middle of the widest free gap (log scale), so it never covers another band (review 2026-12-13)
         const nb2 = { t:'pk', f:Math.round(Math.sqrt(ed[gi] * ed[gi + 1])), g:0, q:1.4, on:true }; if (used + 1 > 16) return; const r = this.sortB(B.concat([nb2]), [nb2]); this.setState({ [bkey]:r.bands, sel:r.idx[0] }); this.showChip(r.idx[0]); },
@@ -909,7 +923,8 @@ class Component extends DCLogic {
       // pack 1 (HighBar 13.4.2 audit)
       scrimCls: s.dlgOut ? 'scrim out' : 'scrim', motionAttr: rmNow ? 'reduced' : 'system', motions, contrasts, textSps, contrastAttr:s.contrast || 'standard', textAttr:s.textSp || 'standard', calms, calmS, calmLabel, toggleCalm, locStates, micStates, micNoSpec, askMic:() => this.setState({ micPerm:'ok' }), micFix, micFixLabel,
       linkLost, linkText:'Link lost ' + linkSecs + NB + 's ago: reconnecting…', wOff, nodeOff,
-      mainCls:'main' + (linkLost ? ' stale' : ''), abHead: full, hidnHead: basic, abHeadCls: 'seg',
+      mainCls:'main' + (linkLost ? ' stale' : '') + (isTune ? (fsScroll ? ' tscroll' : ' tcomp') : '') + (isTune && !hkAmp && fsBig ? ' tbank' : '') + (isTune && chipSpecOff ? ' tchipoff' : '') + (s.fsk * 22 >= 26 ? ' tvhead' : ''), abHead: full, hidnHead: basic, abHeadCls: 'seg',
+      fskVar: String(s.fsk), fontSizes: [[1,'1.0'],[1.25,'1.25'],[2,'2.0']].map(o => ({ label:o[1], on:pr(s.fsk === o[0]), go:() => this.setState({ fsk:o[0] }) })),
       vDis: wOff, applyADis: wOff, deleted, hasDeleted: deleted.length > 0 && s.screen === 'pre',
       locNo, locText, locAsk, allowLoc:() => { if (s.locPerm === 'unasked') this.setState({ fault:'none' }); else if (s.locPerm === 'refused') this.setState({ locPerm:'blocked' }); }, locPre, locPreText, locFixLabel,
       eqAria, autoAria, pfAria, meterVT: (mv == null ? 'No reading' : mv + '%') + ', target 55 to 77' + '%', measVT: s.meas + ' of 5 positions',
@@ -918,6 +933,15 @@ class Component extends DCLogic {
       noHk: noHk && spkTab === 'hk', noHkText:'No factory Harman Kardon (HK) amp found. Check Car setup, then This car, then Amplifier.', hkOk: !(noHk && spkTab === 'hk'),
       p2bOff: !s.p2b.on, spdOff: !spdOn || wOff, spdWhy: !spdOn
     };
+    // the key line shows what is drawn; with no spectrum and a caution, the caution takes its place (the curves have direct
+    // labels; head unit 2026-12-14: no spectrum key without the capture consent)
+    V.keyOn = V.specOn || !(V.capCall || V.readoutBad || V.capAsk || V.capBlocked || V.probeWait || V.exactDis || V.lcOver || V.micNoSpec || V.micSpecDead || V.capIdle);
+    // band Undo keeps its room when there is nothing to undo, so nothing moves (NAV-43)
+    // the reason of the off Sound chip segment keeps its line in both views (10.26), as the app
+    V.chipOffRow = V.isTune && !this.state.exactChip; V.chipOffCls = 'why plate' + (V.full ? '' : ' hid');
+    V.tuneWellCls = V.tuneWellCls + ' twell';
+    V.undoCls = 'lnk' + (V.canUndoBand ? '' : ' ghost'); V.undoTi = V.canUndoBand ? '0' : '-1'; V.undoAh = V.canUndoBand ? 'false' : 'true';
+    return V;
   }
 }
 </script>

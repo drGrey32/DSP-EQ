@@ -1481,6 +1481,7 @@ app does not draw them.
 | Runtime permission dialogs | Microphone, location, notifications | `ActivityResultContracts.RequestPermission` |
 | Foreground-service notification and its channel "Sound settings" | While the service runs (10.11) | Android notification channel |
 | Android settings pages | "Open app settings", "Open sound settings", "Open notification settings" | `ACTION_APPLICATION_DETAILS_SETTINGS`, `ACTION_SOUND_SETTINGS`, `ACTION_CHANNEL_NOTIFICATION_SETTINGS` |
+| FYT status bar (67 dp) and dock (93 dp) | Around the app area on the head unit; drawn in the prototype frame only, with generic icons and placeholder tiles (10.28) | Head-unit system UI, not drawn by the app |
 
 The QR code that the app shows for a preset is drawn by the app (`Qr.kt`) in its own dialog, not by a system component.
 
@@ -1808,6 +1809,50 @@ Where it replaces an earlier record, the old text stays as history and says so.
 | Header class `.head.big` | Renamed `.head.hbig`. The value style `.big` (weight 700, tracking −0.03 em) leaked into the whole header at font scale 1.2 or more, and the hidden count was squeezed. The app must check that no header style inherits a value style | A header is not a value | TYPE-04, TYPE-18 |
 | Superseded records | The chooser name wraps to 2 lines and does not show an ellipsis (it replaces "Kept as is" of 10.26 and the row "Preset name cut"); the chooser is 300 dp × font scale (was 340) | A name is never cut | LAYOUT-06 |
 
+### 10.28 The head unit as it is, and a graph for fingers (2026-12-14)
+
+Owner, with 2 photos of the head unit (0.1.9, Tune, font size 1.25, no capture consent yet): the published design did not show
+what the device shows; the graph was about 60 dp tall in Full (handles in a strip, gain labels on top of each other) and the
+capture caution was one word per line. Requests: (1) depict the head unit accurately in the artifact, for tests; (2) a larger
+graph, to tune with the fingers precisely; (3) no scroll while a band is moved. Version 0.1.10 had fixed the caution width
+and the gain labels, but the plot in Full with no consent was still 38 dp (the well 85 dp) at font size 1.25.
+
+| Topic | Decision | Rule |
+|---|---|---|
+| Prototype frame | `design/Main.dc.html` (and the Tune concept) show the whole 1333 × 800 dp panel: a plain FYT-like status bar (67 dp: home, battery voltage, clock, Bluetooth, Wi-Fi, volume, recents, back; generic outline icons) and the dock (93 dp, neutral placeholder tiles), around the 1333 × 640 dp app area. The frame is the system's (PLAT-33), review only, hidden from screen readers; its values are examples. Artboard 1333 × 800 | PLAT-33, TELL-12 |
+| Start state of the prototype | As the device on first use: font size 1.25 (the owner's setting), no capture consent, Basic; Full one tap away. Design review, "Font size": 1.0, 1.25 or 2.0; the layout follows it (the review tools set it the same way) | A11Y-12, PROC-04 |
+| Tune up to font size 1.3 | No scroll. The graph well takes all the room the bands area leaves. The plot (+12 to −12 dB) is at least 300 dp at font size 1.25 in Basic and Full, with and without the consent, with a message (measured from the +12 to the −12 label: app 309 dp in all 6 states, was 54 Basic and 38 Full with no consent, 166 Basic and 149 Full with the consent or with the Undo message; design 302 dp, was 114 with no consent) | LAYOUT-24, A11Y-13, TELL-83 |
+| Spectrum row in the well | The spectrum key, the cautions (capture consent, "No sound", chip notes) and the spectrum controls (Live, the source, Hold) are one row at the top of the well, above the plot, not rows above the well (STATE-30: the message in the component it is about). The row has one height for the font size and the car (a control or 2 caption lines; one more control row for Linked/Front/Rear from font size 1.2; one more caption line for the "Sound chip: needs exact filters" reason), so the plot never moves when a caution, the consent or a message comes. With no spectrum and a caution, the caution takes the place of the key (the curves have direct labels); a message takes the place of the whole left part while it shows. The spectrum reaches the +12 dB line at most (0 dBFS), so no text stands on the trace | STATE-30, LAYOUT-14, SURF-24, DATA-22 |
+| No consent | No spectrum is drawn, so there is no "Media, with this equalizer" key. The caution reads "Media capture not allowed." (was "Media spectrum needs the capture consent."), with "Allow capture" and "Details"; the text wraps between words in the room the buttons leave (2 lines at font size 1.25 in both views) | COPY-01, COPY-39, LAYOUT-06 |
+| Plot geometry | The plot is under the row by the selected handle's radius (20 dp) and 4 dp; the frequency labels are inside the well, under the −12 dB line (the room there is one caption line and 2 dp, at least the handle's radius). The curve box is the +15 to −15 dB box of the plot (as before); the gain labels stay in the 48 dp × font size gutter (the app had 64) | DATA-39, LAYOUT-24 |
+| Bands area | 2 rows after one hairline and 12 dp above and under it. Row 1: "Frequency in Hz, gain in dB" with Undo (its room kept), the count; the band chips in one row that scrolls sideways, whole chips only, each chip one width (room for "20.00k" and "−12.0"), so no chip moves when a value changes; the filter type (Full), its names broken between their words in 5 equal segments. Row 2: Band on, Delete band, the 3 value tiles (56 dp: the steppers, the label and the value) and Fine; Basic keeps the room of the width tile and Fine. Visible chips at font size 1.25: 2 in Full, 4 in Basic (was 4 in a 2 × 2 grid) | COMP-15, DATA-44, NAV-43 |
+| Value in a compact tile | The heading size (22) where it reaches 26 sp × font size (16 arcmin at 60 cm; font size 1.25: 27.5 dp), else the sub-value size (28) | TYPE-36 |
+| Handles | 30 and 40 dp points in a 48 dp target (design `.node`, A11Y-02), the same size up to font size 1.3; from 1.3 they grow with the font | A11Y-02 |
+| Drag | The well takes every touch that no control in it took: a touch near a handle (32 dp) drags it 1:1 with the finger (the offset at which it was taken is kept; the point follows the finger after the touch slop); any other touch on the well does nothing and is taken, so no drag on the graph scrolls the screen at any font size. Nothing else moves during a drag: cautions that a drag can cause wait for its end (as before), and the chip row moves to the dragged band only when the drag ends. Fine changes the steps of the steppers and the keys, not the drag (0.1 dB and 1 Hz) | MOT-27, DATA-55, A11Y-24 |
+| From font size 1.3 | The screen scrolls (A11Y-13), the controls are above the well, the plot keeps 300 dp, the bands area wraps; "More below" says that the bands follow | A11Y-13 |
+| Hold | A toggle in its own segment track in both the design and the app (the app had a 120 dp button "Hold"/"Resume"); pressed while held, "Held at" beside it | COMP-15, DATA-54 |
+| Basic spectrum source | Off and Media in their own track over an unseen twin of the Full control (the design showed the twin's empty track) | NAV-43 |
+| Header "Controls" | Basic/Full in the caption size in the design too (the app had it; the design had the body size) | NAV-43 |
+| Work area start | The work area starts at the rail, which keeps its own 12 dp inset; the 24 dp window inset is at the far side only (as the app; the design had 24 dp more at the rail side) | SPACE-06 |
+
+Remaining differences between the design and the app at font size 1.25 (side by side, `app/build/screens` and the browser shots):
+
+- Text in the browser is about 4 to 7 % wider than on the device: in the design the chooser name wraps to 2 lines when "changed"
+  and Revert show (the 2 lines keep the 48 dp header with a line height of 1.0); in the app the name stays on one line. The
+  design's header controls are 10 to 20 px wider for the same reason.
+- The rail: the app's tiles are about 10 dp taller than the design's (unchanged by this pass).
+- The design draws a simulated spectrum and its key "Simulated data"; the app screenshots use a synthetic frame.
+- From font size 1.3 the app keeps its 2-column chip grid and the inspector beside it; the design wraps the 2 rows. The design's
+  handles do not grow with the font size.
+- With Linked/Front/Rear from font size 1.2 the row in the well has 2 control rows: the plot is about 250 dp at 1.25 (not the
+  owner's car, which has the HK amp). With the sound chip closed the row has one more caption line (about 275 dp).
+- With 2 cautions and a spectrum key, or with the expanded "Show N more", the left part of the row is taller than the row and
+  covers the top of the plot at the low frequencies until it is closed (a user-opened layer).
+
+False positive recorded for the owner (PROC-29): the browser audit reports `empty-area` 82 % on Tune B and Tune Bypass at font
+size 1.0 (night). There the plot is about 1150 × 313 dp, more than half the 1333 × 640 frame, and the check treats a box of more
+than half the frame as a background, so the plot counts as empty. The check is not changed.
+
 ## 11. Design record
 
 
@@ -1990,3 +2035,6 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-13 | No reserved message line: the message takes the header slot where the header has room, else its place in the screen (Tune: the key line, with "Total" moved into it; Speakers: the key under the drawing; Auto-tune: the step reasons row; Loudness, Car setup: the end of the tab row; Presets: the end of the list heading). "N bands not confirmed" is a message at every font scale. The graph gets the freed height | LAYOUT-14, NAV-43, STATE-26 | Owner: "Fix the empty message line" (10.8) |
 | 2026-12-13 | The chooser is never narrower than its longest word; Linked/Front/Rear goes under the spectrum controls from font scale 1.2; the header has 2 rows from font scale 1.5 | LAYOUT-06, A11Y-13 | Owner: the chooser name broke inside a word at font scale 1.25 (10.8) |
 | 2026-12-14 | A caution with an action (capture consent, exact filters, Low cut under the high-pass) wraps as one block: the text takes the column width, the button and "Details" follow on the same line or the next. The gain axis shows +12, 0 and −12 only when 6 dB is less than one label high | LAYOUT-06, DATA-39 | Owner, head unit photo: on first use (no capture consent, Basic, font scale 1.25) the caution was one word per line and the axis labels covered each other. App only: the design already gave the caution the column width |
+| 2026-12-14 | The prototype shows the head unit: the 1333 × 800 dp panel with a plain status bar (67 dp) and dock (93 dp) around the 1333 × 640 dp app area; it starts as the device on first use (font size 1.25, no capture consent, Basic); Design review sets the font size 1.0, 1.25 or 2.0. New review-only frame tokens `--hu-*` on `.hu` (not app tokens) and the line height `--lh-cap` (20 sp × font size, the app's caption line) | PLAT-33, PROC-04 | Owner: "Make sure to accurately depict the head unit on the artifact for testing purposes" (10.28) |
+| 2026-12-14 | Tune up to font size 1.3 does not scroll; the spectrum key, cautions and controls are one fixed-height row at the top of the graph well, above the plot; the frequency labels are inside the well; the bands area has 2 rows (chips in one row that scrolls sideways, whole chips only; compact 56 dp value tiles); the plot is at least 300 dp at font size 1.25. Caution "Media capture not allowed."; no spectrum key without the consent. Hold is a toggle segment; Basic's Off/Media in its own track | STATE-30, LAYOUT-24, LAYOUT-14, A11Y-13, TYPE-36, COMP-15 | Owner: "Make the EQ graph take up more space so I can tune with my fingers precisely" (10.28) |
+| 2026-12-14 | A touch on the graph well that no control takes is the graph's: a handle drag follows the finger 1:1 and no drag on the graph scrolls the screen at any font size; the chip row moves to the dragged band only after the drag; handles have a 48 dp target | MOT-27, DATA-55, A11Y-02 | Owner: "Make sure the screen does not scroll while I'm moving the bands around and tuning the EQ" (10.28) |

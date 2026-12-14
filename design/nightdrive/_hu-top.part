@@ -1,0 +1,16 @@
+<!-- the head unit as the owner sees it (2026-12-14): the 2000 × 1200 px panel at density 240 is 1333 × 800 dp; the FYT status bar (67 dp)
+     and the dock (93 dp) are the system's, around the 1333 × 640 dp app area. A review frame only: generic outline icons, placeholder tiles,
+     example values; not part of the app and hidden from screen readers -->
+<div class="hu">
+  <div class="hu-bar" aria-hidden="true">
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"></path></svg></span>
+    <span class="hu-grow"></span>
+    <span class="hu-t2"><svg viewBox="0 0 24 24"><path d="M4 8h16v11H4zM7 8V6h3v2M14 8V6h3v2M6.5 13.5h3M15.5 12v3M14 13.5h3"></path></svg>12.4&nbsp;V</span>
+    <span class="hu-t1">14:32</span>
+    <span class="hu-grow"></span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"></path></svg></span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0M12 20h.01"></path></svg></span>
+    <span class="hu-t2"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"></path></svg>14</span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg></span>
+    <span class="hu-ic"><svg viewBox="0 0 24 24"><path d="M10 7 5 12l5 5M5 12h10a4 4 0 0 1 0 8h-3"></path></svg></span>
+  </div>
