@@ -495,7 +495,7 @@ class RuleLogic17 {
     @Test fun `DATA-39 the graph has a fixed gain axis`() {
         val tune = ui("TuneScreen.kt")
         assertTrue("±15 dB, not from the data", tune.contains("private fun yOf(db: Double) = (0.5 - db / 30).toFloat()"))
-        assertTrue("fixed axis labels", tune.contains("listOf(12, 6, 0, -6, -12).forEach"))
+        assertTrue("fixed axis labels", tune.contains("listOf(12, 6, 0, -6, -12).filter { all || it % 12 == 0 }.forEach"))
         assertTrue("fixed frequency axis 20 Hz to 20 kHz", tune.contains("private fun xOf(f: Double) = (log10(f / 20) / 3).toFloat()"))
     }
 

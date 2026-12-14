@@ -88,6 +88,7 @@ import com.soundstage.dsp.state.hzParts
 import com.soundstage.dsp.state.db
 import com.soundstage.dsp.state.num
 import com.soundstage.dsp.state.signed
+import kotlin.math.abs
 import kotlin.math.log10
 import androidx.compose.foundation.gestures.animateScrollBy
 import kotlin.math.pow
@@ -183,8 +184,8 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
     // writes the head unit did not echo: a message with the way to send them again (audit T4, J2), where the message is
     // no consent yet (or refused, or stopped): say so at the spectrum, with the way to give it, and where the sound goes (COPY-61)
     // one line: where the sound goes is in "Details", so the graph does not move when the consent comes (10.26)
-    if (askCapture) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "Media spectrum needs the capture consent") }; Pill("Allow capture") { c.warningAccepted("W25"); host.askCapture() }
+    if (askCapture) notes += { CautionAction {
+        Box(Modifier.heightIn(min = S.h48 * fsk()), contentAlignment = Alignment.CenterStart) { Status(Mark.CAUTION, "Media spectrum needs the capture consent") }; Pill("Allow capture") { c.warningAccepted("W25"); host.askCapture() }
         Toggletip("cap", ANALYSED_HERE, link = "Details") } }
     // a call: the spectrum stops, said in words where the trace was (section 0)
     s.spectrumPaused?.let { why -> if (s.spectrum != SpectrumKind.OFF) notes += { Status(Mark.NONE, why) } }
@@ -192,15 +193,15 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
     // the limit in plain words; the technical cause closed in a toggletip (CALM-12, NAV-10)
     // while the probe runs the limit is not a fact yet: "Checking direct chip access" (J1, TELL-67)
     if (!s.chipWritable && s.exact && s.probing) notes += { Status(Mark.WAIT, "Checking direct chip access") }
-    else if (!s.chipWritable && s.exact) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, CHIP_STEPS) }; Toggletip("exact", CHIP_DETAILS, link = "Details") } }
+    else if (!s.chipWritable && s.exact) notes += { CautionAction {
+        Box(Modifier.heightIn(min = S.h48 * fsk()), contentAlignment = Alignment.CenterStart) { Status(Mark.CAUTION, CHIP_STEPS) }; Toggletip("exact", CHIP_DETAILS, link = "Details") } }
     if (s.dynamicDropped) notes += { Status(Mark.CAUTION, "Loudness or road-noise bands left out: 16 bands are in use. Delete a band.") }
     // digital silence from the microphone is a state, not a fault (section 0); the others are cautions
     s.spectrumNote?.let { n -> notes += { Status(if (n == Msg.MIC_SILENT) Mark.NONE else Mark.CAUTION, n) } }
     if (s.spectrum == SpectrumKind.MIC && s.micRefusals > 0) notes += { MicRefused(c, s, host) }
     // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6); the bank's own high-pass
-    if (lcOver) notes += { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-        Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, "The Speakers high-pass (${hz(hp.toDouble())}) is higher than the Low cut") }
+    if (lcOver) notes += { CautionAction {
+        Box(Modifier.heightIn(min = S.h48 * fsk()), contentAlignment = Alignment.CenterStart) { Status(Mark.CAUTION, "The Speakers high-pass (${hz(hp.toDouble())}) is higher than the Low cut") }
         Pill("Open Speakers") { c.warningAccepted("W18"); c.go(com.soundstage.dsp.state.Screen.SPEAKERS); c.setTab(com.soundstage.dsp.state.Screen.SPEAKERS, 1) } } }
     // no frame for 1 s: the trace is cleared, never left frozen (audit T1); each source says what to do (COPY-07)
     if (s.spectrumIdle && s.spectrumNote == null && s.spectrumPaused == null && s.spectrum != SpectrumKind.OFF)
@@ -373,7 +374,11 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, wellMod:
         // axis labels
         val d = LocalDensity.current
         val k = fsk()
-        listOf(12, 6, 0, -6, -12).forEach { db ->
+        // a short plot (font size 1.25 with cautions above it) keeps +12, 0 and −12 only, so no label covers another (head
+        // unit 2026-12-14)
+        val labelPx = with(d) { (22.dp * k).toPx() }
+        val all = abs(yOf(6.0) - yOf(12.0)) * hPx >= labelPx
+        listOf(12, 6, 0, -6, -12).filter { all || it % 12 == 0 }.forEach { db ->
             // the unit on the top label (DATA-24)
             Txt(if (db == 12) "+12" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
                 modifier = Modifier.width((S.axisGutter - S.tight) * k).offset { IntOffset(with(d) { -(S.axisGutter * k).roundToPx() }, (yOf(db.toDouble()) * hPx + padPx).roundToInt() - with(d) { (10.dp * k).roundToPx() }) })
@@ -705,3 +710,12 @@ private fun DirectLabels(bands: List<Band>, chip: Pair<List<com.soundstage.dsp.d
     label("Total", yTot, p.text1, T.capMedium)
     if (yChip != null) label("Sound chip", yChip, p.text2, T.cap)
 }
+
+
+/** A caution and its action: the text takes the full width of the column and wraps between words; the button and
+ *  "Details" follow on the same line when they fit, else on the next line (head unit 2026-12-14: one word per line). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun CautionAction(content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit) =
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.inset),
+        verticalArrangement = Arrangement.spacedBy(S.tight)) { content() }
