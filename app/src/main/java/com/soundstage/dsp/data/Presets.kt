@@ -174,7 +174,8 @@ class PresetStore(context: Context) {
 /** Small key-value settings (SharedPreferences). */
 class Settings(context: Context) {
     private val p = context.getSharedPreferences("soundstage", Context.MODE_PRIVATE)
-    var activeId: String? get() = p.getString("active", null); set(v) = p.edit().putString("active", v).apply()
+    // written with commit(): the process can end at ACC off, and the preset in use must be there at the next start
+    var activeId: String? get() = p.getString("active", null); set(v) { p.edit().putString("active", v).commit() }
     var theme: String get() = p.getString("theme", "auto")!!; set(v) = p.edit().putString("theme", v).apply()
     var driverRight: Boolean get() = p.getBoolean("driverRight", false); set(v) = p.edit().putBoolean("driverRight", v).apply()
     var exact: Boolean get() = p.getBoolean("exact", true); set(v) = p.edit().putBoolean("exact", v).apply()
@@ -248,5 +249,7 @@ class Settings(context: Context) {
     var autoResult: String? get() = p.getString("autoResult", null); set(v) { p.edit().apply { if (v == null) remove("autoResult") else putString("autoResult", v) }.commit() }
     /** Basic or Full view (NAV-11); Basic by default. */
     var full: Boolean get() = p.getBoolean("full", false); set(v) = p.edit().putBoolean("full", v).apply()
+    /** The preset loaded to B, kept over a restart and an ACC off. Written with commit(): the process can end at ACC off. */
+    var bId: String? get() = p.getString("bId", null); set(v) { p.edit().apply { if (v == null) remove("bId") else putString("bId", v) }.commit() }
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
 }

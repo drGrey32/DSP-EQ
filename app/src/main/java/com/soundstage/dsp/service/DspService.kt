@@ -94,9 +94,13 @@ class DspService : Service() {
     }
 }
 
-/** Starts the service after boot, so the exact filters come back without opening the app. */
+/** Starts the service after a boot, a quick boot or an app update, so the tune comes back without opening the app. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) runCatching { DspService.start(context) }
+        if (intent.action in START_ACTIONS) runCatching { DspService.start(context) }
+    }
+    companion object {
+        val START_ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            "android.intent.action.QUICKBOOT_POWERON", "com.htc.intent.action.QUICKBOOT_POWERON")
     }
 }

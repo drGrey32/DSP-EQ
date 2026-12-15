@@ -82,7 +82,7 @@ class Controller(private val ctx: Context) {
     private val settings = Settings(ctx)
 
     private val _state = MutableStateFlow(UiState(
-        presets = store.load(), activeId = settings.activeId ?: "rec3", theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
+        presets = store.load(), activeId = settings.activeId ?: "rec3", bId = settings.bId, theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
         driverRight = settings.driverRight, exact = settings.exact,
         vcheck = settings.volBefore?.split('|')?.let { p -> VolumeCheck(done = true, applied = true, before = (p[0].toIntOrNull() ?: -1) to -1, beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: VolumeCheck(), motionSetting = settings.motion, reducedMotion = settings.motion != "system" || runCatching { !android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(false),
         spectrum = runCatching { SpectrumKind.valueOf(settings.spectrum.uppercase()) }.getOrDefault(SpectrumKind.MEDIA),
@@ -149,7 +149,24 @@ class Controller(private val ctx: Context) {
     private fun watchConnect() {
         connectJob?.cancel()
         connectJob = scope.launch { delay(CONNECT_LIMIT_MS)
-            set { s -> val st = s.start; if (st is Start.Reading && !st.service) s.copy(start = Start.NoConnect, softwareChanged = softwareChange()) else s } }
+            set { s -> val st = s.start; if (st is Start.Reading && !st.service) s.copy(start = Start.NoConnect, softwareChanged = softwareChange()) else s }
+            if (_state.value.start is Start.NoConnect) scheduleAutoRetry() }
+    }
+
+    /**
+     * A start that fails at ACC on (the head-unit service is still in its setup) tries again by itself: every 10 s, at most
+     * [AUTO_TRIES] times, so the tune goes back on the chip with the app closed. "Try again" stays for the owner.
+     */
+    private var autoTries = 0
+    private var autoJob: Job? = null
+    private fun scheduleAutoRetry() {
+        if (autoTries >= AUTO_TRIES || autoJob?.isActive == true) return
+        autoJob = scope.launch { delay(AUTO_RETRY_MS); autoRetry(autoTries + 1) }
+    }
+    private fun autoRetry(n: Int) {
+        val st = _state.value.start
+        if (st !is Start.NoReply && st !is Start.NoConnect) return
+        autoTries = n; retry()
     }
     /** Tests only: the 10 s connect limit ends now. */
     @androidx.annotation.VisibleForTesting internal fun connectLimitForTest() =
@@ -261,14 +278,14 @@ class Controller(private val ctx: Context) {
             set { it.copy(start = Start.Reading(0, service = true)) }
             while (isActive && chipId < 0 && System.currentTimeMillis() - t0 < 5000) delay(100)
             when {
-                chipId < 0 -> { set { it.copy(start = Start.NoReply, softwareChanged = softwareChange()) }; return@launch }
+                chipId < 0 -> { set { it.copy(start = Start.NoReply, softwareChanged = softwareChange()) }; scheduleAutoRetry(); return@launch }
                 chipId != Syu.CHIP_C32107 -> { set { it.copy(start = Start.OtherChip(chipId)) }; return@launch }
             }
             val t1 = System.currentTimeMillis()
             // front/rear mode (1) has 32 bands: read both banks, so the rear EQ is never overwritten
             fun need() = if (chipMode == 1) 32 else 16
             while (isActive && readCount(need()) < need() && System.currentTimeMillis() - t1 < 3000) { set { it.copy(start = Start.Reading(readCount(need()), need(), service = true, chip = true)) }; delay(100) }
-            if (readCount(need()) < need()) { set { it.copy(start = Start.NoReply, softwareChanged = softwareChange()) }; return@launch }
+            if (readCount(need()) < need()) { set { it.copy(start = Start.NoReply, softwareChanged = softwareChange()) }; scheduleAutoRetry(); return@launch }
             onSettingsRead()
         }
     }
@@ -317,7 +334,7 @@ class Controller(private val ctx: Context) {
 
     /** Leaves the start view with a preset in use. */
     private fun enterReady(presetId: String, keepDraft: Boolean = true) {
-        settings.firstRunDone = true
+        settings.firstRunDone = true; autoTries = 0
         val p = _state.value.presets.firstOrNull { it.id == presetId } ?: _state.value.presets.first()
         settings.activeId = p.id
         // unsaved edits of this preset from before a restart come back, shown as ", changed" (audit T2)
@@ -486,7 +503,8 @@ class Controller(private val ctx: Context) {
     private fun wakeEcho(bit: Int) {
         if (wakeSeen < 0) return
         wakeSeen = wakeSeen or bit
-        if (wakeSeen == 3) { wakeSeen = -1; quiet(1000); scheduleReapply(1100) }
+        // the service restores its own copy of the EQ at a wake; the full tune (A) goes back on the chip after it
+        if (wakeSeen == 3) { wakeSeen = -1; quiet(1000); scope.launch { delay(1100); schedulePush() }; scheduleReapply(1100) }
     }
 
     private fun onMain(u: SyuUpdate) {
@@ -499,6 +517,8 @@ class Controller(private val ctx: Context) {
             Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 1) {
                 wakeSeen = 0; quiet(15_000)                      // until the setup echoes arrive (wakeEcho), at most 15 s
                 readHkAgain()
+                // a start that failed while the head unit slept reads again after the service setup, with no tap
+                if (_state.value.start.let { it is Start.NoReply || it is Start.NoConnect }) scope.launch { delay(WAKE_READ_MS); autoRetry(0) }
             }
             Syu.UP_REVERSE -> scheduleReapply()
         }
@@ -952,7 +972,7 @@ class Controller(private val ctx: Context) {
         save(); load(id)
     }
 
-    fun loadToB(id: String) { set { it.copy(bId = id, bHint = false) }; if (_state.value.ab == Ab.B) schedulePush() }
+    fun loadToB(id: String) { settings.bId = id; set { it.copy(bId = id, bHint = false) }; if (_state.value.ab == Ab.B) schedulePush() }
 
     /**
      * Saves a new preset named [name]: the auto-tune result ([bands]), a copy of preset [srcId] ("Save a copy", COPY-26), or
@@ -1000,6 +1020,7 @@ class Controller(private val ctx: Context) {
         val s = _state.value; val idx = s.presets.indexOfFirst { it.id == id }; val p = s.presets.getOrNull(idx) ?: return
         if (p.readOnly || id == s.activeId) return
         val wasB = s.bId == id
+        if (wasB) settings.bId = null
         set { it.copy(presets = it.presets.filter { x -> x.id != id }, bId = if (wasB) null else it.bId, ab = if (wasB && it.ab == Ab.B) Ab.A else it.ab) }
         if (wasB) schedulePush()
         persist()
@@ -1871,6 +1892,10 @@ class Controller(private val ctx: Context) {
         const val CONNECT_LIMIT_MS = 10_000L
         /** "Trying again" shows at least this long (J1, STATE-02). */
         const val RETRY_MIN_MS = 600L
+        const val AUTO_TRIES = 6
+        const val AUTO_RETRY_MS = 10_000L
+        /** After ACC on: the service setup takes a few seconds before it answers. */
+        const val WAKE_READ_MS = 3_000L
         /** The HK amp wait (J6): "Read again" from 5 s, the end state from 15 s. */
         const val HK_READ_AGAIN_S = 5; const val HK_END_S = 15
         /** "Built 4 Dec 2026" from a build time (J9). */

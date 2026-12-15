@@ -45,6 +45,7 @@ import com.soundstage.dsp.state.Start
 import com.soundstage.dsp.state.UiState
 import com.soundstage.dsp.state.VolumeState
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -212,6 +213,29 @@ class ControlsTest {
         c2.save(); Thread.sleep(300)
         val c3 = Controller(ApplicationProvider.getApplicationContext()); c3.setStateForTest(c2.state.value); c3.enterReadyForTest("rec3")
         assertTrue("no draft after Save", !c3.state.value.dirty)
+    }
+
+    /** Owner 2026-12-15: the preset on B and the preset in use stay after a restart (ACC off and on). */
+    @Test fun bAndActiveSurviveRestart() {
+        start()
+        val pick = s.presets.firstOrNull { it.id != s.activeId && !it.readOnly } ?: s.presets.first { it.id != s.activeId }
+        val other = pick.id
+        c.loadToB(other); rule.waitForIdle()
+        val active = s.activeId
+        val c2 = Controller(ApplicationProvider.getApplicationContext())
+        assertEquals("B after a restart", other, c2.state.value.bId)
+        assertEquals("A after a restart", active, c2.state.value.activeId)
+        if (!pick.readOnly) {
+            c.delete(other); rule.waitForIdle()
+            assertEquals("B is clear after its preset is deleted", null, Controller(ApplicationProvider.getApplicationContext()).state.value.bId)
+        }
+    }
+
+    /** Owner 2026-12-15: the app starts again by itself after a boot, a quick boot and an app update. */
+    @Test fun startActions() {
+        val a = com.soundstage.dsp.service.BootReceiver.START_ACTIONS
+        listOf("android.intent.action.BOOT_COMPLETED", "android.intent.action.QUICKBOOT_POWERON", "android.intent.action.MY_PACKAGE_REPLACED")
+            .forEach { assertTrue(it, it in a) }
     }
 
     /** Audit T3: a failed write never shows "Saved". */
