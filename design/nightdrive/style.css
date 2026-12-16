@@ -43,12 +43,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
   --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
-  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;--w-side:232px;--w-sheet:720px;
+  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;--w-sheet:720px;
   --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));--lh-cap:calc(1.25rem*var(--fsk));
   /* role space tokens (SPACE-02): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-tight:4px;--sp-related:8px;--sp-control-inset:12px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 48 control and one-line row, 64 two-line row; switch 52 x 32, knob 28; stepper 104 x 48 */
-  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:22px}
+  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:24px;--w-rail:72px;--tile:56px}
 /* ---- colour, Night (unchanged token values, 10.2) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s1-solid:oklch(.215 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
@@ -79,7 +79,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
-.app{width:1333px;height:640px;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
+.app{width:1333px;height:640px;display:flex;overflow:hidden;overflow:clip;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
   font-family:"Inter","Inter fallback",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none;letter-spacing:var(--tr-add);word-spacing:var(--ws-add)}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
@@ -112,22 +112,28 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @layer components{
 /* ======== shell: sidebar (a floating glass panel, 10.29.3) ======== */
-.side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:fit-content;max-width:calc(var(--w-side)*var(--fsk));
-  display:flex;flex-direction:column;gap:var(--sp-tight);padding:var(--sp-control-inset) var(--sp-related);border-radius:var(--r-4);background:var(--s1);
-  box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);overflow-y:auto}
+/* icons only (10.29.10, owner): a floating glass column 72 dp wide, 8 dp from the edges; one 56 dp tile a section; the name is the
+   tile's accessible name and shows as a tooltip on hover (pointer) and on a long press (touch) */
+.side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:var(--w-rail);
+  display:flex;flex-direction:column;align-items:center;gap:var(--sp-tight);padding:var(--sp-related);border-radius:var(--r-4);background:var(--s1);
+  box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);z-index:6}
 /* the translucent fill turns solid with Reduce transparency or more contrast (no blur: no content passes under the sidebar) */
 @media (prefers-contrast: more),(prefers-reduced-transparency: reduce),(forced-colors: active){.side{background:var(--s1-solid)}}
-.brand{min-height:var(--h-control);padding:0 var(--sp-control-inset);margin-bottom:var(--sp-related);border:0;border-radius:var(--r-2);background:transparent;color:var(--text-1);text-align:start;
-  font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add));line-height:var(--lh-value)}
-.srow{display:flex;align-items:center;gap:var(--sp-control-inset);min-height:var(--h-control);padding:var(--sp-tight) var(--sp-control-inset);border:0;border-radius:var(--r-2);background:transparent;
-  color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);text-align:start;line-height:var(--lh-value);white-space:nowrap}
-.srow .ic{width:var(--ic-side);height:var(--ic-side);stroke-width:1.75;color:var(--text-2)}
-.srow[aria-current=page]{background:var(--sel-fill)}
-.srow[aria-current=page] .ic{color:var(--accent)}
+.srow{position:relative;width:var(--tile);height:var(--tile);flex-shrink:0;padding:0;border:0;border-radius:var(--r-2);background:transparent;color:var(--text-2);
+  display:flex;align-items:center;justify-content:center}
+.srow .ic{width:var(--ic-side);height:var(--ic-side);stroke-width:1.75}
+.srow[aria-current=page]{background:var(--sel-fill);color:var(--accent)}
 .app[data-theme=day] .srow[aria-current=page]{box-shadow:0 0 0 1px var(--sep)}
+.stip{position:absolute;left:calc(100% + var(--sp-control-inset));top:50%;transform:translateY(-50%);padding:var(--sp-tight) var(--sp-control-inset);border-radius:var(--r-1);
+  background:var(--float);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap;
+  pointer-events:none;visibility:hidden;opacity:0;transition:opacity var(--dur-xfade) var(--ease-io),visibility 0s linear var(--dur-xfade)}
+.app[data-side=right] .stip{left:auto;right:calc(100% + var(--sp-control-inset))}
+/* a long press (about half a second) shows the name; a short tap does not */
+.srow:active .stip{visibility:visible;opacity:1;transition-delay:500ms,500ms}
+@media (hover:hover){.srow:hover .stip{visibility:visible;opacity:1;transition-delay:400ms,400ms}}
 
 /* ======== main column, toolbar and page ======== */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--sp-related) var(--inset-win) 0 var(--sp-related);position:relative;overflow:hidden}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--sp-related) var(--inset-win) 0 var(--sp-related);position:relative;overflow:hidden;overflow:clip}
 .main.tcomp{padding-bottom:var(--sp-control-inset)}
 .main.tscroll{overflow-y:auto;padding-bottom:var(--sp-group)}
 .app[data-side=right] .main{padding-left:var(--inset-win);padding-right:var(--sp-related)}
@@ -308,18 +314,18 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .fcell .why{text-align:center}
 
 /* ======== press, hover (two cues on press: a fill step and scale 0.97, SURF-30) ======== */
-.btn,.ibtn,.pop,.stp>button,.seg>button,.srow,.brand,.tmenu,.li,.bchip,.mitem,.vt .vc,.toast button,.lnk,.cchip,.pos{transition:background-color var(--dur-release) var(--ease-out),transform var(--spring-snap)}
+.btn,.ibtn,.pop,.stp>button,.seg>button,.srow,.tmenu,.li,.bchip,.mitem,.vt .vc,.toast button,.lnk,.cchip,.pos{transition:background-color var(--dur-release) var(--ease-out),transform var(--spring-snap)}
 .btn:active,.ibtn:active,.pop:active,.cchip:active{transform:scale(var(--press-scale));transition-duration:0s,var(--dur-snap)}
 .btn:not(.pri):not(.pl):active,.ibtn:active,.pop:active,.stp>button:active,.vt .vc:active,.toast button:active{background:var(--pr-2)}
 .btn.pri:active{background:var(--a-pr)}
 .btn.pl:active,.lnk:active{background:var(--pr-0)}
-.srow:not([aria-current=page]):active,.brand:active,.tmenu:active,.li:is(button):active,.bchip:not(.sel):active,.mitem:active,.cchip:active{background:var(--pr-0)}
+.srow:not([aria-current=page]):active,.tmenu:active,.li:is(button):active,.bchip:not(.sel):active,.mitem:active,.cchip:active{background:var(--pr-0)}
 .sheet .li:is(button):active{background:var(--pr-2)}
 .menu .mitem:active{background:var(--pr-3)}
 @media (hover:hover){
   .btn:not(.pri):not(.pl):not([disabled]):hover,.ibtn:not([disabled]):hover,.pop:not([disabled]):hover,.stp>button:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover{background:var(--hv-2)}
   .btn.pri:not([disabled]):hover{background:var(--a-hv)}
-  .btn.pl:not([disabled]):hover,.lnk:hover,.srow:not([aria-current=page]):hover,.brand:hover,.tmenu:not([aria-expanded=true]):hover,.li:is(button):not([disabled]):hover,.bchip:not(.sel):hover,.cchip:hover{background:var(--hv-0)}
+  .btn.pl:not([disabled]):hover,.lnk:hover,.srow:not([aria-current=page]):hover,.tmenu:not([aria-expanded=true]):hover,.li:is(button):not([disabled]):hover,.bchip:not(.sel):hover,.cchip:hover{background:var(--hv-0)}
   .sheet .li:is(button):not([disabled]):hover{background:var(--hv-2)}
   .menu .mitem:not([disabled]):hover{background:var(--hv-3)}}
 

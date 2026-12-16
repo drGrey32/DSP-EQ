@@ -56,12 +56,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
   --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
-  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;--w-side:232px;--w-sheet:720px;
+  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;--w-sheet:720px;
   --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));--lh-cap:calc(1.25rem*var(--fsk));
   /* role space tokens (SPACE-02): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-tight:4px;--sp-related:8px;--sp-control-inset:12px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 48 control and one-line row, 64 two-line row; switch 52 x 32, knob 28; stepper 104 x 48 */
-  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:22px}
+  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:24px;--w-rail:72px;--tile:56px}
 /* ---- colour, Night (unchanged token values, 10.2) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s1-solid:oklch(.215 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
@@ -92,7 +92,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
-.app{width:1333px;height:640px;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
+.app{width:1333px;height:640px;display:flex;overflow:hidden;overflow:clip;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
   font-family:"Inter","Inter fallback",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none;letter-spacing:var(--tr-add);word-spacing:var(--ws-add)}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
@@ -125,22 +125,28 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @layer components{
 /* ======== shell: sidebar (a floating glass panel, 10.29.3) ======== */
-.side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:fit-content;max-width:calc(var(--w-side)*var(--fsk));
-  display:flex;flex-direction:column;gap:var(--sp-tight);padding:var(--sp-control-inset) var(--sp-related);border-radius:var(--r-4);background:var(--s1);
-  box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);overflow-y:auto}
+/* icons only (10.29.10, owner): a floating glass column 72 dp wide, 8 dp from the edges; one 56 dp tile a section; the name is the
+   tile's accessible name and shows as a tooltip on hover (pointer) and on a long press (touch) */
+.side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:var(--w-rail);
+  display:flex;flex-direction:column;align-items:center;gap:var(--sp-tight);padding:var(--sp-related);border-radius:var(--r-4);background:var(--s1);
+  box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);z-index:6}
 /* the translucent fill turns solid with Reduce transparency or more contrast (no blur: no content passes under the sidebar) */
 @media (prefers-contrast: more),(prefers-reduced-transparency: reduce),(forced-colors: active){.side{background:var(--s1-solid)}}
-.brand{min-height:var(--h-control);padding:0 var(--sp-control-inset);margin-bottom:var(--sp-related);border:0;border-radius:var(--r-2);background:transparent;color:var(--text-1);text-align:start;
-  font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add));line-height:var(--lh-value)}
-.srow{display:flex;align-items:center;gap:var(--sp-control-inset);min-height:var(--h-control);padding:var(--sp-tight) var(--sp-control-inset);border:0;border-radius:var(--r-2);background:transparent;
-  color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);text-align:start;line-height:var(--lh-value);white-space:nowrap}
-.srow .ic{width:var(--ic-side);height:var(--ic-side);stroke-width:1.75;color:var(--text-2)}
-.srow[aria-current=page]{background:var(--sel-fill)}
-.srow[aria-current=page] .ic{color:var(--accent)}
+.srow{position:relative;width:var(--tile);height:var(--tile);flex-shrink:0;padding:0;border:0;border-radius:var(--r-2);background:transparent;color:var(--text-2);
+  display:flex;align-items:center;justify-content:center}
+.srow .ic{width:var(--ic-side);height:var(--ic-side);stroke-width:1.75}
+.srow[aria-current=page]{background:var(--sel-fill);color:var(--accent)}
 .app[data-theme=day] .srow[aria-current=page]{box-shadow:0 0 0 1px var(--sep)}
+.stip{position:absolute;left:calc(100% + var(--sp-control-inset));top:50%;transform:translateY(-50%);padding:var(--sp-tight) var(--sp-control-inset);border-radius:var(--r-1);
+  background:var(--float);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap;
+  pointer-events:none;visibility:hidden;opacity:0;transition:opacity var(--dur-xfade) var(--ease-io),visibility 0s linear var(--dur-xfade)}
+.app[data-side=right] .stip{left:auto;right:calc(100% + var(--sp-control-inset))}
+/* a long press (about half a second) shows the name; a short tap does not */
+.srow:active .stip{visibility:visible;opacity:1;transition-delay:500ms,500ms}
+@media (hover:hover){.srow:hover .stip{visibility:visible;opacity:1;transition-delay:400ms,400ms}}
 
 /* ======== main column, toolbar and page ======== */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--sp-related) var(--inset-win) 0 var(--sp-related);position:relative;overflow:hidden}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--sp-related) var(--inset-win) 0 var(--sp-related);position:relative;overflow:hidden;overflow:clip}
 .main.tcomp{padding-bottom:var(--sp-control-inset)}
 .main.tscroll{overflow-y:auto;padding-bottom:var(--sp-group)}
 .app[data-side=right] .main{padding-left:var(--inset-win);padding-right:var(--sp-related)}
@@ -321,18 +327,18 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .fcell .why{text-align:center}
 
 /* ======== press, hover (two cues on press: a fill step and scale 0.97, SURF-30) ======== */
-.btn,.ibtn,.pop,.stp>button,.seg>button,.srow,.brand,.tmenu,.li,.bchip,.mitem,.vt .vc,.toast button,.lnk,.cchip,.pos{transition:background-color var(--dur-release) var(--ease-out),transform var(--spring-snap)}
+.btn,.ibtn,.pop,.stp>button,.seg>button,.srow,.tmenu,.li,.bchip,.mitem,.vt .vc,.toast button,.lnk,.cchip,.pos{transition:background-color var(--dur-release) var(--ease-out),transform var(--spring-snap)}
 .btn:active,.ibtn:active,.pop:active,.cchip:active{transform:scale(var(--press-scale));transition-duration:0s,var(--dur-snap)}
 .btn:not(.pri):not(.pl):active,.ibtn:active,.pop:active,.stp>button:active,.vt .vc:active,.toast button:active{background:var(--pr-2)}
 .btn.pri:active{background:var(--a-pr)}
 .btn.pl:active,.lnk:active{background:var(--pr-0)}
-.srow:not([aria-current=page]):active,.brand:active,.tmenu:active,.li:is(button):active,.bchip:not(.sel):active,.mitem:active,.cchip:active{background:var(--pr-0)}
+.srow:not([aria-current=page]):active,.tmenu:active,.li:is(button):active,.bchip:not(.sel):active,.mitem:active,.cchip:active{background:var(--pr-0)}
 .sheet .li:is(button):active{background:var(--pr-2)}
 .menu .mitem:active{background:var(--pr-3)}
 @media (hover:hover){
   .btn:not(.pri):not(.pl):not([disabled]):hover,.ibtn:not([disabled]):hover,.pop:not([disabled]):hover,.stp>button:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover{background:var(--hv-2)}
   .btn.pri:not([disabled]):hover{background:var(--a-hv)}
-  .btn.pl:not([disabled]):hover,.lnk:hover,.srow:not([aria-current=page]):hover,.brand:hover,.tmenu:not([aria-expanded=true]):hover,.li:is(button):not([disabled]):hover,.bchip:not(.sel):hover,.cchip:hover{background:var(--hv-0)}
+  .btn.pl:not([disabled]):hover,.lnk:hover,.srow:not([aria-current=page]):hover,.tmenu:not([aria-expanded=true]):hover,.li:is(button):not([disabled]):hover,.bchip:not(.sel):hover,.cchip:hover{background:var(--hv-0)}
   .sheet .li:is(button):not([disabled]):hover{background:var(--hv-2)}
   .menu .mitem:not([disabled]):hover{background:var(--hv-3)}}
 
@@ -615,12 +621,11 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 <div class="app" data-theme="{{themeAttr}}" data-side="{{side}}" data-motion="{{motionAttr}}" style="--fsk:{{fskVar}}">
   <div class="amb" style="opacity:{{ambOp}}" aria-hidden="true"></div>
   <nav class="side" aria-label="Sections" aria-hidden="{{bgHide}}">
-    <button class="brand" aria-label="Soundstage, open EQ">Soundstage</button>
-    <button class="srow" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg>EQ</button>
-    <button class="srow" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg>Presets</button>
-    <button class="srow" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"></path></svg>Sound</button>
-    <button class="srow" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg>Speakers</button>
-    <button class="srow" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings</button>
+    <button class="srow" aria-label="EQ" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg><span class="stip" aria-hidden="true">EQ</span></button>
+    <button class="srow" aria-label="Presets" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg><span class="stip" aria-hidden="true">Presets</span></button>
+    <button class="srow" aria-label="Sound" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"></path></svg><span class="stip" aria-hidden="true">Sound</span></button>
+    <button class="srow" aria-label="Speakers" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
+    <button class="srow" aria-label="Settings" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
   </nav>
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
     <header class="tbar">
@@ -655,7 +660,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
           </div><sc-if value="{{msgIn}}" hint-placeholder-val="{{false}}"><div class="tslot"><div class="{{tCls}}"><span class="tlive"><span class="vh" role="alert">{{msgAlert}}</span><span class="vh" role="status">{{msgStatus}}</span><sc-if value="{{msgOn}}" hint-placeholder-val="{{false}}"><span class="{{msgCls}}" aria-hidden="true" data-k="{{msgKey}}"><sc-if value="{{msgCau}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></sc-if>{{msgText}}</span></sc-if></span><sc-if value="{{bHintHdr}}" hint-placeholder-val="{{false}}"><button onClick="{{openPreB}}">Open Presets</button><button class="q x" onClick="{{closeBHint}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if><sc-if value="{{unconfHdr}}" hint-placeholder-val="{{false}}"><button class="lnk" onClick="{{resend}}">Send again</button></sc-if><sc-if value="{{bgNoteHdr}}" hint-placeholder-val="{{false}}"><button class="q x" onClick="{{closeBg}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if><sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}">Undo</button></sc-if><button class="q x" onClick="{{closeToast}}" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if></div></div></sc-if></div>
         </div>
         <div class="gtr">
-          <div class="hstack"><sc-if value="{{specLive}}" hint-placeholder-val="{{true}}"><span class="live"><i></i>Live</span></sc-if>
+          <div class="hstack">
             <span class="menuw"><button class="pop" onClick="{{specMenu.go}}" aria-haspopup="menu" aria-expanded="{{specMenu.exp}}" aria-controls="m-spec" onKeyDown="{{specMenu.btnKey}}">Spectrum: {{specName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span>
             <button class="btn tog" onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div>
           <!-- Linked / Front / Rear (not the owner's car): above the bands area, under the spectrum controls -->
@@ -802,7 +807,7 @@ class Component extends DCLogic {
   componentDidMount() {
     // a toggletip closes on Escape (the focus goes back to its button) and on a tap outside it (COMP-35)
     if (typeof document !== 'undefined') {
-      document.addEventListener('keydown', this._tipKey = e => { if (e.key === 'Escape' && this.state.tip) { const b = document.querySelector('[aria-controls="tip-' + this.state.tip + '"]'); this.setState({ tip:null }); if (b) b.focus(); } });
+      document.addEventListener('keydown', this._tipKey = e => { if (e.key === 'Escape' && this.state.tip) { const b = document.querySelector('[aria-controls="tip-' + this.state.tip + '"]'); this.setState({ tip:null }); if (b) b.focus({ preventScroll:true }); } });
       document.addEventListener('click', this._tipOut = e => { const c = sel => e.target.closest && e.target.closest(sel); if (this.state.tip && !c('.tipw')) this.setState({ tip:null }); if (this.state.menu && !this.state.menuOut && !c('.menuw') && !c('.menu')) this.setState({ menu:null }); });
     }
     // the 400 ms reveal plays at most 10 times; the count is stored (MOT-51)
@@ -920,8 +925,8 @@ class Component extends DCLogic {
     const closeSheet = () => { if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null }); };
     const openSheet = k => () => this.setState({ sheet:k, menu:null, sigDone:false });
     // one menu at a time (10.29.4): it grows from its button; arrows move in it, Escape and Tab close it and the focus goes back to the button
-    const menuFocusId = (id, i) => setTimeout(() => { const its = typeof document !== 'undefined' ? document.querySelectorAll('#m-' + id + ' .mitem:not([disabled])') : []; if (its.length) its[(i + its.length) % its.length].focus(); }, 0);
-    const menuCloseId = id => { this.setState({ menu:null }); setTimeout(() => { const b = document.querySelector('[aria-controls="m-' + id + '"]'); if (b) b.focus(); }, 30); };
+    const menuFocusId = (id, i) => setTimeout(() => { const its = typeof document !== 'undefined' ? document.querySelectorAll('#m-' + id + ' .mitem:not([disabled])') : []; if (its.length) its[(i + its.length) % its.length].focus({ preventScroll:true }); }, 0);
+    const menuCloseId = id => { this.setState({ menu:null }); setTimeout(() => { const b = document.querySelector('[aria-controls="m-' + id + '"]'); if (b) b.focus({ preventScroll:true }); }, 30); };
     // an open menu is one layer at the top of the app, placed at its button (in app units: the review frame may be scaled), so the rest
     // of the app can be inert while it is open, as on iPadOS (a tap outside closes it)
     const at = e => { try { const bt = e.currentTarget, b = bt.getBoundingClientRect(), ap = bt.closest('.app'), a = ap.getBoundingClientRect(), k = a.width / ap.offsetWidth || 1;
@@ -1456,19 +1461,19 @@ class Component extends DCLogic {
     // focus moves to the dialog title when a dialog opens (A11Y-03)
     // focus goes back to the button that opened the dialog when it closes (A11Y-21)
     const doc = typeof document !== 'undefined' ? document : null;
-    if (D && !this._dlgOpen) { this._opener = doc && doc.activeElement; setTimeout(() => { const f = doc && (doc.getElementById('dlg-name') || doc.getElementById('dlg-title')); if (f) f.focus(); }, 0); }
-    if (!D && this._dlgOpen) { const o = this._opener; this._opener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus(); }, 0); }
+    if (D && !this._dlgOpen) { this._opener = doc && doc.activeElement; setTimeout(() => { const f = doc && (doc.getElementById('dlg-name') || doc.getElementById('dlg-title')); if (f) f.focus({ preventScroll:true }); }, 0); }
+    if (!D && this._dlgOpen) { const o = this._opener; this._opener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus({ preventScroll:true }); }, 0); }
     this._dlgOpen = !!D;
     // the dialog keeps the focus inside it; Escape closes it (A11Y-21)
     // MOT-25: a closing dialog takes no input: no taps (CSS), no keys, no Back; it is inert until it is removed
     if (D && doc) setTimeout(() => { const sc = doc.querySelector('.scrim'); if (sc) sc.inert = !!this.state.dlgOut; }, 0);
     const dlgKey = e => { if (this.state.dlgOut) { e.preventDefault(); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); (dlg.back || close)(); return; } if (e.key !== 'Tab') return;
       const f = Array.from(e.currentTarget.querySelectorAll('input,button:not([disabled])'));
-      if (!f.length) return; const i = f.indexOf(doc.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1); e.preventDefault(); f[n].focus(); };
+      if (!f.length) return; const i = f.indexOf(doc.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1); e.preventDefault(); f[n].focus({ preventScroll:true }); };
     // arrows move the selection inside a radio group or a tab list; Home and End go to the first and the last (COMP-30, A11Y-21, A11Y-22)
     const rove = e => { const k = e.key, d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0, ends = k === 'Home' || k === 'End'; if (!d && !ends) return;
       const it = Array.from(e.currentTarget.querySelectorAll('[role=radio]:not([disabled]),[role=tab]:not([disabled])')); const i = it.indexOf(doc.activeElement); if (i < 0) return;
-      e.preventDefault(); const nx = ends ? it[k === 'Home' ? 0 : it.length - 1] : it[(i + d + it.length) % it.length]; nx.click(); setTimeout(() => nx.focus(), 0); };
+      e.preventDefault(); const nx = ends ? it[k === 'Home' ? 0 : it.length - 1] : it[(i + d + it.length) % it.length]; nx.click(); setTimeout(() => nx.focus({ preventScroll:true }), 0); };
     // cautions above the graph change only when a drag ends, so the graph does not resize under the finger (review 2026-12-13)
     const czNow = { lc: isTune && abA && B.some(b => b.t === 'lc' && b.on && b.f < s.hpf.front), rb: readoutBad };
     if (s.drag === null || !this._cz) this._cz = czNow; const cz = this._cz;
@@ -1684,8 +1689,8 @@ class Component extends DCLogic {
     V.tuneWellCls = V.tuneWellCls + ' twell';
     // ---- Glass (10.29) ----
     const SH = { auto:'Auto-tune', chk:'System check', vol:'Volume check' }, shDoc = typeof document !== 'undefined' ? document : null;
-    if (s.sheet && !s.sheetOut && this._shOpen !== s.sheet) { this._shOpener = shDoc && shDoc.activeElement; setTimeout(() => { const t = shDoc && shDoc.getElementById('sh-title'); if (t) t.focus(); }, 0); }
-    if (!s.sheet && this._shOpen) { const o = this._shOpener; this._shOpener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus(); }, 0); }
+    if (s.sheet && !s.sheetOut && this._shOpen !== s.sheet) { this._shOpener = shDoc && shDoc.activeElement; setTimeout(() => { const t = shDoc && shDoc.getElementById('sh-title'); if (t) t.focus({ preventScroll:true }); }, 0); }
+    if (!s.sheet && this._shOpen) { const o = this._shOpener; this._shOpener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus({ preventScroll:true }); }, 0); }
     this._shOpen = s.sheet || null;
     const hkBy = k => hkRows.filter(r => k.includes(r.key));
     Object.assign(V, {
@@ -1699,7 +1704,7 @@ class Component extends DCLogic {
       sheetCls:'sheet' + (s.sheetOut ? ' out' : ''), shScrimCls:'shscrim' + (s.sheetOut ? ' out' : ''), closeSheet,
       openAuto: openSheet('auto'), openChkSheet: openSheet('chk'), openVolSheet: openSheet('vol'), openVol: openSheet('vol'),
       sheetKey:e => { if (this.state.dlg) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSheet(); return; } if (e.key !== 'Tab') return;
-        const f = Array.from(e.currentTarget.querySelectorAll('button:not([disabled]),input,[tabindex="0"]')); if (!f.length) return; const i = f.indexOf(shDoc.activeElement), nx = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1); e.preventDefault(); f[nx].focus(); },
+        const f = Array.from(e.currentTarget.querySelectorAll('button:not([disabled]),input,[tabindex="0"]')); if (!f.length) return; const i = f.indexOf(shDoc.activeElement), nx = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1); e.preventDefault(); f[nx].focus({ preventScroll:true }); },
       // Sound
       hkVolRows: hkAmp ? hkBy(['vol']) : [], toneRows: hkBy(['bass','mid','treb']), balRows: hkBy(['fade','bal']),
       resetTone:() => resetHk(['bass','mid','treb'], 'Tone reset'), toneResetDis: wOff || noRead || ['bass','mid','treb'].every(k => s.hk[k] === 10),
