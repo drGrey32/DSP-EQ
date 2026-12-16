@@ -230,6 +230,7 @@ body{margin:0}
 /* ---- grouped rows (CarPlay list style) */
 .row{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:var(--sp-tight) 0;border-top:1px solid var(--sep)}
 .row:first-child{border-top:0}
+.row.stack{flex-direction:column;align-items:stretch;gap:var(--sp-tight)}
 .rlbl{flex:1;min-width:0}
 .rsub{font-size:var(--fs-cap);color:var(--text-3)}
 .vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));white-space:nowrap}
@@ -1521,6 +1522,8 @@ class Component extends DCLogic {
     const ampSel = !s.ampPicked && noHk ? null : s.amp, ampCaption = s.ampPicked ? '' : (noHk ? 'Choose the amplifier' : 'Found by the system check');
     const amps = [['hu','Built-in'],['hk','Factory Harman Kardon (HK)'],['ext','Other']].map((a, i) => ({ label:a[1], on:pr(ampSel === a[0]), ti: ampSel === a[0] || (ampSel == null && i === 0) ? '0' : '-1', go:() => this.setState(a[0] === 'hk' ? { amp:'hk', ampPicked:true, eqMode:'linked', bank:'front', sel:0 } : { amp:a[0], ampPicked:true }) }));
     const detect = [
+      // owner 2026-12-15: the head unit can stop the app at ACC off; Android keeps the reason, the app reads its own record
+      { k:'Start after ACC on', v:'Force stop by the head unit at 07:42, 16 Dec. The app starts again only when you open it.', src:'ApplicationExitInfo', cau:true },
       // J9: the software version and the date it changed stay visible here after the start view
       { k:'Head-unit software', v:'Built 4 Dec 2026; changed on 13 Dec 2026', src:'ro.build.date' },
       { k:'Sound chip', v:'C32107, sound id 6', src:'persist.sys.syu.audio = 32107' },
@@ -1531,6 +1534,8 @@ class Component extends DCLogic {
       { k:'Car and decoder', v:'Subaru, XinPu protocol 439', src:'module 7, update 1000' },
       { k:'Factory amp', v:'Volume, fade, balance, bass, mid, treble', src:'module 7, updates 112 to 118' },
       { k:'Effects on CarPlay and Android Auto', v: s.chk >= 6 ? 'Yes, on both' : 'Not checked yet', src:'audiofx.DynamicsProcessing' } ];
+    // a value longer than 40 characters goes under its label, so the label is never squeezed (LAYOUT-06)
+    detect.forEach(d => { const st = d.v.length > 40; d.cls = st ? 'row stack' : 'row'; d.al = st ? 'left' : 'right'; d.mw = st ? 'none' : '400px'; d.cau = !!d.cau; d.plain = !d.cau; });
     const paths = [
       { k:'Head-unit service', v:'Connected', ok:true, cau:false },
       { k:'Direct chip access', v: s.probe === 'checking' ? 'Checking' : (!s.i2cOk ? 'Not writable since the update' : (s.exactChip ? 'In use' : 'Available')), ok: s.i2cOk || s.probe === 'checking', cau: !s.i2cOk && s.probe !== 'checking' },

@@ -587,8 +587,10 @@ fun ListRow(first: Boolean = false, minHeight: Dp = S.rowOne, gap: Dp = S.group,
  * size, the value under the label over the full width, so neither breaks inside a word (A11Y-13).
  */
 @Composable
-fun LabelRow(label: String, first: Boolean = false, labelWidth: Dp? = null, style: TextStyle = T.labelMedium, labelColor: Color = LocalPal.current.text1, value: @Composable () -> Unit) {
-    if (large()) Column {
+fun LabelRow(label: String, first: Boolean = false, labelWidth: Dp? = null, style: TextStyle = T.labelMedium, labelColor: Color = LocalPal.current.text1,
+             /** A long value goes under its label, so the label is never squeezed (LAYOUT-06). */
+             stacked: Boolean = false, value: @Composable () -> Unit) {
+    if (large() || stacked) Column {
         if (!first) Hairline()
         Column(Modifier.fillMaxWidth().heightIn(min = S.rowTwo).padding(vertical = S.tight), verticalArrangement = Arrangement.Center) { Txt(label, style, labelColor); value() }
     } else ListRow(first) {

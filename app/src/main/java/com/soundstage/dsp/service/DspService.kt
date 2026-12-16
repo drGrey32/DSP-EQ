@@ -97,7 +97,7 @@ class DspService : Service() {
 /** Starts the service after a boot, a quick boot or an app update, so the tune comes back without opening the app. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in START_ACTIONS) runCatching { DspService.start(context) }
+        if (intent.action in START_ACTIONS) { runCatching { com.soundstage.dsp.data.Settings(context).autoStartAt = System.currentTimeMillis() }; runCatching { DspService.start(context) } }
     }
     companion object {
         val START_ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,

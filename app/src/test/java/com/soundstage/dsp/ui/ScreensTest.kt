@@ -151,6 +151,8 @@ open class ScreensTest {
         shot("auto-review", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
             measured = DoubleArray(200) { 6 * Math.sin(it / 20.0) - 50 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))) }
     @Test fun systemCheckError() = shot("system-2-error", base(true).copy(screen = Screen.SYSTEM, sysTab = 2, acousticResult = "No microphone signal"))
+    @Test fun systemAccStop() = shot("system-1-acc", base(true).copy(screen = Screen.SYSTEM, sysTab = 1,
+        checks = listOf(com.soundstage.dsp.state.Controller.stopRow(10, 1_765_870_920_000L, "stop com.soundstage.dsp due to sleep", 0L)) + KNOWN_CHECKS))
     @Test fun systemReading() = shot("system-1-reading", base(true).copy(screen = Screen.SYSTEM, sysTab = 1, checks = emptyList()))
     @Test fun presetsImported() = shot("presets-imported", base(true).copy(screen = Screen.PRESETS, imported = "Recommended v3, WRX HK, a second copy"))
     @Test fun startReading() = shot("start-reading", base(true).copy(start = Start.Reading(9)))

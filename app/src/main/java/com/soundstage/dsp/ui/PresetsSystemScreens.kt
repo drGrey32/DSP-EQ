@@ -246,7 +246,7 @@ fun ColumnScope.SystemScreen(c: Controller, s: UiState, host: Host) {
                     // the loading line only after 500 ms (STATE-03); normal states are plain text (CALM-31)
                     if (delayedLoading(s.checks.isEmpty())) Status(Mark.WAIT, "Reading the head unit")
                     // the value is what the driver reads: body size, full contrast; the label is quieter (review 2026-12-12)
-                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> LabelRow(r.label, i == 0, style = T.label, labelColor = p.text2) { StateText(r.mark, r.value, large = true) } }
+                    s.checks.filter { it.label !in paths }.forEachIndexed { i, r -> LabelRow(r.label, i == 0, style = T.label, labelColor = p.text2, stacked = r.value.length > 40) { StateText(r.mark, r.value, large = true) } }
                 }
                 Box(Modifier.padding(horizontal = S.section)) { Hairline(true) }
                 // at a very large font size the two regions share the width equally (A11Y-13)

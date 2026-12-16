@@ -1591,6 +1591,7 @@ class Controller(private val ctx: Context) {
         val am = ctx.getSystemService(AudioManager::class.java)
         val usb = am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
         val rows = listOfNotNull(
+            accRow(),
             // the software and the day it changed (J9, STATE-20)
             s.software?.let { sw -> CheckRow("Head-unit software", sw + if (s.softwareChangedAt > 0) "; changed on ${dayText(s.softwareChangedAt)}" else "", Mark.OK) },
             CheckRow("Head-unit service", if (syu.state.value == LinkState.CONNECTED) "Connected" else "Not connected", if (syu.state.value == LinkState.CONNECTED) Mark.OK else Mark.DANGER),
@@ -1604,6 +1605,14 @@ class Controller(private val ctx: Context) {
             CheckRow("Media spectrum", if (projection != null) "Allowed" else "Asks when you choose Media", if (projection != null) Mark.OK else Mark.NONE),
             CheckRow("Microphone", if (usb) "USB microphone" else "Head-unit microphone only", if (usb) Mark.OK else Mark.NONE))
         set { it.copy(checks = rows) }
+    }
+
+    /** How the app ended last time, from Android's own record (owner 2026-12-15: the head unit stops the app at ACC off). */
+    private fun accRow(): CheckRow {
+        if (Build.VERSION.SDK_INT < 30) return stopRow(null, 0L, null, settings.autoStartAt)
+        val e = runCatching { ctx.getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(ctx.packageName, 0, 1).firstOrNull() }.getOrNull()
+            ?: return stopRow(null, 0L, null, settings.autoStartAt)
+        return stopRow(e.reason, e.timestamp, e.description, settings.autoStartAt)
     }
 
     // ================= spectrum
@@ -1901,6 +1910,26 @@ class Controller(private val ctx: Context) {
         /** "Built 4 Dec 2026" from a build time (J9). */
         fun softwareText(buildTime: Long): String = "Built " + java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(buildTime))
         /** "13 Dec 2026". */
+        /**
+         * The "Start after ACC on" row: the app started by itself after its last end, or how it ended ([reason] is an
+         * ApplicationExitInfo reason), with the system's own note in quotes.
+         */
+        fun stopRow(reason: Int?, at: Long, note: String?, autoAt: Long): CheckRow {
+            if (autoAt > 0 && autoAt >= at) return CheckRow(ROW_ACC, "Starts by itself; last start ${dayTime(autoAt)}", Mark.OK)
+            if (reason == null) return CheckRow(ROW_ACC, "Not known yet. Switch the car off and on, then open this tab", Mark.NONE)
+            val what = when (reason) {
+                10 -> "Force stop by the head unit"                 // REASON_USER_REQUESTED: a force stop
+                2, 12, 13, 14 -> "Ended by the head unit"           // signalled, dependency died, other, freezer
+                3 -> "Ended for low memory"
+                4, 5, 6 -> "The app stopped with an error"
+                1 -> "The app closed itself"
+                21 -> "Ended for an app update"
+                else -> "Ended (Android reason $reason)"
+            }
+            val n = note?.trim()?.takeIf { it.isNotEmpty() }?.let { " System note: \u201C$it\u201D." } ?: ""
+            return CheckRow(ROW_ACC, "$what at ${dayTime(at)}. The app starts again only when you open it.$n", Mark.CAUTION)
+        }
+        const val ROW_ACC = "Start after ACC on"
         fun dayText(at: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(at))
         /** The notification permission now: "allowed", or "unasked", "refused", "refused2" by the refusals stored (PLAT-26). */
         fun notifState(ctx: Context, refusals: Int): String =

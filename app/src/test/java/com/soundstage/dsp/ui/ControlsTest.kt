@@ -238,6 +238,15 @@ class ControlsTest {
             .forEach { assertTrue(it, it in a) }
     }
 
+    /** Owner 2026-12-15: Car setup, Head unit says how the app ended at ACC off, from Android's own record. */
+    @Test fun startAfterAccRow() {
+        val r = Controller.stopRow(10, 1_765_870_000_000L, "stop by sleep", 0L)
+        assertTrue(r.value, r.value.startsWith("Force stop by the head unit at ") && r.value.contains("\u201Cstop by sleep\u201D") && r.mark == com.soundstage.dsp.state.Mark.CAUTION)
+        assertEquals(com.soundstage.dsp.state.Mark.OK, Controller.stopRow(10, 1000L, null, 2000L).mark)
+        assertEquals(com.soundstage.dsp.state.Mark.NONE, Controller.stopRow(null, 0L, null, 0L).mark)
+        assertTrue(Controller.stopRow(2, 1000L, " ", 0L).value.endsWith("only when you open it."))
+    }
+
     /** Audit T3: a failed write never shows "Saved". */
     @Test fun saveFailureKeepsSave() {
         start()

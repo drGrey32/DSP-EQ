@@ -251,5 +251,7 @@ class Settings(context: Context) {
     var full: Boolean get() = p.getBoolean("full", false); set(v) = p.edit().putBoolean("full", v).apply()
     /** The preset loaded to B, kept over a restart and an ACC off. Written with commit(): the process can end at ACC off. */
     var bId: String? get() = p.getString("bId", null); set(v) { p.edit().apply { if (v == null) remove("bId") else putString("bId", v) }.commit() }
+    /** When the app last started by itself (boot, quick boot, app update), 0 = never. */
+    var autoStartAt: Long get() = p.getLong("autoStartAt", 0L); set(v) { p.edit().putLong("autoStartAt", v).commit() }
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
 }
