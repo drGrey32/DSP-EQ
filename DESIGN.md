@@ -2044,6 +2044,14 @@ somewhere. Remove 'Soundstage'. Make the left panel only show icons for more scr
 Deviation (owner agreement 2026-12-16): ICON-27 asks for a visible text label on each main section. The sidebar shows icons
 only; the toolbar title names the current section, and each icon has its name for screen readers and as a tooltip.
 
+#### 10.29.11 Larger sidebar targets (2026-12-16)
+
+Owner: "make the sidebar icons slightly bigger and more separated for easier touch targets." The sidebar column is 80 dp
+wide (8 dp from the edges); each tile is 64 × 64 dp with a 28 dp icon (stroke 1.75), and the tiles are 12 dp apart (5 tiles:
+5 × 64 + 4 × 12 = 368 dp, inside the 624 dp column with room at every font size). The current tile keeps `--sel-fill` and
+the accent icon; radius 18 (concentric in the 28 dp column: 28 − 8 = 20, the nearest token 18). Replaces the 72 / 56 / 24 dp
+values of 10.29.10.
+
 ## 11. Design record
 
 
@@ -2234,3 +2242,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-16 | HK amp fade: + moves the sound to the front, − to the rear (was the amp's own count: + to the rear). Balance stays: + to the right | COMP-60 | Owner: "In fade, plus should be going to front, minus goes to rear" |
 | 2026-12-16 | Revision 12 "Glass": the iPadOS 26 look; 5 sections EQ, Presets, Sound, Speakers, Settings (each control in one place); Basic/Full removed, less-used controls under "Advanced"; Auto-tune, System check and Volume check in sheets; spring motion; help lines that repeat the screen removed; the car drawing with the front at the top (10.29) | TELL-87, NAV-43, MOT-03, PLAT-31 (deviations, 10.29.8) | Owner: "The screens are getting too crowded … The app is hard to navigate … Make the UI and UX look and feel more like apple's current OS, including animations"; answers: order EQ, Presets, Sound, Speakers, Settings; Advanced; iPadOS 26 |
 | 2026-12-16 | Sidebar icons only (72 dp) with no app name; "Live" removed from the graph; a sheet opens with no scroll jump; the version in Settings, About (10.29.10) | ICON-27 (deviation) | Owner: "Make the left panel only show icons for more screen space for the main screen" |
+| 2026-12-16 | Sidebar tiles 64 dp with 28 dp icons, 12 dp apart, in an 80 dp column (10.29.11) | A11Y-02 | Owner: "make the sidebar icons slightly bigger and more separated for easier touch targets" |

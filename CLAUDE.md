@@ -74,8 +74,8 @@ driver must see at a glance.
 - Sections, in this fixed order: EQ, Presets, Sound, Speakers, Settings. Each control is in exactly one place (10.29.2).
   No tabs and no Basic/Full: less-used controls are under an "Advanced" row in their section. Auto-tune, System check and
   Volume check open as sheets.
-- Shell: a floating glass sidebar on the driver side, icons only (72 dp; radius 28, `--s1`, ring, `--shadow-1`; no app
-  name; 56 dp tiles; the current tile in `--sel-fill` with the icon in the accent; the name as tooltip and for screen
+- Shell: a floating glass sidebar on the driver side, icons only (80 dp; radius 28, `--s1`, ring, `--shadow-1`; no app
+  name; 64 dp tiles with 28 dp icons, 12 dp apart; the current tile in `--sel-fill` with the icon in the accent; the name as tooltip and for screen
   readers). The version is in Settings, About. A 48 dp toolbar on each page: the title at the
   left (on EQ the preset name as a title menu), the message in the free middle, the page's capsule controls at the right
   (EQ: A | B | Bypass, Auto-tune, Save).
