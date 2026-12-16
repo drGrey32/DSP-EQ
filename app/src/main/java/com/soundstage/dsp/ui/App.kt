@@ -214,15 +214,15 @@ private fun Sidebar(c: Controller, s: UiState) {
     val p = LocalPal.current
     val shape = RoundedCornerShape(Rad.r4)
     Column(Modifier.padding(S.related).width(SIDEBAR_W).fillMaxHeight().shadow(6.dp, shape, clip = false).clip(shape).background(p.layer).border(1.dp, p.ring, shape)
-        .verticalScroll(rememberScrollState()).padding(S.related).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+        .verticalScroll(rememberScrollState()).padding(S.related).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.inset)) {
         Screen.entries.forEach { sc -> SideTile(sc.title, sectionIcon(sc), s.screen == sc) { c.go(sc) } }
     }
 }
 
-/** The sidebar width: a 56 dp tile and 8 dp inside at each side (DESIGN.md 10.29.10). */
-val SIDEBAR_W = 72.dp
+/** The sidebar width: a 64 dp tile and 8 dp inside at each side; the tiles 12 dp apart (DESIGN.md 10.29.11). */
+val SIDEBAR_W = 80.dp
 
-/** A sidebar tile: 56 dp, radius 18, the 24 dp icon; its name is spoken and shown as a tooltip (long press, hover). */
+/** A sidebar tile: 64 dp, radius 18, the 28 dp icon; its name is spoken and shown as a tooltip (long press, hover). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun SideTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, onClick: () -> Unit) {
@@ -241,7 +241,7 @@ private fun SideTile(label: String, icon: androidx.compose.ui.graphics.vector.Im
 }
 
 /** The sidebar tile (DESIGN.md 10.29.10). */
-val SIDE_TILE = 56.dp
+val SIDE_TILE = 64.dp
 
 /**
  * The toolbar of each section (DESIGN.md 10.29.3), 48 dp: the title at the left (on EQ the preset name as the document-title

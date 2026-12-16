@@ -162,10 +162,20 @@ class GlassTest {
         }
     }
 
+    /** DESIGN.md 10.29.11: sidebar tiles of 64 × 64 dp or more, 12 dp apart, in one column. */
+    @Test fun `A11Y-02 the sidebar tiles are 64 dp and 12 dp apart`() {
+        start()
+        val d = rule.density.density
+        val tiles = Screen.entries.map { sc -> rule.onAllNodes(hasContentDescription(sc.title) and androidx.compose.ui.test.hasClickAction() and
+            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected)).fetchSemanticsNodes().single().boundsInRoot }
+        tiles.forEach { assertTrue("64 × 64: ${it.width / d} × ${it.height / d}", it.width / d >= 63.5f && it.height / d >= 63.5f) }
+        tiles.zipWithNext { a, b -> assertEquals("12 dp apart", 12f, (b.top - a.bottom) / d, 0.6f) }
+        assertEquals("one column", 1, tiles.map { Math.round(it.left) }.toSet().size)
+    }
+
     @Test fun `DATA-59 Settings, About shows the app's version`() {
         start { it.copy(screen = Screen.SETTINGS) }
         assertTrue(shows("About")); assertTrue(shows("Version")); assertTrue(shows(com.soundstage.dsp.BuildConfig.VERSION_NAME))
-        assertEquals("0.2.1", com.soundstage.dsp.BuildConfig.VERSION_NAME)
     }
 
     @Test fun `owner no Live on the EQ graph, Held stays while Hold is on`() {

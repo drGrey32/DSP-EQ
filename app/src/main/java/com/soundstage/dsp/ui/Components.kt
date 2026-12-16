@@ -139,15 +139,15 @@ object Ic {
     val lock = icon("lock", "M8 11h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3")
     /**
      * The sidebar icons (DESIGN.md 10.29.3): drawn at 22 dp beside the 18 sp label with a 1.75 dp stroke (ICON-03): 1.91 units
-     * of the 24 unit box. Use them only at [SIDE_ICON].
+     * of the 24 unit box (1.5 units at 28 dp, DESIGN.md 10.29.11). Use them only at [SIDE_ICON].
      */
-    object Side { private const val w = 1.75f
+    object Side { private const val w = 1.5f
         val eq = icon("side-eq", *pTune, stroke = w); val presets = icon("side-presets", *pPresets, stroke = w)
         val sound = icon("side-sound", *pFx, stroke = w); val speaker = icon("side-speaker", *pSpeaker, stroke = w)
         val settings = icon("side-settings", *pGear, stroke = w) }
 }
 /** The sidebar icon size (DESIGN.md 10.29.3, ICON-03). */
-val SIDE_ICON = 24.dp
+val SIDE_ICON = 28.dp
 
 @Composable
 fun Icon(v: ImageVector, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) =
