@@ -195,8 +195,8 @@ class RuleLogic17 {
         // the triangle and the octagon are filled paths (closed with z), not outlines only
         assertTrue("triangle closed", Regex("""val caution = icon\("caution", "[^"]*z"""").containsMatchIn(comp))
         assertTrue("octagon closed", Regex("""val danger = icon\("danger", "[^"]*z"""").containsMatchIn(comp))
-        // the 8 dp live dot is never alone: the word "Live" is next to it
-        assertTrue(ui("TuneScreen.kt").contains("size(8.dp).clip(CircleShape).background(p.specEdge))") && ui("TuneScreen.kt").contains("else \"Live\""))
+        // no live dot and no "Live" on the EQ graph (DESIGN.md 10.29.10): a moving spectrum shows that it is live
+        assertTrue(!ui("TuneScreen.kt").contains("background(p.specEdge))") && !ui("TuneScreen.kt").contains("\"Live\""))
     }
 
     @Test fun `COL-44 caution and danger never colour text, only the shape, and the shape reaches 3 to 1`() {

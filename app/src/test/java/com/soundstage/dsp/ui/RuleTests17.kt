@@ -543,7 +543,7 @@ class RuleTests17 {
 
     @Test fun `LAYOUT-31 the sidebar is one group of 5 sections`() {
         start()
-        val rows = Screen.entries.map { sc -> nodes(hasText(sc.title) and hasClickAction(), merged = true).minByOrNull { it.boundsInRoot.left }!!.boundsInRoot }
+        val rows = Screen.entries.map { sc -> nodes(hasContentDescription(sc.title) and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected), merged = true).single().boundsInRoot }
         assertTrue("3 to 7 items", rows.size in 3..7)
         assertTrue("one column", rows.map { Math.round(dp(it.left)) }.toSet().size == 1)
         assertTrue("one step between rows", rows.zipWithNext { a, b -> Math.round(dp(b.top - a.bottom)) }.toSet().size == 1)

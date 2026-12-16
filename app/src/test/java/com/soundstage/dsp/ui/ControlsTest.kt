@@ -82,6 +82,9 @@ class ControlsTest {
         for (i in g.fetchSemanticsNodes().indices) if (runCatching { g[i].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(s.editBands.size) } }.isSuccess) break; rule.waitForIdle() }
     private fun tapDesc(d: String) = try { rule.onNodeWithContentDescription(d, substring = true, useUnmergedTree = true).also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push [$d]: ${e.message?.lineSequence()?.first()}"; false }
+    /** A sidebar tile, by its spoken name (icons only, DESIGN.md 10.29.10). */
+    private fun nav(name: String) = try { rule.onAllNodes(hasContentDescription(name) and androidx.compose.ui.test.hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))[0].performClick(); rule.waitForIdle(); true }
+        catch (e: Throwable) { fails += "cannot open section $name: ${e.message?.lineSequence()?.first()}"; false }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /** The input mode of the content: a test of keyboard focus sets Keyboard, as a key press on the head unit does. */
@@ -150,9 +153,9 @@ class ControlsTest {
         tap("Flat", rule.onAllNodesWithText("Flat", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Target Flat", s.auto.target == "flat")
         tap("Close"); check("Close closes the sheet", s.sheet == null)
         // ---------- Presets
-        tap("Presets"); check("Sidebar Presets", s.screen == Screen.PRESETS)
+        nav("Presets"); check("Sidebar Presets", s.screen == Screen.PRESETS)
         tap("Second tune"); tap("Load to B"); check("Load to B", s.bId == "p9"); check("Load to B becomes On B", shows("On B"))
-        tap("EQ"); tap("B"); check("B with a preset", s.ab == Ab.B); tap("A"); tap("Presets"); tap("Second tune")
+        nav("EQ"); tap("B"); check("B with a preset", s.ab == Ab.B); tap("A"); nav("Presets"); tap("Second tune")
         tap("Rename…"); check("Rename opens a dialog", s.dialog != null)
         try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
         tap("Rename preset", rule.onAllNodesWithText("Rename preset", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Rename renames", s.presets.any { it.name == "Renamed tune" })
@@ -163,7 +166,7 @@ class ControlsTest {
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
         tap("Import"); check("Import opens its menu", shows("QR image")); tap("File")
         // ---------- Speakers
-        tap("Speakers"); check("Sidebar Speakers", s.screen == Screen.SPEAKERS)
+        nav("Speakers"); check("Sidebar Speakers", s.screen == Screen.SPEAKERS)
         tapDesc("Surround stage"); check("Surround switch", s.speakers.surround == true)
         tap("Driver"); check("Driver seat", s.speakers.seatDriver)
         val dl = s.speakers.distL; tapDesc("Left distance up"); check("Left distance +", s.speakers.distL == dl + 5)
@@ -174,7 +177,7 @@ class ControlsTest {
         tap("Front doors", rule.onAllNodesWithText("Front doors", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         // ---------- Sound
-        tap("Sound"); check("Sidebar Sound", s.screen == Screen.SOUND)
+        nav("Sound"); check("Sidebar Sound", s.screen == Screen.SOUND)
         tap("App"); check("Loudness App", s.fx.loudMode == "app")
         val la = s.fx.loudAmt; tapDesc("Loudness amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
         tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn == true)
@@ -187,7 +190,7 @@ class ControlsTest {
         tap("Run volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel"); tap("Close")
         tapDesc("Media effects, advanced"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
         // ---------- Settings
-        tap("Settings"); check("Sidebar Settings", s.screen == Screen.SETTINGS)
+        nav("Settings"); check("Sidebar Settings", s.screen == Screen.SETTINGS)
         tapDesc("Amplifier:"); tap("Other"); check("Amplifier choice", s.amp == "ext")
         check("Head unit shows Exact filters", shows("Exact filters"))
         tapDesc("System check:"); tap("Run system check"); check("System check asks first", s.dialog != null); tap("Cancel"); tap("Close")
@@ -195,12 +198,12 @@ class ControlsTest {
         tap("Night")
         // ---------- HK amp mode (owner test 2026-12-06): no Linked/Front/Rear, no rear high-pass, no sub output
         tapDesc("Amplifier:"); tap("Harman Kardon"); check("Amplifier HK", s.amp == "hk" && s.linked)
-        tap("EQ"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
-        tap("Speakers"); check("No sub output with the HK amp", !shows("Head-unit sub output"))
+        nav("EQ"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
+        nav("Speakers"); check("No sub output with the HK amp", !shows("Head-unit sub output"))
         val hu = s.speakers.hpfFront; tapDesc("Head-unit output up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
         val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade + moves to the front (owner 2026-12-16)", s.hk.fade == fade - 1)
         val fade2 = s.hk.fade; tapDesc("Fade down"); check("HK fade − moves to the rear", s.hk.fade == fade2 + 1)
-        tap("Sound"); val vol = s.hk.vol; tapDesc("Amp volume down"); check("HK volume − (Sound, Volume)", s.hk.vol == vol - 1)
+        nav("Sound"); val vol = s.hk.vol; tapDesc("Amp volume down"); check("HK volume − (Sound, Volume)", s.hk.vol == vol - 1)
         assertTrue("Controls that failed:\n" + fails.joinToString("\n"), fails.isEmpty())
     }
 
@@ -262,7 +265,7 @@ class ControlsTest {
 
     /** Audit N1, N11: an unreadable file says so; a good file is named and selected. */
     @Test fun importFeedback() {
-        start(); tap("Presets")
+        start(); nav("Presets")
         c.importRefused("the file cannot be read or is larger than 1 MB"); rule.waitForIdle()
         assertTrue("refusal shown", shows("Not imported"))
         c.importJson(c.exportJson("p9")!!); rule.waitForIdle()
@@ -278,7 +281,7 @@ class ControlsTest {
 
     /** Audit N5: Back goes to Tune first. */
     @Test fun backGoesToTune() {
-        start(); tap("Speakers")
+        start(); nav("Speakers")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
         assertTrue("on Tune", s.screen == Screen.EQ)
     }
@@ -389,7 +392,7 @@ class ControlsTest {
 
     /** NAV-43: Delete is always shown, off for the preset in use; no reason line under it (DESIGN.md 10.29.7). */
     @Test fun `NAV-43 Delete is shown off for the preset in use`() {
-        start(); tap("Presets"); rule.waitForIdle()
+        start(); nav("Presets"); rule.waitForIdle()
         assertTrue(shows("Delete preset")); assertTrue(!shows("cannot be deleted"))
         rule.onAllNodes(hasContentDescription("Delete “", substring = true))[0].assertIsNotEnabled()
     }
@@ -549,10 +552,13 @@ class ControlsTest {
             assertTrue("$sh", !c.running && !s.auto.noise && !s.auto.measuring && !s.acousticRunning && !s.vcheck.running); c.closeSheet(); rule.waitForIdle() }
     }
 
-    @Test fun `NAV-06 the sidebar shows every main section with an icon and a short label`() {
+    /** DESIGN.md 10.29.10 (ICON-27 deviation): icons only; each tile is named, the toolbar title names the section. */
+    @Test fun `NAV-06 the sidebar shows every main section as a named icon tile`() {
         start()
         Screen.entries.forEach { sc ->
-            assertTrue(sc.title, rule.onAllNodesWithText(sc.title, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && sc.title.split(' ').size <= 2) }
+            assertTrue(sc.title, rule.onAllNodes(hasContentDescription(sc.title) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).fetchSemanticsNodes().size == 1 && sc.title.split(' ').size <= 2) }
+        assertTrue("no app name in the sidebar", rule.onAllNodesWithText("Soundstage", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        nav("Sound"); assertTrue("the toolbar title names the section", rule.onAllNodesWithText("Sound", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         assertEquals("five sections in the owner's order (DESIGN.md 10.29.2)", listOf("EQ", "Presets", "Sound", "Speakers", "Settings"), Screen.entries.map { it.title })
     }
 

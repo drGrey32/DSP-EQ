@@ -143,6 +143,39 @@ class GlassTest {
         assertEquals("a section change closes the sheet", null, s.sheet)
     }
 
+    /** DESIGN.md 10.29.10 (owner: "clicking auto-tune scrolls the eq page up and down"): a sheet opens over the page and never moves it. */
+    @Test fun `MOT-21 LAYOUT-14 opening and closing the Auto-tune sheet moves nothing on EQ and scrolls nothing`() {
+        c = Controller(ApplicationProvider.getApplicationContext()); c.usbForTest = true
+        c.setStateForTest(base())
+        val memory = UiMemory()
+        rule.setContent { val st2 by c.state.collectAsState(); Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, st2, host, memory) } }
+        rule.waitForIdle()
+        fun graph() = named("Equalizer curve")[0].boundsInRoot
+        val g0 = graph(); val sc0 = memory.tuneScroll.value
+        repeat(2) {
+            tapDesc("Auto-tune"); assertEquals(Sheet.AUTO, s.sheet)
+            assertEquals("no scroll while the sheet opens", sc0, memory.tuneScroll.value)
+            rule.onAllNodesWithText("Close", useUnmergedTree = true)[0].performClick(); rule.waitForIdle()
+            assertEquals(null, s.sheet)
+            assertEquals("no scroll after it closes", sc0, memory.tuneScroll.value)
+            assertEquals("the graph keeps its place and size", g0, graph())
+        }
+    }
+
+    @Test fun `DATA-59 Settings, About shows the app's version`() {
+        start { it.copy(screen = Screen.SETTINGS) }
+        assertTrue(shows("About")); assertTrue(shows("Version")); assertTrue(shows(com.soundstage.dsp.BuildConfig.VERSION_NAME))
+        assertEquals("0.2.1", com.soundstage.dsp.BuildConfig.VERSION_NAME)
+    }
+
+    @Test fun `owner no Live on the EQ graph, Held stays while Hold is on`() {
+        start()
+        c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -30f })); rule.waitForIdle()
+        assertFalse(shows("Live"))
+        c.setSpectrumHold(true); rule.waitForIdle()
+        assertTrue(shows("Held"))
+    }
+
     @Test fun `J4 Close stops a measurement and says so on return, with the positions kept`() {
         start { it.copy(sheet = Sheet.AUTO, auto = AutoTune(step = 2, measuring = true, waitingNext = true, positionsDone = 2, usbPresent = true)) }
         c.closeSheet(); rule.waitForIdle()

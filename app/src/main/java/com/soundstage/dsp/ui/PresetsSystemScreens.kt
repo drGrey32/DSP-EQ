@@ -168,9 +168,9 @@ fun ColumnScope.SettingsScreen(c: Controller, s: UiState, host: Host) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.settingsScroll)) {
         if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { CarSection(c, s); HeadUnitSection(c, s) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection() }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-            CarSection(c, s); HeadUnitSection(c, s); SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host)
+            CarSection(c, s); HeadUnitSection(c, s); SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection()
         }
     }
 }
@@ -242,6 +242,13 @@ private fun DisplaySection(c: Controller, s: UiState) = CompositionLocalProvider
         GroupRow("Text spacing") { Seg(TEXT_SPACING, s.textSpacing.coerceIn(0, 2), { c.setTextSpacing(it) }, name = "Text spacing") }
     }
 }
+
+/** The app's own version name, read from the build (DESIGN.md 10.29.10, DATA-59). */
+val APP_VERSION: String = com.soundstage.dsp.BuildConfig.VERSION_NAME
+
+/** About: the version of the app (DESIGN.md 10.29.10), the last section of Settings. */
+@Composable
+private fun AboutSection() = Section("About") { GroupRow("Version", value = APP_VERSION) }
 
 /** The text spacing steps (A11Y-35). */
 val TEXT_SPACING = listOf("Normal", "Wider", "Widest")

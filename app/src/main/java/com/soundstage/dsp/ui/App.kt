@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.PlainTooltip
 import com.soundstage.dsp.state.Ab
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Dialog
@@ -202,50 +203,45 @@ fun AppRoot(c: Controller, s: UiState, host: Host,
 /** The icon of each section in the sidebar. */
 fun sectionIcon(sc: Screen) = when (sc) { Screen.EQ -> Ic.Side.eq; Screen.PRESETS -> Ic.Side.presets; Screen.SOUND -> Ic.Side.sound; Screen.SPEAKERS -> Ic.Side.speaker; Screen.SETTINGS -> Ic.Side.settings }
 
-/** The app name at the top of the sidebar, linked to EQ (NAV-51). */
-const val APP_NAME = "Soundstage"
-
 /**
- * The sidebar (DESIGN.md 10.29.3): a floating glass panel 8 dp from the app area's edges, radius 28, `--s1` fill, the 1 px ring
- * and `--shadow-1`; the app name on top, linked to EQ; one row for each section, icon and label side by side; the current
- * row filled with `--sel-fill` and its icon in the accent. As wide as the longest label at most 232 dp × font size.
+ * The sidebar (DESIGN.md 10.29.10): icons only, a floating glass column 72 dp wide, 8 dp from the app area's edges, radius 28,
+ * `--s1` fill, the 1 px ring and `--shadow-1`; one 56 dp tile for each section with a 24 dp icon; the current tile filled,
+ * its icon in the accent. The toolbar title names the section; each tile keeps its name for TalkBack and as a tooltip on a
+ * long press or on hover (ICON-27 deviation, owner 2026-12-16).
  */
 @Composable
 private fun Sidebar(c: Controller, s: UiState) {
     val p = LocalPal.current
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val dens = androidx.compose.ui.platform.LocalDensity.current
-    val longest = remember(dens.fontScale, T.spacing) { Screen.entries.maxOf { measurer.measure(it.title, T.labelMedium).size.width } }
-    val title = remember(dens.fontScale, T.spacing) { measurer.measure(APP_NAME, T.head).size.width }
-    // the longest label with its icon, or the app name, whichever is wider; at most 232 dp × font size (DESIGN.md 10.29.3)
-    val w = maxOf(with(dens) { longest.toDp() } + SIDE_ICON + S.inset * 3 + S.related * 2, with(dens) { title.toDp() } + S.inset * 2 + S.related * 2 + 2.dp).coerceIn(160.dp, 232.dp * fsk())
     val shape = RoundedCornerShape(Rad.r4)
-    Column(Modifier.padding(S.related).width(w).fillMaxHeight().shadow(6.dp, shape, clip = false).clip(shape).background(p.layer).border(1.dp, p.ring, shape)
-        .verticalScroll(rememberScrollState()).padding(S.related), verticalArrangement = Arrangement.spacedBy(S.tight)) {
-        // the app name at the heading size, linked to EQ (NAV-51)
-        Box(Modifier.fillMaxWidth().heightIn(min = S.h48).focusRing(Rad.r2).clip(RoundedCornerShape(Rad.r2)).semantics(mergeDescendants = true) { contentDescription = "$APP_NAME: go to EQ"; role = Role.Button }
-            .tap(ground = Ground.LAYER) { c.go(Screen.EQ) }.padding(horizontal = S.inset), contentAlignment = Alignment.CenterStart) { Txt(APP_NAME, T.head, maxLines = 2) }
-        Spacer(Modifier.height(S.tight))
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.tight)) {
-            Screen.entries.forEach { sc -> SideRow(sc.title, sectionIcon(sc), s.screen == sc) { c.go(sc) } }
-        }
+    Column(Modifier.padding(S.related).width(SIDEBAR_W).fillMaxHeight().shadow(6.dp, shape, clip = false).clip(shape).background(p.layer).border(1.dp, p.ring, shape)
+        .verticalScroll(rememberScrollState()).padding(S.related).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+        Screen.entries.forEach { sc -> SideTile(sc.title, sectionIcon(sc), s.screen == sc) { c.go(sc) } }
     }
 }
 
-/** A sidebar row: icon (22 dp, 1.75 stroke) and label (18 sp, weight 560), 48 dp high, radius 18, 12 dp inside. */
+/** The sidebar width: a 56 dp tile and 8 dp inside at each side (DESIGN.md 10.29.10). */
+val SIDEBAR_W = 72.dp
+
+/** A sidebar tile: 56 dp, radius 18, the 24 dp icon; its name is spoken and shown as a tooltip (long press, hover). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun SideRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, onClick: () -> Unit) {
+private fun SideTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, onClick: () -> Unit) {
     val p = LocalPal.current
-    // the current row: --sel-fill in Night; in Day --sel-fill is the panel's own white, so the next fill step (--s2) shows it
+    // the current tile: --sel-fill in Night; in Day --sel-fill is the panel's own white, so the next fill step (--s2) shows it
     // (SURF-08)
     val sel = if (p.bg.luminance() < 0.2f) p.selFill else p.control
-    Row(Modifier.fillMaxWidth().heightIn(min = S.h48).focusRing(Rad.r2).clip(RoundedCornerShape(Rad.r2)).background(if (current) sel else Color.Transparent)
-        .semantics(mergeDescendants = true) { selected = current; contentDescription = label }.tap(ground = if (current) Ground.RAISED else Ground.LAYER, onClick = onClick)
-        .padding(horizontal = S.inset, vertical = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-        Icon(icon, if (current) p.accent else p.text2, SIDE_ICON)
-        Txt(label, T.labelMedium, p.text1, maxLines = 2)
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip(containerColor = p.float, contentColor = p.text1) { Txt(label, T.capMedium, p.text1, maxLines = 1) } },
+        state = androidx.compose.material3.rememberTooltipState()) {
+        Box(Modifier.size(SIDE_TILE).focusRing(Rad.r2).clip(RoundedCornerShape(Rad.r2)).background(if (current) sel else Color.Transparent)
+            .semantics(mergeDescendants = true) { selected = current; contentDescription = label }.tap(ground = if (current) Ground.RAISED else Ground.LAYER, onClick = onClick),
+            contentAlignment = Alignment.Center) { Icon(icon, if (current) p.accent else p.text2, SIDE_ICON) }
     }
 }
+
+/** The sidebar tile (DESIGN.md 10.29.10). */
+val SIDE_TILE = 56.dp
 
 /**
  * The toolbar of each section (DESIGN.md 10.29.3), 48 dp: the title at the left (on EQ the preset name as the document-title

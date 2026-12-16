@@ -342,7 +342,7 @@ private fun GraphWell(c: Controller, s: UiState, modifier: Modifier, bands: List
                 Canvas(Modifier.fillMaxSize()) { grid(p) }
                 // a call stops the Media and Microphone spectrum: no trace, the reason in words (section 0)
                 if (s.spectrumPaused == null) SpectrumLayer(c, bands, chipBells)
-                // the live well has no inset highlight: "Live" keeps its word and its dot (SURF-31, DATA-17)
+                // the live well has no inset highlight: a moving spectrum shows that it is live (SURF-31, DESIGN.md 10.29.10)
                 // the curve is named with its content and range, band by band (A11Y-18, DATA-32)
                 Canvas(Modifier.fillMaxSize().semantics { contentDescription = curveSummary(bands) }) {
                     if (editing) bands.forEachIndexed { i, b -> if (b.on) bandFill(b, p.bands[i % 8]) }
@@ -714,18 +714,16 @@ private fun hasFrame(c: Controller): Boolean {
 }
 
 /**
- * "Live" with a steady dot while frames come in (DATA-17); held: "Held at 21:40:07" and how many changes it hides, in
+ * Held (DATA-54): "Held at 21:40:07" and how many changes it hides, in
  * tabular figures (DATA-54).
  */
 @Composable
 private fun LiveTag(c: Controller, s: UiState, modifier: Modifier) {
     val p = LocalPal.current
-    if (!hasFrame(c) || (s.spectrumIdle && !s.spectrumHold) || s.spectrumPaused != null) return
+    // a moving spectrum shows that it is live: no word for it (DESIGN.md 10.29.10); held data says since when
+    if (!s.spectrumHold || !hasFrame(c) || s.spectrumPaused != null) return
     Column(modifier, horizontalAlignment = Alignment.End) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-            if (!s.spectrumHold) Box(Modifier.size(8.dp).clip(CircleShape).background(p.specEdge))
-            Txt(if (s.spectrumHold && s.spectrumHeldAt > 0) "Held at ${clock(s.spectrumHeldAt)}" else if (s.spectrumHold) "Held" else "Live", T.cap.num(), p.text2, maxLines = 1)
-        }
+        Txt(if (s.spectrumHeldAt > 0) "Held at ${clock(s.spectrumHeldAt)}" else "Held", T.cap.num(), p.text2, maxLines = 1)
         if (s.spectrumHold && s.spectrumHidden > 0) Txt(if (s.spectrumHidden == 1) "1 change not shown" else "${s.spectrumHidden} changes not shown", T.cap.num(), p.muted, maxLines = 1)
     }
 }
