@@ -196,7 +196,8 @@ class ControlsTest {
         tap("Tune"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
         tap("Speakers"); check("No Sub tab with the HK amp", rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().size == 1)   // the key only
         tap("High-pass"); val hu = s.speakers.hpfFront; tapDesc("Head-unit output up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
-        tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade +", s.hk.fade == fade + 1)
+        tap("HK amp"); val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade + moves to the front (owner 2026-12-16)", s.hk.fade == fade - 1)
+        val fade2 = s.hk.fade; tapDesc("Fade down"); check("HK fade − moves to the rear", s.hk.fade == fade2 + 1)
         val vol = s.hk.vol; tapDesc("Volume down"); check("HK volume −", s.hk.vol == vol - 1)
         assertTrue("Controls that failed:\n" + fails.joinToString("\n"), fails.isEmpty())
     }

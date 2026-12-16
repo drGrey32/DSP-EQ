@@ -200,8 +200,10 @@ private fun HkTab(c: Controller, s: UiState) {
             // "Centre" after each centred row, one tap back with Undo (owner 2026-12-13); off at the centre, never hidden, so
             // nothing moves (NAV-43). Volume has no centre: an unseen twin keeps its steppers in line with the rows under it
             // a written value shows "Sent, not confirmed" under it until the amp reads it back, as Tune marks a band (J6, STATE-11)
+            // fade: + moves the sound to the front, − to the rear (owner 2026-12-16); the amp counts 1 = front 9 to 19 = rear 9
+            fun dir(item: Int) = if (item == Syu.HK_ITEM_FADE) -1 else 1
             @Composable fun row(item: Int, label: String, text: String, first: Boolean = false) =
-                StepperRow(label, text, first, enabled = hk.itemKnown(item), onDec = { c.setHk(item, hk.item(item) - 1) }, onInc = { c.setHk(item, hk.item(item) + 1) },
+                StepperRow(label, text, first, enabled = hk.itemKnown(item), onDec = { c.setHk(item, hk.item(item) - dir(item)) }, onInc = { c.setHk(item, hk.item(item) + dir(item)) },
                     valueSub = if (item in s.hkSent) "Sent, not confirmed" else "", explainNotRead = false,
                     trailing = {
                         if (item == Syu.HK_ITEM_VOL) Unseen { Pill("Centre", enabled = false) {} }
