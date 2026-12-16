@@ -1853,6 +1853,162 @@ False positive recorded for the owner (PROC-29): the browser audit reports `empt
 size 1.0 (night). There the plot is about 1150 × 313 dp, more than half the 1333 × 640 frame, and the check treats a box of more
 than half the frame as a background, so the plot counts as empty. The check is not changed.
 
+### 10.29 Revision 12: Glass, the iPadOS 26 look and a new order (2026-12-16)
+
+Owner, 2026-12-16: "The screens are getting too crowded. Let's minimize redundant info/texts. Remove anything the user
+already knows, already being displayed visually, obvious infos. The car in the speakers tab, make its front face the top of
+the screen. The app is hard to navigate, hard to find exactly where things are, hard to memorize where things are, its
+layout, organization, and order does not make any sense. Make the UI and UX look and feel more like apple's current OS,
+including animations." Answers to 3 questions the same day: 5 sections in the order EQ, Presets, Sound, Speakers, Settings;
+remove Basic/Full and put the less-used controls under "Advanced"; the model is iPadOS 26.
+
+This revision is binding. Where it and an earlier section disagree, this one wins. The owner agreed to the deviations in the
+table "Deviations" below (HighBar AGENT-RULES: DESIGN.md wins where it records a deviation with the owner's agreement).
+
+#### 10.29.1 Name and model
+
+- Name of the design system: **Glass**. Themes: **Night** and **Day** (the token values of 10.2 stay).
+- Model: iPadOS 26 (Settings, Music and Files on a landscape iPad): a sidebar of sections, a toolbar with glass capsule
+  controls, inset grouped lists, sheets that slide up, menus that grow from their button, spring motion.
+- What stays from Night drive: the colour tokens and the cabin ambient light (the owner's signature), Inter with `cv05`
+  `cv08` `ss03` (SF Pro may not ship on Android; Inter is the nearest open face), the type sizes 15 / 18 / 22 / 28 / 40, the
+  space scale, the radii 12 / 18 / 24 / 28 and round, the 48 dp targets, the graph and its drag rules (10.28), the band
+  colours, the marks for caution and danger.
+
+#### 10.29.2 Sections (navigation)
+
+The sidebar has 5 sections, in this fixed order (owner): **EQ, Presets, Sound, Speakers, Settings**. Each control is in
+exactly one place. Old place → new place:
+
+| Old | New |
+|---|---|
+| Tune | EQ |
+| Auto-tune (rail) | EQ: toolbar button "Auto-tune" opens the 4 steps in a sheet |
+| Presets | Presets |
+| Loudness → Loudness and bass, Road noise, Media effects | Sound → Loudness, Bass enhance, Road noise; Media effects under Advanced |
+| Loudness → Volume chain | Sound → Volume (amp volume, volume offset, volume check); the chain rows under Advanced |
+| Speakers → HK amp: Volume | Sound → Volume: "Amp volume" |
+| Speakers → HK amp: Bass, Mid, Treble | Sound → Tone |
+| Speakers → HK amp (or head unit): Fade, Balance | Speakers → Balance and fade |
+| Speakers → Alignment | Speakers → Time alignment |
+| Speakers → High-pass | Speakers → High-pass |
+| Car setup → This car: speaker models, passive filter, amplifier | Speakers → Speakers (models); passive filter under Advanced; amplifier type in Settings → Car |
+| Car setup → Head unit | Settings → Head unit |
+| Car setup → System check | Settings → System check row, opens a sheet |
+| Car setup → Display and driving | Settings → Display |
+| Rail theme tile (Night/Day) | Settings → Display → Appearance: Automatic, Night, Day |
+| Header Basic/Full | Removed. Every control is available; less-used ones are under "Advanced" in their section |
+
+There are no tabs inside a section. A section is one page of inset grouped lists (two columns where the width allows) that
+scrolls as one, except EQ, which does not scroll up to font size 1.3 (10.28).
+
+#### 10.29.3 Shell
+
+- **Sidebar** on the driver's side (left in this car). A floating glass panel 8 dp from the app area's edges, radius 28,
+  fill `--s1` (translucent; solid with Contrast More or Reduce transparency), a 1 px `--dlg-ring` edge and `--shadow-1`
+  (a floating navigation layer: SURF-04, PLAT-32). On top: the app name "Soundstage" at the heading size (22, weight 700),
+  linked to EQ (NAV-51). Then one row for each section: icon (22 dp, 1.75 stroke) and label (18 sp, weight 560) side by side,
+  48 dp high (more if the label wraps), radius 18, 12 dp inside. The current row: fill `--sel-fill`, icon in `--accent`, label
+  `--text-1`. Width: the longest label + icon + insets, at most 232 dp × font size.
+- **Toolbar** on top of the content, 48 dp: the title at the left at the heading size (22, weight 700), the free middle for
+  the one message (10.28 message rules stay), the section's controls at the right as glass capsules (radius round). The
+  toolbar is part of each page; the sidebar is not repeated.
+  - EQ: the title is the preset name with a chevron (the document-title menu of iPadOS 26) and the word "Edited" after it
+    while there are changes; the menu holds the presets (check on the one in use, "Load to B" on each row), "Revert to
+    saved" and "Manage presets". At the right: A | B | Bypass (one segmented control), "Auto-tune" (mic icon and word), and
+    "Save" (the primary: accent fill; off with no changes; "Saving" while it writes). No separate Revert button.
+  - Presets: title "Presets"; right: "Import" (a menu: File, QR image) and "Export all".
+  - Sound, Speakers, Settings: the title only.
+- **Content** starts 16 dp right of the sidebar, 24 dp from the far edge, 16 dp below the toolbar.
+
+#### 10.29.4 Components (gallery first, TELL-82)
+
+| Component | Glass look |
+|---|---|
+| Section (inset grouped list) | An optional header (15 sp, weight 560, `--text-2`, 16 dp from the box edge, 8 dp above the box) with an optional trailing text button ("Reset"); a box with `--s1` fill, radius 24, no edge, no shadow; rows inside |
+| Row | 48 dp (one line) or 64 dp (two lines); 16 dp inside; label at the left (18 sp, weight 450, `--text-1`); trailing value in `--text-2` and the row's control; a hairline `--sep` between rows, inset 16 dp at the leading side. A row that opens something ends with a chevron |
+| Advanced row | The last row of a section, "Advanced" with a chevron that turns 90° when open; the less-used rows open under it in place (spring, 10.29.6). Open state is kept per section |
+| Stepper | iOS stepper: one capsule 104 × 48 dp (two 52 dp halves, − and +, a hairline between), fill `--s2`; the value left of it at 18 sp weight 560 with `tnum` and its unit. Value tiles on EQ keep their large value (10.28) with this capsule under it |
+| Switch | 52 × 32 dp capsule, on: `--accent-fill`, off: `--trk`; white knob 28 dp with `--shadow-1`; the knob slides on the spring |
+| Segmented control | A capsule track `--s2`; the selected item is a thumb (`--sel-fill`, radius round, `--shadow-1` in Day, the 1 px ring in Night) that slides to the new item on the spring; labels 15–18 sp weight 560 |
+| Button | Capsule (radius round), 48 dp. Primary: `--accent-fill`, `--on-accent`, weight 700, at most one per view. Secondary: `--s2` fill, `--text-1`. Destructive: `--s2` fill, `--danger` text. Plain (text) button: `--accent` text, no fill. Pressed: one fill step darker and scale 0.97 (two cues, SURF-30) |
+| Pop-up button | A capsule with the current value and an up-down chevron; opens a menu (filter type, spectrum source, amplifier type) |
+| Menu | A floating plate `--float`, radius 24, ring and `--shadow-1`; rows 48 dp with a leading check on the chosen item; it grows from its button (scale 0.92 → 1 and fade, spring) |
+| Sheet | iPadOS page sheet: a plate 720 dp × font size wide (at most the content width), from 24 dp under the top of the app area to the bottom, radius 28 at the top corners, `--s1` solid, `--shadow-2`; scrim 0.35. Its own bar: "Close" (plain button) at the left, the title in the middle (18 sp, weight 700), the sheet's primary at the right. It slides up from the bottom on the spring. Used by Auto-tune, System check, Volume check |
+| Alert | The risk and number dialogs of 10.10 stay as centred alerts (radius 28); they scale from 1.08 to 1 and fade in on the spring |
+| Status | The OK / caution / danger / wait marks stay (COL-24); only exceptions have a mark (CALM-31) |
+
+No component of Night drive outside this table is used on a new page; the gallery shows each one in Night and Day.
+
+#### 10.29.5 Pages
+
+- **EQ.** The graph well fills the width; no key box and no axis caption: "dB" after the +12 label and "Hz" after the first
+  frequency label. The spectrum source is a pop-up button ("Spectrum: Media") with Hold as a toggle button beside it, at the
+  top right of the well; the cautions of 10.28 stay in that row. Bands area under one hairline: the band chips (one row,
+  scrolls sideways) and, for the selected band, Band on (switch), the filter type (pop-up button), Frequency, Gain and Width
+  (value tiles), Fine (switch) and Delete (an icon button with a trash can, named "Delete band"). Linked / Front / Rear stays a
+  segmented control above the bands area (not the owner's car). No "Bands 2 to 3 of 6" line and no "Frequency in Hz, gain in
+  dB" line.
+- **Presets.** Left: one section with a row for each preset (name, small curve, a lock icon for a read-only preset, "In use"
+  or "On B" as the trailing value). Right: the selected preset: one section of actions (Load, Load to B, Rename, Share,
+  Save a copy) and one with "Delete preset" (destructive). No "N presets, in the order added" line and no reason line under a
+  button that is off.
+- **Sound.** Column 1: Volume (Amp volume stepper; Volume offset row with the value and a chevron to Android's sound
+  settings; Volume check row that opens its sheet; Advanced: the Android media stream and head-unit volume rows), Tone (Bass,
+  Mid, Treble steppers; "Reset" in the header). Column 2: Loudness (Off | Sound chip | App; Amount, only with App; Advanced:
+  Flat above head-unit volume), Bass enhance (switch; Gain and Frequency only while on), Road noise (switch; Boost amount and
+  Maximum boost only while on; Advanced: stock speed volume and the live value with Hold), Media effects under an Advanced
+  row of its own section.
+- **Speakers.** Left: the car drawing, **front at the top** (the 10.x drawing turned 90° clockwise: the driver on the left
+  for left-hand drive), as tall as the page; the sound image point can be dragged to set balance and fade (an accelerator on
+  top of the steppers, NAV-19). No key and no "Drawing, not a measurement" line under it. Right: Balance and fade (Fade:
+  "Front 3", "Centre", "Rear 3"; Balance: "Left 2", "Centre", "Right 2"; "Reset" in the header), Time alignment (Surround stage
+  switch; Listening seat Driver | Both; Left and Right distance steppers in cm; Advanced: the delays in ms), High-pass
+  (Head-unit output), Speakers (one row a speaker place with its model and a chevron; Advanced: the passive filter). One
+  footer under the Speakers section while the models are the examples: "Example models: tap a speaker to set yours."
+- **Settings.** Column 1: Car (Amplifier: a pop-up button Built-in / Harman Kardon / Other; Car protocol), Head unit (Start
+  after ACC on, Connection, Exact filters switch, "Read again"; Advanced: sound chip, direct chip access, media effects,
+  media spectrum, microphone). Column 2: System check (one row with its state, opens the sheet), Display (Appearance
+  Automatic | Night | Day; Driver side; Motion System | Reduced | Off; Cabin light Follows music | Still; Contrast; Text
+  spacing), Notifications.
+- **Start view.** Unchanged in content; the rows are one inset grouped section and the buttons capsules.
+
+#### 10.29.6 Motion (replaces 10.7 where they differ)
+
+Springs with no overshoot (damping ratio 1, MOT-06), named by intent (MOT-46):
+
+| Token | Spring | CSS | Used for |
+|---|---|---|---|
+| `--spring-snap` / `Motion.snap` | response 0.25 s (stiffness 632) | 250 ms `linear()` curve of the spring | segmented thumb, switch knob, press scale, chevron turn |
+| `--spring-smooth` / `Motion.smooth` | response 0.35 s (stiffness 322) | 350 ms `linear()` curve | sheet in, menu grow, Advanced open and close, alert scale |
+| `--dur-page` / `Motion.page` | 200 ms on `--ease-io` | crossfade | change of section |
+
+Every frequent action shows its result in the first frame: the value, the selected label and the switch state change at
+once; the thumb or knob then slides (MOT-03, PLAT-51). Drags on the graph stay 1:1 with no animation. Reduce motion (Motion
+"Reduced" or Android's setting): springs become a 150 ms crossfade; Motion "Off": no animation.
+
+#### 10.29.7 Words: what goes
+
+Removed, because the screen already shows it or the user knows it: key boxes and the "Drawing, not a measurement" line;
+"Frequency in Hz, gain in dB"; "Bands N to M of K"; "Used with …" lines (the dependent rows hide instead); range lines under
+labels ("0 to 36", "30 to 300 cm", "From the driver's head to the tweeter"); "Example" under each speaker (one footer
+instead); "Centre" buttons (one "Reset" for each section); "Media effects on: …  Show in Full view"; "N presets, in the order
+added"; "Read-only" (a lock icon); reasons under off buttons; "Basic hides these 10 controls"; "All controls are shown";
+"More below"; privacy reassurance in Auto-tune (COPY-61). The range of a value is said by its stepper ends and in the number
+dialog. Cautions, errors, guesses ("guessed") and the age of a held value stay (DATA rules).
+
+#### 10.29.8 Deviations (owner agreement 2026-12-16)
+
+| Rule | Deviation | Reason |
+|---|---|---|
+| TELL-87 | The look follows another company's design system (iPadOS 26), on Android | The owner asked for it. The app keeps its own colour tokens, face, ambient light and graph |
+| PLAT-33 / TELL-95 | The app's own components follow iPadOS 26, not Material 3 Expressive, on Android 14 | Owner request; the system components (status bar, dock, Android dialogs) keep their platform look |
+| NAV-43 | A / B / Bypass and Save are on EQ only, not in the same place on every screen | A and B are EQ presets; the other sections apply at once |
+| 10.26 "nothing moves between views" | Dependent rows appear and disappear with their switch; Advanced opens in place | iOS pattern; fewer rows on screen (owner) |
+| PLAT-31 | The theme is no longer one tap from every screen (Settings → Display) | Owner: less on screen; Automatic is the default |
+| MOT-03 | Segmented thumb, switch knob and press scale move for 250 ms after the first frame shows the result | iPadOS 26 motion, owner request; the result is never delayed |
+
+
 ## 11. Design record
 
 
@@ -2041,3 +2197,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-15 | After ACC on, the tune comes back with the app closed: the preset in use and the preset on B are kept over a restart (written at once); a start that fails while the head-unit service is in its setup tries again by itself (every 10 s, at most 6 times, and again 3 s after ACC on); after the service setup at a wake the whole tune is sent again; the app also starts after a quick boot and an app update. "Try again" stays | STATE-24, STATE-51 | Owner: "Everything resets every time I start the car" |
 | 2026-12-16 | Car setup, Head unit: first row "Start after ACC on" from Android's own record of the app's last end: "Starts by itself", or how it ended (force stop, kill, low memory, error) with the time and the system's note, with a caution mark. A value longer than 40 characters goes under its label | STATE-28, TELL-67, LAYOUT-06 | Owner: the head unit stops the app at ACC off; no computer for ADB |
 | 2026-12-16 | HK amp fade: + moves the sound to the front, − to the rear (was the amp's own count: + to the rear). Balance stays: + to the right | COMP-60 | Owner: "In fade, plus should be going to front, minus goes to rear" |
+| 2026-12-16 | Revision 12 "Glass": the iPadOS 26 look; 5 sections EQ, Presets, Sound, Speakers, Settings (each control in one place); Basic/Full removed, less-used controls under "Advanced"; Auto-tune, System check and Volume check in sheets; spring motion; help lines that repeat the screen removed; the car drawing with the front at the top (10.29) | TELL-87, NAV-43, MOT-03, PLAT-31 (deviations, 10.29.8) | Owner: "The screens are getting too crowded … The app is hard to navigate … Make the UI and UX look and feel more like apple's current OS, including animations"; answers: order EQ, Presets, Sound, Speakers, Settings; Advanced; iPadOS 26 |

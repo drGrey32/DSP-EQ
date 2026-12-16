@@ -64,33 +64,43 @@ not clear.
    Each quarter, run `node highbar/checks/rule-stats.mjs --log highbar-audits/packs.jsonl --results highbar-audits`
    and give the result to the owner.
 
-## Design brief: Night drive (TELL-64)
+## Design brief: Glass (TELL-64; DESIGN.md 10.29, revision 12, 2026-12-16)
 
 Reference: the published design "Soundstage DSP — app design" (https://claude.ai/artifact/27MP4w4jyyzT5nyb7Way8i) and
-`DESIGN.md`, revision 10. Before you make a new screen or a new direction, ask the owner 3 questions: the one task of
-the screen, the worst-case data, and what the driver must see at a glance.
+`DESIGN.md`, 10.29 (it wins over earlier sections). Model: iPadOS 26 (owner decision; deviations in 10.29.8). Before you make
+a new screen or a new direction, ask the owner 3 questions: the one task of the screen, the worst-case data, and what the
+driver must see at a glance.
 
-
+- Sections, in this fixed order: EQ, Presets, Sound, Speakers, Settings. Each control is in exactly one place (10.29.2).
+  No tabs and no Basic/Full: less-used controls are under an "Advanced" row in their section. Auto-tune, System check and
+  Volume check open as sheets.
+- Shell: a floating glass sidebar on the driver side (radius 28, `--s1`, ring, `--shadow-1`; "Soundstage" on top; rows of
+  icon + label; the current row in `--sel-fill` with the icon in the accent). A 48 dp toolbar on each page: the title at the
+  left (on EQ the preset name as a title menu), the message in the free middle, the page's capsule controls at the right
+  (EQ: A | B | Bypass, Auto-tune, Save).
+- Content: inset grouped sections (`--s1`, radius 24, rows 48/64 with inset hairlines), at most two columns, one scroll a
+  page; EQ does not scroll up to font size 1.3: graph well on top (as large as possible), the bands area below after one
+  hairline. The car drawing has the front at the top.
+- Components: iOS stepper capsule (104 × 48), iOS switch (52 × 32), segmented control with a sliding thumb, capsule
+  buttons (one primary per view), pop-up buttons, menus that grow from their button, page sheets, alerts.
 - Colour (OKLCH): page Night 0.15 0.004 265 / Day 0.94 0.004 265; surfaces Night 0.215 / 0.27 / 0.33 (C ≤ 0.010);
-  text Night 0.94 / 0.80 / 0.72; well Night 0.20 with a hairline edge; accent blue 0.70 0.15 252 for rings, lines, focus and the selected item, fill
-  0.54 0.184 256 (inside sRGB, COL-34) for the one primary button; band colours `--b1` to `--b8` identify bands only; caution and danger each
-  only with a triangle or octagon and a word.
-- Type: Inter 4.1 with `cv05` `cv08` `ss03`, and `tnum` only on numbers; weights 450 / 560 / 700 (`--fw-*`). Sizes 15 caption, 18 body,
-  22 heading, 28 sub-value, 36 title, 40 value.
-- Space 4, 8, 12, 16, 24, 32. Radii 12, 18, 24, 28 and round. Targets 48 dp (buttons, steppers, switches; segments 44 inside a 48 track).
-  Two shadows, only on floating layers (dialog, toast, switch knob). No card fills and no card shadows.
+  text Night 0.94 / 0.80 / 0.72; accent blue 0.70 0.15 252 for rings, lines, focus and the selected item, fill
+  0.54 0.184 256 for the one primary button and switches that are on; band colours `--b1` to `--b8` identify bands only;
+  caution and danger each only with a triangle or octagon and a word.
+- Type: Inter 4.1 with `cv05` `cv08` `ss03` (SF Pro may not ship on Android), and `tnum` only on numbers; weights
+  450 / 560 / 700. Sizes 15 caption, 18 body, 22 heading, 28 sub-value, 40 value.
+- Space 4, 8, 12, 16, 24, 32. Radii 12, 18, 24, 28 and round. Targets 48 dp. Two shadows, only on floating layers
+  (sidebar, menu, sheet, alert, switch knob, segmented thumb).
 - Frame: 1333 × 640 dp, the app area of the 2000 × 1200 panel at density 240 under the FYT status bar and dock.
-- Layout: rail on the driver side (plain icons with labels; only the current screen in a filled tile); header 48 with
-  the preset chooser, A/B/Bypass and Save (no visible title: the rail names the screen); the work area open on the page, at most two regions split by one hairline
-  and 24 dp. Tune: graph well on top (as large as possible), bands area (133) below after one hairline.
 - Depth: the cabin ambient light follows the music loudness (slow attack 0.08, release 0.02; still with reduced motion
-  and with no music). Gradients only on the page light and the spectrum fill; wells are solid (recorded in `DESIGN.md`).
-- Motion: 0 ms for every frequent action; 150 ms for dialogs; 400 ms only for the signature moment (the auto-tune
-  result); spectrum redraws only at the data rate.
-- Toast: only for Undo after a destructive action, in the header slot (never over a control). Every other message is
-  inline at its cause (STATE-12, STATE-13).
-- Text: a clear label needs no description. No source tags, notes or help lines, except where the value is an example,
-  calculated, or a caution. One primary button per view and per dialog.
+  and with no music). Gradients only on the page light and the spectrum fill.
+- Motion: springs with no overshoot: `snap` 0.25 s (segmented thumb, switch knob, press scale 0.97, chevrons), `smooth`
+  0.35 s (sheets, menus, Advanced, alerts), page change 200 ms crossfade. The result shows in the first frame; graph drags
+  are 1:1 with no animation. Reduced motion: 150 ms crossfade; Motion Off: none.
+- Text: no line that repeats what the screen shows or the user knows (10.29.7): no keys, no range lines, no "Used with"
+  lines, no reasons under off buttons. Cautions, errors, guesses and the age of held values stay.
+- Toast: only for Undo after a destructive action, in the toolbar message slot (never over a control). Every other message
+  is inline at its cause (STATE-12, STATE-13).
 - Reference: the device facts in `docs/HEADUNIT_AUDIO.md`, `docs/C32107_DSP.md`, `docs/APP_INTEGRATION.md`.
 
 ## Commits
