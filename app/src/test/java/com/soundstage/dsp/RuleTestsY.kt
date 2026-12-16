@@ -134,8 +134,11 @@ class RuleTestsY {
         assertEquals(300f, imageAt(240f, 360f, 0.0), 0.01f)
         val rear3 = imageAt(240f, 360f, 3 * 1.5); assertTrue("Rear 3 moves the image at least 25 units back: $rear3", rear3 - 300f >= 25f)
         assertTrue(imageAt(240f, 360f, -3 * 1.5) < 300f); assertTrue(imageAt(243f, 57f, 2 * 1.5) < 150f)
-        // the key says what the sizes mean
-        assertEquals("Mark size: level", com.soundstage.dsp.ui.SIZE_KEY); assertEquals("Ring size: HK volume", com.soundstage.dsp.ui.RING_KEY)
+        // the drawing turns 90° clockwise (front at the top): the image point follows, up is the front (DESIGN.md 10.29.5)
+        val (_, yFront) = com.soundstage.dsp.ui.imagePoint(10, 7); val (_, yRear) = com.soundstage.dsp.ui.imagePoint(10, 13)
+        assertTrue("Front 3 is above Rear 3", yFront < yRear)
+        val (xLeft, _) = com.soundstage.dsp.ui.imagePoint(8, 10); val (xRight, _) = com.soundstage.dsp.ui.imagePoint(12, 10)
+        assertTrue("Left 2 is left of Right 2", xLeft < xRight)
     }
 
     @Test fun `COPY-04 button labels of 3 words at most, the volume and system checks`() {

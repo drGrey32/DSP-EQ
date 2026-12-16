@@ -52,6 +52,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -127,18 +130,24 @@ object Ic {
     val close = icon("close", "M6.5 6.5l11 11M17.5 6.5l-11 11")
     /** The caution mark of a band chip (design .bchip .cw): the "!" with a 2 px gap (ICON-02). */
     val chipCaution = icon("chipCaution", "M13.01 5.22L20.99 18.78Q22 20.5 20 20.5H4Q2 20.5 3.01 18.78L10.99 5.22Q12 3.5 13.01 5.22z", "M12 9v3M12 17.6v.1")
+    /** The up-down chevron of a pop-up button (DESIGN.md 10.29.4). */
+    val upDown = icon("upDown", "M8 9.5l4-4 4 4M8 14.5l4 4 4-4")
+    /** A gear with a 3.2 unit hole: Settings (ICON-12); every gap 2 units or more (ICON-02). */
+    private val pGear = arrayOf("M19.05 9.74 L21.46 10.38 L21.46 13.62 L19.05 14.26 L18.58 15.39 L19.84 17.54 L17.54 19.84 L15.39 18.58 L14.26 19.05 L13.62 21.46 L10.38 21.46 L9.74 19.05 L8.61 18.58 L6.46 19.84 L4.16 17.54 L5.42 15.39 L4.95 14.26 L2.54 13.62 L2.54 10.38 L4.95 9.74 L5.42 8.61 L4.16 6.46 L6.46 4.16 L8.61 5.42 L9.74 4.95 L10.38 2.54 L13.62 2.54 L14.26 4.95 L15.39 5.42 L17.54 4.16 L19.84 6.46 L18.58 8.61z", "M12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4")
+    val gear = icon("gear", *pGear)
+    /** A read-only preset (DESIGN.md 10.29.7: a lock, not the word); the body has 2 unit corners (ICON-02). */
+    val lock = icon("lock", "M8 11h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3")
     /**
-     * The rail icons: drawn at 20 dp beside the 15 sp label with a 1.75 dp stroke (ICON-03): 2.1 units of the 24 unit box.
-     * Use them only at [RAIL_ICON].
+     * The sidebar icons (DESIGN.md 10.29.3): drawn at 22 dp beside the 18 sp label with a 1.75 dp stroke (ICON-03): 1.91 units
+     * of the 24 unit box. Use them only at [SIDE_ICON].
      */
-    object Rail { private const val w = 2.1f
-        val tune = icon("rail-tune", *pTune, stroke = w); val speaker = icon("rail-speaker", *pSpeaker, stroke = w)
-        val mic = icon("rail-mic", *pMic, stroke = w); val fx = icon("rail-fx", *pFx, stroke = w)
-        val presets = icon("rail-presets", *pPresets, stroke = w); val system = icon("rail-system", *pSystem, stroke = w)
-        val moon = icon("rail-moon", *pMoon, stroke = w); val sun = icon("rail-sun", *pSun, stroke = w) }
+    object Side { private const val w = 1.91f
+        val eq = icon("side-eq", *pTune, stroke = w); val presets = icon("side-presets", *pPresets, stroke = w)
+        val sound = icon("side-sound", *pFx, stroke = w); val speaker = icon("side-speaker", *pSpeaker, stroke = w)
+        val settings = icon("side-settings", *pGear, stroke = w) }
 }
-/** The rail icon size (ICON-03). */
-val RAIL_ICON = 20.dp
+/** The sidebar icon size (DESIGN.md 10.29.3, ICON-03). */
+val SIDE_ICON = 22.dp
 
 @Composable
 fun Icon(v: ImageVector, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) =
@@ -171,39 +180,11 @@ fun textPolicy(numeric: Boolean, cut: Boolean, maxLines: Int): Triple<Int, TextO
     else -> Triple(maxLines, TextOverflow.Ellipsis, true)
 }
 
-/**
- * A region that scrolls, with its [MoreBelow] cue under it ([modifier] is the region's own: size and padding). The
- * content is a column with [arrangement].
- */
+/** A region that scrolls ([modifier] is the region's own: size and padding); the content is a column with [arrangement]. */
 @Composable
 fun ScrollPane(modifier: Modifier, st: androidx.compose.foundation.ScrollState, arrangement: Arrangement.Vertical = Arrangement.Top,
                content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(modifier) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(st), verticalArrangement = arrangement, content = content)
-        MoreBelow(st)
-    }
-}
-
-/**
- * The scroll cue under a region that scrolls (review 2026-12-12: rows were cut at the bottom with no cue): a hairline and
- * "More below" with a down chevron while more content is below. A link-style action: a tap moves one view down, at once
- * (MOT-03). The line is reserved while the content is taller than the region, so nothing moves when the cue goes.
- */
-@Composable
-fun MoreBelow(st: androidx.compose.foundation.ScrollState, modifier: Modifier = Modifier) {
-    val p = LocalPal.current
-    if (st.maxValue <= 0) return
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(if (st.canScrollForward) p.sep else Color.Transparent))
-        Row(Modifier.fillMaxWidth().height(S.section), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.tight)) {
-            if (st.canScrollForward) {
-                Icon(Ic.chevron, p.text2, 20.dp, Modifier.graphicsLayer { rotationZ = 90f })
-                LinkBtn("More below", modifier = Modifier.semantics { contentDescription = "More below: scroll down" }) {
-                    scope.launch { st.scrollTo((st.value + st.viewportSize * 3 / 4).coerceAtMost(st.maxValue)) } }
-            }
-        }
-    }
+    Column(modifier.verticalScroll(st), verticalArrangement = arrangement, content = content)
 }
 
 /**
@@ -294,7 +275,7 @@ fun live(enabled: Boolean): Boolean = enabled && LocalHold.current == null
 object Opener { var last: androidx.compose.ui.focus.FocusRequester? = null }
 
 /** The fill a control rests on, for its hover and pressed steps (COL-05): the page, the control fill, the raised (selected) fill. */
-enum class Ground { PAGE, CONTROL, RAISED }
+enum class Ground { PAGE, CONTROL, RAISED, LAYER }
 
 /**
  * Click without the Material ripple. A press shows in the first frame, 0 ms (MOT-23): hover and pressed are the next and the
@@ -303,14 +284,18 @@ enum class Ground { PAGE, CONTROL, RAISED }
  * name, LAYOUT-06).
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun Modifier.tap(enabled: Boolean = true, role: Role = Role.Button, primary: Boolean = false, ground: Ground = Ground.CONTROL, onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier = this.composed {
+fun Modifier.tap(enabled: Boolean = true, role: Role = Role.Button, primary: Boolean = false, ground: Ground = Ground.CONTROL, onLongClick: (() -> Unit)? = null,
+                 /** A capsule button: pressed it also scales to 0.97 on [Motion.snap] (DESIGN.md 10.29.4: two cues, SURF-30). */
+                 scale: Boolean = false, onClick: () -> Unit): Modifier = this.composed {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     // a pointer over the control (a mouse on the head unit's USB port): one step, the press two steps (COMP-40)
     val hovered by src.collectIsHoveredAsState()
     val p = LocalPal.current
     val (hover, press) = when { primary -> p.accentHover to p.accentPress; ground == Ground.PAGE -> p.hoverPage to p.pressPage
-        ground == Ground.RAISED -> p.hoverRaised to p.pressRaised; else -> p.hover to p.press }
+        ground == Ground.RAISED -> p.hoverRaised to p.pressRaised
+        // a row of a section rests on --s1: the next solid steps are --s2 and --s3 (COL-05)
+        ground == Ground.LAYER -> p.pressPage to p.hover; else -> p.hover to p.press }
     val me = remember { androidx.compose.ui.focus.FocusRequester() }
     // the pressed fill shows at once (0 ms) and returns over 120 ms on ease-out (MOT-23); at once with reduced motion
     val reduced = LocalReduced.current
@@ -318,8 +303,9 @@ fun Modifier.tap(enabled: Boolean = true, role: Role = Role.Button, primary: Boo
         if (pressed || reduced) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(Motion.release, easing = Motion.easeOut), label = "press")
     // the focus ring for a rotary knob, a D-pad or a keyboard is drawn by [focusRing], which each control puts before its
     // clip, so the ring sits 2 dp outside the control's edge (A11Y-03, COMP-40)
-    // pressed: the step and the content sit 1 dp lower, two cues (SURF-30)
-    Modifier.graphicsLayer { translationY = if (pressed && enabled) 1.dp.toPx() else 0f }
+    // pressed: the step and the content sit 1 dp lower, or a capsule scales to 0.97 on the spring: two cues (SURF-30)
+    val k by androidx.compose.animation.core.animateFloatAsState(if (scale && pressed && enabled) 0.97f else 1f, snapSpec(), label = "press-scale")
+    Modifier.graphicsLayer { if (scale) { scaleX = k; scaleY = k } else translationY = if (pressed && enabled) 1.dp.toPx() else 0f }
         .drawWithContent { if (enabled && hovered) drawRect(hover); if (pressA > 0f) drawRect(press.copy(alpha = press.alpha * pressA)); drawContent() }
         .focusRequester(me)
         .then(if (onLongClick == null) Modifier.clickable(enabled = enabled, role = role, interactionSource = src, indication = null) { Opener.last = me; onClick() }
@@ -339,52 +325,46 @@ fun Modifier.focusRing(radius: Dp = Rad.r1): Modifier = this.composed {
 }
 
 // ---------- buttons
+/**
+ * A capsule button (DESIGN.md 10.29.4), 48 dp. [primary]: `--accent-fill`, `--on-accent`, weight 700, at most one per view.
+ * Secondary: `--s2` fill, `--text-1`. [destructive]: `--s2` fill, `--danger` text. [plain]: `--accent` text, no fill. Pressed:
+ * one fill step darker and scale 0.97 (SURF-30). Off: the label in the muted step (COMP-02).
+ */
 @Composable
 fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier,
          /** The other label this button takes while its action runs: the button keeps the wider width (COMP-41). */
          alt: String? = null,
-         /** More labels the button can take (Save: "Save preset", "Preset saved", "Saving"): it keeps the widest. */
+         /** More labels the button can take (Save: "Save", "Saving"): it keeps the widest. */
          alts: List<String> = emptyList(),
-         /** An icon before the label (design .btn .ic, 20 dp, 8 dp gap; ICON-06): only where the design shows one (Delete band). */
-         icon: ImageVector? = null, onClick: () -> Unit) {
+         /** An icon before the label (20 dp, 8 dp gap; ICON-06), or after it with [iconEnd]. */
+         icon: ImageVector? = null, iconEnd: Boolean = false, destructive: Boolean = false, plain: Boolean = false,
+         /** The strong style also while it is not the primary (Save, which turns primary on an edit): its word never moves (NAV-43). */
+         strong: Boolean = false, onClick: () -> Unit) {
     val p = LocalPal.current
     val on = live(enabled)
-    // a minimum height, so a label at a large font size wraps instead of being cut (A11Y-13, LAYOUT-07); at least 120 dp wide
-    // (COMP-39); side padding 24 dp, 0.5 × the 48 dp height (COMP-38); a secondary button has an edge at 3:1 (COMP-43); an off one keeps its edge and dims its label (COMP-02)
-    Box(modifier.heightIn(min = S.h48).defaultMinSize(minWidth = 120.dp).focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3))
-        .background(when { primary && on -> p.accentFill; !on -> Color.Transparent; else -> p.control })
-        // an off button keeps an edge, in the quiet hairline step, so it does not look like the buttons that act (COMP-02;
-        // review 2026-12-12: "Delete preset" looked on)
-        .then(if (primary && on) Modifier else Modifier.border(1.dp, if (on) p.edge else p.sep, RoundedCornerShape(Rad.r3)))
+    Box(modifier.heightIn(min = S.h48).defaultMinSize(minWidth = if (plain) S.h48 else 120.dp).focusRing(S.h48 / 2).clip(Capsule)
+        .background(when { plain -> Color.Transparent; primary && on -> p.accentFill; else -> p.control })
         .semantics { if (!on) disabled() }
-        .tap(on, primary = primary && on, onClick = onClick).padding(horizontal = S.section, vertical = S.tight), contentAlignment = Alignment.Center) {
+        .tap(on, primary = primary && on, ground = if (plain) Ground.PAGE else Ground.CONTROL, scale = true, onClick = onClick)
+        .padding(horizontal = if (plain) S.inset else S.section, vertical = S.tight), contentAlignment = Alignment.Center) {
         // the primary's emphasis is the strong style of the pair, not an ad hoc weight (TYPE-40)
-        val st = (if (primary) T.bodyStrong else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        val st = (if (primary || strong) T.bodyStrong else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         // the reserved width is the other label in the strong style, so the button keeps one width when it turns primary and
-        // back (owner 2026-12-13: "Saved" to "Save" moved the controls beside it)
+        // back (owner 2026-12-13)
         val reserve = listOfNotNull(alt) + alts
         reserve.forEach { Txt(it, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {}) }
         if (reserve.isNotEmpty()) Txt(label, T.bodyStrong.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
-        val fg = when { !on -> p.muted; primary -> p.onAccent; else -> p.text1 }
+        val fg = when { !on -> p.muted; primary -> p.onAccent; destructive -> p.danger; plain -> p.accent; else -> p.text1 }
         if (icon == null) Txt(label, st, color = fg, maxLines = 2)
         // a 20 dp icon 8 dp from its word in a 48 dp button (ICON-06, Android)
-        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) { Icon(icon, fg, 20.dp); Txt(label, st, color = fg, maxLines = 2) }
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+            if (!iconEnd) Icon(icon, fg, 20.dp); Txt(label, st, color = fg, maxLines = 2); if (iconEnd) Icon(icon, fg, 20.dp) }
     }
 }
 
-/**
- * A quiet text button: no fill and no edge, underlined as a link-style action (COMP-43, COMP-32), only in a toolbar; elsewhere
- * the bordered [Pill] (COMP-02).
- */
+/** A plain text button (DESIGN.md 10.29.4): `--accent` text, no fill ("Reset" in a section header). */
 @Composable
-fun TextBtn(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val p = LocalPal.current
-    val on = live(enabled)
-    Box(modifier.heightIn(min = S.h48).focusRing(Rad.r1).clip(RoundedCornerShape(Rad.r1)).semantics { if (!on) disabled() }.tap(on, ground = Ground.PAGE, onClick = onClick)
-        .padding(horizontal = S.tight), contentAlignment = Alignment.CenterStart) {
-        Txt(label, T.bodyMedium.trim().copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), if (on) p.text1 else p.muted, maxLines = 2)
-    }
-}
+fun TextBtn(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) = Pill(label, enabled = enabled, plain = true, modifier = modifier, onClick = onClick)
 
 /**
  * The buttons of one footer (COMP-03, COMP-08, COMP-39): in the order given (secondary first, the primary last), right-aligned,
@@ -424,44 +404,56 @@ fun Recommended(content: @Composable (Modifier) -> Unit) = Column(horizontalAlig
 fun RoundBtn(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPal.current
     val on = live(enabled)
-    // rests on control; raised is only the selected fill (COL-05)
-    Box(Modifier.size(S.h48).focusRing(S.h48 / 2).clip(CircleShape).background(if (on) p.control else Color.Transparent).border(1.dp, p.edge, CircleShape)
-        .semantics { contentDescription = label; if (!on) disabled() }.tap(on, onClick = onClick), contentAlignment = Alignment.Center) {
+    // a round glass button on the control fill (DESIGN.md 10.29.4); pressed it scales (SURF-30)
+    Box(Modifier.size(S.h48).focusRing(S.h48 / 2).clip(CircleShape).background(p.control)
+        .semantics { contentDescription = label; if (!on) disabled() }.tap(on, scale = true, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, if (on) p.text1 else p.muted)
     }
 }
 
-/** Segmented control and tabs: 44 dp segments ([S.hSeg]) in a 48 dp track. */
+/**
+ * The segmented control (DESIGN.md 10.29.4): a capsule track `--s2` with 44 dp segments ([S.hSeg]) in its 48 dp; the selected
+ * item is a thumb (`--sel-fill`, radius round, `--shadow-1` in Day, the 1 px ring in Night) that slides to the new item on
+ * [Motion.snap]; the selected label changes in the first frame (MOT-03). Every segment is as wide as the widest (COMP-15).
+ * [selected] −1: no item chosen (a toggle such as Hold).
+ */
 @Composable
 fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, disabled: Set<Int> = emptySet(), fill: Boolean = false, name: String = "", tabs: Boolean = false,
-        /** Caption size and 4 dp side padding (design .seg.compact; 10.26: the band row fits in Full at font scale 1.25): the filter type in the band row, so the row fits at font scale 1.25. */
+        /** Caption size and 4 dp side padding (the bands area at font size 1.25). */
         compact: Boolean = false,
-        /** Caption-size labels with the normal padding (design: the spectrum source control, so equal widths fit; COMP-15). */
+        /** Caption-size labels with the normal padding. */
         caption: Boolean = false) {
     val p = LocalPal.current
+    val night = p.bg.luminance() < 0.2f
     val held = !live(true)
-    // the track has an edge at 3:1; the selected segment has a text-coloured edge, not a tone step only (COMP-43, SURF-12)
-    // the track (r4 28) insets its segments (r3 24) 4 dp at the sides: concentric corners (SURF-21); 2 dp above and below keep the 44 dp segments in the 48 dp track (SPACE-01)
     // a tab row moves with Left and Right, Home and End; the new tab is chosen and takes the focus (A11Y-21, A11Y-22)
     val reqs = remember(options.size) { List(options.size) { androidx.compose.ui.focus.FocusRequester() } }
     val keys = if (!tabs || held) Modifier else Modifier.onPreviewKeyEvent { e ->
         if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
         val n = tabKey(e.key, selected, options.size, disabled) ?: return@onPreviewKeyEvent false
         if (n != selected) onSelect(n); runCatching { reqs[n].requestFocus() }; true }
-    // every segment as wide as the widest label (COMP-15): the track takes its intrinsic width and the segments share it
-    Row(modifier.then(if (fill) Modifier else Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max)).background(p.control, RoundedCornerShape(Rad.r4)).border(1.dp, p.edge, RoundedCornerShape(Rad.r4)).then(keys).padding(horizontal = S.tight, vertical = S.segInset)
-        .semantics { contentDescription = name }.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else S.tight)) {
+    // the thumb slides on the spring; the label changes at once (DESIGN.md 10.29.6)
+    val at by androidx.compose.animation.core.animateFloatAsState(selected.coerceAtLeast(0).toFloat(), snapSpec(), label = "thumb")
+    val pad = S.tight; val gap = if (compact) 0.dp else S.tight
+    Row(modifier.then(if (fill) Modifier else Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max)).clip(Capsule).background(p.control).then(keys)
+        .drawBehind {
+            if (selected < 0 || options.isEmpty()) return@drawBehind
+            val px = pad.toPx(); val g = gap.toPx(); val n = options.size
+            val w = (size.width - 2 * px - (n - 1) * g) / n; val h = size.height - 2 * S.segInset.toPx()
+            val x = px + at * (w + g); val y = S.segInset.toPx(); val r = CornerRadius(h / 2)
+            if (!night) drawRoundRect(Color.Black.copy(alpha = 0.10f), Offset(x, y + 1.dp.toPx()), Size(w, h), r)
+            drawRoundRect(p.selFill, Offset(x, y), Size(w, h), r)
+            if (night) drawRoundRect(p.ring, Offset(x, y), Size(w, h), r, style = Stroke(1.dp.toPx()))
+        }
+        .padding(horizontal = pad, vertical = S.segInset)
+        .semantics { contentDescription = name }.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(gap)) {
         options.forEachIndexed { i, o ->
             val on = i == selected; val dis = i in disabled || held
-            Box(Modifier.weight(1f).heightIn(min = S.hSeg).defaultMinSize(minWidth = if (compact) 44.dp else S.h48).focusRing(Rad.r3).focusRequester(reqs[i]).clip(RoundedCornerShape(Rad.r3))
-                .background(if (on) p.selFill else Color.Transparent).then(if (on) Modifier.border(1.dp, p.text2, RoundedCornerShape(Rad.r3)) else Modifier)
+            Box(Modifier.weight(1f).heightIn(min = S.hSeg).defaultMinSize(minWidth = if (compact) 44.dp else S.h48).focusRing(S.hSeg / 2).focusRequester(reqs[i]).clip(Capsule)
                 .semantics { this.selected = on; if (dis) disabled() }
-                .tap(!dis, if (tabs) Role.Tab else Role.Button, ground = if (on) Ground.RAISED else Ground.CONTROL) { onSelect(i) }.padding(horizontal = if (compact) S.tight else S.related), contentAlignment = Alignment.Center) {
-                // tabs inside a screen in the caption size, medium: below the rail and the controls (NAV-55)
-                // a compact segment whose name breaks between its words (the filter type, 2026-12-14) keeps 2 lines in its 44 dp at
-                // font size 1.25: the value line height 1.15 (design .btype .seg button)
-                Txt(o, (if (tabs || compact || caption) T.capMedium else T.bodyMedium).let { if (compact) it.copy(lineHeight = it.fontSize * 1.15f) else it }.trim()
-                    .copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = if (dis) p.muted else if (on) p.text1 else p.text2, maxLines = 2)
+                .tap(!dis, if (tabs) Role.Tab else Role.Button, ground = Ground.CONTROL) { onSelect(i) }.padding(horizontal = if (compact) S.tight else S.inset), contentAlignment = Alignment.Center) {
+                Txt(o, (if (compact || caption) T.capMedium else T.bodyMedium).let { if (compact) it.copy(lineHeight = it.fontSize * 1.15f) else it }.trim()
+                    .copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = if (dis) p.muted else p.text1, maxLines = 2)
             }
         }
     }
@@ -482,54 +474,35 @@ fun tabKey(key: androidx.compose.ui.input.key.Key, from: Int, count: Int, off: S
     }
 }
 
-/** Switch with its word (On/Off or a name); the knob carries the only shadow on the control. */
+/** A switch with its word ("Fine", "Band on"): the iOS switch (DESIGN.md 10.29.4); the word and the switch are one target. */
 @Composable
 fun Toggle(on: Boolean, name: String, word: String = if (on) "On" else "Off", enabled: Boolean = true,
            /** The other word it takes: the word keeps the wider width, so the switch never moves (review 2026-12-13). */
            alt: String? = null, onChange: (Boolean) -> Unit) {
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
-    Row(Modifier.heightIn(min = S.h48).focusRing().clip(RoundedCornerShape(Rad.r1)).semantics { contentDescription = name; toggleableState = ToggleableState(on); role = Role.Switch; if (!enabled) disabled() }
-        .tap(enabled, Role.Switch, ground = Ground.PAGE) { onChange(!on) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-        SwitchTrack(on, enabled)
-        if (alt == null) SwitchWord(on, enabled, word)
-        else Box { Txt(alt, T.bodyMedium.trim(), Color.Transparent, modifier = Modifier.clearAndSetSemantics {}); SwitchWord(on, enabled, word) }
-    }
-}
-
-@Composable
-private fun SwitchWord(on: Boolean, enabled: Boolean, word: String) { val p = LocalPal.current
-    Txt(word, T.bodyMedium.trim(), color = if (!enabled) p.muted else if (on) p.text1 else p.text2) }
-
-@Composable
-private fun SwitchTrack(on: Boolean, enabled: Boolean) {
     val p = LocalPal.current
-    // only the track is clipped, so the knob's shadow is whole (SURF-27); the knob has the 1 px ring of a floating layer (SURF-09)
-    Box(Modifier.width(48.dp).height(28.dp)) {
-        Box(Modifier.matchParentSize().clip(RoundedCornerShape(Rad.r2)).background(if (on) (if (enabled) p.text1 else p.muted) else p.track)
-            .border(1.dp, if (on) Color.Transparent else p.edge, RoundedCornerShape(Rad.r2)))
-        Box(Modifier.offset(x = if (on) 23.dp else 3.dp, y = 3.dp).size(22.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(if (on) p.bg else p.knob)   // on: a neutral track, not the accent (COL-21)
-            .border(1.dp, p.ring, CircleShape))
+    Row(Modifier.heightIn(min = S.h48).focusRing().clip(RoundedCornerShape(Rad.r1)).semantics(mergeDescendants = true) { contentDescription = name; toggleableState = ToggleableState(on); role = Role.Switch; if (!enabled) disabled() }
+        .tap(enabled, Role.Switch, ground = Ground.PAGE) { onChange(!on) }.padding(horizontal = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+        val c = if (enabled) p.text1 else p.muted
+        if (alt == null) Txt(word, T.label.trim(), c) else Box { Txt(alt, T.label.trim(), Color.Transparent, modifier = Modifier.clearAndSetSemantics {}); Txt(word, T.label.trim(), c) }
+        IosSwitch(on, enabled)
     }
 }
 
 /**
- * A list row with a switch: the whole row, label included, is the target (COMP-42). [sub] is a caption under the label;
- * [extra] sits between the label and the switch (a status, or an action such as "Allow location").
+ * A row with a switch (DESIGN.md 10.29.4): the whole row, label included, is the target (COMP-42). [sub] is a caption under the
+ * label; [extra] sits between the label and the switch (an action such as "Allow location"). The section draws the hairlines.
  */
 @Composable
 fun SwitchRow(label: String, on: Boolean, first: Boolean = false, name: String = label, word: String = if (on) "On" else "Off", enabled: Boolean = true,
               sub: (@Composable () -> Unit)? = null, extra: (@Composable RowScope.() -> Unit)? = null, onChange: (Boolean) -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
-    Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
-        // one line 48 dp, with a caption under the label 64 dp (COMP-19)
-        Row(Modifier.fillMaxWidth().heightIn(min = if (sub != null) S.rowTwo else S.rowOne).focusRing().semantics(mergeDescendants = true) { contentDescription = name; toggleableState = ToggleableState(on); role = Role.Switch; if (!enabled) disabled() }
-            .tap(enabled, Role.Switch, ground = Ground.PAGE) { onChange(!on) }.padding(vertical = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.group)) {
-            Column(Modifier.weight(1f)) { Txt(label, T.label, color = if (enabled) p.text1 else p.text2); sub?.invoke() }
-            extra?.invoke(this)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) { SwitchTrack(on, enabled); SwitchWord(on, enabled, word) }
-        }
+    Row(Modifier.fillMaxWidth().heightIn(min = if (sub != null) S.rowTwo else S.rowOne).focusRingInside(Rad.r1).semantics(mergeDescendants = true) { contentDescription = name; toggleableState = ToggleableState(on); role = Role.Switch; if (!enabled) disabled() }
+        .tap(enabled, Role.Switch, ground = Ground.LAYER) { onChange(!on) }.padding(horizontal = S.group, vertical = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        Column(Modifier.weight(1f)) { Txt(label, T.label, color = if (enabled) p.text1 else p.muted); sub?.invoke() }
+        extra?.invoke(this)
+        IosSwitch(on, enabled)
     }
 }
 
@@ -538,7 +511,7 @@ fun SwitchRow(label: String, on: Boolean, first: Boolean = false, name: String =
  * value is what the row is for (Car setup, Head unit): a normal state at the label size, above its quieter label.
  */
 @Composable
-fun StateText(mark: Mark, text: String, large: Boolean = false) = if (mark == Mark.OK) Txt(text, (if (large) T.labelMedium else T.capMedium).numIn(text), LocalPal.current.text1)
+fun StateText(mark: Mark, text: String, large: Boolean = false) = if (mark == Mark.OK) Txt(text, (if (large) T.label else T.capMedium).numIn(text), if (large) LocalPal.current.text2 else LocalPal.current.text1)
     else Status(mark, text)       // an exception keeps the caption size with its mark, so a long one never squeezes its label
 
 /**
@@ -571,15 +544,11 @@ fun Status(mark: Mark, text: String, oneLine: Boolean = false, label: Boolean = 
     }
 }
 
-/** A list row with a hairline above (not on the first row): 48 dp for one line, [S.rowTwo] 64 for two (COMP-19). */
+/** A row of a section: 48 dp for one line, [S.rowTwo] 64 for two (COMP-19), 16 dp inside; the section draws the hairlines. */
 @Composable
-fun ListRow(first: Boolean = false, minHeight: Dp = S.rowOne, gap: Dp = S.group, content: @Composable RowScope.() -> Unit) {
-    val p = LocalPal.current
-    Column {
-        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
-        Row(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(vertical = S.tight), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(gap), content = content)
-    }
+fun ListRow(first: Boolean = false, minHeight: Dp = S.rowOne, gap: Dp = S.inset, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(horizontal = S.group, vertical = S.tight), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(gap), content = content)
 }
 
 /**
@@ -590,10 +559,8 @@ fun ListRow(first: Boolean = false, minHeight: Dp = S.rowOne, gap: Dp = S.group,
 fun LabelRow(label: String, first: Boolean = false, labelWidth: Dp? = null, style: TextStyle = T.labelMedium, labelColor: Color = LocalPal.current.text1,
              /** A long value goes under its label, so the label is never squeezed (LAYOUT-06). */
              stacked: Boolean = false, value: @Composable () -> Unit) {
-    if (large() || stacked) Column {
-        if (!first) Hairline()
-        Column(Modifier.fillMaxWidth().heightIn(min = S.rowTwo).padding(vertical = S.tight), verticalArrangement = Arrangement.Center) { Txt(label, style, labelColor); value() }
-    } else ListRow(first) {
+    if (large() || stacked) Column(Modifier.fillMaxWidth().heightIn(min = S.rowTwo).padding(horizontal = S.group, vertical = S.tight), verticalArrangement = Arrangement.Center) { Txt(label, style, labelColor); value() }
+    else ListRow(first) {
         if (labelWidth != null) { Txt(label, style, labelColor, modifier = Modifier.width(labelWidth)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() } }
         else { Txt(label, style, labelColor, modifier = Modifier.weight(1f)); value() }
     }
@@ -605,43 +572,41 @@ private fun unitOf(value: String) = UNITS.firstOrNull { value.endsWith("\u00A0$i
 /** Why a value is "Not read": said once under its label (COPY-10). */
 const val NOT_READ_WHY = "The head unit has not sent it yet"
 
-/** Label, − value +. [name] is the spoken name of the steppers when the label is short (Le, Re). */
+/**
+ * A stepper row (DESIGN.md 10.29.4): the label at the left, the value (18 sp, weight 560, `tnum`, with its unit) and the iOS
+ * stepper capsule at the right. [name] is the spoken name of the stepper halves ("Fade up", "Fade down").
+ */
 @Composable
 fun StepperRow(label: String, value: String, first: Boolean = false, sub: String? = null, enabled: Boolean = true, small: Boolean = false, name: String? = null, valueWidth: Dp? = null,
-               /** Keeps the room of a sub line that comes and goes, so the rows under it never move (review 2026-12-13). */
-               reserveSub: Boolean = false,
-               /** An action after the steppers, such as "Centre"; a row without one passes a twin with no alpha, so the steppers line up. */
+               @Suppress("UNUSED_PARAMETER") reserveSub: Boolean = false,
+               /** An action after the stepper; none in Glass rows (one "Reset" for each section instead). */
                trailing: (@Composable () -> Unit)? = null,
-               /** The steppers at their limits are off (J5). */
+               /** The stepper halves at their limits are off (J5). */
                canDec: Boolean = true, canInc: Boolean = true,
                /** A tap on the value opens a number field for an exact value (COMP-27, J5): its spoken name. */
                editName: String? = null, onEdit: (() -> Unit)? = null,
                /** A caption under the value, with its room kept ("Sent, not confirmed", J6); null keeps no room. */
                valueSub: String? = null,
-               /** "Not read" says why under the label; false where a block under the rows says it once (J6). */
+               /** "Not read" says why under the label; false where a row under them says it once (J6). */
                explainNotRead: Boolean = true,
                onDec: () -> Unit, onInc: () -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
-    // a value that is not read says why under the label, unless the label has its own line (COPY-10)
     val why = sub ?: if (value == "Not read" && explainNotRead) NOT_READ_WHY else null
     val ctl = StepCtl(canDec, canInc, editName, onEdit, valueSub)
-    // at a very large font size the label and its line go above the steppers, over the full width (A11Y-13)
+    @Composable fun labelCol(m: Modifier) = Column(m) { Txt(label, T.label, if (enabled || value == "Not read") p.text1 else p.muted); if (why != null) Txt(why, T.cap, p.text2) }
+    // at a very large font size the label and its line go above the stepper, over the full width (A11Y-13)
     if (large()) {
-        Column {
-            if (!first) Hairline()
-            Column(Modifier.fillMaxWidth().padding(vertical = S.tight)) {
-                Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) else if (reserveSub) Txt(" ", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (small) S.related else S.group, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                    StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc, ctl)
-                    trailing?.invoke()
-                }
-            }
+        Column(Modifier.fillMaxWidth().padding(horizontal = S.group, vertical = S.tight)) {
+            labelCol(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.inset, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc, ctl); trailing?.invoke() }
         }
         return
     }
-    ListRow(first, minHeight = if (why != null || reserveSub) S.rowTwo else S.rowOne, gap = if (small) S.related else S.group) {
-        Column(Modifier.weight(1f)) { Txt(label, T.label); if (why != null) Txt(why, T.cap, p.muted) else if (reserveSub) Txt(" ", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {}) }
+    Row(Modifier.fillMaxWidth().heightIn(min = if (why != null) S.rowTwo else S.rowOne).padding(horizontal = S.group, vertical = S.tight),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        labelCol(Modifier.weight(1f))
         StepperControls(label, value, enabled, small, name, valueWidth, onDec, onInc, ctl)
         trailing?.invoke()
     }
@@ -650,73 +615,53 @@ fun StepperRow(label: String, value: String, first: Boolean = false, sub: String
 /** The extras of a stepper row: limits, exact entry and the line under the value. */
 private class StepCtl(val canDec: Boolean, val canInc: Boolean, val editName: String?, val onEdit: (() -> Unit)?, val valueSub: String?)
 
-/** − value +, with one fixed value column per list. */
+/** The value, then the stepper capsule; one right-aligned value column per section, so the steppers line up (audit P17). */
 @Composable
-private fun StepperControls(label: String, value: String, enabled: Boolean, small: Boolean, name: String?, valueWidth: Dp?, onDec: () -> Unit, onInc: () -> Unit,
+private fun StepperControls(label: String, value: String, enabled: Boolean, @Suppress("UNUSED_PARAMETER") small: Boolean, name: String?, valueWidth: Dp?, onDec: () -> Unit, onInc: () -> Unit,
                             ctl: StepCtl = StepCtl(true, true, null, null, null)) {
     val p = LocalPal.current
-    RoundBtn(Ic.minus, "${name ?: label} down", enabled && ctl.canDec, onClick = onDec)
-    // one fixed, right-aligned value column per list, so the − buttons line up (audit P17, N16); the unit is smaller
-    // than the value and keeps its colour and weight (P16, TYPE-13); "Not read" is a quiet caption (P9); an off row shows its
-    // value dimmed (P15); a value is never cut (DATA-45)
     val unit = unitOf(value)
-    // the value and its smaller unit on one baseline (DATA-02, LAYOUT-17)
     val edit = if (ctl.onEdit != null && enabled) Modifier.focusRing().clip(RoundedCornerShape(Rad.r1)).tap(onClick = ctl.onEdit)
         .semantics(mergeDescendants = true) { contentDescription = "${name ?: label} $value. ${ctl.editName ?: "Enter value"}" } else Modifier
-    Column(Modifier.widthIn(min = (valueWidth ?: if (small) 84.dp else 148.dp) * fsk()).then(edit), horizontalAlignment = Alignment.End) {
-        Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            val c = if (enabled) p.text1 else p.muted
-            when {
-                value == "Not read" -> Txt(value, T.cap, p.muted, maxLines = 1)
-                unit != null -> ValueUnit(value.dropLast(unit.length + 1), unit, if (small) T.head else T.sub, c)
-                else -> Txt(value, (if (small) T.head else T.sub).num(), c, cut = false)
-            }
+    Column(Modifier.widthIn(min = (valueWidth ?: 96.dp) * fsk()).then(edit), horizontalAlignment = Alignment.End) {
+        val c = if (enabled) p.text1 else p.muted
+        when {
+            value == "Not read" -> Txt(value, T.cap, p.muted, maxLines = 1)
+            unit != null -> ValueUnit(value.dropLast(unit.length + 1), unit, T.labelMedium, c)
+            else -> Txt(value, T.labelMedium.num(), c, cut = false)
         }
         // the line under the value keeps its room (J6: "Sent, not confirmed")
-        if (ctl.valueSub != null) Box { Unseen { Txt("Sent, not confirmed", T.cap) }; if (ctl.valueSub.isNotEmpty()) Txt(ctl.valueSub, T.cap, p.muted) }
+        if (ctl.valueSub != null) Box { Txt("Sent, not confirmed", T.cap, Color.Transparent, modifier = Modifier.clearAndSetSemantics {}); if (ctl.valueSub.isNotEmpty()) Txt(ctl.valueSub, T.cap, p.text2) }
     }
-    RoundBtn(Ic.plus, "${name ?: label} up", enabled && ctl.canInc, onClick = onInc)
+    IosStepper("${name ?: label} down", "${name ?: label} up", enabled, ctl.canDec, ctl.canInc, onDec, onInc)
 }
 
-/** Value tile: −, label over value, +. */
+/**
+ * A value tile of the EQ bands area (DESIGN.md 10.28, 10.29.4): the label over the large value at the left, the iOS stepper
+ * capsule at the right, on `--s1` at radius 18. A tap on the value opens the number field (COMP-27).
+ */
 @Composable
 fun ValueTile(label: String, value: String, unit: String, enabled: Boolean, caution: String?, onDec: () -> Unit, onInc: () -> Unit, modifier: Modifier = Modifier,
               decName: String = "Less ${label.lowercase()}", incName: String = "More ${label.lowercase()}", canDec: Boolean = true, canInc: Boolean = true, onEdit: (() -> Unit)? = null,
-              /** One 56 dp row: the steppers, the label and the value in the body size (the Tune bands area up to font size 1.3, owner 2026-12-14). */
+              /** One 56 dp row (the EQ bands area up to font size 1.3, owner 2026-12-14). */
               compact: Boolean = false) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
-    // at a very large font size the label goes above the steppers, over the full tile width, so it is not cut (A11Y-13)
-    val above = large()
     @Composable fun label(m: Modifier = Modifier) {
         if (caution != null) Row(m, verticalAlignment = Alignment.CenterVertically) { Icon(Ic.caution, p.caution, 20.dp); Spacer(Modifier.width(S.tight)); Txt(caution, T.cap, p.text1, maxLines = 1) }
-        else Txt(label, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), p.muted, maxLines = 1, modifier = m)          // never broken inside a word
+        else Txt(label, T.cap.trim(), p.text2, maxLines = 1, modifier = m)          // never broken inside a word
     }
-    // the unit is never cut (DATA-45): a long unit is set smaller; value and unit on one baseline (DATA-02, TYPE-13)
+    // the unit is never cut (DATA-45): value and unit on one baseline (DATA-02, TYPE-13)
     @Composable fun number(m: Modifier) = ValueUnit(value, unit, if (compact) tileValueStyle(fsk()).trim() else T.sub, if (enabled) p.text1 else p.muted, m)
-    // a tap on the value opens a number field for an exact value (COMP-27)
     val edit = if (onEdit != null && enabled) Modifier.focusRing().clip(RoundedCornerShape(Rad.r1)).tap(onClick = onEdit).semantics { contentDescription = "Enter ${label.lowercase()}: $value $unit" } else Modifier
-    // radius 18 with 8 dp padding: the round buttons inside stay circles (SURF-21)
-    // compact: 56 dp, the 48 dp steppers and 4 dp above and under them; the label and the value in the body size fit 2 caption
-    // lines at font size 1.25 (owner 2026-12-14)
-    Column(modifier.heightIn(min = if (compact) S.h48 + S.related else S.h64 * fsk()).background(p.control, RoundedCornerShape(Rad.r2))
-        .padding(horizontal = S.related, vertical = if (compact) 0.dp else S.tight), verticalArrangement = Arrangement.Center) {
-    if (above && !compact) {
-        // the label and the value over the full tile width, the steppers under them: a kHz value or "dB/oct" never runs
-        // into a button (DATA-45, A11Y-13)
+    if (large() && !compact) Column(modifier.background(p.layer, RoundedCornerShape(Rad.r2)).padding(S.related), verticalArrangement = Arrangement.spacedBy(S.tight)) {
         label(Modifier.fillMaxWidth())
-        Box(Modifier.fillMaxWidth().then(edit), contentAlignment = Alignment.Center) { number(Modifier) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoundBtn(Ic.minus, decName, enabled && canDec, onClick = onDec); Spacer(Modifier.weight(1f)); RoundBtn(Ic.plus, incName, enabled && canInc, onClick = onInc)
-        }
-    } else Row(verticalAlignment = Alignment.CenterVertically) {
-        // a stepper at its limit is off (audit T15)
-        RoundBtn(Ic.minus, decName, enabled && canDec, onClick = onDec)
-        // the value is the 48 dp target of the number entry (A11Y-02)
-        Column(Modifier.weight(1f).heightIn(min = S.h48).then(edit), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (compact && caution == null) Txt(label, T.cap.trim(), p.muted, maxLines = 1) else label(); number(Modifier) }
-        RoundBtn(Ic.plus, incName, enabled && canInc, onClick = onInc)
-    }
+        Box(Modifier.fillMaxWidth().then(edit)) { number(Modifier) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { IosStepper(decName, incName, enabled, canDec, canInc, onDec, onInc) }
+    } else Row(modifier.heightIn(min = if (compact) S.h48 + S.related else S.h64).background(p.layer, RoundedCornerShape(Rad.r2)).padding(start = S.inset, end = S.tight),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+        Column(Modifier.weight(1f).heightIn(min = S.h48).then(edit), verticalArrangement = Arrangement.Center) { label(); number(Modifier) }
+        IosStepper(decName, incName, enabled, canDec, canInc, onDec, onInc)
     }
 }
 
@@ -758,32 +703,26 @@ fun Hairline(vertical: Boolean = false) {
     Box(if (vertical) Modifier.width(1.dp).fillMaxHeight().background(p.sep) else Modifier.fillMaxWidth().height(1.dp).background(p.sep))
 }
 
-/** Radio row (a filled ring for the chosen item). */
+/** A choice row (iOS): the label, and a check in the accent at the right of the chosen item; the whole row is the target. */
 @Composable
-fun RadioRow(label: String, checked: Boolean, first: Boolean, enabled: Boolean = true, sub: String? = null, onClick: () -> Unit) {
+fun RadioRow(label: String, checked: Boolean, @Suppress("UNUSED_PARAMETER") first: Boolean, enabled: Boolean = true, sub: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
-    // the whole row responds, circle included
-    Box(Modifier.fillMaxWidth().focusRing().semantics(mergeDescendants = true) { selected = checked; role = Role.RadioButton; if (!enabled) disabled() }.tap(enabled, Role.RadioButton, ground = Ground.PAGE, onClick = onClick)) {
-        ListRow(first) {
-            // the chosen item: an accent ring and dot; the accent fill is only for the rail tile and the primary (LAYOUT-32)
-            Box(Modifier.size(28.dp).clip(CircleShape).border(2.dp, if (checked) p.accent else p.edge, CircleShape), contentAlignment = Alignment.Center) {
-                if (checked) Box(Modifier.size(12.dp).clip(CircleShape).background(p.accent))
-            }
-            // a sub line under the name: the result of a real check (TELL-67), e.g. "Connected"
-            if (sub == null) Txt(label, T.labelMedium, if (enabled) p.text1 else p.muted, Modifier.weight(1f))
-            else Column(Modifier.weight(1f)) { Txt(label, T.labelMedium, if (enabled) p.text1 else p.muted); Txt(sub, T.cap, p.text2) }
-        }
+    Row(Modifier.fillMaxWidth().heightIn(min = if (sub != null) S.rowTwo else S.rowOne).focusRingInside(Rad.r1).semantics(mergeDescendants = true) { selected = checked; role = Role.RadioButton; if (!enabled) disabled() }
+        .tap(enabled, Role.RadioButton, ground = Ground.LAYER, onClick = onClick).padding(horizontal = S.group, vertical = S.tight), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+        // a sub line under the name: the result of a real check (TELL-67), e.g. "Connected"
+        Column(Modifier.weight(1f)) { Txt(label, T.label, if (enabled) p.text1 else p.muted); if (sub != null) Txt(sub, T.cap, p.text2) }
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (checked) Icon(Ic.check, p.accent, 20.dp) }
     }
 }
 
-/** A group of radio rows under its heading; the group is named by the heading (COMP-30). */
+/** A group of choice rows in one section under its header; the group is named by the header (COMP-30); [lead] under the box. */
 @Composable
 fun RadioGroup(title: String, lead: String? = null, content: @Composable () -> Unit) {
-    Txt(title, T.head, modifier = Modifier.semantics { heading() })
-    // a sentence about the choice comes under its heading, not above it
-    if (lead != null) Txt(lead, T.body, LocalPal.current.text2)
-    Column(Modifier.semantics { contentDescription = title }.selectableGroup()) { content() }
+    Section(title, footer = lead?.let { l -> { FooterText(l) } }) {
+        Rows(Modifier.fillMaxWidth().semantics { contentDescription = title }.selectableGroup()) { content() }
+    }
 }
 
 @Composable
@@ -821,14 +760,14 @@ fun Chip(selected: Boolean, modifier: Modifier = Modifier, content: @Composable 
  * label in text 2, no fill (COMP-43). Off: the label in the muted step; the line under the list says why (COMP-06).
  */
 @Composable
-fun AddChip(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun AddChip(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, offReason: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current; val sh = RoundedCornerShape(Rad.r1)
     val on = live(enabled)
     val fg = if (on) p.text2 else p.muted
     Box(Modifier.focusRing(Rad.r1).then(modifier).clip(sh)
         .drawBehind { val w = 1.dp.toPx(); drawRoundRect(p.edge, androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
             CornerRadius(Rad.r1.toPx() - w / 2), style = Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))) }
-        .semantics(mergeDescendants = true) { contentDescription = label; if (!on) disabled() }
+        .semantics(mergeDescendants = true) { contentDescription = if (!on && offReason != null) "$label: $offReason" else label; if (!on) disabled() }
         .tap(on, ground = Ground.PAGE, onClick = onClick).padding(horizontal = S.inset), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
             Icon(Ic.plus, fg, 20.dp); Txt(label, T.body.trim(), fg, maxLines = 1) }
@@ -848,7 +787,8 @@ fun LinkBtn(label: String, enabled: Boolean = true, lineHeight: Dp = S.section, 
             val h = minOf(pl.height, lineHeight.roundToPx()); layout(pl.width, h) { pl.place(0, (h - pl.height) / 2) } }
         .heightIn(min = S.hSeg).defaultMinSize(minWidth = S.h48).focusRing(Rad.r1).clip(RoundedCornerShape(Rad.r1)).semantics { if (!on) disabled() }
         .tap(on, ground = Ground.PAGE, onClick = onClick).padding(horizontal = S.tight), contentAlignment = Alignment.Center) {
-        Txt(label, T.capMedium.trim().copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), if (on) p.text1 else p.muted, maxLines = 1)
+        // a plain text button in the accent (DESIGN.md 10.29.4)
+        Txt(label, T.capMedium.trim(), if (on) p.accent else p.muted, maxLines = 1)
     }
 }
 
@@ -909,4 +849,8 @@ private class TipPosition(val above: Boolean, val dy: Int) : androidx.compose.ui
  * (NAV-43, 10.26). Pass the twin off (enabled = false): it takes no tap and no focus, and a screen reader skips it.
  */
 @Composable
-fun Unseen(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}) { content() }
+fun Unseen(modifier: Modifier = Modifier, content: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(content, modifier.clearAndSetSemantics {}) { ms, c ->
+    // measured for its room, never placed: not drawn, no tap, and out of the semantics tree (merged and unmerged)
+    val ps = ms.map { it.measure(c.copy(minWidth = 0, minHeight = 0)) }
+    layout((ps.maxOfOrNull { it.width } ?: 0).coerceIn(c.minWidth, c.maxWidth), (ps.maxOfOrNull { it.height } ?: 0).coerceIn(c.minHeight, c.maxHeight)) {}
+}

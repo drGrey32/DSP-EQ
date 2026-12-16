@@ -4,7 +4,25 @@ import com.soundstage.dsp.audio.SpectrumKind
 import com.soundstage.dsp.data.Preset
 import com.soundstage.dsp.dsp.Band
 
-enum class Screen(val title: String) { TUNE("Tune"), SPEAKERS("Speakers"), AUTO("Auto-tune"), FX("Loudness"), PRESETS("Presets"), SYSTEM("Car setup") }   // rail names by content (COPY-36, NAV-08)
+/**
+ * The 5 sections of the sidebar, in the owner's fixed order (DESIGN.md 10.29.2; COMP-67: by how often they are used, never
+ * reordered by use).
+ */
+enum class Screen(val title: String) { EQ("EQ"), PRESETS("Presets"), SOUND("Sound"), SPEAKERS("Speakers"), SETTINGS("Settings");
+    companion object {
+        /**
+         * The section stored by an older version (STATE-24): Tune and Auto-tune are EQ now (Auto-tune is a sheet on EQ),
+         * Loudness is Sound, Car setup is Settings; anything else is EQ.
+         */
+        fun fromStored(name: String?): Screen = when (name) { "TUNE", "AUTO" -> EQ; "FX" -> SOUND; "SYSTEM" -> SETTINGS
+            else -> entries.firstOrNull { it.name == name } ?: EQ }
+    }
+}
+/** The iPadOS page sheets (DESIGN.md 10.29.4): Auto-tune on EQ, the system check in Settings, the volume check in Sound. */
+enum class Sheet(val title: String) { AUTO("Auto-tune"), SYSTEM_CHECK("System check"), VOLUME_CHECK("Volume check") }
+/** The sections with an "Advanced" row (DESIGN.md 10.29.4): the open state of each is kept. */
+object Adv { const val VOLUME = "volume"; const val LOUDNESS = "loudness"; const val ROAD = "road"; const val MEDIA = "media"
+    const val TIME = "time"; const val SPEAKERS = "speakers"; const val HEAD_UNIT = "headunit" }
 enum class Ab { A, B, BYPASS }
 enum class ThemeMode { AUTO, NIGHT, DAY }
 
@@ -235,7 +253,7 @@ data class UiState(
     val acousticProgress: Progress? = null,
     /** The speaker models of System, This car, as entered (DATA-10, TELL-12). */
     val speakerModels: Map<String, String> = DEFAULT_MODELS,
-    val screen: Screen = Screen.TUNE,
+    val screen: Screen = Screen.EQ,
     val theme: ThemeMode = ThemeMode.AUTO,
     val lightsOn: Boolean = true,
     val driverRight: Boolean = false,
@@ -244,9 +262,10 @@ data class UiState(
     val savedBands: List<Band> = emptyList(),
     val bId: String? = null,
     val bHint: Boolean = false,
-    val spkTab: Int = 0,
-    val fxTab: Int = 0,
-    val sysTab: Int = 0,
+    /** The page sheet open now (Auto-tune, System check, Volume check), or none. */
+    val sheet: Sheet? = null,
+    /** The sections whose "Advanced" rows are open ([Adv]); kept over a restart. */
+    val advanced: Set<String> = emptySet(),
     /** Dynamic bands (loudness, road noise) left out because the 16 chip bands are full. */
     val dynamicDropped: Boolean = false,
     val ab: Ab = Ab.A,
@@ -302,13 +321,9 @@ data class UiState(
     val skipVolumeWarning: Boolean = false,
     val skipSystemWarning: Boolean = false,
     val source: Int = -1,
-    /** Basic or Full view (NAV-11): Basic first; Full adds the expert controls in their own places (DESIGN.md 10.24). */
-    val full: Boolean = false,
 ) {
-    /** The controls that Basic hides on [sc] (NAV-11): A, B and Bypass are in the header on every screen. */
-    fun hiddenCount(sc: Screen = screen) = when (sc) { Screen.TUNE -> 7; Screen.AUTO, Screen.PRESETS, Screen.FX -> 2; else -> 1 }
-    /** What Basic hides here, named (J3, NAV-11): "A/B in Full" or "A/B and 6 more in Full". */
-    fun hiddenText(sc: Screen = screen) = hiddenCount(sc).let { n -> if (n <= 1) "A/B in Full" else "A/B and ${n - 1} more in Full" }
+    /** The "Advanced" rows of section [key] are open. */
+    fun advOpen(key: String) = key in advanced
     /** The preset that plays: on B the B preset (J3). */
     val playing get() = if (ab == Ab.B && presetB != null) presetB else active
     /** On B with a preset there (J3): Save and Revert have nothing to do. */

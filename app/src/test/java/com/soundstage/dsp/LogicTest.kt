@@ -371,10 +371,11 @@ class LogicTest {
         assertEquals(listOf(40f, 48f, 56f, 64f), listOf(s.h40, s.h48, s.h56, s.h64).map { it.value })
     }
 
-    @Test fun `LAYOUT-32 the accent fill only on the current rail tile and the primary button`() {
+    /** DESIGN.md 10.29.4: the accent fill on the primary button (Components.kt) and a switch that is on (Glass.kt) only. */
+    @Test fun `LAYOUT-32 the accent fill only on the primary button and a switch that is on`() {
         // TokensGen.kt holds the generated token values (design/tokens-to-kotlin.py), not a use
         val uses = codeLines().filter { (n, l) -> n != "Theme.kt" && n != "TokensGen.kt" && "accentFill" in l }.map { it.first }
-        assertEquals(listOf("App.kt", "Components.kt"), uses.sorted())
+        assertEquals(listOf("Components.kt", "Glass.kt"), uses.sorted())
     }
 
     @Test fun `ICON-06 icons only at 20 and 24 dp`() {
@@ -418,9 +419,9 @@ class LogicTest {
     @Test fun `COPY-30 a text that names a place has a button to it`() {
         val ui = java.io.File("src/main/java/com/soundstage/dsp/ui").listFiles()!!.associate { it.name to it.readText() }
         assertTrue("sound settings", ui.getValue("AutoFxScreens.kt").split("Open sound settings").size - 1 >= 2 && ui.getValue("App.kt").contains("fun openSoundSettings()"))
-        assertTrue("busy check", ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Auto-tune\")") && ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Loudness\")"))
+        assertTrue("busy check", ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open Auto-tune\")") && ui.getValue("PresetsSystemScreens.kt").contains("Pill(\"Open volume check\")"))
         assertTrue("Speakers high-pass", ui.getValue("TuneScreen.kt").contains("Pill(\"Open Speakers\")"))
-        assertTrue("Low cut in Tune", ui.getValue("SpeakersScreen.kt").contains("Pill(\"Open Tune\")"))
+        assertTrue("Low cut in EQ", ui.getValue("SpeakersScreen.kt").contains("Pill(\"Open EQ\")"))
         assertTrue("B is empty", Regex("(Pill|LinkBtn)\\(\"Open Presets\"").containsMatchIn(ui.getValue("App.kt")))
         val act = java.io.File("src/main/java/com/soundstage/dsp/MainActivity.kt").readText()
         assertTrue("through the Host", act.contains("ACTION_SOUND_SETTINGS"))
@@ -469,7 +470,8 @@ class LogicTest {
         // a line, because the step is below 3.0: every well has the sep hairline edge
         val comp = java.io.File("src/main/java/com/soundstage/dsp/ui/Components.kt").readText()
         assertTrue("the well modifier draws the sep edge", Regex("""fun Modifier\.well\(.*\n.*border\(1\.dp, p\.sep""").containsMatchIn(comp))
-        listOf("TuneScreen.kt" to 1, "SpeakersScreen.kt" to 1, "AutoFxScreens.kt" to 2, "PresetsSystemScreens.kt" to 1).forEach { (f, k) ->
+        // every plot is in a well: EQ, the auto-tune result and the passive filter (the car drawing is on a section box, 10.29.5)
+        listOf("TuneScreen.kt" to 1, "AutoFxScreens.kt" to 1, "PresetsSystemScreens.kt" to 1).forEach { (f, k) ->
             val t = java.io.File("src/main/java/com/soundstage/dsp/ui/$f").readText()
             assertTrue("$f: $k wells with the edge", Regex("""\.well\(""").findAll(t).count() >= k) }
     }

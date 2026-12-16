@@ -16,7 +16,7 @@ The owner asked for the first debug APK on 2026-12-06. APKs are not committed (`
 | Data | `data/Presets.kt` | Presets in an atomic JSON file, import checks (format, chip, band count), settings |
 | Logic | `state/Controller.kt`, `state/Model.kt` | Start states (J1, J9), EQ push with echo confirmation, A/B/Bypass, presets, speakers, HK amp, processing, volume check, auto-tune, system check |
 | Service | `service/DspService.kt` | Foreground service: keeps the binding and the chip re-writes alive; owns the media capture; starts after boot |
-| Screens | `ui/*.kt`, `MainActivity.kt` | Night drive in Jetpack Compose: rail, header, Tune, Speakers, Auto-tune, Processing, Presets, System, start view, dialogs |
+| Screens | `ui/*.kt`, `MainActivity.kt` | Glass (DESIGN.md 10.29) in Jetpack Compose: sidebar, toolbar, EQ, Presets, Sound, Speakers, Settings; the Auto-tune, System check and Volume check sheets; start view, dialogs |
 
 ## Checks (no APK)
 

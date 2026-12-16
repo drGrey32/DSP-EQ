@@ -8,6 +8,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.test.core.app.ApplicationProvider
@@ -59,21 +60,33 @@ open class ScreensTest {
         activeId = "rec3", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true,
         hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, checks = KNOWN_CHECKS, carProtocol = 439, volume = VolumeState(14, 78), captureAllowed = true)
 
-    private fun shot(name: String, s: UiState, frame: com.soundstage.dsp.audio.SpectrumFrame? = null) {
+    private fun shot(name: String, s: UiState, frame: com.soundstage.dsp.audio.SpectrumFrame? = null, open: String? = null, openText: String? = null) {
         val c = Controller(ApplicationProvider.getApplicationContext())
         // a spectrum frame as the source sends it (the controller's flow is private: set for the picture only)
         if (frame != null) (Controller::class.java.getDeclaredField("_frame").apply { isAccessible = true }.get(c) as kotlinx.coroutines.flow.MutableStateFlow<com.soundstage.dsp.audio.SpectrumFrame?>).value = frame
         rule.setContent { Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, s, host) } }
         rule.waitForIdle()
+        // a menu opened as the driver opens it, by its button (the menu is a popup window of its own)
+        if (open != null) { rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(open, substring = true))[0].performClick(); rule.waitForIdle() }
+        if (openText != null) { rule.onAllNodes(androidx.compose.ui.test.hasText(openText))[0].performClick(); rule.waitForIdle() }
         val view = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(android.graphics.Canvas(bmp))
+        val canvas = android.graphics.Canvas(bmp)
+        view.draw(canvas)
+        // popups (a menu) are windows of their own: drawn over the activity at their place
+        if (open != null || openText != null) runCatching {
+            val g = Class.forName("android.view.WindowManagerGlobal"); val inst = g.getMethod("getInstance").invoke(null)
+            @Suppress("UNCHECKED_CAST") val views = g.getDeclaredField("mViews").apply { isAccessible = true }.get(inst) as List<android.view.View>
+            val base = IntArray(2).also { view.getLocationOnScreen(it) }
+            views.filter { it !== view && it.isShown }.forEach { v -> val at = IntArray(2); v.getLocationOnScreen(at)
+                canvas.save(); canvas.translate((at[0] - base[0]).toFloat(), (at[1] - base[1]).toFloat()); v.draw(canvas); canvas.restore() }
+        }
         val dir = File(System.getProperty("user.dir"), "build/screens").apply { mkdirs() }
         File(dir, "$name$suffix.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun tuneNight() = shot("tune-night", base(true))
-    @Test fun autoMeasureWait() = shot("auto-wait", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 2, measuring = true, waitingNext = true, positionsDone = 2)))
+    @Test fun autoMeasureWait() = shot("auto-wait", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 2, measuring = true, waitingNext = true, positionsDone = 2)))
     @Test fun dialogNumber() = shot("dialog-number", base(true).copy(dialog = Dialog.Number('f', 0)))
     @Test fun tuneLinkLost() = shot("tune-linklost", base(true).copy(linkLost = true, linkLostAt = System.currentTimeMillis() - 12_000))
     @Test fun startConnecting() = shot("start-connecting", base(true).copy(start = Start.Reading(0)))
@@ -81,18 +94,14 @@ open class ScreensTest {
     @Test fun tuneDay() = shot("tune-day", base(false))
     @Test fun tuneNoCapture() = shot("tune-nocapture", base(true).copy(captureAllowed = false))
     /** The first view on the head unit (2026-12-14): no capture consent, in Full and with an Undo message, Basic and Full. */
-    @Test fun tuneNoCaptureFull() = shot("tune-nocapture-full", base(true).copy(captureAllowed = false, full = true))
     @Test fun tuneNoCaptureUndo() = shot("tune-nocapture-undo", base(true).copy(captureAllowed = false, toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
-    @Test fun tuneNoCaptureFullUndo() = shot("tune-nocapture-full-undo", base(true).copy(captureAllowed = false, full = true, toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
-    @Test fun tuneUndoBasic() = shot("tune-undo-basic", base(true).copy(toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun tuneUndoBasic() = shot("tune-undo-hk1", base(true).copy(toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
     /** The states of the design comparison (2026-12-14): consent with a live Media spectrum, Basic and Full; band 1 deleted with its
      *  Undo message (the preset is changed). */
     private val media get() = com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(240) { 20 * Math.pow(1000.0, it / 239.0) },
         FloatArray(240) { (-34 - 10 * Math.log10(1 + it / 40.0) + 6 * Math.sin(it / 7.0) + 3 * Math.sin(it * 1.7)).toFloat() })
-    @Test fun tuneCapBasic() = shot("tune-cap-basic", base(true), media)
-    @Test fun tuneCapFull() = shot("tune-cap-full", base(true).copy(full = true), media)
-    @Test fun tuneDelUndoBasic() = shot("tune-del-undo-basic", base(true).copy(bands = base(true).bands.drop(1), toast = com.soundstage.dsp.state.Toast("Deleted band 1") {}, undoCount = 1), media)
-    @Test fun tuneDelUndoFull() = shot("tune-del-undo-full", base(true).copy(full = true, bands = base(true).bands.drop(1), toast = com.soundstage.dsp.state.Toast("Deleted band 1") {}, undoCount = 1), media)
+    @Test fun tuneCapBasic() = shot("tune-cap", base(true), media)
+    @Test fun tuneDelUndoBasic() = shot("tune-del-undo", base(true).copy(bands = base(true).bands.drop(1), toast = com.soundstage.dsp.state.Toast("Deleted band 1") {}, undoCount = 1), media)
     /** CarPlay blocks capture: Media stays chosen and the sound chip's 16 bands are drawn, with their key (review 2026-12-12). */
     @Test fun tuneCaptureBlocked() = shot("tune-blocked", base(true).copy(spectrumNote = "This app blocks capture: sound chip spectrum shown."),
         com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.CHIP, DoubleArray(16) { Controller.DEFAULT_FC[it].toDouble() }, FloatArray(16) { -30f - 2f * it }))
@@ -101,28 +110,16 @@ open class ScreensTest {
         delays = mapOf(com.soundstage.dsp.ipc.Syu.CH_FL to 12, com.soundstage.dsp.ipc.Syu.CH_FR to 0))))
     @Test fun tuneBypass() = shot("tune-bypass", base(true).copy(ab = Ab.BYPASS))
     @Test fun speakers() = shot("speakers", base(true).copy(screen = Screen.SPEAKERS))
-    @Test fun auto() = shot("auto", base(true).copy(screen = Screen.AUTO))
-    @Test fun fx() = shot("fx", base(true).copy(screen = Screen.FX))
+    @Test fun auto() = shot("auto", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO))
+    @Test fun fx() = shot("sound", base(true).copy(screen = Screen.SOUND))
     @Test fun presets() = shot("presets", base(true).copy(screen = Screen.PRESETS))
-    @Test fun system() = shot("system", base(true).copy(screen = Screen.SYSTEM))
+    @Test fun system() = shot("settings", base(true).copy(screen = Screen.SETTINGS))
     @Test fun startNoService() = shot("start-noservice", base(true).copy(start = Start.NoService))
     @Test fun startUpdated() = shot("start-updated", base(true).copy(start = Start.Updated("system UIS7865_20261120", "system UIS7865_20261204", "Recommended v3, WRX HK")))
     @Test fun presetsBHint() = shot("presets-bhint", base(true).copy(screen = Screen.PRESETS, bHint = true))
     @Test fun unsavedDialog() = shot("unsaved", base(true).copy(screen = Screen.PRESETS, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("flat")))
     @Test fun band16() = shot("band16", base(true).copy(bands = List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -1.0, 1.4) }, sel = 15, unconfirmed = setOf(15)))
-    @Test fun speakers1() = shot("speakers-1", base(true).copy(screen = Screen.SPEAKERS, spkTab = 1))
-    @Test fun speakers2() = shot("speakers-2", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2))
-    @Test fun speakers3() = shot("speakers-3", base(true).copy(screen = Screen.SPEAKERS, spkTab = 3))
-    @Test fun speakersNotRead0() = shot("speakers-notread-0", base(true).copy(screen = Screen.SPEAKERS, spkTab = 0, speakers = SpeakerState(), hk = HkAmp(present = true)))
-    @Test fun speakersNotRead1() = shot("speakers-notread-1", base(true).copy(screen = Screen.SPEAKERS, spkTab = 1, speakers = SpeakerState(), hk = HkAmp(present = true)))
-    @Test fun speakersNotRead2() = shot("speakers-notread-2", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2, speakers = SpeakerState(), hk = HkAmp(present = true)))
-    @Test fun speakersNotRead3() = shot("speakers-notread-3", base(true).copy(screen = Screen.SPEAKERS, spkTab = 3, speakers = SpeakerState(), hk = HkAmp(present = true)))
-    @Test fun fx1() = shot("fx-1", base(true).copy(screen = Screen.FX, fxTab = 1))
-    @Test fun fx2() = shot("fx-2", base(true).copy(screen = Screen.FX, fxTab = 2))
-    @Test fun fx3() = shot("fx-3", base(true).copy(screen = Screen.FX, fxTab = 3))
-    @Test fun system1() = shot("system-1", base(true).copy(screen = Screen.SYSTEM, sysTab = 1))
-    @Test fun system2() = shot("system-2", base(true).copy(screen = Screen.SYSTEM, sysTab = 2))
-    @Test fun system3() = shot("system-3", base(true).copy(screen = Screen.SYSTEM, sysTab = 3))
+    @Test fun speakersNotRead0() = shot("speakers-notread", base(true).copy(screen = Screen.SPEAKERS, speakers = SpeakerState(), hk = HkAmp(present = true)))
     @Test fun unsavedReadOnly() = shot("unsaved-ro", base(true).copy(screen = Screen.PRESETS, activeId = "stock", bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), dialog = Dialog.Unsaved("rec3")))
     @Test fun dialog() = shot("dialog", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec3", "Recommended v3, WRX HK")))
     @Test fun qr() = shot("qr", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.Qr(PresetStore.defaults()[0].name,
@@ -133,27 +130,26 @@ open class ScreensTest {
     @Test fun tuneLowCut() = shot("tune-lowcut", base(true).copy(bands = PresetStore.defaults()[0].bands + Band(BandType.LOW_CUT, 25.0, 0.0, 0.7), sel = 6,
         speakers = KNOWN_SPEAKERS.copy(hpfFront = 40)))
     // Full view at each font size: the band row and the header must fit (10.26)
-    @Test fun tuneFull() = shot("tune-full", base(true).copy(full = true, sel = 1))
-    @Test fun tuneFullExt() = shot("tune-full-ext", base(true).copy(full = true, amp = "ext", sel = 1, bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b }))
+    @Test fun tuneFull() = shot("tune-sel1", base(true).copy(sel = 1))
+    @Test fun tuneFullExt() = shot("tune-ext", base(true).copy(amp = "ext", sel = 1, bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b }))
     // the Undo toast in the header slot of a screen with Revert: Undo and Close must show (10.26)
-    @Test fun speakersToast() = shot("speakers-toast", base(true).copy(screen = Screen.SPEAKERS, amp = "hk", spkTab = 2, bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b },
+    @Test fun speakersToast() = shot("speakers-toast", base(true).copy(screen = Screen.SPEAKERS, amp = "hk", bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b },
         toast = com.soundstage.dsp.state.Toast("Deleted “Night drive, wide stage 3”") {}))
-    @Test fun speakersHk() = shot("speakers-hk", base(true).copy(screen = Screen.SPEAKERS, amp = "hk", spkTab = 2))
     @Test fun tuneNotchKhz() = shot("tune-notch", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.4), Band(BandType.NOTCH, 3150.0, 0.0, 4.0),
         Band(BandType.BELL, 12_500.0, -12.0, 1.4), Band(BandType.LOW_CUT, 1120.0, 0.0, 0.7)), sel = 1, chipWritable = false, exact = false))
     @Test fun tuneHeaderOther() = shot("tune-header-ext", base(true).copy(amp = "ext", activeId = "long", presets = base(true).presets + com.soundstage.dsp.data.Preset("long",
         "Night drive, wide stage, 40 characters", PresetKind.USER, PresetStore.defaults()[0].bands), bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0)), saveError = "Not saved"))
     @Test fun tuneBHint() = shot("tune-bhint", base(true).copy(bHint = true))
     @Test fun tuneSaveError() = shot("tune-saveerror", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.42)), saveError = "Not saved: the storage refused the file"))
-    @Test fun fxNotRead() = shot("fx-notread", base(true).copy(screen = Screen.FX, fx = com.soundstage.dsp.state.FxState()))
-    @Test fun autoBuiltIn() = shot("auto-builtin", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(usbMic = false, calibrationName = "UMIK-1 7023456.txt")))
+    @Test fun fxNotRead() = shot("sound-notread", base(true).copy(screen = Screen.SOUND, fx = com.soundstage.dsp.state.FxState()))
+    @Test fun autoBuiltIn() = shot("auto-builtin", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(usbMic = false, calibrationName = "UMIK-1 7023456.txt")))
     @Test fun autoReview() { val f = DoubleArray(200) { 20 * Math.pow(1000.0, it / 199.0) }
-        shot("auto-review", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
+        shot("auto-review", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
             measured = DoubleArray(200) { 6 * Math.sin(it / 20.0) - 50 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1))) }
-    @Test fun systemCheckError() = shot("system-2-error", base(true).copy(screen = Screen.SYSTEM, sysTab = 2, acousticResult = "No microphone signal"))
-    @Test fun systemAccStop() = shot("system-1-acc", base(true).copy(screen = Screen.SYSTEM, sysTab = 1,
+    @Test fun systemCheckError() = shot("sheet-system-error", base(true).copy(screen = Screen.SETTINGS, sheet = com.soundstage.dsp.state.Sheet.SYSTEM_CHECK, acousticResult = "No microphone signal"))
+    @Test fun systemAccStop() = shot("settings-acc", base(true).copy(screen = Screen.SETTINGS, advanced = setOf("headunit"),
         checks = listOf(com.soundstage.dsp.state.Controller.stopRow(10, 1_765_870_920_000L, "stop com.soundstage.dsp due to sleep", 0L)) + KNOWN_CHECKS))
-    @Test fun systemReading() = shot("system-1-reading", base(true).copy(screen = Screen.SYSTEM, sysTab = 1, checks = emptyList()))
+    @Test fun systemReading() = shot("settings-reading", base(true).copy(screen = Screen.SETTINGS, checks = emptyList()))
     @Test fun presetsImported() = shot("presets-imported", base(true).copy(screen = Screen.PRESETS, imported = "Recommended v3, WRX HK, a second copy"))
     @Test fun startReading() = shot("start-reading", base(true).copy(start = Start.Reading(9)))
     @Test fun startOtherChip() = shot("start-otherchip", base(true).copy(start = Start.OtherChip(3)))
@@ -161,12 +157,12 @@ open class ScreensTest {
     /** No bands at all (TELL-51, STATE-16). */
     @Test fun tuneNoBands() = shot("tune-nobands", base(true).copy(bands = emptyList()))
     /** The level bar with live data: the dot and the word (DATA-17). */
-    @Test fun autoLevel() = shot("auto-level", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, noise = true, levelPct = 63)))
+    @Test fun autoLevel() = shot("auto-level", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, noise = true, levelPct = 63)))
     /** Speakers, Alignment for the driver seat: the default distances are examples (DATA-41). */
     @Test fun speakersDriverSeat() = shot("speakers-seat", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true)))
     /** The Chip segment off, with its reason (COMP-06). */
     @Test fun tuneChipOff() = shot("tune-chipoff", base(true).copy(chipWritable = false))
-    @Test fun dialogVolume() = shot("dialog-volume", base(true).copy(screen = Screen.FX, fxTab = 2, dialog = Dialog.VolumeCheckWarning))
+    @Test fun dialogVolume() = shot("dialog-volume", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, dialog = Dialog.VolumeCheckWarning))
     // states added by the fix pass of 2026-12-13 (HighBar 19 audits)
     /** "Connecting" ended after 10 s (J1), with the software change (J9). */
     @Test fun startNoConnect() = shot("start-noconnect", base(true).copy(start = Start.NoConnect, softwareChanged = "built 20 Nov" to "built 4 Dec 2026", startTries = 1))
@@ -174,32 +170,32 @@ open class ScreensTest {
     @Test fun startReadingProbe() = shot("start-reading-probe", base(true).copy(start = Start.Reading(9, service = true, chip = true), chipWritable = false, probing = true))
     /** No reserved message line (LAYOUT-14, owner 2026-12-13): the message in the header slot (HK amp, font size 1.0) or in
      *  place of the key line above the graph; Loudness with the message at the end of the tab row (font size 1.25). */
-    @Test fun tuneUndoHk() = shot("tune-undo-hk", base(true).copy(full = true, amp = "hk", toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
-    @Test fun fxToast() = shot("fx-toast", base(true).copy(screen = Screen.FX, toast = com.soundstage.dsp.state.Toast("Reverted to saved") {}))
+    @Test fun tuneUndoHk() = shot("tune-undo-hk", base(true).copy(amp = "hk", toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun fxToast() = shot("sound-toast", base(true).copy(screen = Screen.SOUND, toast = com.soundstage.dsp.state.Toast("Reverted to saved") {}))
     @Test fun presetsToast() = shot("presets-toast", base(true).copy(screen = Screen.PRESETS, toast = com.soundstage.dsp.state.Toast("Deleted “Night drive”") {}))
     /** The header messages: Not saved twice (caution with a count), the B hint, back from the background (TELL-55, STATE-28). */
     @Test fun tuneSaveErrorCount() = shot("tune-saveerror-2", base(true).copy(bands = listOf(Band(BandType.BELL, 1059.0, 2.0, 1.42)), saveError = "Not saved", saveErrCount = 2))
     @Test fun tuneBackOnA() = shot("tune-backona", base(true).copy(bgNote = true))
-    @Test fun tuneUndoBand() = shot("tune-undo", base(true).copy(full = true, amp = "ext", toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
+    @Test fun tuneUndoBand() = shot("tune-undo", base(true).copy(amp = "ext", toast = com.soundstage.dsp.state.Toast("Deleted band 3") {}))
     @Test fun tuneProbing() = shot("tune-probing", base(true).copy(chipWritable = false, exact = true, probing = true))
-    @Test fun tuneChipCurve() = shot("tune-chipcurve", base(true).copy(full = true, exact = false, chipWritable = false, chipError = 1.3, sel = 1))
+    @Test fun tuneChipCurve() = shot("tune-chipcurve", base(true).copy(exact = false, chipWritable = false, chipError = 1.3, sel = 1))
     /** Speakers: the HK amp wait and a write not read back (J6); the delay status (J5). */
-    @Test fun speakersHkWait() = shot("speakers-hkwait", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2, hk = HkAmp(present = false), hkAskAt = System.currentTimeMillis() - 6000))
-    @Test fun speakersHkSent() = shot("speakers-hksent", base(true).copy(screen = Screen.SPEAKERS, spkTab = 2, hkSent = setOf(com.soundstage.dsp.ipc.Syu.HK_ITEM_FADE)))
+    @Test fun speakersHkWait() = shot("speakers-hkwait", base(true).copy(screen = Screen.SPEAKERS, hk = HkAmp(present = false), hkAskAt = System.currentTimeMillis() - 6000))
+    @Test fun speakersHkSent() = shot("speakers-hksent", base(true).copy(screen = Screen.SPEAKERS, hkSent = setOf(com.soundstage.dsp.ipc.Syu.HK_ITEM_FADE)))
     @Test fun speakersDelayLate() = shot("speakers-delaylate", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(surround = true, seatDriver = true, distEntered = true)))
     @Test fun dialogDistance() = shot("dialog-distance", base(true).copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true), dialog = Dialog.Number('L', 0)))
     /** Auto-tune: paused by a call, the level reason, the saved result (J4). */
-    @Test fun autoPaused() = shot("auto-paused", base(true).copy(screen = Screen.AUTO, source = 2, auto = com.soundstage.dsp.state.AutoTune(step = 2, usbPresent = true, measuring = true, waitingNext = true, positionsDone = 2, paused = com.soundstage.dsp.state.Msg.CALL_PAUSED)))
-    @Test fun autoLevelOff() = shot("auto-level-off", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, usbPresent = true)))
+    @Test fun autoPaused() = shot("auto-paused", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, source = 2, auto = com.soundstage.dsp.state.AutoTune(step = 2, usbPresent = true, measuring = true, waitingNext = true, positionsDone = 2, paused = com.soundstage.dsp.state.Msg.CALL_PAUSED)))
+    @Test fun autoLevelOff() = shot("auto-level-off", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, usbPresent = true)))
     @Test fun autoSaved() { val f = DoubleArray(200) { 20 * Math.pow(1000.0, it / 199.0) }
-        shot("auto-saved", base(true).copy(screen = Screen.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
+        shot("auto-saved", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f,
             measured = DoubleArray(200) { 6 * Math.sin(it / 20.0) - 50 }, result = PresetStore.defaults()[0].bands, errBefore = 3.2, errAfter = 1.1, savedAs = "Auto-tune 13 Dec"))) }
-    @Test fun dialogSaveAuto() = shot("dialog-saveauto", base(true).copy(screen = Screen.AUTO, dialog = Dialog.SaveAs("Auto-tune 13 Dec", PresetStore.defaults()[0].bands)))
+    @Test fun dialogSaveAuto() = shot("dialog-saveauto", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, dialog = Dialog.SaveAs("Auto-tune 13 Dec", PresetStore.defaults()[0].bands)))
     /** Loudness: the volume check result with the stage fixes (J7); road noise held (DATA-54). */
-    @Test fun fxVolumeDone() = shot("fx-2-done", base(true).copy(screen = Screen.FX, fxTab = 2, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38,
+    @Test fun fxVolumeDone() = shot("sheet-volume-done", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38,
         rows = listOf(com.soundstage.dsp.state.CheckRow("Volume 12", "0.4% distortion", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 20", "0.9% distortion", com.soundstage.dsp.state.Mark.OK),
             com.soundstage.dsp.state.CheckRow("Volume 28", "1.8% distortion", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 36", "Clips: 6% distortion", com.soundstage.dsp.state.Mark.CAUTION)))))
-    @Test fun fxRoadHeld() = shot("fx-1-held", base(true).copy(screen = Screen.FX, fxTab = 1, fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0), roadHold = true,
+    @Test fun fxRoadHeld() = shot("sound-road-held", base(true).copy(screen = Screen.SOUND, advanced = setOf("road"), fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0), roadHold = true,
         roadHeldAt = System.currentTimeMillis() - 5000, roadHidden = 3))
     /** Presets: the search above 8 presets, a preset from another car (NAV-31, J8). */
     @Test fun presetsSearch() = shot("presets-search", base(true).copy(screen = Screen.PRESETS, presets = base(true).presets + List(8) { Preset("x$it", "Night drive $it", PresetKind.USER, PresetStore.defaults()[0].bands) }))
@@ -207,8 +203,26 @@ open class ScreensTest {
         Preset("o1", "From a friend, WRX", PresetKind.USER, PresetStore.defaults()[0].bands, car = com.soundstage.dsp.data.CarInfo("hu", mapOf("front" to "Focal ISS 165")))))
     @Test fun dialogCopy() = shot("dialog-copy", base(true).copy(screen = Screen.PRESETS, dialog = Dialog.SaveAs("Flat (copy)", srcId = "flat")))
     /** Car setup, Display and driving: changed settings with Reset, the notification row (COMP-28, PLAT-26). */
-    @Test fun systemDisplayChanged() = shot("system-3-changed", base(true).copy(screen = Screen.SYSTEM, sysTab = 3, contrastMore = true, textSpacing = 1, notif = "refused"))
-    @Test fun systemHeadUnit() = shot("system-1-sw", base(true).copy(screen = Screen.SYSTEM, sysTab = 1, checks = listOf(com.soundstage.dsp.state.CheckRow("Head-unit software", "Built 4 Dec 2026; changed on 13 Dec 2026", com.soundstage.dsp.state.Mark.OK)) + KNOWN_CHECKS))
+    @Test fun systemDisplayChanged() = shot("settings-changed", base(true).copy(screen = Screen.SETTINGS, contrastMore = true, textSpacing = 1, notif = "refused"))
+    @Test fun systemHeadUnit() = shot("settings-sw", base(true).copy(screen = Screen.SETTINGS, advanced = setOf("headunit"), checks = listOf(com.soundstage.dsp.state.CheckRow("Head-unit software", "Built 4 Dec 2026; changed on 13 Dec 2026", com.soundstage.dsp.state.Mark.OK)) + KNOWN_CHECKS))
+
+    // Glass (DESIGN.md 10.29): every section, every sheet, the open menus and the Advanced rows
+    @Test fun soundAdvanced() = shot("sound-adv", base(true).copy(screen = Screen.SOUND, advanced = setOf("volume", "loudness", "road", "media"),
+        fx = KNOWN_FX.copy(loudMode = "app", p2bOn = true, roadOn = true, speedKmh = 62.0)))
+    @Test fun speakersAdvanced() = shot("speakers-adv", base(true).copy(screen = Screen.SPEAKERS, advanced = setOf("time", "speakers"), speakers = KNOWN_SPEAKERS.copy(seatDriver = true)))
+    @Test fun speakersExt() = shot("speakers-ext", base(true).copy(screen = Screen.SPEAKERS, amp = "ext", speakers = KNOWN_SPEAKERS.copy(subOn = true)))
+    @Test fun speakersImage() = shot("speakers-image", base(true).copy(screen = Screen.SPEAKERS, hk = HkAmp(true, 50, 6, 13, 12, 10, 8)))
+    @Test fun settingsAdvanced() = shot("settings-adv", base(true).copy(screen = Screen.SETTINGS, advanced = setOf("headunit")))
+    @Test fun sheetSystemCheck() = shot("sheet-system", base(true).copy(screen = Screen.SETTINGS, sheet = com.soundstage.dsp.state.Sheet.SYSTEM_CHECK))
+    @Test fun sheetVolumeCheck() = shot("sheet-volume", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK))
+    @Test fun sheetAutoLevel() = shot("auto-level-sheet", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 1, noise = true, levelPct = 63, usbPresent = true)))
+    /** The preset menu open from the EQ title (DESIGN.md 10.29.3). */
+    @Test fun presetMenu() = shot("eq-menu", base(true).copy(bands = base(true).bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b }), open = "Preset:")
+    /** The spectrum source and the filter type as pop-up buttons with their menus (DESIGN.md 10.29.4). */
+    @Test fun spectrumMenu() = shot("eq-spectrum-menu", base(true), open = "Spectrum:")
+    @Test fun typeMenu() = shot("eq-type-menu", base(true), open = "Filter type of band")
+    @Test fun importMenu() = shot("presets-import-menu", base(true).copy(screen = Screen.PRESETS), openText = "Import")
+
 }
 
 /** The same screens at font size 1.25, as on the owner's head unit (2026-12-06). */

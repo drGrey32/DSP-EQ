@@ -98,8 +98,9 @@ class Controller(private val ctx: Context) {
         notif = notifState(ctx, settings.notifRefusals),
         speakerModels = readModels(), modelEntered = readEntered(), warnings = readWarnings(),
         // the screen and tab come back after a restart (STATE-24)
-        screen = runCatching { Screen.valueOf(settings.screen) }.getOrDefault(Screen.TUNE), spkTab = settings.spkTab, fxTab = settings.fxTab, sysTab = settings.sysTab,
-        skipVolumeWarning = settings.skipVolumeWarning, skipSystemWarning = settings.skipSystemWarning, full = settings.full))
+        // a section stored by an older version maps to its new place (DESIGN.md 10.29.2)
+        screen = Screen.fromStored(settings.screen), advanced = settings.advanced.also { settings.dropOldViewKeys() },
+        skipVolumeWarning = settings.skipVolumeWarning, skipSystemWarning = settings.skipSystemWarning))
     val state: StateFlow<UiState> = _state
     private val _frame = MutableStateFlow<SpectrumFrame?>(null)
     val frame: StateFlow<SpectrumFrame?> = _frame
@@ -356,7 +357,7 @@ class Controller(private val ctx: Context) {
     @Volatile private var peek = false
     fun showHeadUnitDetails() {
         peek = true
-        set { it.copy(start = Start.Ready, screen = Screen.SYSTEM, sysTab = 1, linkLost = true, linkLostAt = System.currentTimeMillis(), retrying = false) }
+        set { it.copy(start = Start.Ready, screen = Screen.SETTINGS, sheet = null, linkLost = true, linkLostAt = System.currentTimeMillis(), retrying = false) }
         runSystemCheck()
     }
     /**
@@ -893,23 +894,6 @@ class Controller(private val ctx: Context) {
         // the chip spectrum needs exact filters: it stops with them (review 2026-12-12)
         if (!on && _state.value.spectrum == SpectrumKind.CHIP) setSpectrum(SpectrumKind.OFF) }
 
-    /**
-     * Basic or Full view (NAV-11). Basic has one sound state: it sets A, stops Hold and Fine, clears the B hint, and moves the
-     * Loudness tab off Media effects, so no hidden control keeps an effect the driver cannot see (review 2026-12-12).
-     */
-    fun setFull(full: Boolean) {
-        settings.full = full
-        if (full) { set { it.copy(full = true) }; return }
-        val s0 = _state.value
-        if (s0.fxTab == FX_MEDIA_TAB) settings.fxTab = 0
-        set { it.copy(full = false, ab = Ab.A, fine = false, bHint = false, spectrumHold = false, spectrumHeldAt = 0L, spectrumHidden = 0,
-            fxTab = if (it.fxTab == FX_MEDIA_TAB) 0 else it.fxTab) }
-        if (s0.ab != Ab.A) schedulePush()
-        // Basic has Off and Media only: a microphone or sound chip spectrum becomes Media (Off without capture consent), so the
-        // spectrum control never shrinks under the finger (review 2026-12-13)
-        if (s0.spectrum == SpectrumKind.MIC || s0.spectrum == SpectrumKind.CHIP) setSpectrum(if (s0.captureAllowed) SpectrumKind.MEDIA else SpectrumKind.OFF)
-    }
-
     // ================= presets
     /** Writes the presets; [onFail] runs when the file cannot be written (audit T3: never "Saved" after a failed write). */
     private fun persist(onFail: (() -> Unit)? = null) = scope.launch(saveDispatcher) {
@@ -994,9 +978,9 @@ class Controller(private val ctx: Context) {
         set { it.copy(presets = it.presets + p, dialog = null, auto = if (bands != null) it.auto.copy(savedAs = n) else it.auto, restored = if (!inUse && bands == null) id to System.nanoTime() else it.restored) }
         persist()
         // an auto-tune result with unsaved Tune changes goes through the unsaved-changes dialog, like a pick (review 2026-12-13)
-        when { thenLoad != null -> load(thenLoad); toB -> loadToB(id); bands != null && s.dirty -> { go(Screen.TUNE); requestLoad(id) }
+        when { thenLoad != null -> load(thenLoad); toB -> loadToB(id); bands != null && s.dirty -> { closeSheet(); go(Screen.EQ); requestLoad(id) }
             bands == null && !inUse -> Unit
-            else -> { load(id); if (bands != null) go(Screen.TUNE) } }
+            else -> { load(id); if (bands != null) { closeSheet(); go(Screen.EQ) } } }
         return true
     }
     /** The name proposed for a copy: "name (copy)", then "name (copy) (2)" (COPY-12). */
@@ -1129,7 +1113,7 @@ class Controller(private val ctx: Context) {
      * Normal, Driver side Left.
      */
     fun resetSetting(key: String) = when (key) {
-        "controls" -> setFull(false); "motion" -> setMotion("system"); "cabin" -> setCabinLight(false); "theme" -> setTheme(ThemeMode.AUTO)
+        "motion" -> setMotion("system"); "cabin" -> setCabinLight(false); "theme" -> setTheme(ThemeMode.AUTO)
         "contrast" -> setContrast(false); "spacing" -> setTextSpacing(0); "side" -> setDriverRight(false); else -> Unit }
 
     // ---------- notification (PLAT-26, NAV-26): asked only from the Car setup row that names it
@@ -1193,13 +1177,6 @@ class Controller(private val ctx: Context) {
             subLevel = if (sp.subLevel >= 0) level?.coerceIn(0, 10) ?: s.speakers.subLevel else s.speakers.subLevel,
             subLpf = if (sp.subLpf >= 0) lpf?.coerceIn(0, 15) ?: s.speakers.subLpf else s.speakers.subLpf,
             subHpf = if (sp.subHpf >= 0) hpf?.coerceIn(0, 15) ?: s.speakers.subHpf else s.speakers.subHpf)) }
-    }
-    /** One tap back to the centre (10) of an HK amp row, with Undo (owner 2026-12-13; STATE-07). */
-    fun centreHk(item: Int, label: String) {
-        val hk = _state.value.hk; if (!hk.itemKnown(item) || item == Syu.HK_ITEM_VOL) return
-        val old = hk.item(item); if (old == 10) return
-        setHk(item, 10)
-        toast("$label centred") { setHk(item, old) }
     }
     /** HK amp over CAN (module 7 cmd 1). Clamped here (the service checks nothing); never from an unread value; never item 1. */
     fun setHk(item: Int, value: Int) {
@@ -1621,7 +1598,7 @@ class Controller(private val ctx: Context) {
         projection = p
         set { it.copy(captureAllowed = p != null) }
         if (p == null) set { it.copy(spectrumNote = null) }
-        if (_state.value.screen == Screen.TUNE) restartSpectrum()
+        if (_state.value.screen == Screen.EQ) restartSpectrum()
     }
     val needsProjection get() = projection == null
     /** The screen shows the spectrum (Tune in front): a call stops the source, and the end of the call starts it again. */
@@ -1695,7 +1672,7 @@ class Controller(private val ctx: Context) {
 
     // ================= this car
     /** The owner's amplifier choice (COMP-30): stored; the radio group never shows a default as a choice. */
-    fun setAmp(a: String) { settings.ampChoice = a; set { it.copy(amp = a, ampChoice = a, spkTab = if (a == "hk" && it.spkTab == 3) 0 else it.spkTab) }; schedulePush() }
+    fun setAmp(a: String) { settings.ampChoice = a; set { it.copy(amp = a, ampChoice = a) }; schedulePush() }
     fun setPfSel(k: String) = set { it.copy(pfSel = k) }
     fun setPf(m: PassiveModel) { set { it.copy(pf = it.pf + (it.pfSel to m)) }; savePf() }
     private fun savePf() = runCatching {
@@ -1850,21 +1827,68 @@ class Controller(private val ctx: Context) {
     private fun micNote(usb: Boolean) = if (usb) "Measured with the USB microphone at the driver’s head." else "Measured with the head-unit microphone."
 
     // ================= navigation and small things
-    /** Changing screen stops any test sound or measurement (they belong to their screen). */
+    /**
+     * Changing section stops any test sound or measurement (they belong to their sheet or section) and closes the sheet: the
+     * sidebar is the one way to a section (DESIGN.md 10.29.3).
+     */
     fun go(s: Screen) {
-        if (s != _state.value.screen && running) {
-            // a measurement stopped by a rail tap or Back says so on return, with the positions kept (J4)
-            val a = _state.value.auto
-            if (a.measuring) set { it.copy(auto = it.auto.copy(stopNote = stopNote(a.positionsDone))) }
-            stopRun()
-        }
+        if (s != _state.value.screen && running) stopForLeave()
         settings.screen = s.name
-        set { it.copy(screen = s, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
-        if (s == Screen.AUTO) { refreshMics(); set { it.copy(micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) } }; if (s == Screen.SYSTEM) runSystemCheck()
-        if (s == Screen.FX) { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }      // read here, not while drawing (P2-7)
+        set { it.copy(screen = s, sheet = if (it.screen != s) null else it.sheet, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
+        if (s == Screen.SETTINGS) runSystemCheck()
+        if (s == Screen.SOUND) { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }      // read here, not while drawing (P2-7)
     }
-    fun setTab(screen: Screen, tab: Int) = set { when (screen) { Screen.SPEAKERS -> settings.spkTab = tab; Screen.FX -> settings.fxTab = tab; else -> settings.sysTab = tab }
-        when (screen) { Screen.SPEAKERS -> it.copy(spkTab = tab); Screen.FX -> it.copy(fxTab = tab); else -> it.copy(sysTab = tab) } }
+    /** A run that a section change or the sheet's Close stopped says so on return, with the positions kept (J4). */
+    private fun stopForLeave() {
+        val a = _state.value.auto
+        if (a.measuring) set { it.copy(auto = it.auto.copy(stopNote = stopNote(a.positionsDone))) }
+        stopRun()
+    }
+    /**
+     * Opens a page sheet (DESIGN.md 10.29.4): Auto-tune reads the microphones first, the volume check the media stream. A
+     * sheet belongs to its section: opening one shows that section behind it.
+     */
+    fun openSheet(sh: Sheet) {
+        val home = when (sh) { Sheet.AUTO -> Screen.EQ; Sheet.SYSTEM_CHECK -> Screen.SETTINGS; Sheet.VOLUME_CHECK -> Screen.SOUND }
+        if (_state.value.screen != home) go(home)
+        set { it.copy(sheet = sh) }
+        when (sh) {
+            Sheet.AUTO -> { refreshMics(); set { it.copy(micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) } }
+            Sheet.VOLUME_CHECK -> { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }
+            Sheet.SYSTEM_CHECK -> Unit
+        }
+    }
+    /** Close on a sheet, or Back: a run of the sheet stops, as a section change stops it (J4). */
+    fun closeSheet() {
+        if (_state.value.sheet == null) return
+        if (running || _state.value.auto.measuring) stopForLeave()
+        set { it.copy(sheet = null) }
+    }
+    /** Opens or closes the "Advanced" rows of section [key] in place; the state is kept over a restart (DESIGN.md 10.29.4). */
+    fun setAdvanced(key: String, open: Boolean) {
+        val now = if (open) _state.value.advanced + key else _state.value.advanced - key
+        settings.advanced = now; set { it.copy(advanced = now) }
+    }
+    /** Balance and fade "Reset" (DESIGN.md 10.29.7): both to the centre in one step, with Undo (STATE-07). */
+    fun centreBalanceFade() = centreHkItems(listOf(Syu.HK_ITEM_FADE, Syu.HK_ITEM_BAL), "Balance and fade centred")
+    /** Tone "Reset": bass, mid and treble to 0 in one step, with Undo (STATE-07). */
+    fun resetTone() = centreHkItems(listOf(Syu.HK_ITEM_BASS, Syu.HK_ITEM_MID, Syu.HK_ITEM_TREBLE), "Tone reset")
+    private fun centreHkItems(items: List<Int>, text: String) {
+        val hk = _state.value.hk
+        val old = items.filter { hk.itemKnown(it) && hk.item(it) != 10 }.associateWith { hk.item(it) }
+        if (old.isEmpty()) return
+        old.keys.forEach { setHk(it, 10) }
+        toast(text) { old.forEach { (i, v) -> setHk(i, v) } }
+    }
+    /**
+     * The sound image point on the car drawing (front at the top), dragged to [bal] and [fade] (amp steps 1..19, 10 the
+     * centre; fade 1 = front 9): through the same writes as the steppers, only the items that change (NAV-19).
+     */
+    fun setBalanceFade(bal: Int, fade: Int) {
+        val hk = _state.value.hk
+        if (hk.itemKnown(Syu.HK_ITEM_BAL) && bal.coerceIn(1, 19) != hk.bal) setHk(Syu.HK_ITEM_BAL, bal)
+        if (hk.itemKnown(Syu.HK_ITEM_FADE) && fade.coerceIn(1, 19) != hk.fade) setHk(Syu.HK_ITEM_FADE, fade)
+    }
     fun setLights(on: Boolean) = set { it.copy(lightsOn = on) }
     fun setTheme(t: ThemeMode) { settings.theme = t.name.lowercase(); set { it.copy(theme = t) } }
     fun setDriverRight(r: Boolean) { settings.driverRight = r; set { it.copy(driverRight = r) } }
@@ -1896,7 +1920,6 @@ class Controller(private val ctx: Context) {
             }
         }
         /** The Loudness tab that Basic hides (Media effects). */
-        const val FX_MEDIA_TAB = 3
         /** "Connecting" ends after this time with the "not connected" view (J1). */
         const val CONNECT_LIMIT_MS = 10_000L
         /** "Trying again" shows at least this long (J1, STATE-02). */

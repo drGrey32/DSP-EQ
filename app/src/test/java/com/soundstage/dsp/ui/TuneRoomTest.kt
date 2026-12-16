@@ -81,7 +81,7 @@ open class TuneRoomTest {
     private fun desc(d: String): Rect = rule.onAllNodes(hasContentDescription(d, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
         .let { assertTrue("found: $d", it.isNotEmpty()); it[0].boundsInRoot }
     /** The plot height: from the +12 dB label to the −12 dB label (both sit on their grid line). */
-    private fun plotDp() = dp(text("−12").top - text("+12").top)
+    private fun plotDp() = dp(text("−12").top - text("+12\u00A0dB").top)
     /** The handle of band [n] (1-based): the small node named "Band n," inside the curve (not the chip, not the curve's own name). */
     private fun handle(n: Int): Rect { val curve = desc("Equalizer curve")
         return rule.onAllNodes(hasContentDescription("Band $n,", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
@@ -97,29 +97,29 @@ open class TuneRoomTest {
 
     // ---------- the room of the graph (LAYOUT-24, A11Y-13, TELL-83: the one task of Tune is the curve)
     private fun plotAtLeast(min: Float, what: String) = assertTrue("$what: plot ${plotDp()} dp", plotDp() >= min)
-    @Test fun `LAYOUT-24 the plot is at least 300 dp in Basic and Full, with and without the capture consent, with a message`() {
+    @Test fun `LAYOUT-24 the plot is at least 300 dp, with and without the capture consent, with a message`() {
         // where the screen scrolls (font size 2.0) the plot keeps 300 dp too
-        start { it.copy(full = false, captureAllowed = false) }
+        start { it.copy(captureAllowed = false) }
         plotAtLeast(300f, "Basic, no consent")
-        set { it.copy(full = true) }; plotAtLeast(300f, "Full, no consent")
+        set { it }; plotAtLeast(300f, "Full, no consent")
         set { it.copy(captureAllowed = true) }; plotAtLeast(300f, "Full, consent")
-        set { it.copy(full = false) }; plotAtLeast(300f, "Basic, consent")
+        set { it }; plotAtLeast(300f, "Basic, consent")
         set { it.copy(toast = Toast("Deleted band 3") {}) }; plotAtLeast(300f, "Basic, consent, message")
-        set { it.copy(full = true, captureAllowed = false) }; plotAtLeast(300f, "Full, no consent, message")
+        set { it.copy(captureAllowed = false) }; plotAtLeast(300f, "Full, no consent, message")
     }
     @Test fun `LAYOUT-14 the plot keeps its place and size when the consent, a caution or a message comes`() {
         // up to font size 1.3 the cautions are in the row at the top of the well; from 1.3 they are a block above it, which
         // grows (the screen scrolls there)
         if (fontScale > TUNE_SCROLL_FS) return
-        start { it.copy(full = true, captureAllowed = false) }
-        val p0 = text("+12") to text("−12")
-        set { it.copy(captureAllowed = true) }; assertEquals(p0, text("+12") to text("−12"))
-        set { it.copy(toast = Toast("Deleted band 3") {}) }; assertEquals(p0, text("+12") to text("−12"))
-        set { it.copy(chipError = 2.0, dynamicDropped = true) }; assertEquals(p0, text("+12") to text("−12"))
-        set { it.copy(full = false) }; assertEquals("Basic and Full", p0, text("+12") to text("−12"))
+        start { it.copy(captureAllowed = false) }
+        val p0 = text("+12\u00A0dB") to text("−12")
+        set { it.copy(captureAllowed = true) }; assertEquals(p0, text("+12\u00A0dB") to text("−12"))
+        set { it.copy(toast = Toast("Deleted band 3") {}) }; assertEquals(p0, text("+12\u00A0dB") to text("−12"))
+        set { it.copy(chipError = 2.0, dynamicDropped = true) }; assertEquals(p0, text("+12\u00A0dB") to text("−12"))
+        set { it }; assertEquals("Basic and Full", p0, text("+12\u00A0dB") to text("−12"))
     }
     @Test fun `A11Y-13 Tune needs no scroll up to font size 1_3`() {
-        start { it.copy(full = true, captureAllowed = false) }
+        start { it.copy(captureAllowed = false) }
         if (fontScale <= TUNE_SCROLL_FS) {
             assertEquals("no scroll: the Tune scroll is not in use", 0, memory.tuneScroll.viewportSize)
             // the last row is in the app area: Fine and the tiles end above its bottom (640 − 16 dp)
@@ -143,7 +143,7 @@ open class TuneRoomTest {
         rule.waitForIdle()
     }
     @Test fun `MOT-27 DATA-55 a handle drag changes the band, follows the finger 1_1 and moves nothing else, and nothing scrolls`() {
-        start { it.copy(full = true, sel = 0) }
+        start { it.copy(sel = 0) }
         val b0 = s.editBands[2]
         val before = places()
         val fixed = before.filterKeys { k -> !k.startsWith("Band ") && !k.startsWith("Equalizer curve") && !k.startsWith("Spectrum,") && !k.startsWith("Total") &&
@@ -175,7 +175,7 @@ open class TuneRoomTest {
         fixed.forEach { (k, r) -> after[k]?.let { assertEquals("$k moved after the drag", r.topLeft, it.topLeft) } }
     }
     @Test fun `MOT-27 a drag on the graph background changes nothing and scrolls nothing`() {
-        start { it.copy(full = true) }
+        start { it }
         val bands = s.editBands; val before = places()
         val curve = desc("Equalizer curve")
         // a point far from every handle: low in the plot between two bands
@@ -187,7 +187,7 @@ open class TuneRoomTest {
         assertEquals("nothing moved", before, places())
     }
     @Test fun `COMP-27 Fine still makes the steps smaller after the graph change`() {
-        start { it.copy(full = true, sel = 2) }
+        start { it.copy(sel = 2) }
         val f0 = s.editBands[2].freq
         c.step(2, 'f', 1); val coarse = s.editBands[2].freq / f0
         c.setFine(true); rule.waitForIdle()

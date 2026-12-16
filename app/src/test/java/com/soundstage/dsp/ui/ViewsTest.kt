@@ -10,7 +10,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,42 +69,24 @@ class ViewsTest {
     }
     private fun set(f: (UiState) -> UiState) { c.setStateForTest(f(s)); rule.waitForIdle() }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun tap(text: String, n: Int = 0) { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle() }
-    private fun tapDesc(d: String) { rule.onAllNodes(hasContentDescription(d, substring = true))[0].performClick(); rule.waitForIdle() }
+    private fun tap(text: String, n: Int = 0) { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle() }
+    private fun tapDesc(d: String) { rule.onAllNodes(hasContentDescription(d, substring = true))[0].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle() }
     private fun named(d: String) = rule.onAllNodes(hasContentDescription(d, substring = true)).fetchSemanticsNodes()
 
     // ======================================================== layers (NAV-11, NAV-62)
 
-    @Test fun `NAV-11 a new install starts in Basic and the hidden counts are per screen`() {
-        assertFalse("Basic by default", UiState().full)
-        assertEquals(7, UiState().hiddenCount(Screen.TUNE))
-        listOf(Screen.AUTO, Screen.PRESETS, Screen.FX).forEach { assertEquals(it.name, 2, UiState().hiddenCount(it)) }
-        listOf(Screen.SPEAKERS, Screen.SYSTEM).forEach { assertEquals(it.name, 1, UiState().hiddenCount(it)) }
+    /** DESIGN.md 10.29 (owner 2026-12-16): no Basic/Full; every control is available, the less-used ones under Advanced. */
+    @Test fun `owner no Basic or Full, every EQ control is there`() {
         start()
-        // the count names A/B first (J3)
-        assertTrue("Tune count", shows("A/B and 6 more in Full"))
-        c.go(Screen.SPEAKERS); rule.waitForIdle()
-        assertTrue("one control", shows("A/B in Full"))
-    }
-
-    @Test fun `NAV-11 Basic hides the expert controls and Full shows them in their places`() {
-        start()
-        assertTrue("no A/B in Basic", named("Compare A, B or bypass").isEmpty())
-        // the merged tree, as a screen reader reads it: the unseen twins that keep the room are not in it (10.26)
-        val heard = { t: String -> rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
-        assertFalse("no width in Basic", heard(WIDTH_Q)); assertFalse("no Fine", heard("Fine"))
-        assertFalse("no Hold", heard("Hold")); assertFalse("no Microphone source", heard("Microphone"))
-        assertTrue("the view switch", named("Controls").isNotEmpty())
-        tap("Full")
-        assertTrue("Full", s.full)
         assertTrue("A/B", named("Compare A, B or bypass").isNotEmpty())
-        assertTrue("width", shows(WIDTH_Q)); assertTrue("Fine", shows("Fine")); assertTrue("Sound chip source", shows("Sound chip"))
-        assertFalse("no count in Full", shows("controls hidden"))
-        tap("Basic")
-        assertFalse("back to Basic from the same place", s.full)
+        assertTrue("width", shows(WIDTH_Q)); assertTrue("Fine", shows("Fine")); assertTrue("Hold", shows("Hold"))
+        assertTrue("filter type", named("Filter type of band").isNotEmpty())
+        Screen.entries.forEach { sc -> c.go(sc); rule.waitForIdle()
+            assertFalse("$sc: no view switch", named("Controls").isNotEmpty() || rule.onAllNodesWithText("Basic", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                || rule.onAllNodesWithText("Full", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) }
     }
 
-    @Test fun `NAV-11 Basic with bands never shows the no-bands state`() {
+    @Test fun `STATE-16 bands never show the no-bands state`() {
         start()
         assertTrue("bands exist", s.bands.isNotEmpty())
         assertFalse("no empty text with bands", shows("No bands. Add the first band"))
@@ -112,31 +96,20 @@ class ViewsTest {
         assertTrue("the empty state with no bands", shows("No bands. Add the first band"))
     }
 
-    @Test fun `NAV-11 switching to Basic sets A and stops Fine, Hold, the B hint and the Media effects tab`() {
-        start { it.copy(full = true) }
-        c.setFine(true); c.setAb(Ab.BYPASS); c.setSpectrumHold(true); c.setTab(Screen.FX, Controller.FX_MEDIA_TAB); set { it.copy(bHint = true) }
-        c.setFull(false); rule.waitForIdle()
-        assertEquals(Ab.A, s.ab); assertFalse(s.fine); assertFalse(s.spectrumHold); assertFalse(s.bHint); assertEquals(0, s.fxTab)
-        c.go(Screen.FX); rule.waitForIdle()
-        assertTrue("no Media effects tab in Basic", rule.onAllNodesWithText("Media effects", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        assertFalse("the rail does not name it", railDescription(Screen.FX, false)!!.contains("media effects"))
-    }
-
-    @Test fun `NAV-11 a band that is not a bell shows its type as text in Basic`() {
+    @Test fun `owner the filter type is a pop-up button that names the type`() {
         start { it.copy(bands = presets.last().bands, savedBands = presets.last().bands, activeId = "p9") }
-        assertTrue("type as text", shows("High shelf"))
-        assertTrue("no type segment", named("Filter type of band").isEmpty())
+        assertTrue("named with its value", named("Filter type of band 1: High shelf").isNotEmpty())
+        tapDesc("Filter type of band"); assertTrue("its menu", shows("Low shelf") && shows("Notch"))
     }
 
-    @Test fun `NAV-11 Basic offers Off and Media, and keeps a source chosen in Full`() {
-        assertEquals(listOf(SpectrumKind.OFF, SpectrumKind.MEDIA), spectrumKinds(UiState()))
-        assertEquals(listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.CHIP), spectrumKinds(UiState(spectrum = SpectrumKind.CHIP)))
-        assertEquals(4, spectrumKinds(UiState(full = true)).size)
+    @Test fun `owner every spectrum source is offered`() {
+        assertEquals(listOf(SpectrumKind.OFF, SpectrumKind.MEDIA, SpectrumKind.MIC, SpectrumKind.CHIP), spectrumKinds(UiState()))
     }
 
-    @Test fun `NAV-62 Display lists the controls that Basic hides`() {
-        start { it.copy(screen = Screen.SYSTEM, sysTab = DISPLAY_TAB) }
-        assertTrue(shows(BASIC_HIDES)); assertTrue(shows("Filter type, Width (Q), Fine")); assertTrue(shows("Microphone, Sound chip, Hold"))
+    @Test fun `NAV-63 Appearance is in Settings, Display, with Automatic first`() {
+        start { it.copy(screen = Screen.SETTINGS) }
+        assertTrue(shows("Appearance")); assertTrue(shows("Automatic")); assertTrue(shows("Night")); assertTrue(shows("Day"))
+        assertTrue("no theme tile in the sidebar", named("Theme:").isEmpty())
     }
 
     // ======================================================== preset dropdown (owner 2026-12-12)
@@ -144,11 +117,11 @@ class ViewsTest {
     @Test fun `owner the preset chooser opens a dropdown and a pick goes through the unsaved-changes dialog`() {
         start()
         tapDesc("Choose a preset")
-        assertTrue("menu open", shows("Manage presets") && shows("Second tune") && shows("In use"))
-        assertEquals("still on Tune", Screen.TUNE, s.screen)
+        assertTrue("menu open", shows("Manage presets") && shows("Second tune") && shows("Revert to saved"))
+        assertEquals("still on Tune", Screen.EQ, s.screen)
         tap("Second tune"); assertEquals("loaded", "p9", s.activeId)
         c.step(0, 'g', 1); rule.waitForIdle(); assertTrue(s.dirty)
-        tapDesc("Choose a preset"); assertTrue(shows("In use, changed"))
+        tapDesc("Choose a preset"); assertTrue(shows("Edited"))
         tap(presets[1].name); assertTrue("dirty: the dialog", s.dialog is Dialog.Unsaved)
         c.dialog(null); rule.waitForIdle()
         tapDesc("Choose a preset"); tap("Manage presets"); assertEquals(Screen.PRESETS, s.screen)
@@ -164,10 +137,21 @@ class ViewsTest {
     // ======================================================== toggletips (COMP-35)
 
     @Test fun `COMP-35 a toggletip opens on a tap and closes on a second tap`() {
-        start { it.copy(screen = Screen.FX) }
-        assertFalse(shows("Loudness adds bass"))
-        tapDesc("About loudness"); assertTrue("open", shows("Loudness adds bass and treble at low volume"))
-        tapDesc("About loudness"); assertFalse("closed", shows("Loudness adds bass"))
+        start { it.copy(chipWritable = false, exact = true) }
+        assertTrue(shows(CHIP_STEPS)); assertFalse(shows(CHIP_DETAILS))
+        tap("Details"); assertTrue("open", shows(CHIP_DETAILS))
+        tap("Details"); assertFalse("closed", shows(CHIP_DETAILS))
+    }
+
+    @Test fun `10_29_7 no help toggletip on Loudness`() {
+        start { it.copy(screen = Screen.SOUND) }
+        assertFalse(rule.onAllNodesWithContentDescription("About loudness").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun `10_29_7 no help toggletip on the filter type or the capture consent`() {
+        start { it.copy(captureAllowed = false, spectrum = SpectrumKind.MEDIA) }
+        assertFalse(rule.onAllNodesWithContentDescription("About type and width").fetchSemanticsNodes().isNotEmpty())
+        assertFalse(shows("Details"))
     }
 
     @Test fun `CALM-12 the chip limit is one plain line with closed details`() {
@@ -179,18 +163,20 @@ class ViewsTest {
 
     // ======================================================== labels
 
-    @Test fun `COPY-02 width is Width (Q) and the axis says +12 with no unit`() {
+    /** DESIGN.md 10.29.5: no axis caption; "dB" after the +12 label and "Hz" after the first frequency label. */
+    @Test fun `COPY-02 width is Width (Q) and the axis units are on the labels`() {
         assertEquals("Width (Q)", numberLabel('q'))
-        start { it.copy(full = true) }
+        start { it }
         assertTrue(shows("Width (Q)"))
-        assertTrue("the top label", rule.onAllNodesWithText("+12", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        assertFalse("no dB on the axis", shows("+12 dB"))
+        assertTrue("the top label with its unit", rule.onAllNodesWithText("+12\u00A0dB", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("the first frequency with its unit", rule.onAllNodesWithText("20\u00A0Hz", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertFalse("no axis caption", shows("Frequency in Hz, gain in dB"))
         c.dialog(Dialog.Number('q', 0)); rule.waitForIdle()
         assertTrue(shows("Enter width (Q)") && shows("Set width"))
     }
 
     @Test fun `review exact filters off stops the chip spectrum`() {
-        start { it.copy(full = true, spectrum = SpectrumKind.CHIP, exact = true) }
+        start { it.copy(spectrum = SpectrumKind.CHIP, exact = true) }
         c.setExact(false); rule.waitForIdle()
         assertEquals(SpectrumKind.OFF, s.spectrum)
     }
@@ -198,7 +184,7 @@ class ViewsTest {
     // ======================================================== microphones (head-unit test 2026-12-12)
 
     @Test fun `TELL-67 no working microphone keeps Level, Measure and the volume check off`() {
-        start { it.copy(screen = Screen.AUTO) }
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO) }
         c.usbForTest = false; c.refreshMics(); rule.waitForIdle()
         assertTrue("USB chosen, none connected", s.auto.micDead && shows("Not connected") && shows(Msg.MIC_USB_MISSING))
         c.autoStep(1); rule.waitForIdle(); assertEquals("Level refused", 0, s.auto.step)
@@ -225,7 +211,7 @@ class ViewsTest {
     }
 
     @Test fun `review the Mic spectrum with no USB microphone draws nothing and says so`() {
-        start { it.copy(full = true) }
+        start { it }
         c.usbForTest = false; c.refreshMics(); c.setSpectrum(SpectrumKind.MIC); rule.waitForIdle()
         assertEquals(Msg.MIC_NO_USB, s.spectrumNote)
         assertTrue(shows(Msg.MIC_NO_USB))
@@ -236,31 +222,18 @@ class ViewsTest {
     private fun box(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
     private fun edit() = set { st -> st.copy(bands = st.bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1.0) else b }) }
 
-    @Test fun `NAV-43 the header controls keep their place when the tune changes, Basic`() = headerStays(false)
-    @Test fun `NAV-43 the header controls keep their place when the tune changes, Full`() = headerStays(true)
-    private fun headerStays(full: Boolean) {
-        run {
-            start { it.copy(full = full) }
-            val keys = listOf("Basic", "Full", "Preset saved") + if (full) listOf("A", "Bypass") else listOf("A/B and 6 more in Full")
-            val before = keys.associateWith { box(it) }
-            val chooser = rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot
-            edit(); assertTrue(s.dirty)
-            keys.filter { it != "Preset saved" }.forEach { assertEquals("$it moved (full=$full)", before[it], box(it)) }
-            assertEquals("the chooser keeps its width", chooser, rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot)
-        }
-    }
-
-    @Test fun `STATE-07 Revert in the header goes back to the saved curve in one step, with Undo`() {
+    @Test fun `NAV-43 the toolbar controls keep their place when the tune changes`() {
         start()
-        assertFalse("no Revert without changes", shows("Revert"))
-        val saved = s.bands
-        repeat(3) { edit() }
-        assertTrue(shows("changed")); assertTrue(shows("Revert"))
-        tapDesc("Revert to saved")
-        assertEquals(saved, s.bands); assertFalse(s.dirty)
-        assertTrue(shows("Reverted to saved"))
-        tap("Undo")
-        assertTrue("Undo brings the edits back", s.dirty)
+        val keys = listOf("A", "Bypass", "Auto-tune")
+        val before = keys.associateWith { box(it) }
+        val save = rule.onAllNodes(hasContentDescription("Save preset"))[0].fetchSemanticsNode().boundsInRoot
+        val title = rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot
+        edit(); assertTrue(s.dirty); assertTrue("Edited after the name", shows("Edited"))
+        keys.forEach { assertEquals("$it moved", before[it], box(it)) }
+        assertEquals("Save keeps its place", save, rule.onAllNodes(hasContentDescription("Save preset"))[0].fetchSemanticsNode().boundsInRoot)
+        assertEquals("the title keeps its start", title.left, rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot.left)
+        // no separate Revert button (DESIGN.md 10.29.3): it is in the preset menu
+        assertFalse(shows("Revert"))
     }
 
     @Test fun `STATE-07 the preset menu reverts the preset in use with no dialog`() {
@@ -270,6 +243,8 @@ class ViewsTest {
         tapDesc("Preset:")
         tap("Revert to saved")
         assertEquals(saved, s.bands); assertEquals(null, s.dialog)
+        assertTrue(shows("Reverted to saved")); tap("Undo"); assertTrue("Undo brings the edit back", s.dirty)
+        c.revert(); rule.waitForIdle()
         edit()
         c.requestLoad(s.activeId); rule.waitForIdle()
         assertEquals("a pick of the preset in use reverts it", saved, s.bands); assertEquals(null, s.dialog)
@@ -285,48 +260,55 @@ class ViewsTest {
 
     // ======================================================== open items (owner 2026-12-13: "fix the not-done items too")
 
-    @Test fun `COPY-04 Save names the preset, so on other screens it cannot read as their settings`() {
+    /** DESIGN.md 10.29.3: Save is on EQ only (the other sections apply at once); its spoken name names the preset. */
+    @Test fun `COPY-04 Save is on EQ only and is said as Save preset`() {
         start { it.copy(screen = Screen.SPEAKERS) }
-        assertTrue(shows("Preset saved"))
-        edit(); assertTrue(shows("Save preset"))
+        edit(); assertTrue("no Save on Speakers", named("Save preset").isEmpty())
+        c.go(Screen.EQ); rule.waitForIdle()
+        assertTrue(named("Save preset").isNotEmpty()); assertTrue(shows("Save"))
     }
 
-    @Test fun `STATE-07 HK amp rows go back to the centre in one tap, with Undo`() {
-        start { it.copy(screen = Screen.SPEAKERS, amp = "hk", hk = com.soundstage.dsp.state.HkAmp(true, 38, 13, 10, 10, 10, 10)) }
-        c.setTab(Screen.SPEAKERS, 2); rule.waitForIdle()
-        tapDesc("Centre fade")
-        assertEquals(10, s.hk.fade); assertTrue(shows("Fade centred"))
-        tap("Undo"); assertEquals(13, s.hk.fade)
-        // the balance is at the centre: its button is off, never hidden
-        rule.onAllNodes(hasContentDescription("Centre balance"))[0].assertIsNotEnabled()
+    /** DESIGN.md 10.29.7: one "Reset" for each section replaces the "Centre" buttons; one step, with Undo (STATE-07). */
+    @Test fun `STATE-07 Reset puts balance and fade and the tone back in one tap, with Undo`() {
+        start { it.copy(screen = Screen.SPEAKERS, amp = "hk", hk = com.soundstage.dsp.state.HkAmp(true, 38, 13, 12, 14, 10, 7)) }
+        assertTrue("no Centre buttons", rule.onAllNodesWithText("Centre", useUnmergedTree = true).fetchSemanticsNodes().none { n ->
+            n.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) })
+        tapDesc("Reset balance and fade")
+        assertEquals(10, s.hk.fade); assertEquals(10, s.hk.bal); assertTrue(shows("Balance and fade centred"))
+        tap("Undo"); assertEquals(13, s.hk.fade); assertEquals(12, s.hk.bal)
+        c.centreBalanceFade(); rule.waitForIdle()
+        // at the centre the Reset is off, never hidden
+        rule.onAllNodes(hasContentDescription("Reset balance and fade"))[0].assertIsNotEnabled()
+        c.go(Screen.SOUND); rule.waitForIdle()
+        tapDesc("Reset tone")
+        assertEquals(10, s.hk.bass); assertEquals(10, s.hk.treble); assertTrue(shows("Tone reset"))
+        tap("Undo"); assertEquals(14, s.hk.bass); assertEquals(7, s.hk.treble)
     }
 
     @Test fun `NAV-43 each bank keeps its own selected band`() {
-        start { it.copy(amp = "ext", full = true) }
+        start { it.copy(amp = "ext") }
         c.setEqBank(false, false); c.select(2); rule.waitForIdle()
         c.setEqBank(false, true); assertEquals(0, s.sel)
         c.select(4); c.setEqBank(false, false); assertEquals("front comes back on band 3", 2, s.sel)
         c.setEqBank(false, true); assertEquals("rear comes back on band 5", 4, s.sel)
     }
 
-    @Test fun `NAV-43 Basic and Full keep every shared control in place, HK amp`() = viewsStay("hk")
-    @Test fun `NAV-43 Basic and Full keep every shared control in place, Linked Front Rear`() = viewsStay("ext")
+    @Test fun `NAV-43 an edit moves no shared control, HK amp`() = viewsStay("hk")
+    @Test fun `NAV-43 an edit moves no shared control, Linked Front Rear`() = viewsStay("ext")
     private fun viewsStay(amp: String) {
-        start { it.copy(amp = amp, full = false) }
-        val keys = listOf("Basic", "Full", "Preset saved", "Off", "Media", "Frequency", "Gain") + if (amp == "ext") listOf("Linked", "Rear") else emptyList()
-        val chooser = { rule.onAllNodes(hasContentDescription("Preset:", substring = true))[0].fetchSemanticsNode().boundsInRoot }
-        val before = keys.associateWith { box(it) }; val ch = chooser()
-        c.setFull(true); rule.waitForIdle()
-        keys.forEach { assertEquals("$it moved to Full ($amp)", before[it], box(it)) }
-        assertEquals("the chooser keeps its place and width", ch, chooser())
-        edit(); keys.filter { it != "Preset saved" }.forEach { assertEquals("$it moved on an edit ($amp)", before[it], box(it)) }
-        assertEquals(ch, chooser())
+        start { it.copy(amp = amp) }
+        val keys = listOf("A", "Bypass", "Frequency", "Gain", "Hold") + if (amp == "ext") listOf("Linked", "Rear") else emptyList()
+        val spectrum = { rule.onAllNodes(hasContentDescription("Spectrum:", substring = true))[0].fetchSemanticsNode().boundsInRoot }
+        val before = keys.associateWith { box(it) }; val sp = spectrum()
+        edit(); keys.forEach { assertEquals("$it moved on an edit ($amp)", before[it], box(it)) }
+        assertEquals("the spectrum pop-up keeps its place and width", sp, spectrum())
+        c.setSpectrum(SpectrumKind.OFF); rule.waitForIdle()
+        assertEquals("the spectrum pop-up keeps its width for any source", sp, spectrum())
     }
 
-    @Test fun `NAV-43 the capture consent takes one line, its reason is in Details`() {
+    @Test fun `NAV-43 the capture consent takes one line with its button`() {
         start { it.copy(captureAllowed = false, spectrum = SpectrumKind.MEDIA) }
-        assertTrue(shows("Allow capture"))
+        assertTrue(shows(CAPTURE_OFF)); assertTrue(shows("Allow capture"))
         assertFalse(shows(ANALYSED_HERE))
-        tap("Details"); assertTrue(shows(ANALYSED_HERE))
     }
 }

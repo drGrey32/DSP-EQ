@@ -212,10 +212,14 @@ class Settings(context: Context) {
     var volBefore: String? get() = p.getString("volBefore", null); set(v) = p.edit().apply { if (v == null) remove("volBefore") else putString("volBefore", v) }.apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     // what was on screen, kept over a restart (STATE-24)
-    var screen: String get() = p.getString("screen", "TUNE")!!; set(v) = p.edit().putString("screen", v).apply()
-    var spkTab: Int get() = p.getInt("spkTab", 0); set(v) = p.edit().putInt("spkTab", v).apply()
-    var fxTab: Int get() = p.getInt("fxTab", 0); set(v) = p.edit().putInt("fxTab", v).apply()
-    var sysTab: Int get() = p.getInt("sysTab", 0); set(v) = p.edit().putInt("sysTab", v).apply()
+    var screen: String get() = p.getString("screen", "EQ")!!; set(v) = p.edit().putString("screen", v).apply()
+    /** The sections whose "Advanced" rows are open (DESIGN.md 10.29.4). */
+    var advanced: Set<String> get() = p.getStringSet("advanced", emptySet())!!.toSet(); set(v) = p.edit().putStringSet("advanced", v.toSet()).apply()
+    /**
+     * Revision 12 (Glass) has no Basic/Full and no tabs: the old keys go. Every control is available; the less-used ones are
+     * under "Advanced" (DESIGN.md 10.29).
+     */
+    fun dropOldViewKeys() { if (listOf("full", "spkTab", "fxTab", "sysTab").any { p.contains(it) }) p.edit().remove("full").remove("spkTab").remove("fxTab").remove("sysTab").apply() }
     var sel: Int get() = p.getInt("sel", 0); set(v) = p.edit().putInt("sel", v).apply()
     /** "Do not ask again" for the volume check and the system check (CALM-10). */
     var skipVolumeWarning: Boolean get() = p.getBoolean("skipVolWarn", false); set(v) = p.edit().putBoolean("skipVolWarn", v).apply()
@@ -247,8 +251,6 @@ class Settings(context: Context) {
     var autoProgress: String? get() = p.getString("autoProgress", null); set(v) { p.edit().apply { if (v == null) remove("autoProgress") else putString("autoProgress", v) }.commit() }
     /** An auto-tune result that is not saved yet, kept over a restart (STATE-24). Written with commit(). */
     var autoResult: String? get() = p.getString("autoResult", null); set(v) { p.edit().apply { if (v == null) remove("autoResult") else putString("autoResult", v) }.commit() }
-    /** Basic or Full view (NAV-11); Basic by default. */
-    var full: Boolean get() = p.getBoolean("full", false); set(v) = p.edit().putBoolean("full", v).apply()
     /** The preset loaded to B, kept over a restart and an ACC off. Written with commit(): the process can end at ACC off. */
     var bId: String? get() = p.getString("bId", null); set(v) { p.edit().apply { if (v == null) remove("bId") else putString("bId", v) }.commit() }
     /** When the app last started by itself (boot, quick boot, app update), 0 = never. */

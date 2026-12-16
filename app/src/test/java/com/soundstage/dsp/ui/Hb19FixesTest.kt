@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -103,7 +104,7 @@ class Hb19FixesTest {
         assertTrue(rule.onAllNodes(live(LiveRegionMode.Polite) and hasAnyDescendant(hasText("Deleted band 2")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
     @Test fun `TELL-55 COMP-60 the Undo notice speaks the full text and Close is an icon button`() {
-        start { it.copy(screen = Screen.SPEAKERS, spkTab = 2, bands = it.bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1) else b },
+        start { it.copy(screen = Screen.SPEAKERS, bands = it.bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1) else b },
             toast = Toast("Deleted “Night drive, wide stage 3”") {}) }
         assertTrue("spoken in full", shows("Deleted “Night drive, wide stage 3”"))
         assertTrue("Close by its name", named("Close").isNotEmpty()); assertFalse("no Close word", count("Close") > 0)
@@ -123,16 +124,19 @@ class Hb19FixesTest {
         assertEquals(1, count("Add band")); assertTrue(shows("No bands. Add the first band."))
     }
     @Test fun `DATA-22 DATA-29 COPY-44 the key names Total and the sound chip curve`() {
-        start { it.copy(exact = false, chipError = 1.2, full = true) }
-        assertTrue(shows("Total")); assertTrue(shows("Sound chip, after processing")); assertFalse(shows("Rounded by the head unit"))
+        start { it.copy(exact = false, chipError = 1.2) }
+        // no key box: the direct labels at the curve ends name them (DESIGN.md 10.29.5, DATA-29); drawn, not read (the curve has
+        // its spoken summary)
+        val tune = java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText()
+        assertTrue(tune.contains("label(\"Total\"") && tune.contains("label(\"Sound chip\""))
+        assertFalse(shows("Rounded by the head unit")); assertFalse(shows("after processing"))
     }
-    @Test fun `DATA-01 the band chips say their units once`() { start(); assertTrue(shows("Frequency in Hz, gain in dB")) }
-    @Test fun `J2 DATA-55 the not-confirmed line is reserved, the graph does not move`() {
+    @Test fun `J2 DATA-55 the not-confirmed message is in the toolbar, the bands area does not move`() {
         start()
-        val before = box("Frequency in Hz, gain in dB")
+        val before = box("Frequency")
         set { it.copy(unconfirmed = setOf(1, 3)) }
         assertTrue(shows("2 bands not confirmed by the head unit."))
-        assertEquals("the bands area keeps its place", before, box("Frequency in Hz, gain in dB"))
+        assertEquals("the bands area keeps its place", before, box("Frequency"))
     }
     @Test fun `LAYOUT-17 the chip caution keeps the number in its place`() {
         start()
@@ -147,25 +151,24 @@ class Hb19FixesTest {
         set { it.copy(probing = false) }; assertTrue(shows("Steps of 1"))
     }
     @Test fun `J3 on B the bands area and the chooser name what plays`() {
-        start { it.copy(full = true, bId = "flat", ab = Ab.B) }
+        start { it.copy(bId = "flat", ab = Ab.B) }
         assertTrue(shows("B: Flat")); assertTrue(named("Preset: Flat, on B").isNotEmpty())
         assertFalse("Save is off on B", rule.onAllNodes(hasText("Preset saved") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
-    @Test fun `J3 NAV-11 Basic names A-B in the header`() { start(); assertTrue(shows("A/B and 6 more in Full")) }
     @Test fun `J3 the header menu loads a preset to B in 2 taps`() {
-        start { it.copy(full = true) }
+        start { it }
         tapDesc("Choose a preset"); tapDesc("Load “Second tune” to B")
         assertEquals("p9", s.bId)
     }
     @Test fun `J3 on B Save has nothing to do`() {
-        start { it.copy(full = true, bId = "flat", ab = Ab.B, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0))) }
+        start { it.copy(bId = "flat", ab = Ab.B, bands = listOf(Band(BandType.BELL, 99.0, 1.0, 1.0))) }
         val before = s.presets; c.save(); assertEquals(before, s.presets)
     }
 
     // ---------- Speakers (J5, J6)
     @Test fun `J5 COMP-27 the distances have limits and an exact entry`() {
         start { it.copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true)) }
-        assertTrue(shows(DIST_CAPTION))
+        // the range is said by the stepper ends and in the number dialog, not under the label (DESIGN.md 10.29.7)
         tapDesc("Left distance 95 cm. Enter distance")
         assertEquals(Dialog.Number('L', 0), s.dialog); assertTrue(shows("Set distance"))
         assertEquals("Not in the range: enter 30 to 300 cm.", numberProblem("400", 'L'))
@@ -181,12 +184,12 @@ class Hb19FixesTest {
         assertTrue(shows(DELAY_LATE)); assertTrue(shows("Send again"))
     }
     @Test fun `J6 STATE-11 an HK write shows Sent, not confirmed until the amp reads it back`() {
-        start { it.copy(screen = Screen.SPEAKERS, spkTab = 2) }
+        start { it.copy(screen = Screen.SOUND) }
         c.setHk(com.soundstage.dsp.ipc.Syu.HK_ITEM_BASS, 12); rule.waitForIdle()
         assertTrue(com.soundstage.dsp.ipc.Syu.HK_ITEM_BASS in s.hkSent); assertTrue(shows("Sent, not confirmed"))
     }
     @Test fun `J6 STATE-02 the HK amp wait shows its seconds`() {
-        start { it.copy(screen = Screen.SPEAKERS, spkTab = 2, hk = HkAmp(present = false), hkAskAt = System.currentTimeMillis() - 6000) }
+        start { it.copy(screen = Screen.SPEAKERS, hk = HkAmp(present = false), hkAskAt = System.currentTimeMillis() - 6000) }
         assertTrue(shows("Waiting for the HK amp")); assertTrue(rule.onAllNodes(hasText("Read again") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
         set { it.copy(hkAskAt = System.currentTimeMillis() - 16_000) }; rule.mainClock.advanceTimeBy(1100); rule.waitForIdle()
         assertTrue(shows("No answer from the HK amp"))
@@ -194,28 +197,30 @@ class Hb19FixesTest {
 
     // ---------- Auto-tune (J4)
     @Test fun `J4 TELL-67 an audio-device change refreshes the microphones`() {
-        start { it.copy(screen = Screen.AUTO, auto = AutoTune(usbPresent = false)) }
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(usbPresent = false)) }
         c.audioDevicesChangedForTest(); rule.waitForIdle()
         assertTrue(s.auto.usbPresent); assertTrue(shows("Connected"))
     }
     @Test fun `J4 NAV-01 the Measure step tab obeys the level gate`() {
-        start { it.copy(screen = Screen.AUTO, auto = AutoTune(step = 1, usbPresent = true)) }
-        c.autoStep(2); assertEquals(1, s.auto.step); assertTrue(shows(LEVEL_WHY)); assertTrue(shows("Play pink noise first"))
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(step = 1, usbPresent = true)) }
+        // the off Measure step says why in its spoken state (COMP-06); no reason line under it (DESIGN.md 10.29.7)
+        c.autoStep(2); assertEquals(1, s.auto.step)
+        assertTrue(rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, LEVEL_WHY)).fetchSemanticsNodes().isNotEmpty())
         set { it.copy(auto = it.auto.copy(levelOk = true)) }; c.autoStep(2); assertEquals(2, s.auto.step)
     }
     @Test fun `J4 STATE-32 Measure again is off during a call`() {
-        start { it.copy(screen = Screen.AUTO, source = 2, auto = AutoTune(step = 2, usbPresent = true, measuring = true, positionsDone = 2, paused = Msg.CALL_PAUSED)) }
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, source = 2, auto = AutoTune(step = 2, usbPresent = true, measuring = true, positionsDone = 2, paused = Msg.CALL_PAUSED)) }
         c.resumeMeasure(); assertEquals(Msg.CALL_PAUSED, s.auto.paused)
         assertTrue(shows("Paused: 2 of 5 measured"))
         assertFalse(rule.onAllNodes(hasText("Measure again") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
     @Test fun `J4 the oval says where the front and the driver are`() {
-        start { it.copy(screen = Screen.AUTO, auto = AutoTune(step = 2, usbPresent = true, positionsDone = 1)) }
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(step = 2, usbPresent = true, positionsDone = 1)) }
         assertTrue(shows("Front")); assertTrue(shows("Driver side"))
     }
     @Test fun `J4 COPY-04 the result is saved with a unique name and says so`() {
         val f = DoubleArray(20) { 20 * Math.pow(1000.0, it / 19.0) }
-        start { it.copy(screen = Screen.AUTO, auto = AutoTune(step = 3, usbPresent = true, freqs = f, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands)) }
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(step = 3, usbPresent = true, freqs = f, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands)) }
         assertTrue(shows("Save and load")); assertFalse(shows("Save and use"))
         tap("Save and load"); assertTrue(shows("Save the auto-tune result")); assertTrue(shows("Save result")); assertTrue(shows("will be saved as a new preset"))
         val name = c.autoName(); assertTrue(name.startsWith("Auto-tune "))
@@ -224,36 +229,32 @@ class Hb19FixesTest {
         assertEquals("$name 2", c.autoName())
     }
     @Test fun `J4 the calibration can be loaded on the first step`() {
-        start { it.copy(screen = Screen.AUTO, auto = AutoTune(step = 0, usbPresent = true)) }
+        start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(step = 0, usbPresent = true)) }
         assertTrue(shows("Load calibration file"))
     }
 
     // ---------- Loudness (J7, DATA-54)
     @Test fun `J7 STATE-43 the USB microphone need comes before the warning dialog`() {
-        start { it.copy(screen = Screen.FX, fxTab = 2, auto = AutoTune(usbPresent = false)) }
+        start { it.copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, auto = AutoTune(usbPresent = false)) }
         c.usbForTest = false; c.requestVolumeCheck(); rule.waitForIdle()
         assertNull(s.dialog); assertEquals(Msg.VOLUME_NO_MIC, s.vcheck.error)
         assertTrue(shows("Needs the USB microphone."))
     }
-    @Test fun `J7 COPY-30 the HK amp stage opens Speakers, HK amp`() {
-        start { it.copy(screen = Screen.FX, fxTab = 2) }
-        tap("Open HK amp"); assertEquals(Screen.SPEAKERS, s.screen); assertEquals(2, s.spkTab)
+    @Test fun `J7 the HK amp volume is in the same section as the volume check, Sound, Volume`() {
+        start { it.copy(screen = Screen.SOUND) }
+        assertTrue(shows("Amp volume")); assertTrue(shows("Volume check"))
     }
     @Test fun `J7 the stages say their fix after the check`() {
-        start { it.copy(screen = Screen.FX, fxTab = 2, vcheck = VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38)) }
+        start { it.copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, vcheck = VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38)) }
         assertTrue(shows("The check cannot tell which stage.")); assertTrue(shows("becomes as loud as volume 28 was."))
         assertTrue(rule.onAllNodes(hasText("Apply this offset") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
-    @Test fun `NAV-11 Basic says the hidden Limiter and Media gain correction are on`() {
-        start { it.copy(screen = Screen.FX, chipWritable = false, fx = KNOWN_FX.copy(limiter = true, exactMedia = true)) }
-        assertTrue(shows("Media effects on: Media gain correction, Limiter."))
-    }
     @Test fun `DATA-54 road noise has Hold with the changes not shown`() {
-        start { it.copy(screen = Screen.FX, fxTab = 1, fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0)) }
+        start { it.copy(screen = Screen.SOUND, advanced = setOf(com.soundstage.dsp.state.Adv.ROAD), fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0)) }
         assertTrue(shows("Live")); tap("Hold"); assertTrue(s.roadHold); assertTrue(shows("Held at"))
     }
     @Test fun `DATA-03 Bass enhance gain 0 dB has no sign`() {
-        start { it.copy(screen = Screen.FX, fx = KNOWN_FX.copy(p2bOn = true, p2bGainF = 0)) }
+        start { it.copy(screen = Screen.SOUND, fx = KNOWN_FX.copy(p2bOn = true, p2bGainF = 0)) }
         assertFalse(shows("+0")); assertTrue(rule.onAllNodes(hasContentDescription("0 dB")).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -267,7 +268,6 @@ class Hb19FixesTest {
     @Test fun `COPY-26 buttons that open a dialog end with an ellipsis`() {
         start { it.copy(screen = Screen.PRESETS) }
         assertTrue(shows("Rename…")); assertTrue(shows("Save a copy…"))
-        set { it.copy(screen = Screen.SYSTEM, sysTab = 0) }; assertTrue(shows("Change…"))
     }
     @Test fun `J9 COPY-12 Save a copy copies the selected preset`() {
         start { it.copy(screen = Screen.PRESETS) }
@@ -297,12 +297,12 @@ class Hb19FixesTest {
     }
     @Test fun `J9 export all presets writes one file and imports back`() {
         start { it.copy(screen = Screen.PRESETS) }
-        tap("Export all presets"); val (name, json) = exportedAll!!
+        tapDesc("Export all presets"); val (name, json) = exportedAll!!
         assertTrue(name.startsWith("Soundstage presets ") && name.endsWith(".soundstage.json"))
         c.exported(name); rule.waitForIdle(); assertTrue(shows("Exported 2 presets to"))
         val n = s.presets.size; c.importJson(json); rule.waitForIdle(); assertEquals(n + 2, s.presets.size)
     }
-    @Test fun `J3 the presets list marks the preset on B`() { start { it.copy(screen = Screen.PRESETS, full = true, bId = "p9") }; assertTrue(shows("On B")) }
+    @Test fun `J3 the presets list marks the preset on B`() { start { it.copy(screen = Screen.PRESETS, bId = "p9") }; assertTrue(shows("On B")) }
 
     // ---------- dialogs (COMP-45, COL-37, MOT-25)
     @Test fun `COMP-45 the name field says Required`() { start { it.copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec3", "x")) }; assertTrue(shows("Required")) }
@@ -355,10 +355,10 @@ class Hb19FixesTest {
         start { it.copy(start = Start.NoReply, softwareChanged = "built 20 Nov" to "built 4 Dec 2026") }
         assertTrue(shows("The head-unit software may have changed")); assertTrue(shows("Changed: built 20 Nov to built 4 Dec 2026"))
     }
-    @Test fun `J9 show the head-unit details opens Car setup, Head unit, and writes nothing`() {
+    @Test fun `J9 show the head-unit details opens Settings, Head unit, and writes nothing`() {
         start { it.copy(start = Start.NoReply) }
         tap("Show the head-unit details")
-        assertEquals(Start.Ready, s.start); assertEquals(Screen.SYSTEM, s.screen); assertEquals(1, s.sysTab)
+        assertEquals(Start.Ready, s.start); assertEquals(Screen.SETTINGS, s.screen); assertTrue(shows("Head unit"))
     }
     @Test fun `J9 STATE-21 Keep the head-unit equalizer keeps the unsaved changes`() {
         start { it.copy(start = Start.Updated("a", "b", "Recommended v3, WRX HK")) }
@@ -373,39 +373,37 @@ class Hb19FixesTest {
 
     // ---------- Car setup (PLAT-26, PLAT-31, COMP-28, COMP-15)
     @Test fun `PLAT-26 NAV-26 the notification is asked from its row`() {
-        start { it.copy(screen = Screen.SYSTEM, sysTab = 3, notif = "unasked") }
+        start { it.copy(screen = Screen.SETTINGS, notif = "unasked") }
         assertTrue(shows("Shows that the app keeps your preset on the head unit."))
         tap("Allow notification"); assertEquals(1, notifAsked)
         c.notifAnswer(false); rule.waitForIdle(); assertTrue(shows("Refused.")); assertTrue(shows("Ask again"))
     }
-    @Test fun `PLAT-31 the rail theme tile switches Night and Day in one tap`() {
-        start()
-        tapDesc("Theme: night. Switch to day"); assertEquals(ThemeMode.DAY, s.theme)
-    }
-    @Test fun `COMP-28 a changed display setting says its default and has Reset`() {
-        start { it.copy(screen = Screen.SYSTEM, sysTab = 3, contrastMore = true) }
-        assertTrue(shows("Changed. Default: Standard"))
-        tapDesc("Reset contrast"); assertFalse(s.contrastMore)
+    /** DESIGN.md 10.29.7: one "Reset" for the Display section, off while every setting has its default. */
+    @Test fun `COMP-28 a changed display setting can be reset to its default`() {
+        start { it.copy(screen = Screen.SETTINGS, contrastMore = true, textSpacing = 1) }
+        tapDesc("Reset display settings"); assertFalse(s.contrastMore); assertEquals(0, s.textSpacing)
+        rule.onAllNodes(hasContentDescription("Reset display settings"))[0].assertIsNotEnabled()
     }
     @Test fun `A11Y-35 Display offers Normal, Wider and Widest`() {
-        start { it.copy(screen = Screen.SYSTEM, sysTab = 3) }
+        start { it.copy(screen = Screen.SETTINGS) }
         tap("Widest"); assertEquals(2, s.textSpacing); tap("Normal"); assertEquals(0, s.textSpacing)
     }
     @Test fun `COMP-15 the segments of one control are as wide as the widest`() {
-        start { it.copy(screen = Screen.SYSTEM, sysTab = 3) }
+        start { it.copy(screen = Screen.SETTINGS) }
         val a = box("System"); val n = box("Reduced"); val d = box("Off")
         // the label boxes are centred in equal segments: their centres are evenly spaced
         val c1 = (a.left + a.right) / 2; val c2 = (n.left + n.right) / 2; val c3 = (d.left + d.right) / 2
         assertEquals(c2 - c1, c3 - c2, 2f)
     }
     @Test fun `J9 Read again also checks direct chip access`() {
-        start { it.copy(screen = Screen.SYSTEM, sysTab = 1) }
+        start { it.copy(screen = Screen.SETTINGS) }
         tap("Read again"); assertTrue("the probe runs or ran", s.probing || s.checks.isNotEmpty())
     }
     @Test fun `ICON-06 an icon in a pill is 20 dp, 8 dp from its word`() {
-        start { it.copy(full = true, sel = 1) }
-        val pill = rule.onAllNodes(hasContentDescription("Delete band 2"))[0].fetchSemanticsNode().boundsInRoot
-        val word = box("Delete band")
+        start { it.copy(sel = 1) }
+        // the one capsule with an icon and a word: Auto-tune (DESIGN.md 10.29.3)
+        val pill = rule.onAllNodes(hasContentDescription("Auto-tune") and hasClickAction())[0].fetchSemanticsNode().boundsInRoot
+        val word = box("Auto-tune")
         val dp = rule.density.density
         assertEquals("24 dp padding + 20 dp icon + 8 dp gap", 52f, (word.left - pill.left) / dp, 1.5f)
     }

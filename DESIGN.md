@@ -2009,6 +2009,25 @@ dialog. Cautions, errors, guesses ("guessed") and the age of a held value stay (
 | MOT-03 | Segmented thumb, switch knob and press scale move for 250 ms after the first frame shows the result | iPadOS 26 motion, owner request; the result is never delayed |
 
 
+#### 10.29.9 Choices made while building it (2026-12-16)
+
+| Topic | Choice | Rule |
+|---|---|---|
+| EQ value tiles | The stepper capsule is beside the value, not under it: under it, the plot drops below 300 dp at font size 1.25 | LAYOUT-24 |
+| Stepper values | 18 sp, weight 560, as iPadOS rows (below the 16 arcmin of TYPE-36 at 60 cm). The large live values stay on EQ | TYPE-36 (deviation, owner request for the iPadOS look) |
+| Action labels | "Auto-tune" and "Export all" are added to the action-label list | COPY-46 |
+| Band count line | "Bands N to M of K" is gone; the chip row scrolls sideways and shows whole chips only | DATA-44 (deviation: the chips are the list) |
+| Scrim | The existing `--scrim` token (0.50 Night, 0.45 Day) behind sheets and alerts, not a new 0.35 value | SURF-14 |
+| Day sidebar | The current row uses `--s2`, because `--sel-fill` is the panel's own white in Day; sections inside a sheet use `--s2` too | SURF-08 |
+| Day plain buttons | Text in `--a-hv` (4.5:1 on the page, the sheet and `--s1`); `--accent` gave 4.26:1 | COL-18 |
+| Modal layers | While a menu, sheet or alert is open, the sidebar and the page are inert and hidden from screen readers; menus open in one top-level layer at their button; a tap outside closes them | A11Y-21, COMP-09 |
+| Help toggletips | Removed on Loudness, the filter type and the capture consent (Android's own consent dialog says what is captured). Kept where a caution has facts behind it (chip limit, microphone) | 10.29.7, CALM-12 |
+| Display reset | One "Reset" for the Display section replaces the "Changed. Default" line on each row | 10.29.7 |
+| Ellipsis | "Rename…" and "Save a copy…" keep the ellipsis: they open a dialog | COPY-26 |
+
+Not checked in this revision: the app on the head unit, keyboard-only use, a 0.25× motion recording, the HighBar audit
+pack, and the blind comparison of TELL-96 (owner to arrange).
+
 ## 11. Design record
 
 

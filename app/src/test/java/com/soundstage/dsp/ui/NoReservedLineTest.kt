@@ -65,7 +65,7 @@ open class NoReservedLineTest {
         PresetStore.defaults()
     private fun base() = UiState(start = Start.Ready, presets = presets, activeId = "rec3", bands = presets[1].bands, savedBands = presets[1].bands,
         chipWritable = true, hk = HkAmp(true, 38, 13, 10, 10, 10, 10), speakers = KNOWN_SPEAKERS, fx = KNOWN_FX, checks = KNOWN_CHECKS, carProtocol = 439,
-        volume = VolumeState(14, 78), amp = "hk", captureAllowed = true, theme = ThemeMode.NIGHT, full = true)
+        volume = VolumeState(14, 78), amp = "hk", captureAllowed = true, theme = ThemeMode.NIGHT)
     private fun start(st: (UiState) -> UiState = { it }) {
         c = Controller(ApplicationProvider.getApplicationContext()); c.usbForTest = true
         c.setStateForTest(st(base()))
@@ -91,7 +91,7 @@ open class NoReservedLineTest {
         keys.forEach { k -> assertEquals("$k keeps its place when the message goes", before[k], places()[k]) }
     }
 
-    private val tuneKeys = listOf("Equalizer curve", "Spectrum", "Delete band", "t:Frequency in Hz, gain in dB", "Preset:", "Compare A, B or bypass")
+    private val tuneKeys = listOf("Equalizer curve", "Spectrum", "Delete band", "Fine steps", "Preset:", "Compare A, B or bypass", "Save preset")
 
     @Test fun `LAYOUT-14 Tune with the HK amp, a message comes and goes and nothing moves`() {
         start()
@@ -104,33 +104,32 @@ open class NoReservedLineTest {
         steady(tuneKeys, "Not saved", { it.copy(saveError = "Not saved", saveErrCount = 1) }, { it.copy(saveError = null) })
         steady(tuneKeys, "not confirmed", { it.copy(unconfirmed = setOf(1, 3)) }, { it.copy(unconfirmed = emptySet()) })
     }
-    @Test fun `LAYOUT-14 the other screens, a message comes and goes and nothing moves`() {
-        start { it.copy(screen = Screen.SPEAKERS, spkTab = 2) }
-        steady(listOf("Speaker settings", "Car with its speakers", "Preset:"), "Fade centred", { it.copy(toast = Toast("Fade centred") {}) }, { it.copy(toast = null) })
-        set { it.copy(screen = Screen.FX, fxTab = 0) }
-        steady(listOf("=Loudness", "Preset:"), "Reverted", { it.copy(toast = Toast("Reverted to saved") {}) }, { it.copy(toast = null) })
+    @Test fun `LAYOUT-14 the other sections and a sheet, a message comes and goes and nothing moves`() {
+        start { it.copy(screen = Screen.SPEAKERS) }
+        steady(listOf("Car seen from above", "Fade up", "Reset balance and fade"), "Balance and fade centred", { it.copy(toast = Toast("Balance and fade centred") {}) }, { it.copy(toast = null) })
+        set { it.copy(screen = Screen.SOUND) }
+        steady(listOf("=Loudness", "Volume check:"), "Reverted", { it.copy(toast = Toast("Reverted to saved") {}) }, { it.copy(toast = null) })
         set { it.copy(screen = Screen.PRESETS) }
-        steady(listOf("t:Recommended v3, WRX HK", "Preset:"), "Old tune", { it.copy(toast = Toast("Deleted “Old tune”") {}) }, { it.copy(toast = null) })
-        set { it.copy(screen = Screen.SYSTEM, sysTab = 0) }
-        steady(listOf("=Car setup", "Preset:"), "Link lost", { it.copy(linkLost = true, linkLostAt = System.currentTimeMillis()) }, { it.copy(linkLost = false) })
-        set { it.copy(screen = Screen.AUTO) }
-        steady(listOf("Preset:", "t:Set the level"), "Reverted", { it.copy(toast = Toast("Reverted to saved") {}) }, { it.copy(toast = null) })
+        steady(listOf("t:Recommended v3, WRX HK", "Export all presets"), "Old tune", { it.copy(toast = Toast("Deleted “Old tune”") {}) }, { it.copy(toast = null) })
+        set { it.copy(screen = Screen.SETTINGS) }
+        steady(listOf("Amplifier:", "System check:"), "Link lost", { it.copy(linkLost = true, linkLostAt = System.currentTimeMillis()) }, { it.copy(linkLost = false) })
+        // a sheet shows the message in its bar, in place of its title (DESIGN.md 10.29.4)
+        set { it.copy(screen = Screen.EQ, sheet = com.soundstage.dsp.state.Sheet.AUTO) }
+        steady(listOf("t:Close", "t:Set the level", "t:Microphone"), "Reverted", { it.copy(toast = Toast("Reverted to saved") {}) }, { it.copy(toast = null) })
     }
-    @Test fun `LAYOUT-14 no empty line between the header and the next row`() {
-        // the next row starts 16 dp under the header row (S.group), on Tune (HK and Linked-Front-Rear) and on a tab screen
+    @Test fun `LAYOUT-14 no empty line between the toolbar and the next row`() {
+        // the next row starts 16 dp under the toolbar (S.group), on EQ (HK and Linked-Front-Rear)
         fun gap(next: String): Float = dp(desc(next).top - desc("Preset:").bottom)
         start()
-        assertTrue("Tune HK: ${gap("Spectrum")} dp", gap("Spectrum") <= 24f)
+        assertTrue("EQ HK: ${gap("Spectrum")} dp", gap("Spectrum") <= 24f)
         set { it.copy(amp = "ext") }
-        assertTrue("Tune Linked-Front-Rear: ${gap("Spectrum")} dp", gap("Spectrum") <= 24f)
-        set { it.copy(screen = Screen.SYSTEM, sysTab = 0) }
-        assertTrue("Car setup: ${gap("=Car setup")} dp", gap("=Car setup") <= 24f)
-        // and the message, where it shows in the screen, is under the header, never over a control
-        set { it.copy(screen = Screen.TUNE, toast = Toast("Deleted band 3") {}) }
+        assertTrue("EQ Linked-Front-Rear: ${gap("Spectrum")} dp", gap("Spectrum") <= 24f)
+        // and the message is in the toolbar, never over a control
+        set { it.copy(screen = Screen.EQ, toast = Toast("Deleted band 3") {}) }
         val close = desc("Close")
-        assertTrue("under the header", close.top >= desc("Preset:").bottom)
         assertFalse("not on the graph", close.overlaps(desc("Equalizer curve")))
         assertFalse("not on the spectrum control", close.overlaps(desc("Spectrum")))
+        assertFalse("not on the preset title", close.overlaps(desc("Preset:")))
     }
 
     // ---------- PLAT-30: no driving lock (owner decision 2026-12-13)
@@ -152,7 +151,7 @@ open class NoReservedLineTest {
         c.dialog(Dialog.Rename("rec3", "x")); set { it.copy(fx = it.fx.copy(speedKmh = 120.0)) }
         assertNotNull("the dialog stays open", s.dialog); c.dialog(null); rule.waitForIdle()
         // no lock setting
-        set { it.copy(screen = Screen.SYSTEM, sysTab = 3) }
+        set { it.copy(screen = Screen.SETTINGS) }
         assertFalse(shows("Lock editing while driving"))
         // nothing in the code reads a moving state
         val model = File("src/main/java/com/soundstage/dsp/state/Model.kt").readText()
@@ -162,9 +161,8 @@ open class NoReservedLineTest {
      *  line, and the axis labels on top of each other. The caution is in the row at the top of the graph: at most 2 lines, never
      *  one word per line, and the graph keeps its labels. */
     @Test fun `LAYOUT-06 first use the capture caution wraps between lines, not one word per line`() {
-        start { it.copy(captureAllowed = false, full = false, spectrum = com.soundstage.dsp.audio.SpectrumKind.MEDIA) }
-        for (full in listOf(false, true)) {
-            set { it.copy(full = full) }
+        start { it.copy(captureAllowed = false, spectrum = com.soundstage.dsp.audio.SpectrumKind.MEDIA) }
+        run { val full = true
             val r = text("Media capture not allowed.")
             val dp = 1.5f // hdpi
             // "Media capture" on one line at least: 2 words a line

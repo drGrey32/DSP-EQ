@@ -19,12 +19,10 @@ import com.soundstage.dsp.ui.DayPal
 import com.soundstage.dsp.ui.Motion
 import com.soundstage.dsp.ui.NightPal
 import com.soundstage.dsp.ui.T
-import com.soundstage.dsp.ui.bandCount
 import com.soundstage.dsp.ui.headerMessage
 import com.soundstage.dsp.ui.measureHeading
 import com.soundstage.dsp.ui.measureWhy
 import com.soundstage.dsp.ui.presetRowState
-import com.soundstage.dsp.ui.presetsHeading
 import com.soundstage.dsp.ui.stageFix
 import com.soundstage.dsp.ui.toastShort
 import com.soundstage.dsp.ui.volumeResult
@@ -50,9 +48,9 @@ class Hb19LogicTest {
     // ---------- header messages (TELL-55, STATE-07, STATE-28, LAYOUT-06)
     @Test fun `STATE-28 Not saved is a caution with a repeat count`() {
         val one = headerMessage(base.copy(saveError = "Not saved", saveErrCount = 1))!!
-        assertTrue(one.caution); assertEquals("Not saved. Tap Save preset to try again.", one.full)
+        assertTrue(one.caution); assertEquals("Not saved. Tap Save to try again.", one.full)
         val two = headerMessage(base.copy(saveError = "Not saved", saveErrCount = 2))!!
-        assertEquals("Not saved (2×). Tap Save preset to try again.", two.full); assertEquals("Not saved (2×).", two.short)
+        assertEquals("Not saved (2×). Tap Save to try again.", two.full); assertEquals("Not saved (2×).", two.short)
         assertTrue("a repeat is said again: the key changes", one.key != two.key)
     }
     @Test fun `STATE-28 link lost is a caution, spoken without the seconds`() {
@@ -82,11 +80,6 @@ class Hb19LogicTest {
     }
 
     // ---------- words and formats
-    @Test fun `TELL-47 COPY-25 the band count says to, not a dash`() {
-        assertEquals("Bands 1 to 4 of 6, by frequency", bandCount(listOf(0, 1, 2, 3), 6))
-        assertEquals("6 bands, by frequency", bandCount(listOf(0, 1, 2, 3, 4, 5), 6))
-        assertFalse(bandCount(listOf(0, 1), 9).contains("–"))
-    }
     @Test fun `DATA-03 one dB formatter, zero has no sign`() {
         assertEquals("0 dB", fmtDb(0)); assertEquals("+6 dB", fmtDb(6)); assertEquals("−3 dB", fmtDb(-3))
         val fx = File("src/main/java/com/soundstage/dsp/ui/AutoFxScreens.kt").readText()
@@ -98,24 +91,21 @@ class Hb19LogicTest {
     }
     @Test fun `COPY-44 no DSP in the words of the screens`() {
         val ui = File("src/main/java/com/soundstage/dsp/ui").listFiles()!!.filter { it.name.endsWith(".kt") }.joinToString("\n") { it.readText() }
-        assertFalse(ui.contains("after the DSP")); assertTrue(ui.contains("Sound chip, after processing"))
+        assertFalse(ui.contains("after the DSP")); assertFalse(ui.contains("DSP\"")); assertTrue(ui.contains("\"Sound chip\""))
     }
     @Test fun `COPY-26 COPY-04 COPY-46 the action labels of the fix pass`() {
         val ui = File("src/main/java/com/soundstage/dsp/ui").listFiles()!!.filter { it.name.endsWith(".kt") }.joinToString("\n") { it.readText() }
-        listOf("\"Rename…\"", "\"Change…\"", "\"Save a copy…\"", "\"Save copy\"", "\"Save result\"", "\"Save and load\"", "\"Export all presets\"", "\"Clear the search\"",
-            "\"Allow notification\"", "\"Open HK amp\"", "\"Open Loudness\"", "\"Show the head-unit details\"", "\"Measure again\"", "\"Reset\"", "\"Set distance\"").forEach {
+        listOf("\"Rename…\"", "\"Save a copy…\"", "\"Save copy\"", "\"Save result\"", "\"Save and load\"", "\"Export all presets\"", "\"Clear the search\"",
+            "\"Allow notification\"", "\"Open volume check\"", "\"Show the head-unit details\"", "\"Measure again\"", "\"Reset\"", "\"Set distance\"").forEach {
             assertTrue("label $it", ui.contains(it)) }
         listOf("\"Save as new\"", "\"Save and use\"", "Save a copy of the preset in use").forEach { assertFalse("gone: $it", ui.contains(it)) }
     }
-    @Test fun `COPY-52 headings of 2 to 8 words on Car setup`() {
+    /** DESIGN.md 10.29.5 names the sections of Settings; the headings are those names, at most 8 words (COPY-52). */
+    @Test fun `COPY-52 Settings has the section headings of the spec`() {
         val sys = File("src/main/java/com/soundstage/dsp/ui/PresetsSystemScreens.kt").readText()
-        listOf("Controls, motion and light", "Theme and text", "Driving and notification", "Speakers and amplifier", "Display and driving").forEach { h ->
-            assertTrue(h, sys.contains("\"$h\"")); assertTrue(h, h.split(" ").size in 2..8) }
-        listOf("SetGroup(\"View\"", "SetGroup(\"Look\"", "RadioGroup(\"Amplifier\")").forEach { assertFalse(it, sys.contains(it)) }
-    }
-    @Test fun `NAV-11 J3 Basic names what it hides, A-B first`() {
-        assertEquals("A/B and 6 more in Full", base.hiddenText(Screen.TUNE)); assertEquals("A/B and 1 more in Full", base.hiddenText(Screen.PRESETS))
-        assertEquals("A/B in Full", base.hiddenText(Screen.SPEAKERS))
+        listOf("Car", "Head unit", "System check", "Display", "Notifications").forEach { h ->
+            assertTrue(h, sys.contains("Section(\"$h\"")); assertTrue(h, h.split(" ").size <= 8) }
+        listOf("SetGroup(", "Display and driving", "This car").forEach { assertFalse(it, sys.contains(it)) }
     }
 
     // ---------- A/B (J3)
@@ -125,12 +115,12 @@ class Hb19LogicTest {
     }
     @Test fun `J3 the presets list marks the preset on B`() {
         val s = base.copy(bId = "flat")
-        assertEquals("Read-only, On B", presetRowState(presets.first { it.id == "flat" }, s)); assertEquals("In use", presetRowState(presets[0], s))
+        // a read-only preset has a lock, not the word (DESIGN.md 10.29.7)
+        assertEquals("On B", presetRowState(presets.first { it.id == "flat" }, s)); assertEquals("In use", presetRowState(presets[0], s))
     }
 
     // ---------- Presets (NAV-31, J8, J9)
-    @Test fun `NAV-31 COMP-22 the presets heading counts the part shown and the total`() {
-        assertEquals("2 of 12 presets, in the order added", presetsHeading(2, 12, true)); assertEquals("5 presets, in the order added", presetsHeading(5, 5, false))
+    @Test fun `NAV-31 COMP-22 a search field from 8 presets on`() {
         assertEquals(8, com.soundstage.dsp.ui.PRESET_SEARCH_FROM)
     }
     @Test fun `J8 COPY-12 a name that is taken gets a number`() {
@@ -174,7 +164,7 @@ class Hb19LogicTest {
         val v = VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38)
         assertEquals("The whole chain clips above volume 28. The check cannot tell which stage. Lower one of the stages 2 to 4.", volumeResult(v))
         assertEquals("Apply 70%: volume 36 becomes as loud as volume 28 was.", stageFix(2, v, base))
-        assertEquals("Keep it at 28 or less.", stageFix(1, v, base)); assertEquals("Lower it in Speakers, HK amp.", stageFix(3, v, base))
+        assertEquals("Keep it at 28 or less.", stageFix(1, v, base)); assertEquals("Lower the amp volume in Sound, Volume.", stageFix(3, v, base))
         assertEquals("Run the volume check first.", stageFix(2, VolumeCheck(), base))
         assertEquals("Applied: the offset is 70%. No clipping up to volume 36 (calculated).", volumeResult(v.copy(applied = true)))
     }

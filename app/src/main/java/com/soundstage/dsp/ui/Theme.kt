@@ -214,7 +214,19 @@ object Motion { const val dialog = 200; const val dialogOut = 150; const val sig
     /** cubic-bezier(0.2, 0, 0, 1), `--ease-out`: entering, decelerating to rest. */
     val easeOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     /** cubic-bezier(0.4, 0, 0.2, 1), `--ease-io`: moving on screen and leaving. */
-    val easeInOut = CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
+    val easeInOut = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+    /**
+     * Glass springs (DESIGN.md 10.29.6, MOT-06): damping ratio 1, no overshoot. [snap] (response 0.25 s, `--spring-snap`): the
+     * segmented thumb, the switch knob, the press scale, the chevron turn. [smooth] (response 0.35 s, `--spring-smooth`): the
+     * sheet, the menu, Advanced open and close, the alert scale. The result shows in the first frame; the spring only moves
+     * the thumb or the knob after it (MOT-03, PLAT-51).
+     */
+    fun <T> snap(): androidx.compose.animation.core.SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 632f)
+    fun <T> smooth(): androidx.compose.animation.core.SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 322f)
+    /** The crossfade of a section change, on [easeInOut] (`--dur-page`, MOT-45). */
+    const val page = 200
+    /** Reduce motion: a spring becomes this crossfade (DESIGN.md 10.29.6). */
+    const val reducedFade = 150 }
 
 /** An off band on its colour: 40 % of the band mixed into the page, solid (COL-33: no alpha on text or its ground). */
 fun Pal.bandMuted(i: Int): Color = androidx.compose.ui.graphics.lerp(bg, bands[i % bands.size], 0.4f)

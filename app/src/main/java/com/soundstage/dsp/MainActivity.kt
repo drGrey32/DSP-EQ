@@ -80,8 +80,9 @@ class MainActivity : ComponentActivity(), Host {
             // also needs RECORD_AUDIO, so that is asked first.
             val ready = s.start is Start.Ready
             // no permission or consent when a screen opens: only from "Allow capture" or the Mic segment (NAV-26, A11Y-20)
-            LaunchedEffect(s.spectrum, s.screen, ready) {
-                if (s.screen == Screen.TUNE) controller.restartSpectrum() else controller.stopSpectrum()
+            // the spectrum runs on EQ only, and stops while a sheet covers it: Auto-tune uses the microphone (DESIGN.md 10.29.4)
+            LaunchedEffect(s.spectrum, s.screen, s.sheet, ready) {
+                if (s.screen == Screen.EQ && s.sheet == null) controller.restartSpectrum() else controller.stopSpectrum()
             }
             LaunchedEffect(s.night) { windowTheme(s.night) }
             AppRoot(controller, s, this)
@@ -105,7 +106,7 @@ class MainActivity : ComponentActivity(), Host {
         controller.go(Screen.PRESETS)
         i?.action = null
     }
-    override fun onStart() { super.onStart(); if (controller.state.value.screen == Screen.TUNE) controller.restartSpectrum() }
+    override fun onStart() { super.onStart(); if (controller.state.value.screen == Screen.EQ && controller.state.value.sheet == null) controller.restartSpectrum() }
     override fun onStop() {
         super.onStop()
         controller.stopSpectrum()

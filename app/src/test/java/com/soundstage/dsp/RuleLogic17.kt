@@ -110,7 +110,7 @@ class RuleLogic17 {
         listOf("Components.kt", "TuneScreen.kt", "SpeakersScreen.kt", "AutoFxScreens.kt").forEach { f ->
             assertTrue("$f reads no contrast setting", !ui(f).contains("contrastHigh") && !ui(f).contains("contrastMore")) }
         // Car setup only sets it (the Display row)
-        assertTrue(code(File("src/main/java/com/soundstage/dsp/ui/PresetsSystemScreens.kt")).filter { "contrast" in it.lowercase() }.all { "c.setContrast(" in it || "s.contrastMore" in it || "//" in it })
+        assertTrue(code(File("src/main/java/com/soundstage/dsp/ui/PresetsSystemScreens.kt")).filter { "contrast" in it.lowercase() }.all { "c.setContrast(" in it || "s.contrastMore" in it || "c.resetSetting(" in it || "//" in it })
         assertTrue("one theme entry point with the contrast input", theme.contains("fun NightDrive(night: Boolean, more: Boolean"))
     }
 
@@ -258,7 +258,8 @@ class RuleLogic17 {
         // the ring: offset o around the control, radius + o
         assertTrue(Regex("""Offset\(-o, -o\).*CornerRadius\(radius\.toPx\(\) \+ o\)""").containsMatchIn(comp))
         // every control passes its own radius to the ring: a Pill (r3) and a round button (half its size)
-        assertTrue(comp.contains(".focusRing(Rad.r3).clip(RoundedCornerShape(Rad.r3))") && comp.contains(".focusRing(S.h48 / 2).clip(CircleShape)"))
+        // a capsule button (radius round, DESIGN.md 10.29.4) and a round button: the ring has half their height as its radius
+        assertTrue(comp.contains(".focusRing(S.h48 / 2).clip(Capsule)") && comp.contains(".focusRing(S.h48 / 2).clip(CircleShape)"))
         val r = com.soundstage.dsp.ui.Rad
         assertEquals(listOf(12f, 18f, 24f, 28f), listOf(r.r1, r.r2, r.r3, r.r4).map { it.value })
         // the recorded deviation (DESIGN.md 10.4): the pill buttons in a dialog are not nested surfaces
@@ -268,7 +269,9 @@ class RuleLogic17 {
     @Test fun `SURF-21 the segment track and the dialog field are concentric`() {
         val comp = ui("Components.kt")
         val seg = comp.substring(comp.indexOf("fun Seg("), comp.indexOf("fun tabKey("))
-        assertTrue("track r4 around r3 segments with S.tight", seg.contains(".background(p.control, RoundedCornerShape(Rad.r4))") && seg.contains("padding(horizontal = S.tight, vertical = S.segInset)"))
+        // a capsule track around capsule segments, S.segInset above and below: radius 24 around 22 (DESIGN.md 10.29.4)
+        assertTrue("capsule track around capsule segments", seg.contains(".clip(Capsule).background(p.control)") && seg.contains("val pad = S.tight") &&
+            seg.contains("padding(horizontal = pad, vertical = S.segInset)") && seg.contains(".clip(Capsule)\n"))
         val app = ui("App.kt")
         val field = Regex("""focusRing\((\d+)\.dp\)\.clip\(RoundedCornerShape\((\d+)\.dp\)\)""").find(app)!!
         assertEquals("28 − 24", 4, field.groupValues[2].toInt())
@@ -327,7 +330,9 @@ class RuleLogic17 {
         // the compact tile (Tune up to font size 1.3): 16 arcmin or more at every Android font size (owner 2026-12-14)
         listOf(1f, 1.1f, 1.15f, 1.25f, 1.3f).forEach { k -> val sp = com.soundstage.dsp.ui.tileValueStyle(k).fontSize.value * k
             assertTrue("compact tile at font size $k: ${arcmin(sp)}", arcmin(sp) >= 16) }
-        assertTrue("stepper values at the sub-value size", comp.contains("if (small) T.head else T.sub"))
+        // the stepper rows of the settings sections show their value at 18 sp, weight 560 (DESIGN.md 10.29.4); the live values of
+        // EQ keep the large tile value above
+        assertTrue("stepper values as the spec", comp.contains("ValueUnit(value.dropLast(unit.length + 1), unit, T.labelMedium, c)"))
     }
 
     @Test fun `TYPE-42 instructions in the body size, regular or heavier, full contrast`() {
@@ -524,7 +529,9 @@ class RuleLogic17 {
             Regex("""(?:Pill|TextBtn)\((?:if \([^)]*\) )?"([^"$]+)"(?: else "([^"$]+)")?|\bB\("([^"$]+)"|LabeledRound\([^,]+, "([^"$]+)"""").findAll(l).flatMap { m -> m.groupValues.drop(1).filter { it.isNotEmpty() } }.toList() } }
         assertTrue("labels found: ${labels.size}", labels.size > 40)
         // a label that opens a dialog ends with "…" (COPY-26): the verb is the label without it
-        val bad = labels.map { it.removeSuffix("…") }.filter { lb -> lb !in states && verbs.none { v -> lb == v || lb.startsWith("$v ") } }.distinct()
+        // the toolbar labels that DESIGN.md 10.29.3 names: "Auto-tune" opens its sheet, "Export all" is Export all presets
+        val toolbar = setOf("Auto-tune", "Export all")
+        val bad = labels.map { it.removeSuffix("…") }.filter { lb -> lb !in states && lb !in toolbar && verbs.none { v -> lb == v || lb.startsWith("$v ") } }.distinct()
         assertTrue("not a listed verb: $bad", bad.isEmpty())
     }
 
@@ -545,7 +552,8 @@ class RuleLogic17 {
         val lazy = sources().filter { it.parentFile.name == "ui" }.flatMap { f -> code(f).filter { Regex("""\bitems(Indexed)?\(""").containsMatchIn(it) }.map { f.name to it } }
         assertTrue("lazy lists found", lazy.isNotEmpty())
         val presets = lazy.filter { it.first == "PresetsSystemScreens.kt" }
-        assertTrue("the preset list and the trash", presets.size >= 2 && presets.all { "key =" in it.second })
+        // the preset list is lazy; "Recently deleted" holds only this session's deletions (a few rows)
+        assertTrue("the preset list", presets.isNotEmpty() && presets.all { "key =" in it.second })
     }
 
     @Test fun `PLAT-16 the band grid has a stable key`() {
@@ -575,7 +583,7 @@ class RuleLogic17 {
 
     @Test fun `CALM-19 the notification has an in-app row and the quietest channel`() {
         val sys = ui("PresetsSystemScreens.kt")
-        assertTrue("Display row", sys.contains("Txt(\"Notification\"") && sys.contains("host.openNotificationSettings()"))
+        assertTrue("Settings row", sys.contains("GroupRow(\"Notification\"") && sys.contains("host.openNotificationSettings()"))
         val svc = File("src/main/java/com/soundstage/dsp/service/DspService.kt").readText()
         assertTrue("one channel, minimum importance, no urgent level", svc.contains("IMPORTANCE_MIN") && !svc.contains("IMPORTANCE_HIGH") && !svc.contains("IMPORTANCE_MAX"))
         assertTrue("one notification kind", Regex("""\bNotificationChannel\(""").findAll(svc).count() == 1)

@@ -80,17 +80,17 @@ open class ChooserNameTest {
         assertFalse("$where: not cut", r.hasVisualOverflow)
         // the other header controls are beside it, never on it, and inside the screen
         val ch = chooser()
-        listOf("Revert to saved", "Compare A, B or bypass", "Controls").forEach { d ->
+        listOf("Compare A, B or bypass", "Auto-tune", "Save preset").forEach { d ->
             rule.onAllNodes(hasContentDescription(d), useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
                 assertFalse("$where: $d on the chooser", n.boundsInRoot.overlaps(ch)); assertTrue("$where: $d inside", n.boundsInRoot.right <= rule.onRoot().fetchSemanticsNode().boundsInRoot.right + 1f) } }
     }
 
     private fun all(amp: String) {
         start { it.copy(amp = amp) }
-        listOf(false, true).forEach { full ->
-            val v = "amp $amp, ${if (full) "Full" else "Basic"}, font ${fontScale}"
-            set { it.copy(full = full, bands = it.savedBands, toast = null) }; checkName("$v, saved")
-            // changed: "changed" and Revert show
+        run {
+            val v = "amp $amp, font ${fontScale}"
+            set { it.copy(bands = it.savedBands, toast = null) }; checkName("$v, saved")
+            // changed: "Edited" shows
             set { it.copy(bands = it.bands.mapIndexed { i, b -> if (i == 0) b.copy(gain = b.gain + 1) else b }) }
             assertTrue(s.dirty); checkName("$v, changed")
             // a message comes and goes: the chooser keeps its place and width

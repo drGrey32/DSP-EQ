@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
@@ -73,8 +74,8 @@ class ReviewFixesTest {
     }
     private fun set(f: (UiState) -> UiState) { c.setStateForTest(f(s)); rule.waitForIdle() }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun tap(text: String, n: Int = 0) { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].performClick(); rule.waitForIdle() }
-    private fun tapDesc(d: String) { rule.onAllNodes(hasContentDescription(d, substring = true))[0].performClick(); rule.waitForIdle() }
+    private fun tap(text: String, n: Int = 0) { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle() }
+    private fun tapDesc(d: String) { rule.onAllNodes(hasContentDescription(d, substring = true))[0].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle() }
     private fun named(d: String) = rule.onAllNodes(hasContentDescription(d, substring = true)).fetchSemanticsNodes()
 
     private fun box(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
@@ -87,11 +88,11 @@ class ReviewFixesTest {
         assertEquals(null, s.toast)
     }
 
-    @Test fun `NAV-43 in Full on Tune with Front and Rear the slot line is reserved, so a toast does not move the graph`() {
-        start { it.copy(full = true, amp = "ext") }
-        val before = box("Off")
+    @Test fun `NAV-43 on EQ with Front and Rear a toast in the toolbar does not move the graph`() {
+        start { it.copy(amp = "ext") }
+        val before = box("Linked")
         c.deleteBand(1); rule.waitForIdle(); assertTrue(shows("Deleted band 2"))
-        assertEquals(before, box("Off"))
+        assertEquals(before, box("Linked"))
     }
 
     @Test fun `STATE-26 a caution held during a drag changes only when the drag ends`() {
@@ -103,9 +104,9 @@ class ReviewFixesTest {
 
     @Test fun `COMP-02 Save is off on a read-only preset with no changes, primary after an edit`() {
         start { it.copy(activeId = "stock", bands = presets[0].bands, savedBands = presets[0].bands) }
-        assertTrue(shows("Save")); assertTrue(rule.onAllNodes(hasText("Save preset") and isEnabled()).fetchSemanticsNodes().isEmpty())
+        assertTrue(shows("Save")); assertTrue(rule.onAllNodes(hasContentDescription("Save preset") and isEnabled()).fetchSemanticsNodes().isEmpty())
         edit()
-        assertTrue(rule.onAllNodes(hasText("Save preset") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasContentDescription("Save preset") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun `STATE-07 Set to 0 dB in the gain entry, in one step with band Undo`() {
@@ -126,11 +127,9 @@ class ReviewFixesTest {
         assertEquals("then 900 to 3500 Hz, and the new band is selected", Math.round(Math.sqrt(900.0 * 3500.0)).toDouble(), s.editBands[s.sel].freq, 0.0)
     }
 
-    @Test fun `NAV-11 Basic sets a microphone or chip spectrum to Media, and Hold stays in Full while off`() {
-        start { it.copy(full = true, spectrum = SpectrumKind.CHIP) }
-        c.setFull(false); rule.waitForIdle()
-        assertEquals(SpectrumKind.MEDIA, s.spectrum)
-        c.setFull(true); c.setSpectrum(SpectrumKind.OFF); rule.waitForIdle()
+    @Test fun `NAV-43 Hold stays in its place while the spectrum is off`() {
+        start { it.copy(spectrum = SpectrumKind.CHIP) }
+        c.setSpectrum(SpectrumKind.OFF); rule.waitForIdle()
         assertTrue("Hold is there", shows("Hold"))
         assertTrue("and off", rule.onAllNodes(hasText("Hold") and isEnabled()).fetchSemanticsNodes().isEmpty())
     }
@@ -156,19 +155,20 @@ class ReviewFixesTest {
         assertTrue(s.presets.any { it.name == "Auto result" })
     }
 
-    @Test fun `NAV-43 Loudness rows keep their place when the mode changes`() {
-        start { it.copy(screen = Screen.FX, fx = it.fx.copy(loudMode = "chip", chipLoudness = true)) }
-        val r = box("Flat at head-unit volume")
+    /** DESIGN.md 10.29.5: the amount shows only with App; the rows under it move with it, on the spring. */
+    @Test fun `owner the loudness amount shows only with App`() {
+        start { it.copy(screen = Screen.SOUND, fx = it.fx.copy(loudMode = "chip", chipLoudness = true)) }
+        assertFalse(shows("Amount"))
         set { it.copy(fx = it.fx.copy(loudMode = "app", chipLoudness = false)) }
-        assertEquals(r, box("Flat at head-unit volume"))
+        assertTrue(shows("Amount"))
     }
 
-    @Test fun `NAV-11 Basic says which hidden media effect is on, with the way to it`() {
-        start { it.copy(screen = Screen.FX, fx = it.fx.copy(compressor = true)) }
-        // every hidden effect that is on is named (fix pass 2026-12-13): the Limiter is on by default
-        assertTrue(shows("Media effects on: Limiter, Night compressor."))
-        tap("Show in Full view")
-        assertTrue(s.full); assertEquals(Controller.FX_MEDIA_TAB, s.fxTab)
+    /** DESIGN.md 10.29.7: no "Media effects on: … Show in Full view"; the effects are under Advanced in their own section. */
+    @Test fun `owner the media effects open in place under Advanced`() {
+        start { it.copy(screen = Screen.SOUND, fx = it.fx.copy(compressor = true)) }
+        assertFalse(shows("Media effects on")); assertFalse(shows("Night compressor"))
+        tapDesc("Media effects, advanced")
+        assertTrue(shows("Night compressor")); assertTrue(s.advOpen(com.soundstage.dsp.state.Adv.MEDIA))
     }
 
     @Test fun `STATE-09 Flat is read-only`() {
@@ -191,7 +191,7 @@ class ReviewFixesTest {
     }
 
     @Test fun `NAV-23 the B hint stays until the next action`() {
-        start { it.copy(full = true) }
+        start { it }
         c.setAb(Ab.B); rule.waitForIdle(); assertTrue(s.bHint)
         rule.mainClock.advanceTimeBy(6000); Thread.sleep(300); rule.waitForIdle(); assertTrue("no timer", s.bHint)
         c.setAb(Ab.A); rule.waitForIdle(); assertFalse(s.bHint)
@@ -205,7 +205,7 @@ class ReviewFixesTest {
     }
 
     @Test fun `STATE-07 Check again stays next to Restore after an applied offset`() {
-        start { it.copy(screen = Screen.FX, fxTab = 2, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, applied = true, before = 78 to 100, beforeAt = 1L)) }
+        start { it.copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, applied = true, before = 78 to 100, beforeAt = 1L)) }
         assertTrue(shows("Restore")); assertTrue(shows("Check again"))
     }
 
