@@ -2052,6 +2052,70 @@ wide (8 dp from the edges); each tile is 64 × 64 dp with a 28 dp icon (stroke 1
 the accent icon; radius 18 (concentric in the 28 dp column: 28 − 8 = 20, the nearest token 18). Replaces the 72 / 56 / 24 dp
 values of 10.29.10.
 
+### 10.30 Microphone check and calibration from a reference microphone (2026-12-16)
+
+Owner: "Is there a way to find out the capabilities of the mic first or 'tune' it before using it as a tool for tuning the
+eq?" (the owner's microphone: NEEWER LM1, a USB-A voice lapel microphone with no published response and no calibration
+file); then "Add both features".
+
+The one task: know whether the microphone can be trusted before Auto-tune, and make it trustworthy with a calibrated
+microphone. Worst-case data: a voice microphone with a low cut and noise reduction, no calibration file, a head unit
+without the unprocessed input. At a glance: one verdict line ("Good for timing and 200 Hz to 5 kHz", "Ready", or the
+problem) and whether a calibration is loaded.
+
+Both are in the Auto-tune sheet, step 1 "Microphone", under the microphone choice, as two rows that open a page inside the
+sheet (iPadOS push: the sheet bar shows "Back" at the left and the page title; no new sheet over a sheet):
+
+- **Check microphone** (value: the last verdict and its time, or "Not checked").
+- **Make calibration file** (value: the name of the calibration in use, or "None").
+
+One place for each control (10.29.2): the existing "Load calibration file" stays on step 1 and on Review.
+
+#### 10.30.1 Check microphone
+
+A page with one section of facts, then one section of 4 tests, then the verdict. The primary in the sheet bar is "Run
+check" ("Check again" after a run). It needs the car quiet: the body says "Close the doors. Engine off." once, above
+the tests. About 25 s.
+
+| Row | What it shows | How | Verdict |
+|---|---|---|---|
+| Microphone | Android's product name, e.g. "LM1" | `AudioDeviceInfo.productName` of the chosen input | — |
+| Sample rates | e.g. "48 kHz" or "44.1, 48 kHz" | `sampleRates` (empty: "Any", Android's own words for no list) | — |
+| Channels | "Mono" / "Stereo" | `channelCounts` | — |
+| Input path | "Unprocessed" or "Voice recognition" | `PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED` | caution with "Voice recognition": "Android may filter this input." |
+| Noise floor | e.g. "−71 dBFS, 41 dB under the test sound" | 3 s of silence, RMS 100 Hz–10 kHz; the gap to the test level | OK ≥ 30 dB; caution 20–30 dB "Noisy: measure with the engine off"; danger < 20 dB "Too noisy to measure" |
+| Clipping | "None" or "Clips at this level" | peak of the 3 pink-noise runs | caution at ≥ −1 dBFS: "Turn the volume down 4 steps" |
+| Repeatability | e.g. "±0.4 dB" | 3 pink-noise runs of 5 s at the same level; per 1/3-octave band 100 Hz–10 kHz, the largest spread | OK ≤ 1 dB; caution 1–2 dB; danger > 2 dB "Not steady: fix the microphone in place" |
+| Calibration | the file name, or "None" | — | caution "None": "Not calibrated: bass and treble are not reliable." with "Make calibration file" |
+
+Verdict line (the first thing on the page after a run): "Ready" (calibrated and all OK); "Good for timing and 200 Hz to
+5 kHz" (not calibrated, all else OK); else the first problem. The verdict and its time are kept and show on the step-1 row
+and, while the microphone is not calibrated, on the Review step as a caution next to the result: "Not calibrated: bass and
+treble are not reliable." (DATA-41, PSY-56: the unconfirmed value is marked where it is used).
+
+#### 10.30.2 Make calibration file
+
+A page with 3 steps in one list (the same step style as the Auto-tune steps). Android records from one input at a time, so
+the two microphones are measured one after the other at the same place with the same sound:
+
+1. **Reference microphone.** "Connect the calibrated microphone and load its calibration file." Rows: the connected input,
+   "Load reference file" (its own file; it does not replace the calibration in use). Then "Measure reference" (primary):
+   pink noise, 3 runs averaged.
+2. **Your microphone.** "Put your microphone at the same place. Connect it." Then "Measure your microphone" (primary): the
+   same sound, 3 runs averaged. A changed level of more than 10 dB, or the same device name as the reference, is a caution
+   ("Same microphone as the reference?").
+3. **Result.** The difference (your microphone − reference − reference file), smoothed to 1/6 octave, from 20 Hz to
+   20 kHz, limited to ±20 dB, drawn as a curve on the graph style of EQ (no new chart style), with the range where both
+   microphones had sound 20 dB above their noise (outside it the curve is dashed and the file holds 0 dB: "No data below
+   45 Hz" etc.). "Save calibration" (primary) stores it as "<your microphone> from <reference>, <date>.txt" in the
+   "Hz dB" text format the app loads, and makes it the calibration in use for that microphone; "Share file" exports it.
+   Undo after Save (the earlier calibration comes back).
+
+Copy rules of 10.29.7 apply: no line repeats what the page shows; numbers have units; "Example" on any prototype value.
+
+App: Auto-tune state gains the check result (verdict, time, rows) and the calibration-maker state (step, the two averaged
+spectra, the result curve); both are kept over a restart like the auto-tune result. Version 0.3.0.
+
 ## 11. Design record
 
 
@@ -2243,3 +2307,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-16 | Revision 12 "Glass": the iPadOS 26 look; 5 sections EQ, Presets, Sound, Speakers, Settings (each control in one place); Basic/Full removed, less-used controls under "Advanced"; Auto-tune, System check and Volume check in sheets; spring motion; help lines that repeat the screen removed; the car drawing with the front at the top (10.29) | TELL-87, NAV-43, MOT-03, PLAT-31 (deviations, 10.29.8) | Owner: "The screens are getting too crowded … The app is hard to navigate … Make the UI and UX look and feel more like apple's current OS, including animations"; answers: order EQ, Presets, Sound, Speakers, Settings; Advanced; iPadOS 26 |
 | 2026-12-16 | Sidebar icons only (72 dp) with no app name; "Live" removed from the graph; a sheet opens with no scroll jump; the version in Settings, About (10.29.10) | ICON-27 (deviation) | Owner: "Make the left panel only show icons for more screen space for the main screen" |
 | 2026-12-16 | Sidebar tiles 64 dp with 28 dp icons, 12 dp apart, in an 80 dp column (10.29.11) | A11Y-02 | Owner: "make the sidebar icons slightly bigger and more separated for easier touch targets" |
+| 2026-12-16 | Auto-tune, Microphone step: "Check microphone" (device facts, input path, noise floor, clipping, repeatability, calibration; one verdict) and "Make calibration file" from a calibrated reference microphone (measured one after the other at the same place; the difference saved as a "Hz dB" file); results of an uncalibrated microphone are marked "Not calibrated" where they are used (10.30) | DATA-41, PSY-56, STATE-15 | Owner: "Is there a way to find out the capabilities of the mic first or 'tune' it" … "Add both features" |
