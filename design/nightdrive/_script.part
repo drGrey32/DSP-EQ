@@ -1006,7 +1006,7 @@ class Component extends DCLogic {
         : id === 'imp' ? [{ row:true, item:true, radio:false, name:'File', meta:'', dis:false, go:V.importF, bOn:false }, { row:true, item:true, radio:false, name:'QR image', meta:'', dis:false, go:V.scanQr, bOn:false }] : [];
       items.forEach(x => { x.sep = !!x.sep; x.row = !!x.row; x.radio = !!x.radio; x.item = !!x.item; x.bOn = !!x.bOn; });
       const end = m && /end/.test(m[1]), up = m && /up/.test(m[1]), px = v => Math.round(v) + 'px';
-      const pos = !m ? '' : (end ? 'left:auto;right:' + px(A.r) : 'left:' + px(A.l)) + ';' + (up ? 'top:auto;bottom:' + px(A.b + 8) + ';max-height:' + px(640 - A.b - 24) : 'top:' + px(A.t + 8) + ';max-height:' + px(640 - A.t - 24)) + ';min-width:max(' + px(A.w) + ',calc(' + (id === 'preset' ? 440 : 260) + 'px*var(--fsk)))';
+      const pos = !m ? '' : (end ? 'left:auto;right:' + px(A.r) : 'left:' + px(A.l)) + ';' + (up ? 'top:auto;bottom:' + px(A.b + 8) + ';max-height:' + px(640 - A.b - 24) : 'top:' + px(A.t + 8) + ';max-height:' + px(640 - A.t - 24)) + ';min-width:max(' + px(A.w) + ',calc(' + (id === 'preset' ? 440 : 280) + 'px*var(--fsk)))';
       Object.assign(V, { mOpen: !!m, mId:'m-' + (id || 'none'), mLabel: m ? m[0] : '', mCls:'menu' + (m && m[1] ? ' ' + m[1] : '') + (s.menuOut ? ' out' : ''), mPos:pos, mItems:items, mLink: id === 'preset' && linkLost,
         mKey: m ? mk(id, '', 0).key : () => {} }); }
     // a menu, a sheet or an alert makes the rest of the app inert and hidden from screen readers (A11Y-21); the alert also covers the sheet

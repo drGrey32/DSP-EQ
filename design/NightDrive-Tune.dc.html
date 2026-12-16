@@ -61,7 +61,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   /* role space tokens (SPACE-02): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-tight:4px;--sp-related:8px;--sp-control-inset:12px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 48 control and one-line row, 64 two-line row; switch 52 x 32, knob 28; stepper 104 x 48 */
-  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:24px;--w-rail:72px;--tile:56px}
+  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:28px;--w-rail:80px;--tile:64px}
 /* ---- colour, Night (unchanged token values, 10.2) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s1-solid:oklch(.215 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
@@ -125,10 +125,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @layer components{
 /* ======== shell: sidebar (a floating glass panel, 10.29.3) ======== */
-/* icons only (10.29.10, owner): a floating glass column 72 dp wide, 8 dp from the edges; one 56 dp tile a section; the name is the
+/* icons only (10.29.10, 10.29.11): a floating glass column 80 dp wide, 8 dp from the edges; one 64 dp tile a section, 12 dp apart, a 28 dp icon; the name is the
    tile's accessible name and shows as a tooltip on hover (pointer) and on a long press (touch) */
 .side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:var(--w-rail);
-  display:flex;flex-direction:column;align-items:center;gap:var(--sp-tight);padding:var(--sp-related);border-radius:var(--r-4);background:var(--s1);
+  display:flex;flex-direction:column;align-items:center;gap:var(--sp-control-inset);padding:var(--sp-related);border-radius:var(--r-4);background:var(--s1);
   box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);z-index:6}
 /* the translucent fill turns solid with Reduce transparency or more contrast (no blur: no content passes under the sidebar) */
 @media (prefers-contrast: more),(prefers-reduced-transparency: reduce),(forced-colors: active){.side{background:var(--s1-solid)}}
@@ -1738,7 +1738,7 @@ class Component extends DCLogic {
         : id === 'imp' ? [{ row:true, item:true, radio:false, name:'File', meta:'', dis:false, go:V.importF, bOn:false }, { row:true, item:true, radio:false, name:'QR image', meta:'', dis:false, go:V.scanQr, bOn:false }] : [];
       items.forEach(x => { x.sep = !!x.sep; x.row = !!x.row; x.radio = !!x.radio; x.item = !!x.item; x.bOn = !!x.bOn; });
       const end = m && /end/.test(m[1]), up = m && /up/.test(m[1]), px = v => Math.round(v) + 'px';
-      const pos = !m ? '' : (end ? 'left:auto;right:' + px(A.r) : 'left:' + px(A.l)) + ';' + (up ? 'top:auto;bottom:' + px(A.b + 8) + ';max-height:' + px(640 - A.b - 24) : 'top:' + px(A.t + 8) + ';max-height:' + px(640 - A.t - 24)) + ';min-width:max(' + px(A.w) + ',calc(' + (id === 'preset' ? 440 : 260) + 'px*var(--fsk)))';
+      const pos = !m ? '' : (end ? 'left:auto;right:' + px(A.r) : 'left:' + px(A.l)) + ';' + (up ? 'top:auto;bottom:' + px(A.b + 8) + ';max-height:' + px(640 - A.b - 24) : 'top:' + px(A.t + 8) + ';max-height:' + px(640 - A.t - 24)) + ';min-width:max(' + px(A.w) + ',calc(' + (id === 'preset' ? 440 : 280) + 'px*var(--fsk)))';
       Object.assign(V, { mOpen: !!m, mId:'m-' + (id || 'none'), mLabel: m ? m[0] : '', mCls:'menu' + (m && m[1] ? ' ' + m[1] : '') + (s.menuOut ? ' out' : ''), mPos:pos, mItems:items, mLink: id === 'preset' && linkLost,
         mKey: m ? mk(id, '', 0).key : () => {} }); }
     // a menu, a sheet or an alert makes the rest of the app inert and hidden from screen readers (A11Y-21); the alert also covers the sheet
