@@ -9,6 +9,10 @@
 @layer reset{
 /* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
 body{margin:0}
+/* the head-unit frame is exactly the artboard (1333 × 800); a viewer that scales the frame can round the page a fraction
+   of a pixel larger than its box: no page scroll bars either (owner, 2026-12-16) */
+html,body{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .app *{box-sizing:border-box}
 .app,.app *{scrollbar-width:none} /* highbar-disable-line scrollbar-thin: owner decision 2026-12-06, scroll bars hidden */
 .app ::-webkit-scrollbar,.app::-webkit-scrollbar{display:none;width:0;height:0}
