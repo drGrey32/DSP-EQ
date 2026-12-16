@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#0f0f10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
-<title>Night drive, component gallery</title>
+<title>Glass, component gallery</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
-/* Night drive: CarPlay structure, car-OEM surfaces, pro-audio graph, cabin ambient light. Frame 1333 x 640 dp.
-   Only custom properties hold literal values; every rule below uses var(--...). DESIGN.md, Night drive. */
+@layer reset,tokens,base,components,screens,states;
+/* Glass (DESIGN.md 10.29, revision 12): the iPadOS 26 structure (sidebar, toolbar, inset grouped lists, sheets, menus, spring motion)
+   on the Night drive tokens (colour, Inter, sizes, space, radii, cabin ambient light, graph). Frame 1333 x 640 dp.
+   Only custom properties hold literal values; every rule below uses var(--...). */
 @font-face{font-family:"Inter";src:url(/_blob/821b77b05b01bc5e899d0f54e8219bb5) format("woff2");font-weight:100 900;font-display:swap}
 /* TYPE-28: the fallback face takes the metrics of Inter, so nothing moves when Inter arrives */
 @font-face{font-family:"Inter fallback";src:local("Arial"),local("Roboto"),local("Helvetica");size-adjust:107.1%;ascent-override:90.5%;descent-override:22.6%;line-gap-override:0%}
-/* PLAT-41: one cascade order; later layers win over earlier ones */
-@layer reset,tokens,base,components,screens;
 
 @layer reset{
 /* no visible scroll bars (owner, 2026-12-06): areas still scroll by touch */
@@ -30,55 +30,50 @@ body{margin:0}
 }
 
 @layer tokens{
-/* ---- tokens: type (ratio about 1.25; sizes in rem, root 16 px, TYPE-31; one display size, TYPE-33), weight, shape, motion */
-/* --fsk is the Android font size (Settings, Display); the owner's head unit uses 1.25. Text and the few boxes that hold one line of text grow with it. */
+/* ---- type (sizes in rem, root 16 px, TYPE-31), weight, shape, motion. --fsk is the Android font size (the owner's head unit: 1.25) */
 .app{--fsk:1;--fs-cap:calc(.9375rem*var(--fsk));--fs-body:calc(1.125rem*var(--fsk));--fs-head:calc(1.375rem*var(--fsk));--fs-sub:calc(1.75rem*var(--fsk));--fs-value:calc(2.5rem*var(--fsk));
   --fw-normal:450;--fw-medium:560;--fw-strong:700;
   --r-1:12px;--r-2:18px;--r-3:24px;--r-4:28px;
   --shadow-1:0 8px 24px oklch(0 0 265 / .40),0 1px 3px oklch(0 0 265 / .35);
   --shadow-2:0 24px 64px oklch(0 0 265 / .55),0 2px 8px oklch(0 0 265 / .40);
-  /* dialog in 200 ms, out 150 ms = 75 % (MOT-02, MOT-46); curves are tokens, each transition names one (MOT-04) */
-  --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-scroll:250ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
-  --r-field:4px;--nudge:1px;
-  /* tracking per role (TYPE-18, DESIGN.md 10.5): 0 at 15, 18 and 22; sub-value -0.02 em; value -0.03 em; text spacing adds --tr-add and --ws-add (A11Y-35) */
+  /* 10.29.6: springs with no overshoot (damping ratio 1), named by intent (MOT-06, MOT-46). The curve is the critically damped step
+     response 1 - (1 + wt) e^(-wt), w = 2 pi / response, sampled 20 times over the response and set to reach 1 at its end */
+  --ease-spring:linear(0,.041,.133,.246,.363,.472,.570,.654,.725,.784,.832,.871,.902,.927,.946,.962,.974,.983,.990,.996,1);
+  --dur-snap:250ms;--dur-smooth:350ms;--dur-page:200ms;--dur-xfade:150ms;
+  --spring-snap:var(--dur-snap) var(--ease-spring);--spring-smooth:var(--dur-smooth) var(--ease-spring);
+  --press-scale:.97;--menu-from:.92;--alert-from:1.08;
+  /* dialog out 150 ms; the 400 ms signature reveal (MOT-51); curves are tokens (MOT-04) */
+  --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
+  --r-field:4px;
+  /* tracking per role (TYPE-18): 0 at 15, 18 and 22; sub-value -0.02 em; value -0.03 em; text spacing adds --tr-add and --ws-add (A11Y-35) */
   --tr-head:0em;--tr-sub:-.02em;--tr-value:-.03em;--tr-add:0em;--ws-add:0em;
-  /* the note style: toggletips and status sentences, 15 sp at line height 1.5 (TYPE-11) */
   --lh-note:1.5;
-  /* menu and toggletip fade 150 ms in and out (MOT-05); a pressed fill returns in 120 ms (MOT-23); a changed value keeps its cue 1.1 s, then fades it in 400 ms: 1.5 s in all (DATA-40, MOT-02) */
   --dur-menu:150ms;--dur-release:120ms;--dur-cue-fade:400ms;--cue-hold:1100ms;
-  /* off band number on a band colour: a solid muted band, 40 % band in the page (COL-33) */
   --b1-off:color-mix(in oklab,var(--b1) 40%,var(--bg));--b2-off:color-mix(in oklab,var(--b2) 40%,var(--bg));--b3-off:color-mix(in oklab,var(--b3) 40%,var(--bg));--b4-off:color-mix(in oklab,var(--b4) 40%,var(--bg));
   --b5-off:color-mix(in oklab,var(--b5) 40%,var(--bg));--b6-off:color-mix(in oklab,var(--b6) 40%,var(--bg));--b7-off:color-mix(in oklab,var(--b7) 40%,var(--bg));--b8-off:color-mix(in oklab,var(--b8) 40%,var(--bg));
-  /* line height per style (TYPE-20): copy, labels, values; window inset (LAYOUT-07); selection bar (COMP-20) */
-  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--inset-top:16px;--sel-bar:4px;
-  /* content widths (LAYOUT-05) */
-  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;
-  /* copy line heights in sp: they scale with the font size (TYPE-14) */
-  --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));
-  /* role space tokens (SPACE-02, SPACE-10): on the 4, 8, 12, 16, 24, 32 scale */
-  --sp-tight:4px;--sp-control-inset:12px;--sp-related:8px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
-  /* control heights (SPACE-07): 40 compact (inside a control), 48 control, 48 row (one line), 64 row2 (two lines), 64 driving row; segments 44 inside a 48 track */
-  --h-compact:40px;--h-control:48px;--h-row:48px;--h-row2:64px}
-/* ---- tokens: colour, Night. Roles (COL-01): bg page; s1-s3 surfaces; well graph and diagram ground; text-1..3 text;
-   accent selection, focus and lines; accent-fill only the current rail tile and the one primary button (LAYOUT-32); caution, danger with their marks; b1-b8 bands only;
-   spec-* the live spectrum (hue 200, apart from the accent); dlg-ring the Night dialog edge (SURF-28) */
+  --lh-copy:1.45;--lh-label:1.25;--lh-value:1.15;--inset-win:24px;--sel-bar:4px;
+  --w-narrow:360px;--w-pane:440px;--w-wide:540px;--w-form:720px;--w-side:232px;--w-sheet:720px;
+  --lh-cap-copy:calc(1.375rem*var(--fsk));--lh-body-copy:calc(1.625rem*var(--fsk));--lh-cap:calc(1.25rem*var(--fsk));
+  /* role space tokens (SPACE-02): on the 4, 8, 12, 16, 24, 32 scale */
+  --sp-tight:4px;--sp-related:8px;--sp-control-inset:12px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
+  /* control heights (SPACE-07): 48 control and one-line row, 64 two-line row; switch 52 x 32, knob 28; stepper 104 x 48 */
+  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:22px}
+/* ---- colour, Night (unchanged token values, 10.2) */
 .app[data-theme=night]{color-scheme:dark;
-  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob:oklch(.96 .003 265);
-  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .50);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);--inset:oklch(0 .004 265 / .35);
+  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s1-solid:oklch(.215 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
+  --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .50);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.845 .005 265);--text-3:oklch(.765 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.80 .13 72);--danger:oklch(.70 .18 25);
   --amb-1:oklch(.62 .17 255 / .32);--amb-2:oklch(.58 .15 305 / .16);--amb-3:oklch(.60 .10 200 / .10);
   --spec-top:oklch(.72 .11 200 / .70);--spec-bottom:oklch(.72 .11 200 / .02);--spec-edge:oklch(.86 .09 200);--dlg-ring:oklch(.96 .004 265 / .12);--qr-light:oklch(.88 .004 265);--qr-dark:oklch(.15 .004 265);
-  /* hover and pressed are solid steps up the surface ramp (COL-05): hv-N and pr-N for a control on surface N (0 page, 2 control, 3 selected); a-hv and a-pr for the primary fill */
   --hv-0:oklch(.215 .008 265);--pr-0:oklch(.27 .009 265);--hv-2:oklch(.33 .010 265);--pr-2:oklch(.38 .010 265);--hv-3:oklch(.38 .010 265);--pr-3:oklch(.43 .010 265);--a-hv:oklch(.50 .170 256);--a-pr:oklch(.46 .155 256);
-  /* band hues (DATA-28): 350, 100, 140, 175, 212, 295, 322, 50; b5 and b6 are 40 and 43 degrees from the accent (252, COL-26); b2 and b3 differ in lightness (.90 / .66), so they stay apart under protan and deutan vision (COL-28); caution 72 is 28 from b2; Day caution 62 is 38 from b2 and keeps 3:1 on s2 (2026-12-13) */
   --b1:oklch(.76 .14 350);--b2:oklch(.90 .14 100);--b3:oklch(.66 .15 140);--b4:oklch(.78 .12 175);
   --b5:oklch(.70 .11 212);--b6:oklch(.68 .15 295);--b7:oklch(.79 .14 322);--b8:oklch(.80 .09 50);--on-band:oklch(.15 .004 265)}
-/* ---- tokens: colour, Day */
+/* ---- colour, Day */
 .app[data-theme=day]{color-scheme:light;
-  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--sel-fill:oklch(.985 .002 265);--float:oklch(.985 .002 265);--diag-part:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob:oklch(1 0 0);
-  --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);--inset:oklch(.3 .02 265 / .12);
+  --bg:oklch(.95 .004 265);--s1:oklch(.995 .002 265 / .94);--s1-solid:oklch(.995 .002 265);--s2:oklch(.89 .006 265);--s3:oklch(.985 .002 265);--sel-fill:oklch(.985 .002 265);--float:oklch(.985 .002 265);--diag-part:oklch(.985 .002 265);--well:oklch(.985 .002 265);--trk:oklch(.74 .008 265);--knob-c:oklch(1 0 0);
+  --sep:oklch(.2 .01 265 / .10);--edge:oklch(.58 .010 265);--scrim:oklch(.3 .01 265 / .45);--grid:oklch(.92 .005 265);--grid-zero:oklch(.70 .008 265);
   --text-1:oklch(.18 .004 265);--text-2:oklch(.36 .008 265);--text-3:oklch(.46 .008 265);
   --accent:oklch(.55 .181 255);--accent-fill:oklch(.52 .177 256);--on-accent:oklch(.99 .002 265);
   --caution:oklch(.58 .13 62);--danger:oklch(.54 .19 25);
@@ -87,647 +82,474 @@ body{margin:0}
   --hv-0:oklch(.91 .005 265);--pr-0:oklch(.87 .006 265);--hv-2:oklch(.86 .006 265);--pr-2:oklch(.82 .007 265);--hv-3:oklch(.995 .001 265);--pr-3:oklch(1 0 265);--a-hv:oklch(.48 .164 256);--a-pr:oklch(.44 .15 256);
   --b1:oklch(.52 .17 350);--b2:oklch(.55 .105 100);--b3:oklch(.39 .11 140);--b4:oklch(.50 .09 180);
   --b5:oklch(.47 .08 212);--b6:oklch(.46 .17 295);--b7:oklch(.55 .17 322);--b8:oklch(.50 .09 50);--on-band:oklch(.99 .002 265)}
-
-/* ---- COL-34: the tokens above are inside sRGB at their L and hue (chroma lowered to the sRGB edge). Only Day accent-fill
-   gains 10 % or more chroma in P3 (0.177 to 0.20, 13 %), so only it has a P3 value. */
+/* COL-34: only Day accent-fill gains 10 % or more chroma in P3 */
 @media (color-gamut: p3){.app[data-theme=day]{--accent-fill:oklch(.52 .20 256)}}
 }
 
 @layer base{
 /* ---- base and cabin ambient light (owner decision 2026-12-06; deviation from TELL-01 and TELL-26) */
-.app{width:1333px;height:640px;box-sizing:border-box;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
+.app{width:1333px;height:640px;display:flex;overflow:hidden;position:relative;isolation:isolate;background:var(--bg);color:var(--text-1);
   font-family:"Inter","Inter fallback",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv05" 1,"cv08" 1,"ss03" 1;font-size:var(--fs-body);font-weight:var(--fw-normal);line-height:var(--lh-label);font-synthesis:none;letter-spacing:var(--tr-add);word-spacing:var(--ws-add)}
 .amb{position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 75% at 0% 0%, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100%, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0%, var(--amb-3), transparent 70%)} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
-/* COL-10: the ambient light mixes in OKLab where the browser has gradient colour spaces (Baseline 2024) */
 @supports (background:linear-gradient(in oklab,red,blue)){.amb{background:radial-gradient(60% 75% at 0% 0% in oklab, var(--amb-1), transparent 70%),radial-gradient(55% 70% at 100% 100% in oklab, var(--amb-2), transparent 70%),radial-gradient(40% 50% at 70% 0% in oklab, var(--amb-3), transparent 70%)}} /* highbar-disable-line no-gradient: cabin ambient light, owner decision 2026-12-06 */
 .app[data-side=right]{flex-direction:row-reverse}
 .app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.dlg h2:focus{outline:2px solid var(--accent);outline-offset:2px}
-/* figures: tabular only on number styles (TYPE-15); body text keeps proportional figures */
-.num,.ax,.vnum,.vs,.big,.bchip,.ord,.svgt,.readout b{font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
+.dlg h2:focus,.sheet h2:focus{outline:2px solid var(--accent);outline-offset:2px}
+/* figures: tabular only on number styles (TYPE-15) */
+.num,.ax,.vnum,.lv,.big,.bchip,.ord,.svgt{font-feature-settings:"tnum" 1,"cv05" 1,"cv08" 1,"ss03" 1}
 .ic{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grow{flex:1}.muted{color:var(--text-3)}.sec{color:var(--text-2)}.med{font-weight:var(--fw-medium)}.strong{font-weight:var(--fw-strong)}
 .t-cap{font-size:var(--fs-cap)}.t-head{font-size:var(--fs-head)}
 .hstack{display:flex;align-items:center;gap:var(--sp-control-inset)}
+.col{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0;min-height:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hid{visibility:hidden}
+.stk{display:inline-grid}
+.stk>*{grid-area:1/1}
+.stk>.ghost{visibility:hidden;font-weight:var(--fw-strong)}
+.copy{font-size:var(--fs-body);color:var(--text-1);line-height:var(--lh-body-copy);max-width:64ch;text-wrap:pretty}
+.lead{font-size:var(--fs-body);color:var(--text-2);line-height:var(--lh-body-copy);max-width:64ch;text-wrap:pretty}
+.note,.why{font-size:var(--fs-cap);color:var(--text-2);line-height:var(--lh-note);text-wrap:pretty}
+.why{color:var(--text-3)}
+.app h1,.app h2,.t-head{text-wrap:balance}
+.t-head,.app h1,.app h2,.vnum,.lv,.big{font-variation-settings:"opsz" 32}
+.big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-value) + var(--tr-add));line-height:var(--lh-value)}
+.big.sv{font-size:var(--fs-sub);letter-spacing:calc(var(--tr-sub) + var(--tr-add))}
+.big .u,.num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:var(--sp-tight);letter-spacing:var(--tr-add)}
 }
 
 @layer components{
-/* ---- rail: CarPlay app tiles on the driver's side */
-/* LAYOUT-07: the rail is as wide as its longest label (a label may wrap to 2 lines) plus 12 dp each side */
-.rail{width:fit-content;max-width:calc(120px*var(--fsk));flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:var(--sp-control-inset);overflow-y:auto}
-.tile{width:auto;min-width:calc(72px*var(--fsk));min-height:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-tight);padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-cap);font-weight:var(--fw-medium);line-height:1.15;text-align:center;padding:var(--sp-tight) 0}
-.tile .ib{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;background:transparent}
-.tile .ib .ic{width:20px;height:20px;stroke-width:1.75}
-.tile[aria-current=page]{color:var(--text-1)}
-.tile[aria-current=page] .ib{background:var(--accent-fill);color:var(--on-accent)}
+/* ======== shell: sidebar (a floating glass panel, 10.29.3) ======== */
+.side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:fit-content;max-width:calc(var(--w-side)*var(--fsk));
+  display:flex;flex-direction:column;gap:var(--sp-tight);padding:var(--sp-control-inset) var(--sp-related);border-radius:var(--r-4);background:var(--s1);
+  box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);overflow-y:auto}
+/* the translucent fill turns solid with Reduce transparency or more contrast (no blur: no content passes under the sidebar) */
+@media (prefers-contrast: more),(prefers-reduced-transparency: reduce),(forced-colors: active){.side{background:var(--s1-solid)}}
+.brand{min-height:var(--h-control);padding:0 var(--sp-control-inset);margin-bottom:var(--sp-related);border:0;border-radius:var(--r-2);background:transparent;color:var(--text-1);text-align:start;
+  font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add));line-height:var(--lh-value)}
+.srow{display:flex;align-items:center;gap:var(--sp-control-inset);min-height:var(--h-control);padding:var(--sp-tight) var(--sp-control-inset);border:0;border-radius:var(--r-2);background:transparent;
+  color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);text-align:start;line-height:var(--lh-value);white-space:nowrap}
+.srow .ic{width:var(--ic-side);height:var(--ic-side);stroke-width:1.75;color:var(--text-2)}
+.srow[aria-current=page]{background:var(--sel-fill)}
+.srow[aria-current=page] .ic{color:var(--accent)}
+.app[data-theme=day] .srow[aria-current=page]{box-shadow:0 0 0 1px var(--sep)}
 
-/* ---- main column; regions are open (no fill, no shadow) and separated by one hairline and space (SURF-01, SURF-02) */
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-group);padding:var(--inset-top) var(--inset-win)}
-.head{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-related)}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.head h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
-.card{background:transparent;border-radius:0;box-shadow:none}
-.card.pad{padding:0}
-.screen>.card:not(:last-child),.cols2>.card:not(:last-child){padding-right:var(--sp-panel)}
-.screen>.card+.card,.cols2>.card+.card{border-left:1px solid var(--sep);padding-left:var(--sp-panel)}
-.cols2:has(>.card){gap:0}
+/* ======== main column, toolbar and page ======== */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--sp-related) var(--inset-win) 0 var(--sp-related);position:relative;overflow:hidden}
+.main.tcomp{padding-bottom:var(--sp-control-inset)}
+.main.tscroll{overflow-y:auto;padding-bottom:var(--sp-group)}
+.app[data-side=right] .main{padding-left:var(--inset-win);padding-right:var(--sp-related)}
+.tbar{min-height:var(--h-control);flex-shrink:0;display:flex;align-items:center;gap:var(--sp-control-inset);margin-bottom:var(--sp-group);position:relative;z-index:5}
+.tbar>.menuw{flex:0 1 auto;min-width:0;margin-left:calc(0px - var(--sp-control-inset))}
+/* the EQ title: the preset name, "Edited" and a chevron; it opens the preset menu (the document-title menu of iPadOS 26) */
+.tmenu{display:inline-flex;align-items:center;gap:var(--sp-related);min-height:var(--h-control);max-width:100%;padding:var(--sp-tight) var(--sp-control-inset);border:0;border-radius:var(--r-3);
+  background:transparent;color:var(--text-1);font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add));text-align:start;line-height:var(--lh-value)}
+.tmenu .cname{min-width:0;overflow-wrap:break-word}
+.tmenu .cname.small{font-size:var(--fs-body);line-height:1.05}
+.tbar{max-height:var(--h-control)}
+.tbar .seg>button{padding:2px var(--sp-related)}
+.tmenu .edited{font-size:var(--fs-cap);font-weight:var(--fw-normal);letter-spacing:var(--tr-add);color:var(--text-2);white-space:nowrap}
+.tmenu .edited:empty{display:none}
+.tmenu .ic{width:20px;height:20px;color:var(--text-2)}
+.tmenu[aria-expanded=true]{background:var(--sel-fill)}
+.ttl{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add));line-height:var(--lh-value);white-space:nowrap}
+.page{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-group);overflow-y:auto;padding:var(--sp-tight);margin:calc(0px - var(--sp-tight));padding-bottom:var(--sp-group);
+  animation:pagein var(--dur-page) var(--ease-io)}
+@keyframes pagein{from{opacity:0}to{opacity:1}}
+.main>.gcard,.main>.bcard{animation:pagein var(--dur-page) var(--ease-io)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-panel);align-items:start}
+.colc{display:flex;flex-direction:column;gap:var(--sp-panel);min-width:0}
 
-/* ---- controls: 56 dp pills; segments nest at 4 dp, so the inner radius is 24 */
+/* ======== buttons (capsules, 10.29.4) ======== */
+.btn{min-height:var(--h-control);padding:var(--sp-tight) calc(var(--sp-group) + var(--sp-tight));border:0;border-radius:var(--r-3);background:var(--s2);color:var(--text-1);
+  font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:var(--lh-value);text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-related);white-space:nowrap}
 .btn .ic{width:20px;height:20px}
-.btn{min-height:var(--h-control);min-width:120px;padding:var(--sp-tight) var(--sp-panel);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-related)}
-.btn.pri{border-color:transparent;background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
-.chooser{min-height:var(--h-control);padding:0 var(--sp-control-inset) 0 var(--sp-group);border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2);display:inline-flex;align-items:center;gap:var(--sp-control-inset);font-size:var(--fs-body);font-weight:var(--fw-medium);color:var(--text-1)}
-.chooser .ic{color:var(--text-3)}
-.head .chooser{min-width:0;flex:0 1 auto}
-.chooser>span{min-width:0}
-.btn[disabled]{color:var(--text-3)}
-.head>.btn{min-width:96px}
-.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:2px var(--sp-tight);border-radius:var(--r-4);border:0;box-shadow:inset 0 0 0 1px var(--edge);background:var(--s2)}
-.seg button{min-height:44px;min-width:48px;padding:2px var(--sp-related);border:1px solid transparent;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15}
-.seg button[aria-pressed=true]{background:var(--sel-fill);border-color:var(--text-2);color:var(--text-1)}
-.seg button[disabled]{color:var(--text-3)}
-.sw{display:inline-flex;align-items:center;gap:var(--sp-related);height:48px;padding:0;border:0;background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap}
-.sw .trk{position:relative;width:48px;height:28px;flex-shrink:0;border-radius:var(--r-2);border:1px solid var(--edge);background:var(--trk)}
-.sw .knb{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1)}
-.sw[aria-checked=true],.swrow[aria-checked=true] .sw{color:var(--text-1)}
-.sw[aria-checked=true] .trk,.swrow[aria-checked=true] .trk{border-color:var(--text-1);background:var(--text-1)}
-.sw[aria-checked=true] .knb,.swrow[aria-checked=true] .knb{background:var(--bg);left:22px}
-.round{width:var(--h-control);height:var(--h-control);flex-shrink:0;padding:0;border:1px solid var(--edge);border-radius:50%;background:var(--s2);color:var(--text-1);display:flex;align-items:center;justify-content:center}
-.round[disabled]{opacity:.35}
+.btn.pri{background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
+.btn.dst{color:var(--danger)}
+.btn.pl{background:transparent;color:var(--accent);padding:0 var(--sp-control-inset)}
+.app[data-theme=day] :is(.btn.pl:not([disabled]),.lnk,.li.act:not(.dst):not([disabled]),.mitem.mb:not([disabled]),.toast button:not(.q)){color:var(--a-hv)}
+.btn.tog[aria-pressed=true]{background:var(--sel-fill);box-shadow:inset 0 0 0 2px var(--accent)}
+.btn[disabled],.btn.pri[disabled]{background:var(--s2);color:var(--text-3)}
+.btn.pl[disabled]{background:transparent}
+.ibtn{width:var(--h-control);height:var(--h-control);flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--s2);color:var(--text-1);display:inline-flex;align-items:center;justify-content:center}
+.ibtn[disabled]{color:var(--text-3)}
+.ibtn.ghost,.btn.ghost{visibility:hidden}
+/* pop-up button: the value and an up-down chevron; opens a menu */
+.pop{min-height:var(--h-control);padding:0 var(--sp-control-inset) 0 var(--sp-group);border:0;border-radius:var(--r-3);background:var(--s2);color:var(--text-1);display:inline-flex;align-items:center;gap:var(--sp-related);
+  font-size:var(--fs-body);font-weight:var(--fw-medium);white-space:nowrap;line-height:var(--lh-value)}
+.pop .ic{width:18px;height:18px;color:var(--text-2)}
+.pop[aria-expanded=true]{background:var(--sel-fill)}
+.pop[disabled]{color:var(--text-3)}
+/* text link inside a line (Details, Send again) */
+.lnk{min-height:44px;min-width:48px;margin-block:-12px;padding:0 var(--sp-tight);border:0;background:transparent;color:var(--accent);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
 
-/* ---- graph: pro-audio analyser in a deep well */
-.gcard{flex:1;min-height:0;padding:0 0 calc(28px*var(--fsk)) calc(48px*var(--fsk));position:relative}
-.well{position:relative;width:100%;height:100%;border-radius:var(--r-2);background:var(--well)}
-.well>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
-.ax{position:absolute;font-size:var(--fs-cap);color:var(--text-3);white-space:nowrap}
-/* axis labels and the room for them grow with the font size, so no label is cut at font scale 2.0 (A11Y-13) */
-.ax.y{left:calc(-48px*var(--fsk));width:calc(40px*var(--fsk));text-align:right;transform:translateY(-50%)}
-.ax.x{bottom:calc(-28px*var(--fsk));transform:translateX(-50%)}
-.spec{fill:url(#specfill)}
-.spec-line{fill:none;stroke:var(--spec-edge);stroke-width:2;stroke-linejoin:round;opacity:.9}
-.l-eq{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linejoin:round}
-.l-band{fill:none;stroke-width:2;opacity:.9}
-.f-band{opacity:.18}
-.l-chip,.l-dot{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
-.node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
-.node .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--bc);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
-.node.sel .dot{width:34px;height:34px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
-.node.off .dot,.node[disabled] .dot{background:var(--bco);color:var(--text-1)}
-.over{position:absolute;z-index:3;top:12px;display:flex;align-items:center;gap:var(--sp-group)}
-.lg{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);color:var(--text-2)}
-.lg i{display:block;width:20px;border-top:3px solid var(--text-1)}
-.lg i.chip,.lg i.dot{border-top:2px dotted var(--text-3)}
-.lg i.spec{width:16px;height:12px;border:0;background:var(--spec-top)}
-.readout{display:flex;align-items:baseline;gap:var(--sp-control-inset);white-space:nowrap;font-size:var(--fs-cap);color:var(--text-3)}
-.readout b{font-size:var(--fs-body);color:var(--text-1);font-weight:var(--fw-strong)}
+/* ======== segmented control: the thumb slides on the spring (10.29.4, 10.29.6) ======== */
+.seg{--n:1;--i:0;position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:2px;min-height:var(--h-control);border-radius:var(--r-3);background:var(--s2);isolation:isolate}
+.seg>.thumb{position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n));border-radius:var(--r-3);background:var(--sel-fill);box-shadow:0 0 0 1px var(--dlg-ring);
+  transform:translateX(calc(var(--i)*100%));transition:transform var(--spring-snap)}
+.app[data-theme=day] .seg>.thumb{box-shadow:0 0 0 1px var(--sep),var(--shadow-1)}
+.seg:has(>button:nth-of-type(2)){--n:2}.seg:has(>button:nth-of-type(3)){--n:3}.seg:has(>button:nth-of-type(4)){--n:4}.seg:has(>button:nth-of-type(5)){--n:5}.seg:has(>button:nth-of-type(6)){--n:6}
+.seg:has(>button:nth-of-type(2):is([aria-pressed=true],[aria-selected=true],[aria-current=step])){--i:1}
+.seg:has(>button:nth-of-type(3):is([aria-pressed=true],[aria-selected=true],[aria-current=step])){--i:2}
+.seg:has(>button:nth-of-type(4):is([aria-pressed=true],[aria-selected=true],[aria-current=step])){--i:3}
+.seg:has(>button:nth-of-type(5):is([aria-pressed=true],[aria-selected=true],[aria-current=step])){--i:4}
+.seg:has(>button:nth-of-type(6):is([aria-pressed=true],[aria-selected=true],[aria-current=step])){--i:5}
+.seg:not(:has(>button:is([aria-pressed=true],[aria-selected=true],[aria-current=step])))>.thumb{opacity:0}
+.seg>button{min-height:44px;min-width:48px;padding:2px var(--sp-control-inset);border:0;border-radius:var(--r-3);background:transparent;color:var(--text-2);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:var(--lh-value);white-space:nowrap}
+.seg>button:is([aria-pressed=true],[aria-selected=true],[aria-current=step]){color:var(--text-1)}
+.seg>button[disabled]{color:var(--text-3)}
+.seg.sm>button{font-size:var(--fs-cap)}
+.seg.full{display:grid}
+/* many options (design review): a wrapping row of capsules, no thumb */
+.seg.wrap{display:flex;flex-wrap:wrap;gap:var(--sp-tight)}
+.seg.wrap>.thumb{display:none}
+.seg.wrap>button[aria-pressed=true]{background:var(--sel-fill);box-shadow:0 0 0 1px var(--dlg-ring)}
 
-/* ---- bands and inspector */
-.bcard{height:calc(157px + 150px*(var(--fsk) - 1));flex-shrink:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:var(--sp-panel);padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep)}
-.blist{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(48px*var(--fsk)),auto);gap:var(--sp-related);overflow:auto;align-content:start}
-.bchip{min-height:calc(var(--h-control)*var(--fsk));padding:0 var(--sp-control-inset);gap:var(--sp-related);border:1px solid var(--edge);border-radius:var(--r-1);background:transparent;display:flex;align-items:center;font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
-.bchip .cd{width:14px;height:14px;border-radius:50%;flex-shrink:0}
-.bchip .gv{margin-left:auto;color:var(--text-2)}
-/* COMP-43: a band chip has a 1 px edge and no fill at rest; only the selected chip is filled */
-.bchip.add{border-style:dashed;color:var(--text-2);justify-content:center;gap:var(--sp-related)}
-.bchip.add .ic{width:20px;height:20px}
-.cntline{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:24px}
-.cntrow{display:flex;align-items:center;gap:var(--sp-group);min-height:24px}
-/* the band toolbar link: a 44 px box with negative margins, so the count line keeps its height (A11Y-02) */
-.lnk{position:relative;min-height:44px;min-width:48px;margin-block:-12px;padding:0 var(--sp-tight);border:0;background:transparent;color:var(--text-1);text-decoration:underline;text-underline-offset:3px;font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-.app .btn,.app .seg button{white-space:nowrap}
-.bchip.sel{background:var(--sel-fill);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
-.bchip.off{color:var(--text-3)}
-.insp{display:flex;flex-direction:column;gap:var(--sp-group);min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-related)}
-.vt{min-height:calc(56px*var(--fsk));border-radius:var(--r-2);background:var(--s2);padding:var(--sp-tight) var(--sp-related);display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;column-gap:var(--sp-tight)}
-.vt .vc{display:flex;flex-direction:column;align-items:center;line-height:var(--lh-value);min-width:0}
-.vt .lab{font-size:var(--fs-cap);color:var(--text-3)}
-.vt .round{width:48px;height:48px}
-.insp .head2{font-size:var(--fs-head);font-weight:var(--fw-strong);white-space:nowrap}
-/* the filter type in the band row: caption size, so the row fits at font scale 1.25 (the row holds type, Band on and Delete band) */
-.seg.compact button{padding:0 var(--sp-related);font-size:var(--fs-cap)}
-.over.legend{max-width:60%}
-.vt .vnum{display:flex;flex-wrap:nowrap;justify-content:center;align-items:baseline;column-gap:var(--sp-tight);text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));line-height:var(--lh-value);white-space:nowrap}
-.vt .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:0;letter-spacing:var(--tr-add);white-space:nowrap}
+/* ======== switch: 52 x 32, the knob slides on the spring ======== */
+.sw{position:relative;flex-shrink:0;width:var(--sw-w);height:var(--sw-h);padding:0;margin-block:calc((var(--h-control) - var(--sw-h))/-2);border:0;background:transparent;display:inline-flex;align-items:center;
+  box-sizing:content-box;padding-block:calc((var(--h-control) - var(--sw-h))/2)}
+.sw .trk{position:relative;display:block;width:var(--sw-w);height:var(--sw-h);border-radius:var(--r-2);background:var(--trk);transition:background-color var(--dur-xfade) var(--ease-io)}
+.sw .knb{position:absolute;top:2px;left:2px;width:var(--knob);height:var(--knob);border-radius:50%;background:var(--knob-c);box-shadow:var(--shadow-1);transition:transform var(--spring-snap)}
+.sw[aria-checked=true] .trk,.swrow[aria-checked=true] .trk{background:var(--accent-fill)}
+.sw[aria-checked=true] .knb,.swrow[aria-checked=true] .knb{transform:translateX(calc(var(--sw-w) - var(--knob) - 4px))}
+.sw[disabled] .trk,.swrow[disabled] .trk{opacity:.45}
 
+/* ======== stepper: one capsule, two 52 dp halves and a hairline ======== */
+.stp{display:inline-flex;align-items:center;flex-shrink:0;width:var(--stp-w);height:var(--h-control);border-radius:var(--r-3);background:var(--s2)}
+.stp>button{flex:1;height:100%;padding:0;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);display:flex;align-items:center;justify-content:center}
+.stp>button .ic{width:20px;height:20px}
+.stp>button[disabled]{color:var(--text-3)}
+.stp>i{width:1px;height:var(--sp-group);background:var(--sep);flex-shrink:0}
 
-/* ---- tabs inside a screen: the segmented look, role tab */
-.seg button[aria-selected=true]{background:var(--sel-fill);border-color:var(--text-2);color:var(--text-1)}
-.seg.full{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+/* ======== inset grouped section and rows ======== */
+.sect{display:flex;flex-direction:column;min-width:0}
+.sh{display:flex;align-items:flex-end;gap:var(--sp-related);min-height:calc(var(--lh-cap) + var(--sp-related));padding:0 var(--sp-group) var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
+.sh>h2,.sh>span{flex:1;font-size:inherit;font-weight:inherit}
+.sh>.btn.pl{min-height:44px;margin-block:-12px -8px;padding:0 var(--sp-tight);font-size:var(--fs-cap)}
+.grp{display:flex;flex-direction:column;border-radius:var(--r-3);background:var(--s1);min-width:0}
+.sheet .grp{background:var(--s2)}
+.app[data-theme=day] .sheet{background:var(--bg)}
+.app[data-theme=day] .sheet .grp{background:var(--s1-solid)}
+.sf{padding:var(--sp-related) var(--sp-group) 0;font-size:var(--fs-cap);color:var(--text-2);line-height:var(--lh-note);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-related)}
+.li{position:relative;display:flex;align-items:center;gap:var(--sp-control-inset);min-height:var(--h-row);padding:var(--sp-tight) var(--sp-group);width:100%;border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);
+  font-size:var(--fs-body);font-weight:var(--fw-normal);text-align:start;line-height:var(--lh-label)}
+.li+.li::before,.advb>.advi>.li::before,.advb>.advi>.sub::before,.li+.sub::before,.sub+.li::before{content:"";position:absolute;top:0;left:var(--sp-group);right:0;height:1px;background:var(--sep)}
+.li:has(.ls){min-height:var(--h-row2)}
+/* a number centred in its circle is centred text */
+.ord,.pos,.bchip .cd,.node .dot{text-align:center}
+.lt{flex:1;min-width:0}
+.ls{display:block;font-size:var(--fs-cap);color:var(--text-2);line-height:var(--lh-cap)}
+.lv{color:var(--text-2);white-space:nowrap;text-align:end}
+.lv.v{color:var(--text-1);font-weight:var(--fw-medium)}
+.li>.chev,.li .chev{width:20px;height:20px;color:var(--text-3);flex-shrink:0}
+.li.act{color:var(--accent)}
+.li.act.dst{color:var(--danger)}
+.li[disabled],.li.act[disabled]{color:var(--text-3)}
+.li.stack{flex-direction:column;align-items:stretch;gap:var(--sp-related);padding-block:var(--sp-control-inset)}
+.li>.seg.full{flex:1}
+.sub{position:relative;padding:var(--sp-control-inset) var(--sp-group);display:flex;flex-direction:column;gap:var(--sp-related)}
+/* Advanced: the chevron turns 90 degrees; the rows open in place (grid rows 0fr to 1fr on the smooth spring) */
+.adv .chev{transition:transform var(--spring-snap)}
+.adv[aria-expanded=true] .chev{transform:rotate(90deg)}
+.advb{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--spring-smooth),visibility 0s linear var(--dur-smooth)}
+.advb.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--spring-smooth),visibility 0s}
+.advi{overflow:hidden;min-height:0;display:flex;flex-direction:column}
+.advb.open>.advi{overflow:visible}
+.swrow{cursor:default}
+.swrow .sw{pointer-events:none}
 
-/* ---- screen layout helpers */
-.screen{flex:1;min-height:0;display:flex;gap:0}
-.col{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0;min-height:0}
-.pad{padding:var(--sp-group)}
-.scroll{overflow:auto}
-/* in a scrolling column nothing shrinks: at a large font scale the column scrolls and no row is squeezed */
-.col.scroll>*{flex-shrink:0}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-group)}
+/* ======== menu (grows from its button) ======== */
+.menuw{position:relative;display:inline-flex;min-width:0}
+/* the clear layer under an open menu: an outside tap lands on it and closes the menu; the app under it is inert */
+.mlayer{position:absolute;inset:0;z-index:7}
+.menu{position:absolute;z-index:8;top:calc(100% + var(--sp-related));left:0;min-width:max(100%,calc(260px*var(--fsk)));max-width:min(calc(560px*var(--fsk)),80vw);max-height:calc(640px - 120px);overflow-y:auto;
+  padding:var(--sp-related);border-radius:var(--r-3);background:var(--float);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);display:flex;flex-direction:column;
+  transform-origin:top left;opacity:1;transform:scale(1);transition:opacity var(--spring-smooth),transform var(--spring-smooth)}
+.menu.end{left:auto;right:0;transform-origin:top right}
+.menu.up{top:auto;bottom:calc(100% + var(--sp-related));transform-origin:bottom left}
+#m-preset{min-width:calc(440px*var(--fsk))}
+.menu.end.up{transform-origin:bottom right}
+@starting-style{.menu{opacity:0;transform:scale(var(--menu-from))}}
+.menu.out{opacity:0;transform:scale(var(--menu-from));pointer-events:none;transition-duration:var(--dur-menu)}
+.mitem{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;column-gap:var(--sp-control-inset);min-height:var(--h-row);padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-1);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:start;width:100%}
+.mitem .mname{min-width:0;padding:var(--sp-tight) 0;line-height:var(--lh-label)}
+.mitem .mk svg{width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.mitem[aria-checked=true] .mk svg{visibility:visible}
+.mitem[disabled]{color:var(--text-3)}
+.mmeta{display:block;font-size:var(--fs-cap);color:var(--text-2)}
+.mmeta:empty{display:none}
+.msep{height:1px;margin:var(--sp-tight) var(--sp-control-inset);background:var(--sep)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-tight)}
+.mitem.mb{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:var(--h-control);color:var(--accent);font-size:var(--fs-cap);font-weight:var(--fw-medium);white-space:nowrap}
+.mitem.mb[disabled]{color:var(--text-3)}
 
-/* ---- grouped rows (CarPlay list style) */
-.row{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:var(--sp-tight) 0;border-top:1px solid var(--sep)}
-.row:first-child{border-top:0}
-.row.stack{flex-direction:column;align-items:stretch;gap:var(--sp-tight)}
-.rlbl{flex:1;min-width:0}
-.rsub{font-size:var(--fs-cap);color:var(--text-3)}
-.vs{min-width:104px;text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));white-space:nowrap}
-.vs .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:var(--sp-tight);letter-spacing:var(--tr-add)}
-.kv{display:flex;justify-content:space-between;gap:var(--sp-group);font-size:var(--fs-cap);padding:var(--sp-tight) 0}
-.kv>span:first-child{color:var(--text-3)}
-.note{font-size:var(--fs-cap);color:var(--text-2);max-width:72ch;line-height:var(--lh-copy)}
-.big{font-size:var(--fs-value);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-value) + var(--tr-add))}
-.big .u{font-size:var(--fs-body);font-weight:inherit;color:inherit;margin-left:var(--sp-tight);letter-spacing:var(--tr-add)}
-
-/* ---- radio rows and presets */
-.radio{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:var(--sp-related) 0;border:0;border-top:1px solid var(--sep);background:transparent;text-align:left;color:var(--text-1)}
-.radio:first-child{border-top:0}
-.radio .mk{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:2px solid var(--edge);background:transparent}
-.radio[aria-checked=true] .mk{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 5px var(--bg)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:var(--sp-group);align-items:center;width:100%;min-height:var(--h-row);font-size:var(--fs-body);padding:var(--sp-related) var(--sp-group);border:0;border-radius:var(--r-1);background:transparent;text-align:left;color:var(--text-1)}
-.prow.sel{background:var(--sel-fill);box-shadow:inset var(--sel-bar) 0 0 var(--accent)}
-.thumb{width:180px;height:44px}
-
-/* ---- status marks: shape + word */
-.st{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
-.st svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.st.cau svg{stroke:var(--caution)}.st.dan svg{stroke:var(--danger)}.st.ok svg{stroke:var(--text-2)}
-.st.wait svg{stroke:var(--text-1)}.st.none{color:var(--text-3)}.st.none svg{stroke:var(--text-3)}
-
-/* ---- steps, level bar, microphone positions */
-.steps{list-style:none;margin:0;padding:1px;display:flex;gap:2px;border-radius:var(--r-3);border:1px solid var(--edge);background:var(--s2)}
-.steps li{flex:1}
-.steps button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:var(--sp-related);padding:2px var(--sp-control-inset);border:1px solid transparent;line-height:1.15;border-radius:var(--r-3);background:transparent;color:var(--text-3);font-size:var(--fs-body);font-weight:var(--fw-medium)}
-.steps button.done{color:var(--text-2)}
-.steps button[aria-current=step]{background:var(--sel-fill);border-color:var(--text-2);color:var(--text-1)}
-.ord{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s2)}
-.ord svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s2);overflow:hidden}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--text-2);z-index:1}
-/* level bar as a bullet graph: the target band drawn as a band, the measure a bar 1/3 of its height (DATA-43) */
-.bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--trk)}
-.bar.bullet .fill{top:7px;bottom:7px;border-radius:var(--r-1)}
-.pos{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--fw-strong);background:var(--s2);color:var(--text-2)}
-.pos.done{background:var(--text-1);color:var(--bg)}
-.pos.now{background:var(--sel-fill);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
-
-/* ---- dialog */
-.scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:2}
-.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);padding:var(--sp-panel);display:flex;flex-direction:column;gap:var(--sp-group);background:var(--s2);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2)}
-.inp{min-height:56px;padding:0 var(--sp-group);border-radius:var(--r-1);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
-.l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
-.l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
-.l-2{fill:none;stroke:var(--text-3);stroke-width:2}
-.sig-after{opacity:0;transition:opacity var(--dur-sig) var(--ease-out)}
-.sig-done .sig-after{opacity:1}
-.lg i.meas{border-top:2px dotted var(--text-3)}.lg i.tgt{border-top:2px dashed var(--text-3)}.lg i.drv{border-top:2px solid var(--text-3)}
-
-/* ---- layers */
-/* toast: a slot in the header row, so it never covers a control; only for Undo (STATE-13) */
-.tslot{flex:1 1 0;min-width:0;display:flex;justify-content:flex-start;align-items:center}
-.tline{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0}
-.tlive{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;line-height:var(--lh-label)}
-.toast{display:flex;align-items:center;gap:var(--sp-tight);min-height:44px;padding:0 var(--sp-tight) 0 var(--sp-control-inset);border-radius:var(--r-3);background:var(--float);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-.toast button{min-height:44px;min-width:48px;padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-weight:var(--fw-strong);text-decoration:underline}
-.toast button.q{color:var(--text-2);font-weight:var(--fw-medium);text-decoration:none}
-.toast .tlive{flex:1 1 auto;padding-right:var(--sp-tight);min-width:0}
-.tmsg{display:contents}
-.tslot .st{white-space:normal}
-/* the message stays inside its header slot; its buttons keep their size; the text wraps to at most 2 lines and is never cut (LAYOUT-06, TELL-55) */
-.toast{max-width:100%;min-width:0}.toast button{flex-shrink:0;font-size:inherit}
-/* ---- start view: first open, its error paths, first start after an update (no rail: nothing to control yet) */
-.sw[disabled]{color:var(--text-3)}.sw[disabled] .trk{opacity:.45}
-@media (prefers-reduced-motion: reduce){.app *{transition:none;animation:none}}
-.app[data-motion=reduced] *{transition:none;animation:none}
-
-/* 2026-12-07 audit */
-.railsep{width:56px;height:1px;background:var(--sep);margin:0 auto}
-.prow .muted{font-size:var(--fs-cap)}
-.bchip .cd{width:calc(24px*var(--fsk));height:calc(24px*var(--fsk));display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band)}
-.bchip .cd{background:var(--bc)}
-.bchip.off .cd{background:var(--bco);color:var(--text-1)}
-.bchip .cw{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
-.chipcol{display:flex;flex-direction:column;gap:var(--sp-tight);min-height:0}
-.chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk));flex-shrink:0}
-.tiles{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}
-
-
-/* 2026-12-09 pack 1 (HighBar 13.4.2 audit) */
-/* link lost: chip values are stale (DATA-07) */
-.main.stale .vnum,.main.stale .vs,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv,.main.stale .readout b{color:var(--text-3)}
-/* driving (PLAT-30): bands area becomes the driving panel; preset rows 64 dp */
-/* recently deleted presets: one row each, with Restore */
-.drow{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-row);padding:var(--sp-tight) var(--sp-group);color:var(--text-2)}
-.drow .rlbl{min-width:0}
-.dhead{padding:var(--sp-control-inset) var(--sp-group) var(--sp-tight);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-3);border-top:1px solid var(--sep)}
-.prow[disabled]{color:var(--text-3)}
-
-/* 2026-12-09 pack 2 (HighBar 13.4.2 audit, S3 rows) */
-/* TYPE-20 / TYPE-24: values 1.15; optical size 32 on head, sub, title and value styles */
-.vs,.big{line-height:var(--lh-value)}
-.t-head,.app h1,.app h2,.vnum,.vs,.big,.dname,.head2{font-variation-settings:"opsz" 32}
-/* TYPE-42: dialog bodies and instructions in body size and text-1 */
-.copy{font-size:var(--fs-body);color:var(--text-1);line-height:var(--lh-copy);max-width:64ch}
-/* COMP-06: the reason under the label of an off control; TELL-12 / DATA-41: Example and Entered captions */
-.why{font-size:var(--fs-cap);color:var(--text-3)}
-/* COMP-27: the value in a value tile is a button that opens the number entry */
-.vt .vc{min-height:48px;justify-content:center;padding:0;border:0;border-radius:var(--r-1);background:transparent;color:inherit;font:inherit}
-.vt .vc[disabled]{color:inherit}
-.fhint{font-size:var(--fs-cap);color:var(--text-3)}
-/* DATA-42 / DATA-17: level bar with its number at the end, the limit labels at the marks, and Live */
-.meter{display:flex;align-items:center;gap:var(--sp-group)}
-.meter .bar{flex:1}
-.meter .num{min-width:64px;font-size:var(--fs-head);font-weight:var(--fw-strong);text-align:right}
-.marks{position:relative;height:20px;font-size:var(--fs-cap);color:var(--text-3)}
-.marks span{position:absolute;top:0;transform:translateX(-50%)}
-.live{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
-.live i{display:block;width:8px;height:8px;border-radius:50%;background:var(--text-1)}
-.lg i.spec{background:var(--spec-top)}
-/* MOT-15: no data for 1 s: the last frame fades to text-3 in 200 ms */
-.spec,.spec-line{transition:opacity var(--dur-fade) var(--ease-out)}
-.spec-stale .spec{fill:var(--text-3);opacity:.25}
-.spec-stale .spec-line{stroke:var(--text-3)}
-/* COL-24: unconfirmed band: a caution badge on the handle */
-.node .nbadge{position:absolute;right:-2px;top:-2px;width:20px;height:20px;fill:var(--well);stroke:var(--caution);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-/* SURF-24: graph cautions on an opaque well-coloured plate */
-.plate,.over.legend>.st,.over.legend>.lg{background:var(--well);border-radius:var(--r-1);padding:var(--sp-tight) var(--sp-related)}
-/* LAYOUT-08: status lines in a reserved slot */
-.sline{min-height:28px;display:flex;align-items:center;gap:var(--sp-control-inset);flex-wrap:wrap}
-/* TYPE-42: a status line that carries an instruction is body size */
-.sline .st{font-size:var(--fs-body)}
-/* NAV-43: a control and the reason it is off */
-.offr{display:flex;flex-direction:column;gap:var(--sp-tight)}
-/* recently deleted as a heading (A11Y-16) */
-.app h2.dhead{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-/* COMP-25: dialog field caution and count */
-.fmsg{min-height:20px}
-
-/* COMP-19: a row with a second line (sub or why) is 64 */
-.row:has(.rsub,.why),.radio:has(.rsub,.why),.swrow:has(.rsub,.why){min-height:var(--h-row2)}
-.prow{min-height:var(--h-row2)}
-
-/* 2026-12-09 pack 3 (HighBar 13.4.2 audit, S4 rows) */
-/* MOT-18, MOT-29: dialogs fade in at the dialog duration with an opacity transition; reduced motion removes it */
-.scrim{opacity:1;transition:opacity var(--dur-dialog) var(--ease-out)}
+/* ======== sheet (iPadOS page sheet) and alert ======== */
+.shscrim{position:absolute;inset:0;z-index:20;background:var(--scrim);opacity:1;transition:opacity var(--spring-smooth)}
+@starting-style{.shscrim{opacity:0}}
+.shscrim.out{opacity:0;pointer-events:none;transition-duration:var(--dur-snap)}
+.sheet{position:absolute;z-index:21;left:50%;top:var(--sp-panel);bottom:0;width:min(calc(var(--w-sheet)*var(--fsk)),calc(100% - 2*var(--sp-panel)));display:flex;flex-direction:column;
+  border-radius:var(--r-4) var(--r-4) 0 0;background:var(--s1-solid);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2);transform:translate(-50%,0);transition:transform var(--spring-smooth)}
+@starting-style{.sheet{transform:translate(-50%,100%)}}
+.sheet.out{transform:translate(-50%,100%);transition-duration:var(--dur-snap);transition-timing-function:var(--ease-io);pointer-events:none}
+.shbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--sp-control-inset);min-height:calc(var(--h-control) + var(--sp-group));padding:var(--sp-related) var(--sp-related) 0}
+.shbar>h2{font-size:var(--fs-body);font-weight:var(--fw-strong);text-align:center}
+.shbar>.btn.pl{justify-self:start}
+.shbar>.shr{justify-self:end;display:flex;gap:var(--sp-related)}
+.shbody{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-group) var(--sp-wide) var(--sp-panel);display:flex;flex-direction:column;gap:var(--sp-group)}
+.scrim{position:absolute;inset:0;z-index:30;background:var(--scrim);display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity var(--spring-smooth)}
 @starting-style{.scrim{opacity:0}}
-/* closing: the dialog leaves in --dur-dialog-out (75 % of the way in); the app removes it after that time */
-.scrim.out{opacity:0;transition-duration:var(--dur-dialog-out);transition-timing-function:var(--ease-io)}
-/* MOT-51: the reveal plays in full once per session (and until 10 reveals are stored); later ones use the dialog duration */
-.sig-short .sig-after{transition-duration:var(--dur-dialog)}
-/* SPACE-12: dialog title 32 dp from the top (24 + 8), 12 dp to the body */
-.dlg{padding-top:var(--sp-wide)} /* SPACE-12: the title 32 dp from the top; title and body 12 dp apart in .dhd, the groups 16 dp (SPACE-02: gaps on the parent) */
-/* SURF-21: inner radius inside the dialog */
-.dlg .inp{border-radius:var(--r-field)}
-/* COMP-03 / COMP-08 / COMP-39: one footer: secondary left, primary right, right-aligned, 8 dp, one width */
+.scrim.out{opacity:0;pointer-events:none;transition-duration:var(--dur-dialog-out);transition-timing-function:var(--ease-io)}
+.dlg{width:calc(var(--w-wide)*var(--fsk));max-width:calc(100% - 48px);max-height:calc(100% - 48px);overflow-y:auto;padding:var(--sp-wide) var(--sp-panel) var(--sp-panel);display:flex;flex-direction:column;gap:var(--sp-group);
+  background:var(--float);border-radius:var(--r-4);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-2);transform:scale(1);opacity:1;transition:transform var(--spring-smooth),opacity var(--spring-smooth)}
+@starting-style{.dlg{transform:scale(var(--alert-from));opacity:0}}
+.scrim.out .dlg{transform:scale(1)}
+.dhd{display:flex;flex-direction:column;gap:var(--sp-control-inset)}
+.inp{min-height:56px;padding:0 var(--sp-group);border-radius:var(--r-field);border:1px solid var(--edge);background:var(--bg);color:var(--text-1);font-family:inherit;font-size:var(--fs-body)}
+.rsub{font-size:var(--fs-cap);color:var(--text-2)}
+.fhint{font-size:var(--fs-cap);color:var(--text-3)}
+.fmsg{min-height:20px}
 .foot{display:flex;justify-content:flex-end}
 .foot.start{justify-content:flex-start}
 .fgrid{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-related);align-items:start;max-width:100%}
 .fgrid .btn{width:100%}
 .fcell{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-tight)}
 .fcell .why{text-align:center}
-/* COMP-41: a button keeps its width while its action runs: the longer label holds the width */
-.stk{display:inline-grid}
-.stk>*{grid-area:1/1}
-.stk>.ghost{visibility:hidden}
-/* COMP-42: a switch row: the whole row is the target, label included */
-.swrow{display:flex;align-items:center;gap:var(--sp-group);width:100%;min-height:var(--h-row);padding:var(--sp-tight) 0;border:0;border-top:1px solid var(--sep);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
-.swrow:first-child{border-top:0}
-.swrow .sw{pointer-events:none}
-.swrow[disabled]{color:var(--text-3)}
-.swrow[disabled] .sw{color:var(--text-3)}
-.swrow[disabled] .trk{opacity:.45}
-/* TELL-37: a quiet text button, set apart */
-.tbtn{text-decoration:underline;min-height:48px;padding:var(--sp-tight) var(--sp-group);border:0;border-radius:var(--r-3);background:transparent;color:var(--text-1);font-size:var(--fs-body);font-weight:var(--fw-medium);line-height:1.15;display:inline-flex;align-items:center;gap:var(--sp-related);align-self:flex-start;margin-top:var(--sp-tight)}
-.tbtn[disabled]{color:var(--text-3)}
-/* SURF-30, COL-05: pressed: a solid fill two steps up the ramp and the content 1 dp lower */
-.btn:not(.pri):active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:not([aria-pressed=true]):not([aria-selected=true]):active,.steps button:not([aria-current=step]):active{background:var(--pr-2)}
+
+/* ======== press, hover (two cues on press: a fill step and scale 0.97, SURF-30) ======== */
+.btn,.ibtn,.pop,.stp>button,.seg>button,.srow,.brand,.tmenu,.li,.bchip,.mitem,.vt .vc,.toast button,.lnk,.cchip,.pos{transition:background-color var(--dur-release) var(--ease-out),transform var(--spring-snap)}
+.btn:active,.ibtn:active,.pop:active,.cchip:active{transform:scale(var(--press-scale));transition-duration:0s,var(--dur-snap)}
+.btn:not(.pri):not(.pl):active,.ibtn:active,.pop:active,.stp>button:active,.vt .vc:active,.toast button:active{background:var(--pr-2)}
 .btn.pri:active{background:var(--a-pr)}
-.tbtn:active,.cchip:active,.swrow:active,.radio:active,.bchip:not(.sel):active,.prow:not(.sel):active,.tile:not([aria-current=page]):active .ib{background:var(--pr-0)}
-.seg button[aria-pressed=true]:active,.seg button[aria-selected=true]:active,.steps button[aria-current=step]:active,.bchip.sel:active,.prow.sel:active{background:var(--pr-3)}
-.btn:active,.tbtn:active{padding-top:calc(4px + var(--nudge));padding-bottom:calc(4px - var(--nudge))}
-.seg button:active,.steps button:active{padding-top:calc(2px + var(--nudge));padding-bottom:calc(2px - var(--nudge))}
-.round:active,.bchip:active,.chooser:active,.toast button:active{padding-top:2px}
-/* LAYOUT-22: control labels trim the line box to the cap height */
-@supports (text-box: trim-both cap alphabetic){.btn,.tbtn,.seg button,.steps button,.chooser,.bchip,.toast,.tile{text-box:trim-both cap alphabetic}}
-/* NAV-55: local tabs in the caption size, medium (the rail labels are medium too: strong cuts "Processing" at font size 1.25; NAV-55 partly met) */
-.seg button[role=tab]{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-/* TYPE-22: headings balanced, paragraphs without a one-word last line */
-.app h1,.app h2,.t-head,.head2{text-wrap:balance}
-.copy,.lead,.note,.why{text-wrap:pretty}
-/* TYPE-11 / TYPE-40 / TYPE-14: a copy style for multi-line captions; a strong style per size (one weight step up) */
-.note,.cap-copy{line-height:var(--lh-cap-copy)}
-.copy,.lead{line-height:var(--lh-body-copy)}
-.cap-copy{font-size:var(--fs-cap);color:var(--text-2)}
-.t-cap.strong,.t-cap-s{font-size:var(--fs-cap);font-weight:var(--fw-medium)}
-.t-body-s{font-size:var(--fs-body);font-weight:var(--fw-medium)}
-.t-head-s{font-size:var(--fs-head);font-weight:var(--fw-strong)}
-/* LAYOUT-09: delay values in the sub-value size */
-.big.sv{font-size:var(--fs-sub);letter-spacing:calc(var(--tr-sub) + var(--tr-add))}
-/* DATA-02, TYPE-13: value and unit on one baseline; the unit changes size only, not colour or weight */
-.num .u,.meter .num .u{font-size:var(--fs-cap);font-weight:inherit;color:inherit;margin-left:var(--sp-tight)}
-/* CALM-10: the caution chip at a check button when the question is not asked again */
-.cchip{display:inline-flex;align-items:center;gap:var(--sp-related);min-height:48px;padding:var(--sp-tight) var(--sp-group) var(--sp-tight) var(--sp-control-inset);border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
-.cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* DATA-23 / DATA-18: held values while the link is lost */
-.main.stale .meter .num,.main.stale .kv .num{color:var(--text-3)}
-
-/* 2026-12-09 pack 4 (HighBar 13.4.2 re-audit: Partly and Open rows) */
-/* COMP-40, COL-05: hover is a solid step up the ramp where a pointer can hover (a mouse on the head unit or a desktop review); touch has none */
-@media (hover:hover){.btn:not(.pri):not([disabled]):hover,.chooser:hover,.round:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover,.seg button:not([aria-pressed=true]):not([aria-selected=true]):not([disabled]):hover,.steps button:not([aria-current=step]):hover{background:var(--hv-2)}
+.btn.pl:active,.lnk:active{background:var(--pr-0)}
+.srow:not([aria-current=page]):active,.brand:active,.tmenu:active,.li:is(button):active,.bchip:not(.sel):active,.mitem:active,.cchip:active{background:var(--pr-0)}
+.sheet .li:is(button):active{background:var(--pr-2)}
+.menu .mitem:active{background:var(--pr-3)}
+@media (hover:hover){
+  .btn:not(.pri):not(.pl):not([disabled]):hover,.ibtn:not([disabled]):hover,.pop:not([disabled]):hover,.stp>button:not([disabled]):hover,.vt .vc:not([disabled]):hover,.toast button:hover{background:var(--hv-2)}
   .btn.pri:not([disabled]):hover{background:var(--a-hv)}
-  .tbtn:not([disabled]):hover,.cchip:hover,.swrow:not([disabled]):hover,.radio:not([disabled]):hover,.bchip:not(.sel):hover,.prow:not(.sel):hover,.tile:not([aria-current=page]):hover .ib{background:var(--hv-0)}
-  .seg button[aria-pressed=true]:not([disabled]):hover,.seg button[aria-selected=true]:not([disabled]):hover,.steps button[aria-current=step]:hover,.bchip.sel:hover,.prow.sel:hover{background:var(--hv-3)}}
-/* LAYOUT-09: a value in a list (Volume chain, passive filter) in the heading size, so a pane keeps at most 3 text sizes */
-.vs.vs-list{font-size:var(--fs-head)}
-/* SPACE-13: a settings page is one 720 dp column; the room beside it stays empty */
-/* label above value: each stat takes the full width when 3 do not fit, so a label never breaks inside a word */
-/* two stepper columns while each has room; one column at a large font scale */
-/* the passive plot measures its width in caption sizes: under 30 of them, the minor frequency labels go (A11Y-13) */
-/* the plot gives up height first (to 44 × font scale), then the column scrolls */
+  .btn.pl:not([disabled]):hover,.lnk:hover,.srow:not([aria-current=page]):hover,.brand:hover,.tmenu:not([aria-expanded=true]):hover,.li:is(button):not([disabled]):hover,.bchip:not(.sel):hover,.cchip:hover{background:var(--hv-0)}
+  .sheet .li:is(button):not([disabled]):hover{background:var(--hv-2)}
+  .menu .mitem:not([disabled]):hover{background:var(--hv-3)}}
 
-/* 2026-12-09 round 3 (HighBar 13.4.2 audit, the rest) */
-/* SURF-08 / SURF-28: the Night well is a step lighter than the page (about dE 3 with flare) and has a 1 dp hairline edge */
-/* SURF-08: the well has a 1 px --sep edge in both themes (Day well is dE2000 2.48 from the page) */
-.app[data-theme] .well,.app[data-theme] .diag{border:1px solid var(--sep)}
-/* A11Y-03: the focus ring sits 2 dp outside the edge of every control; scroll areas keep 4 dp of room, so no ring is clipped */
-.chips,.scroll:not(.card){padding:var(--sp-tight);margin:-4px}
-.card.scroll{padding-top:var(--sp-tight);padding-bottom:var(--sp-tight);margin-top:-4px;margin-bottom:-4px}
-.screen>.card.scroll:first-child{padding-left:var(--sp-tight);margin-left:-4px}
-.screen>.card.scroll:last-child{padding-right:var(--sp-tight);margin-right:-4px}
-.chipcol .chips{height:calc((48px*2 + 8px)*var(--fsk) + 8px)}
+/* ======== status marks: shape + word ======== */
+.st{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);line-height:var(--lh-note)}
+.st svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st.cau svg{stroke:var(--caution)}.st.dan svg{stroke:var(--danger)}.st.ok svg{stroke:var(--text-2)}
+.st.wait svg{stroke:var(--text-1)}.st.none{color:var(--text-2)}.st.none svg{stroke:var(--text-3)}
+.sline{min-height:28px;display:flex;align-items:center;gap:var(--sp-control-inset);flex-wrap:wrap}
+.cchip{display:inline-flex;align-items:center;gap:var(--sp-related);min-height:var(--h-control);padding:var(--sp-tight) var(--sp-group) var(--sp-tight) var(--sp-control-inset);border-radius:var(--r-3);border:1px solid var(--caution);background:transparent;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1)}
+.cchip svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:var(--caution);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* 2026-12-12 HighBar 17.2.0 audit */
-/* DATA-29: a direct label at the right end of a line, on a well plate */
+/* ======== header message (toast slot in the toolbar, 10.28 rules) ======== */
+.hslot{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.tslot{flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center}
+.tline{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0}
+.tlive{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;line-height:var(--lh-label)}
+.toast{display:flex;align-items:center;gap:var(--sp-tight);min-height:44px;max-width:100%;min-width:0;padding:0 var(--sp-tight) 0 var(--sp-group);border-radius:var(--r-3);background:var(--float);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);color:var(--text-1);font-size:var(--fs-cap);font-weight:var(--fw-medium)}
+.toast button{flex-shrink:0;min-height:44px;min-width:48px;padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-3);background:transparent;color:var(--accent);font-weight:var(--fw-strong);font-size:inherit}
+.toast button.q{color:var(--text-2);font-weight:var(--fw-medium)}
+.toast button.x{min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.toast button.x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.toast .tlive{flex:1 1 auto;padding-right:var(--sp-tight);min-width:0}
+.tslot .st{white-space:normal}
+.toast{opacity:1;transform:scale(1);transition:opacity var(--spring-smooth),transform var(--spring-smooth)}
+@starting-style{.toast{opacity:0;transform:scale(var(--menu-from))}}
+
+/* ======== graph well, handles, band chips, value tiles ======== */
+.well{position:relative;width:100%;height:100%;border-radius:var(--r-3);background:var(--well);border:1px solid var(--sep)}
+.well>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.g{stroke:var(--grid)}.gz{stroke:var(--grid-zero)}
+.ax{position:absolute;font-size:var(--fs-cap);color:var(--text-3);white-space:nowrap}
+.ax.y{left:calc(-48px*var(--fsk));width:calc(40px*var(--fsk));text-align:right;transform:translateY(-50%)}
+.ax.x{bottom:calc(-28px*var(--fsk));transform:translateX(-50%)}
+.spec{fill:url(#specfill)}
+.spec-line{fill:none;stroke:var(--spec-edge);stroke-width:2;stroke-linejoin:round;opacity:.9}
+.spec,.spec-line{transition:opacity var(--dur-fade) var(--ease-out)}
+.spec-stale .spec{fill:var(--text-3);opacity:.25}
+.spec-stale .spec-line{stroke:var(--text-3)}
+.l-eq{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linejoin:round}
+.l-band{fill:none;stroke-width:2;opacity:.9}
+.f-band{opacity:.18}
+.l-chip,.l-dot{fill:none;stroke:var(--text-3);stroke-width:1.5}
+.l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
+.l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
+.l-2{fill:none;stroke:var(--text-3);stroke-width:2}
+.sig-after{opacity:0;transition:opacity var(--dur-sig) var(--ease-out)}
+.sig-done .sig-after{opacity:1}
+.sig-short .sig-after{transition-duration:var(--dur-dialog)}
+.node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
+.node .dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--bc);color:var(--on-band);box-shadow:0 0 0 2px var(--well)}
+.node.sel .dot{width:40px;height:40px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
+.node.off .dot,.node[disabled] .dot{background:var(--bco);color:var(--text-1)}
+.node .nbadge{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:20px;height:20px;fill:var(--well);stroke:var(--caution);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 var(--sp-tight)}
-/* SURF-31 (2026-12-13): the live well has no inset highlight; "Live" keeps the word and the dot */
-/* LAYOUT-17: pane headings sit on one baseline: one style, one 48 dp line box */
-/* MOT-08: with the system setting, nothing animates (stronger than any transition above) */
-@media (prefers-reduced-motion: reduce){.app[data-theme] *{transition:none;animation:none}}
+.dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
+.lg{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);color:var(--text-2)}
+.lg i{display:block;width:20px;border-top:3px solid var(--text-1)}
+.lg i.meas{border-top:2px dotted var(--text-3)}.lg i.tgt{border-top:2px dashed var(--text-3)}.lg i.drv{border-top:2px solid var(--text-3)}.lg i.dot{border-top:1.5px solid var(--text-3)}
+.live{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2);white-space:nowrap}
+.live i{display:block;width:8px;height:8px;border-radius:50%;background:var(--text-1)}
+.bchip{display:flex;align-items:center;gap:var(--sp-related);min-height:var(--h-control);padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-3);background:var(--s2);font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
+.bchip .cd{width:calc(24px*var(--fsk));height:calc(24px*var(--fsk));border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);background:var(--bc)}
+.bchip .gv{margin-left:auto;color:var(--text-2)}
+.bchip.sel{background:var(--sel-fill);box-shadow:inset 0 0 0 2px var(--accent)}
+.bchip.off{color:var(--text-3)}
+.bchip.off .cd{background:var(--bco);color:var(--text-1)}
+.bchip.add{background:transparent;box-shadow:inset 0 0 0 1px var(--edge);color:var(--accent);justify-content:center;font-weight:var(--fw-medium)}
+.bchip.add .ic{width:20px;height:20px}
+.bchip:has(.cw){position:relative}
+.bchip .cw{position:absolute;right:6px;bottom:2px;width:14px;height:14px;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
+/* value tile: the label and the large value (a button: the number entry) and the stepper capsule beside it */
+.vt{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;min-height:calc(var(--h-control) + var(--sp-related));padding:var(--sp-tight) var(--sp-related) var(--sp-tight) var(--sp-group);border-radius:var(--r-3);background:var(--s1)}
+.vt .vc{flex:1;min-width:0;min-height:var(--h-control);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 var(--sp-tight);margin-left:calc(0px - var(--sp-tight));border:0;border-radius:var(--r-1);background:transparent;color:inherit;font:inherit;line-height:var(--lh-value)}
+.vt .vc[disabled]{color:inherit}
+.vt .lab{font-size:var(--fs-cap);color:var(--text-2)}
+.vt .vnum{display:flex;flex-wrap:nowrap;align-items:baseline;column-gap:var(--sp-tight);font-size:var(--fs-sub);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-sub) + var(--tr-add));line-height:var(--lh-value);white-space:nowrap}
+.vt .u{font-size:var(--fs-body);font-weight:inherit;letter-spacing:var(--tr-add)}
+
+/* ======== meter, steps, positions, pins (Auto-tune, Speakers) ======== */
+.bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s3);overflow:hidden}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--text-2);z-index:1}
+.bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--trk)}
+.bar.bullet .fill{top:7px;bottom:7px}
+.meter{display:flex;align-items:center;gap:var(--sp-group)}
+.meter .bar{flex:1}
+.meter .num{min-width:64px;font-size:var(--fs-head);font-weight:var(--fw-strong);text-align:right}
+.marks{position:relative;height:20px;font-size:var(--fs-cap);color:var(--text-3)}
+.marks span{position:absolute;top:0;transform:translateX(-50%)}
+.ord{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);background:var(--s3)}
+.ord svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.seg.steps>button{display:flex;align-items:center;justify-content:center;gap:var(--sp-related)}
+.seg.steps .ord{width:24px;height:24px;background:transparent;box-shadow:inset 0 0 0 1.5px currentColor}
+.pos{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--fw-strong);background:var(--s3);color:var(--text-2)}
+.pos.done{background:var(--text-1);color:var(--bg)}
+.pos.now{background:var(--sel-fill);color:var(--text-1);box-shadow:inset 0 0 0 3px var(--accent)}
+.pos svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.radio{display:flex;align-items:center;gap:var(--sp-group)}
+.radio .mk{width:24px;height:24px;flex-shrink:0;border-radius:50%;box-shadow:inset 0 0 0 2px var(--edge)}
+.radio[aria-checked=true] .mk{background:var(--accent-fill);box-shadow:inset 0 0 0 7px var(--accent-fill),inset 0 0 0 24px var(--on-accent)}
+.radio .msub{display:block;font-size:var(--fs-cap);color:var(--text-2);font-weight:var(--fw-normal)}
+.qr{width:176px;height:176px;flex-shrink:0;border-radius:var(--r-1);background:var(--qr-light);padding:var(--sp-related)}
+.qr svg{display:block;width:100%;height:100%}
+.qr rect{fill:var(--qr-dark)}
+.livev{border-radius:var(--r-1);padding:0 var(--sp-tight)}
+.cue-a{animation:cue-a var(--dur-cue-fade) var(--ease-out) both;animation-delay:var(--cue-hold)}.cue-b{animation:cue-b var(--dur-cue-fade) var(--ease-out) both;animation-delay:var(--cue-hold)}
+@keyframes cue-a{from{background:var(--sel-fill)}to{background:transparent}}
+@keyframes cue-b{from{background:var(--sel-fill)}to{background:transparent}}
+.wc{display:flex;flex-direction:column}
+.wc .wr{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:var(--sp-control-inset);align-items:center;min-height:var(--h-row);padding:0 var(--sp-group);position:relative}
+.wc .wr+.wr::before{content:"";position:absolute;top:0;left:var(--sp-group);right:0;height:1px;background:var(--sep)}
+.wc .wr>span:not(:first-child){text-align:end}
+.wc .wr.hd{font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
 }
 
 @layer screens{
-/* car diagram (Speakers, Auto-tune step 3) */
-.diag{position:relative;flex:1;min-height:0;border-radius:var(--r-2);background:var(--well);overflow:hidden}
-.stage{position:absolute;left:0;top:50%;width:100%;aspect-ratio:2/1;transform:translateY(-50%)}
+/* ======== EQ: the graph well takes the room; no scroll up to font size 1.3 (10.28) ======== */
+.gcard{position:relative;flex:1 1 0;min-height:0;padding:0 0 0 var(--gut);
+  --hs-bank:0px;--hs0:max(var(--h-control),calc(2*var(--lh-cap)));--hs:calc(var(--hs0) + var(--hs-bank));--hr:20px;
+  --ptop:calc(var(--sp-tight) + var(--hs) + var(--hr));--pbot:max(var(--hr),calc(var(--lh-cap) + var(--sp-tight)/2));--gut:calc(48px*var(--fsk))}
+.tbank .gcard{--hs-bank:calc(var(--sp-tight) + var(--h-control))}
+.gcard>.well{height:100%;min-height:0}
+.gtools{position:absolute;z-index:3;top:var(--sp-tight);left:calc(var(--gut) + var(--sp-related));right:var(--sp-related);display:flex;flex-wrap:nowrap;align-items:flex-start;gap:var(--sp-group)}
+.gtools .legend{flex:1;min-width:0;min-height:var(--hs0);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:var(--sp-tight)}
+.gtools .gtr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-tight)}
+.gtools .mline{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight);min-width:0}
+.gtools .st{line-height:var(--lh-cap)}
+.keyrow{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-group);row-gap:0}
+.cact{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;max-width:100%}
+.cact>.st{flex:0 1 auto;min-width:0}
+.cact>.btn,.cact>.tipw{flex-shrink:0}
+.mplace{display:grid;align-items:center;min-height:var(--h-control)}
+.mplace>*{grid-area:1/1;min-width:0}
+.mplace.on>.mline{visibility:hidden}
+.mplace.off{min-height:0}
+.mplace .tslot{justify-content:flex-start}
+.twell{container-type:size}
+.pclip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.pbox{--ph:calc(100cqh - var(--ptop) - var(--pbot));position:absolute;left:0;right:0;top:calc(var(--ptop) - var(--ph)/8);height:calc(var(--ph)*1.25)}
+.pplot{position:absolute;left:0;right:0;top:var(--ptop);bottom:var(--pbot)}
+.pplot>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.twell>.ax.x{bottom:calc(var(--sp-tight)/2)}
+.twell>.ax.x[style*="transform:none"]{margin-left:var(--sp-related)}
+.twell>.ax.x[style*="translateX(-100%)"]{margin-left:calc(0px - var(--sp-related))}
+/* the unit of the gain axis stands above +12 in the gutter */
+.ax.y.yu{transform:translateY(-150%)}
+/* from font size 1.3 the page scrolls and the plot keeps 300 dp (A11Y-13) */
+.tscroll .gcard{flex:0 0 auto;height:calc(var(--ptop) + 300px + var(--pbot) + 2px)}
+.tscroll .brow{flex-wrap:wrap}
+.tscroll .chipw{flex:1 1 100%}
+.tscroll .tiles{grid-template-columns:minmax(0,1fr)}
+/* from font size 1.5 the toolbar has 2 rows: the title, then the section's controls at the right (LAYOUT-06) */
+.fsh .tbar{max-height:none;flex-wrap:wrap;row-gap:var(--sp-related);justify-content:flex-end}
+.fsh .tbar>.menuw,.fsh .tbar>.ttl{flex:1 1 100%}
+.fsh .tbar>.hslot{flex:1 1 0}
+.fsh .twell>.ax.x.minor{display:none}
+/* the bands area: one hairline, then the chips and the band's switches; then the 3 value tiles */
+.bcard{flex-shrink:0;display:flex;flex-direction:column;gap:var(--sp-related);padding-top:var(--sp-control-inset);border-top:1px solid var(--sep);
+  --chipw:calc(2*var(--sp-control-inset) + 24px*var(--fsk) + 2*var(--sp-related) + 6.1*var(--fs-body))}
+.brow{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
+.chipw{flex:1 1 0;min-width:0}
+.chips{display:flex;flex-wrap:nowrap;gap:var(--sp-related);overflow-x:auto;overflow-y:hidden;height:calc(var(--h-control) + 2*var(--sp-tight));padding:var(--sp-tight);margin:calc(0px - var(--sp-tight))}
+/* whole chips only (10.28): the row is as wide as the chips that fit */
+@supports (width:round(down,100px,7px)){.chips{width:calc(round(down,100% + var(--sp-related),var(--chipw) + var(--sp-related)) - var(--sp-related) + 2*var(--sp-tight))}}
+.chips>.bchip{flex:0 0 var(--chipw);width:var(--chipw);min-height:0;height:var(--h-control)}
+.bsw{margin-left:var(--sp-related);display:inline-flex;align-items:center;gap:var(--sp-control-inset);white-space:nowrap;color:var(--text-1);font-size:var(--fs-body)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-control-inset)}
+.tvhead .vt .vnum{font-size:var(--fs-head);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
+.tvhead .vt .u{font-size:var(--fs-cap)}
+.main.stale .vnum,.main.stale .lv,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv{color:var(--text-3)}
+.abline{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-control)}
+.abline>.t-head{flex:1;font-weight:var(--fw-strong)}
+
+/* ======== Presets ======== */
+.prow{display:grid;grid-template-columns:minmax(0,1fr) calc(120px*var(--fsk)) auto;align-items:center;column-gap:var(--sp-group)}
+.prow.sel{background:var(--sel-fill)}
+.prow .pname{display:flex;align-items:center;gap:var(--sp-related);min-width:0}
+.prow .pname .ic{width:18px;height:18px;color:var(--text-2)}
+.pthumb{width:100%;height:36px}
+.phd{display:flex;align-items:center;gap:var(--sp-related);min-height:var(--h-control);padding:0 var(--sp-group)}
+.phd>h2{font-size:var(--fs-head);font-weight:var(--fw-strong)}
+.pfind{display:flex;flex-direction:column;gap:var(--sp-tight)}
+
+/* ======== Speakers: the car with its front at the top ======== */
+.spk{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--sp-panel);flex:1;min-height:0}
+.diag{position:relative;height:100%;aspect-ratio:1/2;max-height:100%;border-radius:var(--r-3);background:var(--s1);overflow:hidden;touch-action:none}
+.stage{position:absolute;inset:var(--sp-group)}
 .stage>svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.cab{fill:var(--s1);stroke:var(--text-3);stroke-width:2}.dv{stroke:var(--sep);stroke-width:2}
+.spkcol{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:var(--sp-panel);padding:var(--sp-tight);margin:calc(0px - var(--sp-tight))}
 .car-body{fill:var(--s2);stroke:var(--text-3);stroke-width:1.5}
-.car-wheel{fill:var(--trk)}
 .car-glass{fill:var(--trk);opacity:.6}
-.car-int{fill:var(--s1);stroke:var(--sep);stroke-width:1}
+.car-int{fill:var(--s1-solid);stroke:var(--sep);stroke-width:1}
 .car-trim{fill:var(--diag-part);stroke:var(--sep);stroke-width:1}
 .car-seat{fill:var(--diag-part);stroke:var(--text-3);stroke-width:1}
 .car-seam{fill:none;stroke:var(--sep);stroke-width:1.5}
 .car-wheel-s{fill:none;stroke:var(--text-2);stroke-width:3;stroke-linecap:round}
 .field{fill:none;stroke:var(--text-2);stroke-width:2}
 .field-dot{fill:var(--text-1)}
-.seat{fill:var(--s2);stroke:var(--text-3)}.head{fill:none;stroke:var(--text-2);stroke-width:2;stroke-dasharray:3 3}
 .svgt{fill:var(--text-3);font-size:var(--fs-cap);font-family:inherit}
-.pin{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.seat{fill:var(--s2);stroke:var(--text-3)}.dv{stroke:var(--sep);stroke-width:2}
+.pin{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
 .pin i{display:block;border-radius:50%;background:var(--text-2)}
-.pin.R i{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}
+.pin.R i{border-radius:0}
 .pin.S i{border-radius:0;background:var(--text-1)}
 .pin.sel i{box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .pin .dly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed var(--text-1);pointer-events:none}
 .pin .dly.off{opacity:.35}
-.key{display:flex;gap:var(--sp-group);font-size:var(--fs-cap);color:var(--text-2)}
-.key span{display:inline-flex;align-items:center;gap:var(--sp-related)}
-.key i{display:block;width:12px;height:12px;border-radius:50%;background:var(--text-2)}
-.key i.R{background:var(--text-2);border-radius:0;transform:rotate(45deg) scale(.86)}.key i.S{border-radius:0;background:var(--text-1)}
-.key i.H{background:transparent;border:2px solid var(--text-2)}
-.key i.D{background:transparent;border:2px dashed var(--text-1)}
+/* the sound image: a 48 dp handle on the rings; dragging it sets fade (up = front) and balance (right = right) */
+.img{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
+.img i{display:block;width:16px;height:16px;border-radius:50%;background:var(--accent-fill);box-shadow:0 0 0 3px var(--well)}
+.pininfo{position:absolute;left:var(--sp-related);right:var(--sp-related);bottom:var(--sp-related);padding:var(--sp-related) var(--sp-control-inset);border-radius:var(--r-1);background:var(--float);font-size:var(--fs-cap);color:var(--text-1);box-shadow:0 0 0 1px var(--dlg-ring)}
+.pfwell{height:calc(120px*var(--fsk));margin:0 0 calc(28px*var(--fsk)) calc(56px*var(--fsk));width:auto;container-type:inline-size;font-size:var(--fs-cap)}
+@container (width < 30em){.ax.minor{display:none}}
+.sheet .gcard .well{container-type:inline-size}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(160px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-group)}
 
-/* start view, Car setup */
-.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--inset-top) var(--inset-win)}
+/* ======== start view ======== */
+.start{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--sp-group) var(--inset-win)}
 .start-in{width:var(--w-form);max-width:100%;display:flex;flex-direction:column;gap:var(--sp-control-inset)}
 .start h1{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
-.lead{font-size:var(--fs-body);color:var(--text-2);max-width:64ch}
-.setcol{max-width:calc(var(--w-form)*var(--fsk))}
-/* LAYOUT-31: Display rows in labelled groups; the label is the gallery .dhead, aligned with the rows, the first row under it has no hairline */
-.setcol .grp{gap:0}
-.setcol .grp .dhead{margin:0;padding:var(--sp-panel) 0 var(--sp-related);border-top:0}
-.setcol .grp:first-child .dhead{padding-top:0}
-.setcol .dhead+.row,.setcol .dhead+.swrow{border-top:0}
-.pfwell{container-type:inline-size;font-size:var(--fs-cap)}
-.col.scroll>.pfwell{flex-shrink:1;min-height:calc(44px*var(--fsk))}
-@container (width < 30em){.ax.minor{display:none}}
-.pfcol{flex:1 1 calc(320px*var(--fsk));min-width:0}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(200px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-panel)}
-.phead{min-height:var(--h-control);display:flex;align-items:center}
-}
-
-/* Contrast "More" (COL-19): text 2 takes text 1, muted takes text 2, edges one step; Text spacing "Wider" (A11Y-35). Set under Car setup, Display. */
-.app[data-contrast=more][data-theme=night]{--text-2:var(--text-1);--text-3:oklch(.80 .005 265);--edge:oklch(.66 .010 265)}
-.app[data-contrast=more][data-theme=day]{--text-2:var(--text-1);--text-3:oklch(.36 .008 265);--edge:oklch(.48 .010 265)}
-.app[data-text=wider]{--lh-copy:1.74;--lh-label:1.4;--lh-note:1.74;--lh-cap-copy:calc(1.65rem*var(--fsk));--lh-body-copy:calc(1.95rem*var(--fsk));--tr-add:.06em;--ws-add:.08em}
-/* Widest = WCAG 1.4.12: line height 1.5 x the size on labels and more on copy, letter +0.12 em, word +0.16 em; line height 2.0 is not reached (fixed 48 dp rows and the 133 dp bands area) */
-.app[data-text=widest]{--lh-copy:1.8;--lh-label:1.5;--lh-note:1.8;--lh-cap-copy:calc(1.6875rem*var(--fsk));--lh-body-copy:calc(2.025rem*var(--fsk));--tr-add:.12em;--ws-add:.16em}
-.wc{display:flex;flex-direction:column}
-.wc .wr{display:grid;grid-template-columns:1fr repeat(3,112px);gap:var(--sp-control-inset);align-items:center;min-height:48px;border-top:1px solid var(--sep)}
-.wc .wr>span:not(:first-child){text-align:end}
-.wc .wr.hd{border-top:0;font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
-.wc .wr>span:first-child{display:flex;flex-direction:column;min-width:0}
-
-/* ---- review 2026-12-12 */
-/* Tune: the source, its key, the cautions and the spectrum controls in a line above the well; nothing covers the curve */
-.gcard{display:flex;flex-direction:column;gap:var(--sp-related)}
-.gcard>.well{flex:1;height:auto;min-height:calc(88px*var(--fsk))}
-.gtools{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sp-related) var(--sp-group)}
-.gtools .legend{flex:1;min-width:min(100%,270px);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight)}
-.gtools .gtr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-tight)}
-.gtools .plate{background:transparent;padding:0}
-/* a band chip: the caution triangle after the value, in the bottom-right corner under the text line (digits have no descenders), so the badge and the value keep one baseline (LAYOUT-17); a handle: the triangle above it */
-.bchip:has(.cw){position:relative}
-.bchip .cw{position:absolute;right:3px;bottom:2px;width:14px;height:14px}
-.node .nbadge{right:auto;left:50%;top:-22px;transform:translateX(-50%)}
-/* the header A/B keeps its room while the driving panel shows the large one: Save does not move */
-/* the reason of the off Review step sits under that step */
-.stepwhy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:24px;margin-top:-8px}
-.stepwhy>*{grid-column:4;text-align:center}
-/* an off button: a quiet edge and a muted label, so it does not look like the buttons that act */
-.btn[disabled]{border-color:var(--sep)}
-/* the car drawing at one of 3 fixed sizes, the largest that fits (ICON-23): 480, 600 or 720 px wide */
-.diag{container-type:size}
-.stage{left:50%;width:480px;transform:translate(-50%,-50%)}
-@container (min-width:600px) and (min-height:300px){.stage{width:600px}}
-@container (min-width:720px) and (min-height:360px){.stage{width:720px}}
-.pos svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* "More below": the cue under a region that scrolls */
-.more{display:flex;align-items:center;gap:var(--sp-tight);min-height:24px;border-top:1px solid var(--sep);font-size:var(--fs-cap);color:var(--text-2)}
-.more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.more button{min-height:44px;margin:-10px 0;padding:0 var(--sp-tight);border:0;background:transparent;color:var(--text-1);font:inherit;font-weight:var(--fw-medium);text-decoration:underline}
-
-/* 2026-12-12 intuitiveness pass (HighBar 17.2.0) */
-/* COMP-35: a toggletip opens on a tap or Enter and closes on Escape, on a second tap or on a tap elsewhere; NAV-10: the detail is the second and last level */
-.tipw{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
-.tip{min-width:44px;min-height:44px;margin-block:-10px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-1);background:transparent;color:var(--text-2)}
-.tip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.tip[aria-expanded=true]{color:var(--text-1);background:var(--s2)}
-/* SURF-04: a floating layer, so it has the small shadow and the ring; above the well labels (.over is 3) */
-.tipbox{position:absolute;z-index:5;top:calc(100% + 4px);left:0;width:max-content;max-width:min(42ch,70vw);padding:var(--sp-control-inset) var(--sp-group);border-radius:var(--r-1);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);font-size:var(--fs-cap);font-weight:var(--fw-normal);line-height:var(--lh-copy);color:var(--text-1);white-space:normal;text-align:left;text-decoration:none}
-.tipbox.end{left:auto;right:0}
-.tipbox.up{top:auto;bottom:calc(100% + 4px)}
-.lnk[aria-expanded=true]{text-decoration-thickness:2px}
-/* NAV-11, NAV-62: Basic says how many controls it hides; Display lists them by task */
-.hidn{display:inline-flex;align-items:center;gap:var(--sp-related);flex-shrink:0;font-size:var(--fs-cap);color:var(--text-2);white-space:nowrap}
-.hlist{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:var(--sp-group);row-gap:var(--sp-tight);padding:var(--sp-tight) 0 var(--sp-control-inset);font-size:var(--fs-cap);color:var(--text-2)}
-.hlist dt{font-weight:var(--fw-medium);color:var(--text-1)}.hlist dd{margin:0}
-.radio .msub{display:block;font-size:var(--fs-cap);color:var(--text-2);font-weight:var(--fw-normal)}
-@media (hover:hover){.tip:hover{background:var(--hv-0);color:var(--text-1)}}
-.tip:active{background:var(--pr-0)}
-.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* the info button's 44 px target reaches into the gaps beside it, never onto a neighbour (A11Y-02); the band toolbar keeps its width at font scale 1.25 */
-.insp .tipw{margin-inline:-8px}
-/* preset dropdown (owner 2026-12-12): a menu in place of the jump to Presets; a floating layer with the small shadow and the ring (SURF-04) */
-.menuw{position:relative;display:inline-flex;min-width:0}
-.head .menuw{flex:0 1 auto}
-.menuw .chooser{max-width:100%}
-.chooser[aria-expanded=true]{background:var(--sel-fill)}
-.menu{position:absolute;z-index:6;top:calc(100% + 4px);left:0;min-width:max(100%,calc(360px*var(--fsk)));max-width:min(calc(560px*var(--fsk)),80vw);max-height:calc(100vh - 120px);overflow-y:auto;padding:var(--sp-related);border-radius:var(--r-2);background:var(--s2);box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);display:flex;flex-direction:column}
-.mitem{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-control-inset);min-height:var(--h-row);padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-1);background:transparent;color:var(--text-1);font-size:var(--fs-body);text-align:left}
-.mitem .mname{min-width:0;padding:var(--sp-tight) 0;line-height:var(--lh-label)}
-.mitem .mk svg{width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
-.mitem[aria-checked=true] .mk svg{visibility:visible}
-.mitem[aria-checked=true] .mname{font-weight:var(--fw-medium)}
-.mitem:active{background:var(--pr-2)}
-.msep{height:1px;margin:var(--sp-tight) var(--sp-control-inset);background:var(--sep)}
-@media (hover:hover){.mitem:hover{background:var(--hv-2)}}
-.mitem[disabled]{color:var(--text-3)}.mitem[disabled]:active{background:transparent}
-
-/* header stability (owner 2026-12-13): the chooser has a fixed width and Save keeps the width of its widest label in the strong weight, so no control moves when the state changes (NAV-43, COMP-41) */
-.head .menuw{flex:0 0 auto;width:calc(var(--fsk) * 300px)}
-.head .menuw .chooser{width:100%}
-.chooser .cname{flex:1 1 auto;min-width:min-content;text-align:start;line-height:var(--lh-value);overflow-wrap:break-word}
-.chooser .muted{flex-shrink:0;margin-left:0}
-.stk>.ghost{font-weight:var(--fw-strong)}
-.why.hid,.rsub.hid{visibility:hidden}
-
-/* 10.26: places kept by invisible twins (NAV-43) */
-.sw.ghost,.btn.ghost{visibility:hidden}
-.seg>button.ghost,.seg.ghost{visibility:hidden}
-.tiles>.sw.ghost{grid-column:4}
-/* Tune with Linked/Front/Rear (both views) and font size 1.2 or more: the chooser takes the room left and Revert keeps its room
-   (as the app; 10.26). No reserved message line (owner 2026-12-13, LAYOUT-14): the message goes to its place in the screen */
-.head.hbig .menuw{flex:1 1 0;min-width:min-content;width:auto}
-/* LAYOUT-06 (2026-12-13): the chooser is never narrower than its longest word, the state word and the chevron; the name wraps only
-   between words. From font size 1.5 the header has 2 rows: the chooser and Revert, then A/B, the view and Save at the end */
-.head .menuw .chooser{min-width:min-content}
-.head.h2{flex-wrap:wrap;justify-content:flex-end;row-gap:var(--sp-related)}
-.hbr{flex-basis:100%;height:0}
-.hslot{flex:1 1 0;min-width:0;display:flex}
-/* a message place (LAYOUT-14, 2026-12-13). .mplace: the message takes the place of an always-present line (Tune: the spectrum key;
-   Speakers: the key under the drawing); the line keeps its room unseen, so nothing moves. .mrowp: the message takes the free end of
-   an always-present 48 dp row (Loudness and Car setup tabs, the Presets heading); Auto-tune: columns 1 and 2 of the step reasons row,
-   which is 48 dp high from font size 1.2 */
-.mplace{display:grid;align-items:center;min-height:var(--h-control)}
-.mplace>*{grid-area:1/1;min-width:0}
-.mplace.on>.mline{visibility:hidden}
-.mplace.off{min-height:0}
-.mrowp{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
-.mrowp>.tslot{min-height:var(--h-control)}
-.stepwhy.mhost{min-height:var(--h-control)}
-.stepwhy>.mc12{grid-column:1 / 3;display:flex;text-align:start}
-/* Basic: the count keeps the room of A, B and Bypass, so the view switch moves nothing in the header (10.26) */
-.hidw{flex-shrink:0}
-.hidw>.hidn{align-self:center;justify-self:end}
-.spg{padding:0;box-shadow:none;margin-left:calc(2px - var(--sp-control-inset))}
-/* a larger font size takes the chip inset and gap down one step, so frequency and gain both fit (DATA-45, as the app) */
-.bchip{padding:0 calc(var(--sp-control-inset) - 16px*(var(--fsk) - 1));gap:calc(var(--sp-related) - 16px*(var(--fsk) - 1))}
-/* 10.26: 4 px side padding, so type, Band on and Delete band fit in one row in Full at font scale 1.25 */
-.seg.compact button{padding:0 var(--sp-tight);min-width:44px}
-/* one value column for the HK amp rows: "Rear 9", "Centre" and "38 of 63" keep the steppers in place (NAV-43) */
-.vs.vs-hk{min-width:calc(144px*var(--fsk))}
-.insp>.hstack{gap:var(--sp-related)}
-.insp .tipw{margin-inline:0 -24px}
-/* the key wraps by item, never inside one ("Mark size: level" on one line), as the app (A11Y-13) */
-.key{flex-wrap:wrap;row-gap:var(--sp-tight)}.key span{white-space:nowrap}
-.insp .btn{gap:var(--sp-related)}
-
-/* ---- 2026-12-13 fix pass (fix spec of the 2026-12-13 audits); unlayered, as the blocks above ---- */
-/* SPACE-02: the preset row name and its state: the gap is on the parent */
-.pname{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-control-inset);min-width:0}
-/* floating layers on the float fill (COL-01), with the ring in both themes (SURF-28) */
-.menu,.tipbox{background:var(--float)}
-@media (hover:hover){.toast button:hover,.mitem:hover{background:var(--hv-3)}}
-.toast button:active,.mitem:active{background:var(--pr-3)}
-/* MOT-05: menu and toggletip fade in and out in 150 ms; the leaving layer takes no input */
-.menu,.tipbox{opacity:1;transition:opacity var(--dur-menu) var(--ease-out)}
-@starting-style{.menu,.tipbox{opacity:0}}
-.menu.out,.tipbox.out{opacity:0;pointer-events:none;transition-timing-function:var(--ease-io)}
-/* MOT-25: a closing dialog takes no input */
-.scrim.out{pointer-events:none}
-/* MOT-23: the pressed fill shows at once and returns in 120 ms on ease-out */
-.btn,.chooser,.round,.vt .vc,.toast button,.seg button,.steps button,.tbtn,.cchip,.swrow,.radio,.bchip,.prow,.tile .ib,.mitem,.tip,.lnk{transition:background-color var(--dur-release) var(--ease-out)}
-.btn:active,.chooser:active,.round:active,.vt .vc:active,.toast button:active,.seg button:active,.steps button:active,.tbtn:active,.cchip:active,.swrow:active,.radio:active,.bchip:active,.prow:active,.tile:active .ib,.mitem:active,.tip:active{transition-duration:0s}
-/* TYPE-11: the note style (15 sp, line height 1.5) for toggletips, notes and status sentences */
-.note,.tipbox{font-size:var(--fs-cap);line-height:var(--lh-note)}
-.st{line-height:var(--lh-note)}
-/* the header message: an icon-only Close (spoken "Close") gives the text the room */
-.toast button.x{min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
-.toast button.x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-/* Tune key: one row of keys (spectrum, Total, sound chip) above the reserved caution line */
-.keyrow{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-group);row-gap:var(--sp-tight)}
-.lg i.chip,.lg i.dot{border-top:2px solid var(--text-3);width:20px}
-.lg i.tot{border-top:3px solid var(--text-1)}
-/* DATA-29: the sound chip curve and the passive "Label value" curve are solid, thinner, in text 3, with a direct label */
-.l-chip,.l-dot{stroke-dasharray:none;stroke-width:1.5}
-.dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
-/* menu: a row of the preset and its "Load to B" (Full) */
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-tight)}
-.mitem.mb{display:inline-flex;grid-template-columns:none;align-items:center;justify-content:center;min-width:var(--h-control);padding:0 var(--sp-control-inset);font-size:var(--fs-cap);font-weight:var(--fw-medium);text-decoration:underline;white-space:nowrap}
-.mitem.mb[disabled]{text-decoration:none}
-/* a value that opens the number entry: a button with the value style */
-.vs.vbtn{min-height:var(--h-control);padding:0;border:0;border-radius:var(--r-1);background:transparent;color:inherit;font-family:inherit;line-height:var(--lh-value)}
-.vs.vbtn:active{background:var(--pr-0)}
-@media (hover:hover){.vs.vbtn:not([disabled]):hover{background:var(--hv-0)}}
-.vs.vbtn[disabled]{color:inherit}
-/* DATA-40: a changed live value: a neutral fill that stays 1.1 s and then fades in 400 ms (two names, so each change starts it again) */
-.cue-a{animation:cue-a var(--dur-cue-fade) var(--ease-out) both;animation-delay:var(--cue-hold)}.cue-b{animation:cue-b var(--dur-cue-fade) var(--ease-out) both;animation-delay:var(--cue-hold)}
-@keyframes cue-a{from{background:var(--sel-fill)}to{background:transparent}}
-@keyframes cue-b{from{background:var(--sel-fill)}to{background:transparent}}
-.livev{border-radius:var(--r-1);padding:0 var(--sp-tight)}
-/* QR code (COL-37): light modules at L .88 in Night */
-.qr{width:176px;height:176px;flex-shrink:0;border-radius:var(--r-1);background:var(--qr-light);padding:var(--sp-related)}
-.qr svg{display:block;width:100%;height:100%}
-.qr rect{fill:var(--qr-dark)}
-.dhd{display:flex;flex-direction:column;gap:var(--sp-control-inset)}
-/* a Display setting with a changed mark and a Reset (COMP-28); both keep their room */
-.setrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:var(--sp-group)}
-.setrow .tbtn{margin-top:0;align-self:center}
-.tbtn.ghost{visibility:hidden}
-/* Auto-tune: the off reasons under the Measure and Review steps */
-.stepwhy>.c3{grid-column:3}.stepwhy>.c4{grid-column:4}
-/* HK amp: the wait line with its time, Read again and the end state, in one reserved block */
-.hkwait{display:flex;flex-direction:column;align-items:flex-start;row-gap:var(--sp-related);min-height:calc(2*var(--lh-note)*var(--fs-cap) + var(--h-control) + var(--sp-related) + 2*var(--sp-related));padding:var(--sp-related) 0}
-/* Presets: the search field and the bottom bar */
-.pfind{display:flex;flex-direction:column;gap:var(--sp-tight)}
-.pbar{display:flex;flex-wrap:wrap;gap:var(--sp-related);border-top:1px solid var(--sep);padding-top:var(--sp-control-inset)}
-/* MOT-08, MOT-09: reduced motion and the system setting stop every transition and animation above (same weight as .tile:active .ib, and later) */
-@media (prefers-reduced-motion: reduce){.app[data-theme][data-side] *{transition:none;animation:none}}
-.app[data-motion=reduced][data-theme] *{transition:none;animation:none}
-/* HK amp: "Sent, not confirmed" under the value until the amp reads it back (J6); its line keeps its room */
-.vsub{display:block;font-size:var(--fs-cap);font-weight:var(--fw-normal);letter-spacing:var(--tr-add);line-height:var(--lh-label);color:var(--text-3)}
-.vsub.hid{visibility:hidden}
-/* the preset menu: the state under the name, so a long name keeps its width */
-.mitem{grid-template-columns:24px minmax(0,1fr)}
-.mmeta{display:block}
-.mmeta:empty{display:none}
-.menu{min-width:max(100%,calc(440px*var(--fsk)))}
-.col.scroll>.pfwell{min-height:calc(72px*var(--fsk))}
-/* the reason under Measure (level step) wraps inside the button width and keeps 2 lines, so no button moves (J4) */
-.fcell>.why.lw{width:0;min-width:100%;min-height:calc(2*var(--lh-label)*var(--fs-cap))}
-/* the spectrum source and Hold in the caption size, as the tab rows: with equal segment widths (COMP-15) the cautions beside them keep one line at font scale 1.25 */
-.gtr .seg button{font-size:var(--fs-cap)}
-.chooser .cname.small{font-size:var(--fs-cap)}
-/* a reserved line that is empty in this state keeps its room (NAV-43) */
-.hid{visibility:hidden}
-/* the HK amp wait text keeps 2 lines, so Read again does not move at the end state */
-.hkwait>.st{min-height:calc(2*var(--lh-note)*var(--fs-cap))}
-
-/* ---- 2026-12-14: the head unit as the owner sees it, and Tune takes the room (owner, head-unit photos at font size 1.25) ---- */
-/* the review frame: the 1333 × 800 dp panel; the FYT status bar (67 dp) and dock (93 dp) are the system's (PLAT-33), around the app area */
+/* ======== the review frame: the 1333 x 800 dp panel; the FYT status bar (67 dp) and dock (93 dp) are the system's (PLAT-33), around the app area ======== */
 .hu{--hu-bar:oklch(.04 .002 265);--hu-ink:oklch(.93 .003 265);--hu-ink2:oklch(.78 .005 265);--hu-tile:oklch(.24 .006 265);--hu-top:67px;--hu-app:640px;--hu-dock:93px;--hu-ic:28px;--hu-tile-s:60px;--hu-t1:1.5rem;--hu-t2:1.125rem;
   --hu-gap:24px;--hu-gap-s:8px;--hu-r:18px;--hu-fw:560;--hu-fw-n:450;
   width:1333px;height:800px;display:grid;grid-template-rows:var(--hu-top) var(--hu-app) var(--hu-dock);background:var(--hu-bar);color:var(--hu-ink);font-weight:var(--hu-fw-n);
@@ -740,338 +562,167 @@ body{margin:0}
 .hu-t2{font-size:var(--hu-t2);color:var(--hu-ink2)}
 .hu-dock{display:flex;align-items:center;justify-content:center;gap:var(--hu-gap)}
 .hu-dock i{width:var(--hu-tile-s);height:var(--hu-tile-s);border-radius:var(--hu-r);background:var(--hu-tile)}
-/* Tune up to font size 1.3 (.tcomp): no scroll; the graph well takes the room the 2 band rows leave. The spectrum row is at the top of the
-   well, above the plot; it has one height for the font size and the car (2 caption lines or a control; one more row for Linked/Front/Rear
-   and for the sound chip reason), so the plot never moves */
-.gcard{--lh-cap:calc(1.25rem*var(--fsk));--hs-bank:0px;--hs-chip:0px;--hs0:max(var(--h-control),calc(2*var(--lh-cap)));--hs:calc(var(--hs0) + var(--hs-bank) + var(--hs-chip));--hr:20px;
-  --ptop:calc(var(--sp-tight) + var(--hs) + var(--hr));--pbot:max(var(--hr),calc(var(--lh-cap) + var(--sp-tight)/2));--gut:calc(48px*var(--fsk))}
-.tbank .gcard{--hs-bank:calc(var(--sp-tight) + var(--h-control))}
-.tchipoff .gcard{--hs-chip:calc(var(--sp-tight) + var(--lh-cap))}
-.tcomp .gcard{flex:1 1 0;min-height:0;display:block;padding:0 0 0 var(--gut);margin-bottom:calc(var(--sp-control-inset) - var(--sp-group))}
-.tcomp .gcard>.well{height:100%;min-height:0}
-.tcomp .gtools{position:absolute;z-index:3;top:var(--sp-tight);left:calc(var(--gut) + var(--sp-tight));right:var(--sp-tight);flex-wrap:nowrap;gap:var(--sp-group)}
-.tcomp .gtools .legend{min-width:0;min-height:var(--hs0);justify-content:center}
-.gtools .mline{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight);min-width:0}
-.gtools .keyrow{row-gap:0}
-.gtools .st{line-height:var(--lh-cap)}
-/* a caution and its buttons on one line: the buttons keep their width, the text wraps between words in the room they leave */
-.cact{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;max-width:100%}
-.cact>.st{flex:0 1 auto;min-width:0}
-.cact>.btn,.cact>.tipw{flex-shrink:0}
-/* the plot box is the +15 to −15 dB box: the +12 to −12 dB plot is --ptop under the well top and --pbot over its bottom */
-.twell{container-type:size}
-.pclip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
-.pbox{--ph:calc(100cqh - var(--ptop) - var(--pbot));position:absolute;left:0;right:0;top:calc(var(--ptop) - var(--ph)/8);height:calc(var(--ph)*1.25)}
-/* the svg is the plot itself (+12 to −12 dB: 40 to 360 of the 400 units of the curve box); the curves and the spectrum draw past it, clipped by the well */
-.pplot{position:absolute;left:0;right:0;top:var(--ptop);bottom:var(--pbot)}
-.pplot>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.twell>.ax.x{bottom:calc(var(--sp-tight)/2)}
-.twell>.ax.x[style*="transform:none"]{margin-left:var(--sp-related)}
-.twell>.ax.x[style*="translateX(-100%)"]{margin-left:calc(0px - var(--sp-related))}
-/* from font size 1.3 (.tscroll) the screen scrolls; the controls are above the well and the plot keeps 300 dp (A11Y-13) */
-.main.tscroll{overflow-y:auto}
-.tscroll .gcard{flex:0 0 auto;gap:var(--sp-group);padding-bottom:0;--hr:calc(20px*var(--fsk));--ptop:calc(var(--sp-tight) + var(--hr));--plot-l:300px}
-.tscroll .gcard>.well{flex:0 0 auto;height:calc(var(--ptop) + var(--plot-l) + var(--pbot))}
-.tscroll .bcard{flex-shrink:0}
-.tscroll .brow{flex-wrap:wrap}
-/* the bands area: 2 rows, a hairline and 12 dp above and under it (the graph's margin) */
-.bcard{height:auto;flex-shrink:0;display:flex;flex-direction:column;gap:var(--sp-related);padding:var(--sp-control-inset) 0 0;border-top:1px solid var(--sep);--hair:1px;
-  --chipw:calc(2*(var(--sp-control-inset) - 16px*(var(--fsk) - 1)) + 24px*var(--fsk) + 3*(var(--sp-related) - 16px*(var(--fsk) - 1)) + var(--sp-tight) + 6.1*var(--fs-body))}
-.brow{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
-.b1{min-height:max(var(--h-control),calc(2*var(--lh-cap,calc(1.25rem*var(--fsk)))))}
-.b2{min-height:calc(var(--h-control) + var(--sp-related));gap:var(--sp-related)}
-.b2>.tiles{flex:1 1 0;min-width:0;margin-left:var(--sp-related)}
-.bcard .cntline{flex:0 0 auto;min-height:0}
-.bcard .cntrow{min-height:0}
-.lnk.ghost{visibility:hidden}
-.chipw{flex:1 1 0;min-width:0}
-.chips{display:flex;flex-wrap:nowrap;gap:var(--sp-related);overflow-x:auto;overflow-y:hidden;height:var(--h-control);max-width:100%}
-@supports (width:round(down,100px,7px)){.chips{width:calc(round(down,100% + var(--sp-related),var(--chipw) + var(--sp-related)) - var(--sp-related) + var(--hair))}}
-.chips>.bchip{flex:0 0 var(--chipw);width:var(--chipw);min-height:0;height:var(--h-control)}
-.btype{display:flex;align-items:center;flex-shrink:0}
-/* the type names break between their words; 5 equal segments as wide as the longest word ("shelf", "Notch"; COMP-15), as the app */
-.btype .seg{width:calc(5*(3.1*var(--fs-cap) + 2*var(--sp-tight)) + 2*var(--sp-tight));grid-auto-columns:minmax(0,1fr)}
-.btype .seg button{white-space:normal;line-height:var(--lh-value)}
-.b2 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:var(--sp-related);align-items:center}
-.b2 .vt{min-height:calc(var(--h-control) + var(--sp-related));padding:0 var(--sp-related)}
-.b2 .vt .vc{min-height:var(--h-control)}
-.tvhead .b2 .vt .vnum{font-size:var(--fs-head);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
-.tvhead .b2 .vt .u{font-size:var(--fs-cap)}
-.spst>.seg{justify-self:start}
-/* the caption line height (the app's T.cap, 20 sp × font size) for every Tune part */
-.app{--lh-cap:calc(1.25rem*var(--fsk))}
-/* the type toggletip opens above the frequency labels at the bottom of the well, at the right edge (a floating layer over the plot only) */
-.btype .tipbox{left:auto;right:0}
-.btype .tipbox.up{bottom:calc(100% + 2*var(--sp-control-inset) + var(--lh-cap) + var(--sp-tight))}
-/* the rail keeps its own 12 dp inset: the work area starts at the rail, as the app (window inset only at the far side; 2026-12-14) */
-.app[data-side=left] .main{padding-left:0}
-.app[data-side=right] .main{padding-right:0}
-/* the chooser name in 2 lines keeps the 48 dp header (the browser sets the name about 5 % wider than the head unit, which keeps it on one line) */
-.head.hbig .chooser .cname{line-height:calc(var(--lh-value) - .15)}
+}
 
-.gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:auto;align-content:start}
-.gc{padding:16px 0;display:flex;flex-direction:column;gap:12px;min-width:0;border-top:1px solid var(--sep)}
-.gal{column-gap:24px}
-.cap{font-size:var(--fs-cap);color:var(--text-3)}
+@layer states{
+/* Contrast "More" (COL-19): text 2 takes text 1, muted takes text 2, edges one step, the sidebar solid; Text spacing (A11Y-35) */
+.app[data-contrast=more][data-theme=night]{--text-2:var(--text-1);--text-3:oklch(.80 .005 265);--edge:oklch(.66 .010 265);--s1:var(--s1-solid)}
+.app[data-contrast=more][data-theme=day]{--text-2:var(--text-1);--text-3:oklch(.36 .008 265);--edge:oklch(.48 .010 265);--s1:var(--s1-solid)}
+.app[data-text=wider]{--lh-copy:1.74;--lh-label:1.4;--lh-note:1.74;--lh-cap-copy:calc(1.65rem*var(--fsk));--lh-body-copy:calc(1.95rem*var(--fsk));--tr-add:.06em;--ws-add:.08em}
+.app[data-text=widest]{--lh-copy:1.8;--lh-label:1.5;--lh-note:1.8;--lh-cap-copy:calc(1.6875rem*var(--fsk));--lh-body-copy:calc(2.025rem*var(--fsk));--tr-add:.12em;--ws-add:.16em}
+/* Reduce motion (Motion "Reduced" or Android's setting): springs become a 150 ms crossfade, nothing slides or scales (10.29.6, MOT-08) */
+.app[data-motion=reduced] :is(.seg>.thumb,.sw .knb,.adv .chev){transition:none}
+.app[data-motion=reduced] :is(.btn,.ibtn,.pop,.cchip):active{transform:none}
+.app[data-motion=reduced] .advb{transition:none}
+.app[data-motion=reduced] :is(.sheet,.menu,.dlg,.toast){transition:opacity var(--dur-xfade) var(--ease-io);transform:translate(-50%,0)}
+.app[data-motion=reduced] :is(.menu,.dlg,.toast){transform:none}
+.app[data-motion=reduced] .sheet.out,.app[data-motion=reduced] .menu.out{opacity:0}
+@starting-style{.app[data-motion=reduced] .sheet{opacity:0;transform:translate(-50%,0)}.app[data-motion=reduced] :is(.menu,.dlg,.toast){opacity:0;transform:none}}
+.app[data-motion=reduced] .page{animation-duration:var(--dur-xfade)}
+@media (prefers-reduced-motion: reduce){
+  .app :is(.seg>.thumb,.sw .knb,.adv .chev,.advb){transition:none}
+  .app :is(.btn,.ibtn,.pop,.cchip):active{transform:none}
+  .app :is(.menu,.dlg,.toast){transition:opacity var(--dur-xfade) var(--ease-io);transform:none}
+  .app .sheet{transition:opacity var(--dur-xfade) var(--ease-io);transform:translate(-50%,0)}
+  @starting-style{.app .sheet{opacity:0;transform:translate(-50%,0)}.app :is(.menu,.dlg,.toast){opacity:0;transform:none}}}
+/* Motion "Off": no animation at all */
+.app[data-motion=off] *{transition:none;animation:none}
+}
+
+.gal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-panel);overflow:auto;align-content:start;padding:var(--sp-tight) var(--sp-tight) var(--sp-group);margin:calc(0px - var(--sp-tight))}
+.gc{display:flex;flex-direction:column;gap:var(--sp-control-inset);min-width:0}
+.gc.w2{grid-column:span 2}
+.cap{font-size:var(--fs-cap);color:var(--text-2)}
+.gstage{position:relative;min-height:calc(260px*var(--fsk))}
 </style>
 </helmet>
-<div class="app" data-theme="{{theme}}" data-side="left">
+<!-- Glass (DESIGN.md 10.29): every component the pages use, in Night and Day (TELL-82). The pages use only these -->
+<div class="app" data-theme="{{theme}}" data-side="left" data-motion="system" style="--fsk:1">
   <div class="amb" style="opacity:.75" aria-hidden="true"></div>
-  <nav class="rail" aria-label="Main (gallery example)">
-    <button class="tile" aria-current="page"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-8 5-8 7 0s4 7 7-1 3-4 4-3"></path></svg></span>Tune</button>
-    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg></span>Speakers</button>
-    <button class="tile" aria-current="false"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.4"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path></svg></span>Car setup</button>
-    <div class="grow"></div>
-    <div class="railsep" aria-hidden="true"></div>
-    <button class="tile" aria-label="Theme: Night. Switch to Day"><span class="ib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></span>Night</button>
+  <nav class="side" aria-label="Sections (gallery example)">
+    <button class="brand" aria-label="Soundstage, open EQ">Soundstage</button>
+    <button class="srow" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 14.5h4M10 8.5h4M17 12.5h4"></path></svg>EQ</button>
+    <button class="srow" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg>Presets</button>
+    <button class="srow" aria-current="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"></path></svg>Sound</button>
   </nav>
   <div class="main">
-    <header class="head">
-      <h1>Gallery</h1>
-      <span class="sec">Night drive. Screens use only these components (TELL-82).</span>
-      <div class="tslot"><div class="toast"><span class="tlive"><span class="vh" role="status">Deleted band 2</span><span class="tm" aria-hidden="true">Deleted band 2</span></span><button>Undo</button><button class="q x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></div></div>
-      <div class="seg" role="group" aria-label="Theme"><sc-for list="{{themes}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+    <header class="tbar">
+      <span class="menuw"><button class="tmenu" aria-haspopup="menu" aria-expanded="false" aria-label="Preset: Recommended v3, WRX HK, edited. Choose a preset"><span class="cname">Recommended v3</span><span class="edited">Edited</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button></span>
+      <div class="hslot"><div class="tslot"><div class="toast"><span class="tlive"><span class="vh" role="status">Deleted band 2</span><span aria-hidden="true">Deleted band 2</span></span><button>Undo</button><button class="q x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></div></div></div>
+      <div class="seg" role="group" aria-label="Theme"><span class="thumb" aria-hidden="true"></span><sc-for list="{{themes}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
+      <button class="btn pri">Save</button>
     </header>
     <div class="gal">
-      <section class="card gc">
-        <div class="cap">Buttons: secondary, then the primary last in its row (one per view). Accent fill only here and on the current rail tile. Off keeps its edge; pills at least 120 dp. Hover (pointer only): a solid step up the surface ramp. Pressed: two steps up, content 1 dp lower. Focus: a 2 dp accent ring 2 dp outside the edge of every control. Scroll areas keep 4 dp of room for it</div>
-        <div class="hstack" style="flex-wrap:wrap;gap:8px"><button class="btn" disabled>Saved</button><button class="btn pri">Load</button><button class="btn">Load to B</button></div>
-        <div class="hstack"><button class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button><button class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg>Delete band</button><button class="round" aria-label="More gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button><button class="round" aria-label="Less" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button></div>
+      <section class="gc">
+        <div class="cap">Buttons: capsules 48 dp. Primary (one per view), secondary, destructive, plain, off, icon, toggle (Hold) and pop-up with the up-down chevron</div>
+        <div class="hstack" style="flex-wrap:wrap;gap:var(--sp-related)"><button class="btn pri">Save</button><button class="btn">Export all</button><button class="btn dst">Delete preset</button><button class="btn pl">Reset</button></div>
+        <div class="hstack" style="flex-wrap:wrap;gap:var(--sp-related)"><button class="btn" disabled>Save</button><button class="ibtn" aria-label="Undo the last band change"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></button><button class="btn tog" aria-pressed="true">Hold</button><button class="btn tog" aria-pressed="false">Hold</button></div>
+        <div class="hstack" style="flex-wrap:wrap;gap:var(--sp-related)"><button class="pop" aria-haspopup="menu" aria-expanded="false">Spectrum: Media<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button><button class="pop" aria-haspopup="menu" aria-expanded="false">Bell<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></div>
       </section>
-      <section class="card gc">
-        <div class="cap">Segmented control and tabs (same look). A tab row is one tab stop: Left and Right move, Home and End go to the first and the last tab</div>
-        <div class="seg" role="group" aria-label="Compare"><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">Bypass</button></div>
-        <div class="seg" role="tablist" aria-label="Example tabs"><button role="tab" aria-selected="true">HK amp</button><button role="tab" aria-selected="false">Sub</button></div>
+      <section class="gc">
+        <div class="cap">Segmented control: the thumb slides to the selected item on the spring (250 ms); the label changes at once</div>
+        <div class="seg" role="group" aria-label="Compare"><span class="thumb" aria-hidden="true"></span><button aria-pressed="true">A</button><button aria-pressed="false">B</button><button aria-pressed="false">Bypass</button></div>
+        <div class="seg sm" role="group" aria-label="Appearance example"><span class="thumb" aria-hidden="true"></span><button aria-pressed="false">Automatic</button><button aria-pressed="true">Night</button><button aria-pressed="false">Day</button></div>
+        <div class="cap">Switch 52 × 32: on (accent fill), off, off and not available</div>
+        <div class="hstack"><button class="sw" role="switch" aria-checked="true" aria-label="Example on"><span class="trk"><span class="knb"></span></span></button><button class="sw" role="switch" aria-checked="false" aria-label="Example off"><span class="trk"><span class="knb"></span></span></button><button class="sw" role="switch" aria-checked="false" aria-label="Example not available" disabled><span class="trk"><span class="knb"></span></span></button></div>
       </section>
-      <section class="card gc">
-        <div class="cap">Switch (knob with its ring) with its word; Hold toggle; chooser: a long name wraps to 2 lines, never cut</div>
-        <div class="hstack"><button class="sw" role="switch" aria-checked="true"><span class="trk"><span class="knb"></span></span>On</button><button class="sw" role="switch" aria-checked="false"><span class="trk"><span class="knb"></span></span>Off</button><div class="seg"><button aria-pressed="false" aria-label="Hold the spectrum">Hold</button></div></div>
-        <button class="chooser" aria-label="Preset: Night drive, wider and deeper stage 3. Change preset"><span class="cname">Night drive, wider and deeper stage 3</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"></path></svg></button>
+      <section class="gc">
+        <div class="cap">Stepper: one capsule 104 × 48, two halves and a hairline; a half is off at its limit</div>
+        <div class="hstack"><div class="stp" role="group" aria-label="Bass"><button aria-label="Bass down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button aria-label="Bass up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div><div class="stp" role="group" aria-label="Amount"><button aria-label="Less" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button aria-label="More"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div>
+        <div class="cap">Value tile (EQ): the label and the large value (a button: the number entry) with the stepper beside it</div>
+        <div class="vt"><button class="vc" aria-label="Gain −3.0&nbsp;dB. Enter gain"><span class="lab">Gain</span><span class="vnum">−3.0<span class="u">dB</span></span></button><div class="stp" role="group" aria-label="Gain"><button aria-label="Less gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button aria-label="More gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div>
       </section>
-      <section class="card gc">
-        <div class="cap">Band chips: selected (edge bar), rest, off (solid muted band), not confirmed</div>
-        <button class="bchip sel"><span class="cd" style="--bc:var(--b1);--bco:var(--b1-off)">1</span><span class="med">140</span><span class="gv">−3.0</span></button>
-        <button class="bchip off"><span class="cd" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><span class="med">1059</span><span class="gv">off</span></button>
-        <button class="bchip"><span class="cd" style="--bc:var(--b3);--bco:var(--b3-off)">3</span><span class="med">3.5k</span><span class="gv">−2.0</span><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></button>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Value tile: label, value (tap to enter a number), 48 dp steppers</div>
-        <div class="vt" style="max-width:300px">
-          <button class="round" aria-label="Less gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-          <button class="vc" aria-label="Gain −3.0&nbsp;dB. Enter gain"><span class="lab">Gain</span><span class="vnum">−3.0<span class="u">dB</span></span></button>
-          <button class="round" aria-label="More gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Rows with a stepper (56 dp; value and smaller unit on one baseline); label/value facts. A value in a list is in the heading size (at most 3 text sizes in a pane)</div>
-        <div class="row"><div class="rlbl">Loudness amount</div><button class="round" aria-label="Less loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60%</div><button class="round" aria-label="More loudness"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="row"><div class="rlbl">Head-unit fade</div>
-          <button class="round" aria-label="Fade to the front"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">Rear 3</div><button class="round" aria-label="Fade to the rear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="kv"><span>Sound chip</span><span class="num">C32107, sound id 6</span></div>
-        <div class="row"><span class="ord">2</span><div class="rlbl">Head-unit volume<div class="rsub">Steering wheel and quick settings, 0 to 36</div></div><div class="vs vs-list" style="text-align:right">14 of 36</div></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Radio group named by its heading (checked: accent ring and dot, no fill); preset row (selected: edge bar)</div>
-        <h2 class="t-head strong" id="g-mic">Choose the microphone</h2>
-        <div role="radiogroup" aria-labelledby="g-mic"><button class="radio" role="radio" aria-checked="true" tabindex="0"><span class="mk"></span><span class="med">USB measurement microphone</span></button><button class="radio" role="radio" aria-checked="false" tabindex="-1"><span class="mk"></span><span class="med">Head-unit microphone</span></button></div>
-        <button class="prow sel"><span><span class="med">Recommended v3, WRX HK</span><span class="muted">In use</span></span><svg class="thumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="l-eq" d="M0 60 L300 60 L380 80 L460 62 L700 70 L1000 66" vector-effect="non-scaling-stroke"></path></svg></button>
-      </section>
-      <section class="card gc">
-        <div class="cap">Status: shape and word for exceptions; a normal state is plain text</div>
-        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Rear high-pass removes rear bass</span>
-        <span class="st dan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.83 2.5H15.17Q16 2.5 16.59 3.09L20.91 7.41Q21.5 8 21.5 8.83V15.17Q21.5 16 20.91 16.59L16.59 20.91Q16 21.5 15.17 21.5H8.83Q8 21.5 7.41 20.91L3.09 16.59Q2.5 16 2.5 15.17V8.83Q2.5 8 3.09 7.41L7.41 3.09Q8 2.5 8.83 2.5z"></path><path d="M12 7v5M12 16.5v.2"></path></svg>Clipping into the HK amp</span>
-        <span class="st ok">Connected</span>
-        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Link lost <span class="num">12</span>&nbsp;s ago: reconnecting…</span>
-      </section>
-      <section class="card gc">
-        <div class="cap">Status: waiting, not checked; switch that cannot change</div>
-        <span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Reading: 9 of 16 bands</span>
-        <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Not checked yet</span>
-        <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>B is empty: see Presets.</span>
-        <p class="note">Stopped after 3 of 8 checks.</p>
-        <button class="sw" role="switch" aria-checked="false" disabled><span class="trk"><span class="knb"></span></span>Exact</button>
-        <div class="hstack" style="position:relative;height:56px"><button class="pin L" aria-label="Speaker with a delay" style="position:relative;transform:none"><i style="width:16px;height:16px"></i><span class="dly" style="width:44px;height:44px"></span></button><span class="t-cap sec">Speaker level (size) and delay (ring), text colours only</span></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Start view: title, lead, check rows, one action at the left (no rail). After an update: the choice pair in one style, Recommended under the safe choice</div>
-        <div class="start-in" style="width:auto"><h1 class="t-head strong" style="font-size:var(--fs-head)">Sound chip did not reply</h1>
-          <p class="lead">Nothing was changed. Try again in a moment.</p>
-          <div class="row" style="min-height:var(--h-row2)"><div class="rlbl"><div class="med">Head-unit equalizer</div><div class="rsub">sound update 1</div></div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>No reply in 5&nbsp;seconds</span></div>
-          <div class="row" style="min-height:var(--h-row2)"><div class="rlbl"><div class="med">Head-unit equalizer</div><div class="rsub">module 4, update 1</div></div><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Not read: other sound chip</span></div>
-          <div class="foot start"><div class="fgrid"><button class="btn pri">Try again</button></div></div>
-          <div class="foot start"><div class="fgrid"><span class="fcell"><button class="btn">Keep the head-unit equalizer</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn">Load “Recommended v3, WRX HK”</button></span></div></div></div>
-      </section>
-      <section class="card gc">
-        <div class="cap">Level bar as a bullet graph: target band 55–77%, the measure narrower; number and unit at the end, Live; empty before the first read</div>
-        <div class="col" style="gap:4px">
-          <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64" aria-valuetext="64%, target 55 to 77%"><div class="fill" style="width:64%"></div><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">64%</span></div>
-          <div class="hstack"><div class="marks grow" aria-hidden="true"><span style="left:55%">55</span><span style="left:77%">77</span></div><span class="live" style="min-width:64px;justify-content:flex-end"><i></i>Live</span></div>
+      <section class="gc w2">
+        <div class="cap">Inset grouped section. A header (15 sp) with a trailing Reset. Rows of 48 or 64 dp with inset hairlines: a value, a chevron row, a stepper row and a switch row. Advanced, closed and open: the rows open in place on the smooth spring. A footer</div>
+        <div class="cols" style="column-gap:var(--sp-group)">
+          <div class="sect"><div class="sh"><h2>Volume</h2><button class="btn pl">Reset</button></div><div class="grp">
+            <div class="li"><span class="lt">Amp volume</span><span class="lv v num">38 of 63</span><div class="stp" role="group" aria-label="Amp volume"><button aria-label="Amp volume down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button aria-label="Amp volume up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div>
+            <button class="li"><span class="lt">Volume check</span><span class="lv">Not run</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+            <button class="li swrow" role="switch" aria-checked="true"><span class="lt">Bass enhance</span><span class="sw" aria-hidden="true"><span class="trk"><span class="knb"></span></span></span></button>
+            <button class="li adv" aria-expanded="false"><span class="lt">Advanced</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+          </div><div class="sf">Example models: tap a speaker to set yours.</div></div>
+          <div class="sect"><div class="sh"><h2>Loudness</h2></div><div class="grp">
+            <div class="li"><span class="lt">Left distance<span class="ls">Example</span></span><button class="btn pl num">95&nbsp;cm</button><div class="stp" role="group" aria-label="Left distance"><button aria-label="Closer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button aria-label="Farther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div>
+            <button class="li adv" aria-expanded="true"><span class="lt">Advanced</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+            <div class="advb open"><div class="advi"><div class="li"><span class="lt">Head-unit volume</span><span class="lv num">14 of 36</span></div></div></div>
+          </div></div>
         </div>
-        <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level before the first read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No reading"><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">—</span></div>
-        <div class="hstack" style="position:relative;height:56px;gap:16px"><div class="pos done" style="position:relative;transform:none">1</div><div class="pos now" style="position:relative;transform:none">2</div><div class="pos" style="position:relative;transform:none">3</div><span class="t-cap sec">Microphone positions: measured, now (accent ring), next</span></div>
-        <ol class="steps" aria-label="Example steps"><li><button class="done"><span class="ord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Level</button></li><li><button aria-current="step"><span class="ord">3</span>Measure</button></li></ol>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Recently deleted preset, with Restore; inline caution with its action</div>
-        <div class="dhead" style="margin-top:0;border-top:0;padding-left:0">Recently deleted</div>
-        <div class="drow" style="padding-left:0"><span class="rlbl">Auto-tune 5 Dec</span><button class="btn">Restore</button></div>
-        <div class="hstack" style="flex-wrap:wrap"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Microphone not allowed: nothing can be measured.</span><button class="btn">Ask again</button></div>
+      <section class="gc">
+        <div class="cap">Action rows (accent), a destructive row, an off row; a list row with a lock (read-only) and its curve</div>
+        <div class="grp"><button class="li act"><span class="lt">Load to B</span></button><button class="li act" disabled><span class="lt">Rename…</span></button><button class="li act dst"><span class="lt">Delete preset</span></button></div>
+        <div class="grp"><button class="li prow sel" role="option" aria-selected="true"><span class="pname"><span class="med">Flat</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg></span><svg class="pthumb" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><line class="gz" x1="0" x2="1000" y1="60" y2="60" vector-effect="non-scaling-stroke"></line><path class="l-eq" d="M0 60L1000 60" vector-effect="non-scaling-stroke"></path></svg><span class="lv">In use</span></button></div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Setting rows (Car setup, Display: one 720 dp column). Motion; a switch row (the whole row is the target, label included). Cabin light: a choice, Follow music or Still. A group of 3 to 7 rows has a label (LAYOUT-31)</div>
-        <div class="setcol"><div class="col grp" role="group" aria-labelledby="g-grp"><h2 class="dhead" id="g-grp">Look</h2>
-        <div class="row"><div class="rlbl">Motion</div><div class="seg" role="group" aria-label="Motion"><button aria-pressed="true">System</button><button aria-pressed="false">Reduced</button></div></div>
-        <button class="swrow" role="switch" aria-checked="false"><span class="rlbl">Media gain correction</span><span class="sw"><span class="trk"><span class="knb"></span></span>Off</span></button>
-        <div class="row"><div class="rlbl">Cabin light</div><div class="seg" role="group" aria-label="Cabin light"><button aria-pressed="true">Follow music</button><button aria-pressed="false">Still</button></div></div>
+      <section class="gc">
+        <div class="cap">Menu: grows from its button (scale 0.92 to 1 and fade, smooth spring); a check on the chosen item; a reason under an off item</div>
+        <div class="menu" role="menu" aria-label="Spectrum example" style="position:static;min-width:0"><button class="mitem" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Off</span></button><button class="mitem" role="menuitemradio" aria-checked="true" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Media</span></button><button class="mitem" role="menuitemradio" aria-checked="false" tabindex="-1" disabled><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Sound chip<span class="mmeta">Needs exact filters</span></span></button><div class="msep" role="separator"></div><button class="mitem" role="menuitem" tabindex="-1"><span class="mk"></span><span class="mname">Manage presets</span></button></div>
+      </section>
+      <section class="gc">
+        <div class="cap">Status: shape and word for exceptions only; a normal state is plain text. Caution chip at a check that is not asked again</div>
+        <span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Media capture not allowed.</span>
+        <span class="st dan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.83 2.5H15.17Q16 2.5 16.59 3.09L20.91 7.41Q21.5 8 21.5 8.83V15.17Q21.5 16 20.91 16.59L16.59 20.91Q16 21.5 15.17 21.5H8.83Q8 21.5 7.41 20.91L3.09 16.59Q2.5 16 2.5 15.17V8.83Q2.5 8 3.09 7.41L7.41 3.09Q8 2.5 8.83 2.5z"></path><path d="M12 7v5M12 16.5v.2"></path></svg>Not found</span>
+        <span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Reading: 9 of 16 bands</span>
+        <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Not measured</span>
+        <span class="st ok">Connected</span>
+        <button class="cchip" style="align-self:flex-start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Sound source does not come back</button>
+      </section>
+      <section class="gc w2">
+        <div class="cap">Page sheet for Auto-tune, System check and Volume check. It slides up from the bottom on the smooth spring. Its own bar has Close, the title and the primary of the sheet. Its sections are one surface step lighter</div>
+        <div class="gstage"><div class="sheet" role="group" aria-label="Sheet example" style="position:absolute;left:0;top:0;bottom:0;width:100%;transform:none;box-shadow:0 0 0 1px var(--dlg-ring)">
+          <div class="shbar"><button class="btn pl">Close</button><h2>Volume check</h2><div class="shr"><button class="btn pri">Run volume check</button></div></div>
+          <div class="shbody" style="overflow:hidden"><div class="grp"><div class="li"><span class="lt">Volume 20</span><span class="st ok">0.8% distortion</span></div><div class="li"><span class="lt">Volume 36</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Clips: 4% distortion</span></div></div></div>
         </div></div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Row without location: one line before the Android request, then the action; refused: Ask again; refused twice: Open app settings. The switch stays off and never asks</div>
-        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Road-noise compensation<div class="why">Off: location is not allowed</div><div class="why">Android asks for the location. The app uses only the speed.</div></div><button class="btn">Allow location</button><button class="sw" role="switch" aria-checked="false" aria-label="Road-noise compensation" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
-        <div class="row" style="flex-wrap:wrap"><div class="rlbl">Road-noise compensation<div class="why">Off: location refused twice</div></div><button class="btn">Open app settings</button><button class="sw" role="switch" aria-checked="false" aria-label="Road-noise compensation" disabled><span class="trk"><span class="knb"></span></span>Off</button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Off control with its reason; default values say Example until the owner changes one, then Entered; quiet text button (Delete with the name). Speaker row: the place above the model; Change opens the name dialog</div>
-        <div class="row"><div class="rlbl">Amount<div class="why">Used with Loudness: App</div></div><button class="round" aria-label="Less loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">60%</div><button class="round" aria-label="More loudness" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="row"><div class="rlbl">Left distance<div class="rsub">Example</div></div><button class="round" aria-label="Closer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs">95<span class="u">cm</span></div><button class="round" aria-label="Farther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="row"><div class="rlbl"><div class="rsub">Dash</div><div class="med">Kicker KSC270</div><div class="why">Example</div></div><button class="btn" aria-label="Change the speaker in the dash">Change</button></div>
-        <div class="offr"><button class="tbtn" disabled>Delete “Recommended v3, WRX HK”</button><span class="why">The preset in use cannot be deleted</span></div>
-        <div class="cap">Band toolbar. The count line holds the Undo link (caption size, hit area 44 px). The add item ends the chip list (dashed edge).</div>
-        <div class="cntline"><span class="t-cap sec num">Bands 1–4 of 6</span><button class="lnk">Undo</button></div>
-        <div class="chips" style="max-width:340px"><button class="bchip"><span class="cd" style="background:var(--b1)">1</span><span class="num">55</span><span class="gv num">+4.5</span></button><button class="bchip add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Dialog fields (radius 4: 28 − 24, concentric with the dialog). Name field (“Model” in “Speaker in the &lt;place&gt;”), with the caution under it and the count at 40. Number entry, range between label and field. Footer: one width, secondary left, primary right</div>
-        <div class="dlg" role="group" aria-label="Example name dialog" style="width:auto;box-shadow:none">
-          <div class="col" style="gap:4px"><label class="rsub" for="g-name">Name</label><input class="inp" id="g-name" type="text" value="" maxlength="40" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="true" aria-errormessage="g-name-m">
-            <div class="fmsg" id="g-name-m"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Name: 1 to 40 characters.</span></div></div>
-          <div class="col" style="gap:4px"><label class="rsub" for="g-num">Frequency in Hz</label><span class="fhint" id="g-num-h">20&nbsp;Hz to 20&nbsp;kHz</span><input class="inp num" id="g-num" type="text" inputmode="decimal" value="1060" autocomplete="off" enterkeyhint="done" aria-describedby="g-num-h"></div>
-          <div class="foot"><div class="fgrid"><span class="fcell"><button class="btn">Cancel</button></span><span class="fcell"><button class="btn pri">Set</button></span></div></div>
+      <section class="gc">
+        <div class="cap">Alert (risk and number dialogs): scales from 1.08 to 1 and fades in; Recommended under the safe choice</div>
+        <div class="dlg" role="group" aria-label="Example alert" style="width:auto;max-width:none;box-shadow:0 0 0 1px var(--dlg-ring);padding-top:var(--sp-panel)">
+          <h2 class="t-head strong">Unsaved changes</h2>
+          <p class="copy">Loading “Flat” loses the changes that are not saved.</p>
+          <div class="foot"><div class="fgrid"><span class="fcell"><button class="btn">Keep editing</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn pri">Save and load</button></span></div></div>
         </div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Graph well: in Night a step lighter than the page, with a hairline edge. Legend and cautions on a well plate; Live; unconfirmed handle (badge). A handle is a slider: Left and Right change the frequency, Up and Down the gain</div>
+      <section class="gc">
+        <div class="cap">Band chips: selected (accent ring), rest, off, not confirmed; the add chip</div>
+        <div class="chips" style="height:auto;flex-wrap:wrap">
+          <button class="bchip sel" style="--bc:var(--b1);--bco:var(--b1-off)"><span class="cd">1</span><span class="med">140</span><span class="gv">−3.0</span></button>
+          <button class="bchip off" style="--bc:var(--b2);--bco:var(--b2-off)"><span class="cd">2</span><span class="med">1059</span><span class="gv">off</span></button>
+          <button class="bchip" style="--bc:var(--b3);--bco:var(--b3-off)"><span class="cd">3</span><span class="med">3.5k</span><span class="gv">−2.0</span><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></button>
+          <button class="bchip add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button>
+        </div>
+      </section>
+      <section class="gc">
+        <div class="cap">Graph well: hairline edge, direct labels on a well plate, Live, a handle (selected) and an unconfirmed handle</div>
         <div class="well" style="height:150px">
-          <div class="over legend" style="left:12px;flex-direction:column;align-items:flex-start;gap:4px"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span></div>
-          <div class="over" style="right:12px;top:12px"><span class="live plate"><i></i>Live</span></div>
-          <button class="node" role="slider" aria-label="Band 2" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="140" aria-valuetext="140&nbsp;Hz, −3.0&nbsp;dB, not confirmed" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" style="left:70%;top:70%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></button>
-          <div class="over t-cap sec plate" style="right:12px;bottom:8px;top:auto"><span class="lg"><i class="chip"></i>What the sound chip runs</span></div>
+          <div class="hstack" style="position:absolute;right:12px;top:8px"><span class="live"><i></i>Live</span></div>
+          <button class="node sel" role="slider" aria-label="Band 2" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="140" aria-valuetext="140&nbsp;Hz, −3.0&nbsp;dB" style="left:30%;top:60%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span></button>
+          <button class="node" role="slider" aria-label="Band 4, not confirmed" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3500" aria-valuetext="3500&nbsp;Hz, not confirmed" style="left:62%;top:55%"><span class="dot" style="--bc:var(--b4);--bco:var(--b4-off)">4</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></button>
+          <div class="dl" style="top:40%" aria-hidden="true">Total</div><div class="dl sec" style="top:75%" aria-hidden="true">Sound chip</div>
         </div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Live spectrum: the word Live and a 1 px top edge line of the well in text-2. Held: the word, no line. The smoothing is said once. Each line has a direct label at its right end. A paused spectrum says why, in place</div>
-        <div class="well live" style="height:120px">
-          <div class="over legend" style="left:12px;flex-direction:column;align-items:flex-start;gap:4px"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="why plate">Smoothed 1/24 octave</span></div>
-          <div class="over" style="right:12px;top:12px"><span class="live plate"><i></i>Live</span></div>
-          <div class="dl" style="top:62%" aria-hidden="true">Before</div><div class="dl" style="top:38%" aria-hidden="true">Target</div>
-        </div>
-        <div class="well" style="height:64px"><div class="over" style="left:12px;top:12px"><span class="live plate">Held</span></div></div>
-        <span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span>
+      <section class="gc">
+        <div class="cap">Level bar as a bullet graph, Live; step control of a sheet (done steps have a tick); microphone positions</div>
+        <div class="meter"><div class="bar bullet" role="meter" aria-label="Example level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64" aria-valuetext="64%, target 55 to 77%"><div class="fill" style="width:64%"></div><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">64%</span></div>
+        <div class="seg full steps" role="group" aria-label="Example steps"><span class="thumb" aria-hidden="true"></span><button><span class="ord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Level</button><button aria-current="step"><span class="ord">3</span>Measure</button></div>
+        <div class="hstack" style="position:relative;height:56px;gap:var(--sp-group)"><div class="pos done" style="position:relative;transform:none" aria-label="Position 1, measured"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></div><div class="pos now" style="position:relative;transform:none" aria-label="Position 2, next">2</div><div class="pos" style="position:relative;transform:none" aria-label="Position 3">3</div></div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Volume check rows: the measured distortion at each step; above 3% the caution mark and Clips. Passive-filter speaker choice: the models entered in Car setup, This car</div>
-        <div class="col" style="gap:0">
-          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 20</div><span class="st ok">0.8% distortion</span></div>
-          <div class="row" style="min-height:48px"><div class="rlbl med">Volume 36</div><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Clips: 4% distortion</span></div>
-        </div>
-        <div class="seg" role="group" aria-label="Speaker" style="align-self:flex-start"><button aria-pressed="true">Dash: Kicker KSC270</button><button aria-pressed="false">Front doors: JL Audio C1-650x</button></div>
+      <section class="gc">
+        <div class="cap">Radio rows in a section (checked: accent fill and a dot); a name field and a number field of an alert</div>
+        <div class="grp" role="radiogroup" aria-label="Microphone example"><button class="li radio" role="radio" aria-checked="true" tabindex="0"><span class="mk"></span><span class="lt">USB measurement microphone<span class="ls">Connected</span></span></button><button class="li radio" role="radio" aria-checked="false" tabindex="-1"><span class="mk"></span><span class="lt">Head-unit microphone</span></button></div>
+        <div class="col" style="gap:var(--sp-tight)"><label class="rsub" for="g-num">Frequency in Hz</label><span class="fhint">20&nbsp;Hz to 20&nbsp;kHz</span><input class="inp num" id="g-num" type="text" inputmode="decimal" value="140"></div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Copy and instructions in body size; status line in a reserved slot; diagram caption</div>
-        <p class="copy">5 positions, about 4&nbsp;minutes. A USB measurement microphone is best.</p>
-        <div class="sline" role="status"><span class="st ok">Imported “Recommended v3”.</span></div>
-        <span class="why">Drawing, not a measurement</span>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">More below: the cue under a region that scrolls. A hairline, a down chevron and a link that moves one view down. At the end it goes, and its line stays.</div>
-        <div class="col" style="gap:0;max-height:120px;overflow:hidden"><div class="row"><div class="rlbl">Coil (L)</div><div class="vs">0.56<span class="u">mH</span></div></div><div class="row"><div class="rlbl">Coil inductance (Le)</div><div class="vs">0.40<span class="u">mH</span></div></div></div>
-        <div class="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg><button>More below</button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Risk dialog: switch row “Do not ask again”, footer in one row, Recommended under the safe choice</div>
-        <div class="dlg" role="group" aria-label="Example risk dialog" style="width:auto;box-shadow:none">
-          <h2 class="t-head strong">Volume check: the sound source stops</h2>
-          <p class="copy">The radio or Bluetooth source stops and does not come back by itself. At the end the check sets the volume back to 14.</p>
-          <button class="swrow" role="switch" aria-checked="false"><span class="rlbl">Do not ask again for this check</span><span class="sw"><span class="trk"><span class="knb"></span></span>Off</span></button>
-          <div class="foot"><div class="fgrid"><span class="fcell"><button class="btn">Keep editing</button><span class="why">Recommended</span></span><span class="fcell"><button class="btn">Discard</button></span><span class="fcell"><button class="btn pri">Save and load</button></span></div></div>
+      <section class="gc">
+        <div class="cap">Speakers drawing (front at the top): speaker marks (left round, right square), a delay ring, the sound image handle</div>
+        <div class="diag" style="height:200px;aspect-ratio:auto;width:100%">
+          <button class="pin L" aria-label="Front left door" aria-pressed="false" style="left:30%;top:40%"><i style="width:16px;height:16px"></i><span class="dly off" style="width:40px;height:40px"></span></button>
+          <button class="pin R sel" aria-label="Front right door" aria-pressed="true" style="left:70%;top:40%"><i style="width:16px;height:16px;transform:rotate(45deg) scale(.86)"></i></button>
+          <button class="pin S" aria-label="Subwoofer" aria-pressed="false" style="left:50%;top:80%"><i style="width:24px;height:24px"></i></button>
+          <button class="img" role="slider" aria-label="Sound image" aria-valuemin="1" aria-valuemax="19" aria-valuenow="10" aria-valuetext="Fade centre, balance centre" style="left:50%;top:55%"><i></i></button>
         </div>
       </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Busy button keeps its width (the longer label holds it); caution chip at a check that is not asked again, before the primary</div>
-        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="btn"><span class="stk"><span>Stop</span><span class="ghost" aria-hidden="true">Run volume check</span></span></button><button class="btn pri"><span class="stk"><span>Saving</span><span class="ghost" aria-hidden="true">Saving</span></span></button></div>
-        <div class="hstack" style="flex-wrap:wrap;gap:12px"><button class="cchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Sound source does not come back</button><button class="btn pri">Run the volume check</button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Preset dropdown (owner 2026-12-12): the header chooser opens a menu in place. Check mark on the preset in use; a pick with unsaved changes opens the unsaved-changes dialog; “Manage presets” opens the Presets screen. Arrows, Home, End, Enter, Escape. Floating layer: small shadow and ring</div>
-        <div style="position:relative;min-height:300px">
-          <span class="menuw"><button class="chooser" aria-haspopup="menu" aria-expanded="true" aria-controls="g-menu"><span>Recommended v3, WRX HK<span class="muted">changed</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
-          <div class="menu" id="g-menu" role="menu" aria-label="Presets"><button class="mitem" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Head-unit equalizer</span><span class="why"></span></button><button class="mitem" role="menuitemradio" aria-checked="true" tabindex="0"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Recommended v3, WRX HK</span><span class="why">In use, changed</span></button><button class="mitem" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Auto-tune 5 Dec</span><span class="why"></span></button><div class="msep" role="separator"></div><button class="mitem" role="menuitem" tabindex="-1"><span class="mk"></span><span class="mname">Manage presets</span></button></div></span>
-        </div>
-        <div class="cap">Header view switch “Basic | Full”: the same place in both views, before Save (NAV-43). To its left, Basic shows the hidden count and Full shows A, B and Bypass (NAV-11)</div>
-        <div class="hstack" style="gap:12px;justify-content:flex-end"><span class="hidn">10 controls hidden</span><div class="seg" role="group" aria-label="Controls"><button aria-pressed="true">Basic</button><button aria-pressed="false">Full</button></div><button class="btn">Saved</button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Toggletip (COMP-35): opens on a tap or Enter, closes on Escape, a second tap or a tap elsewhere. Info icon after a label in Full view; a “Details” link after a problem line (CALM-12: technical details below, closed). At most 2 sentences. Floating layer: small shadow and ring</div>
-        <div class="hstack" style="gap:16px;align-items:flex-start;min-height:150px">
-          <div class="hstack" style="gap:4px"><div class="seg compact" role="group" aria-label="Filter type"><button aria-pressed="true">Bell</button><button aria-pressed="false">Low shelf</button></div><span class="tipw"><button class="tip" aria-expanded="true" aria-controls="g-tip1" aria-label="About type and width"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 12.2v4.3M12 7.4v.2"></path></svg></button><span class="tipbox" id="g-tip1" role="status">Bell changes the sound near one frequency; a shelf changes all the sound below (low) or above (high) it. A higher width number (Q) makes a narrower band.</span></span></div>
-          <div class="hstack" style="gap:8px;margin-left:auto"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Steps of 1&nbsp;dB: the head unit limits the equalizer.</span><span class="tipw"><button class="lnk" aria-expanded="false" aria-controls="g-tip2">Details</button></span></div>
-        </div>
-        <div class="cap">Display lists the controls that Basic hides, by task (NAV-62)</div>
-        <div class="rsub" id="g-hid">Basic hides these 10 controls</div><dl class="hlist" aria-labelledby="g-hid"><dt>Compare</dt><dd>A, B and Bypass; Load to B; Save to B</dd><dt>Band shape</dt><dd>Filter type, Width (Q), Fine</dd><dt>Spectrum</dt><dd>Microphone, Sound chip, Hold</dd><dt>Sound effects</dt><dd>Media effects</dd></dl>
-        <div class="cap">Radio with the result of a real check under the name (TELL-67)</div>
-        <div role="radiogroup" aria-label="Microphone example"><button class="radio" role="radio" aria-checked="true" tabindex="0"><span class="mk"></span><span class="med">USB measurement microphone<span class="msub">Connected</span></span></button><button class="radio" role="radio" aria-checked="false" tabindex="-1"><span class="mk"></span><span class="med">Head-unit microphone<span class="msub">No sound in the level check at 14:05</span></span></button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">Type: copy style for multi-line captions; a strong style per size (one weight step up); values in the sub-value size</div>
-        <p class="cap-copy">Each command in use was checked with the new service. Without direct chip access, shelves use two sound chip bands.</p>
-        <div class="hstack" style="gap:16px;align-items:baseline"><span class="t-cap">Caption</span><span class="t-cap-s">Caption strong</span><span>Body</span><span class="t-body-s">Body strong</span><span class="t-head">Head</span><span class="t-head-s">Head strong</span></div>
-        <div class="hstack" style="gap:24px"><div><div class="rsub">Left delay</div><div class="big sv">0.32<span class="u">ms</span></div></div><div><div class="rsub">Difference</div><div class="t-body-s num">−5.5&nbsp;dB better</div></div></div>
-        <div class="hstack" style="gap:24px"><span class="lg"><i class="tot"></i>Total</span><span class="lg"><i class="chip"></i>Sound chip, after processing</span><span class="lg"><i class="dot"></i>Label value</span><span class="lg"><i class="tgt"></i>Target</span></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">2026-12-13. Header message: the text wraps to at most 2 lines and is never cut. When the full text needs more, the short form shows (“Band deleted”, “Preset deleted”, “B is empty.”). The full text is spoken. A caution is an assertive alert and a repeat shows a count. Close is an icon button, spoken “Close”</div>
-        <div class="hstack" style="flex-wrap:wrap;gap:var(--sp-group)">
-          <div class="toast" style="max-width:220px"><span class="tlive"><span class="vh" role="status">Deleted “Night drive, wider and deeper stage 3”</span><span class="tm" aria-hidden="true">Preset deleted</span></span><button>Undo</button><button class="q x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></div>
-          <div class="tline" style="max-width:300px"><span class="tlive"><span class="vh" role="alert">Not saved (2×). Tap Save preset to try again.</span><span class="st cau" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Not saved (2×). Tap Save preset to try again.</span></span></div>
-        </div>
-        <div class="cap">Message place (2026-12-13, no reserved line). A message takes the place of an always-present line (here the spectrum key) while it shows. The line keeps its room unseen, so nothing moves. Key row: spectrum, Total, sound chip (solid, thinner, text 3)</div>
-        <div class="keyrow"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="lg"><i class="tot"></i>Total</span><span class="lg"><i class="chip"></i>Sound chip, after processing</span></div>
-        <div class="mplace on" style="max-width:520px"><div class="keyrow mline"><span class="lg"><i class="spec"></i>Media, with this equalizer</span><span class="why">Smoothed 1/24 octave</span></div><div class="tslot"><div class="tline"><span class="tlive"><span class="vh" role="alert">2 bands not confirmed by the head unit.</span><span class="st cau" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>2 bands not confirmed by the head unit.</span></span><button class="lnk">Send again</button></div></div></div>
-        <div class="cap">Preset menu row (Full): the preset, its state under the name, and “Load to B”</div>
-        <div class="menu" style="position:static;min-width:0;max-width:480px"><div class="mrow" role="none"><button class="mitem" role="menuitemradio" aria-checked="true" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Recommended v3, WRX HK<span class="why mmeta">In use, changed</span></span></button><button class="mitem mb" role="menuitem" tabindex="-1" aria-label="Load “Recommended v3, WRX HK” to B">Load to B</button></div><div class="mrow" role="none"><button class="mitem" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span class="mname">Flat<span class="why mmeta">On B</span></span></button><button class="mitem mb" role="menuitem" tabindex="-1" disabled>On B</button></div></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">2026-12-13. Setting row with a changed mark and its own Reset (COMP-28); unchanged rows keep the room of both</div>
-        <div class="setcol"><div class="row setrow"><div class="rlbl">Theme<div class="why">Changed. Default: Automatic</div></div><button class="tbtn" aria-label="Reset theme">Reset</button><div class="seg" role="group" aria-label="Theme"><button aria-pressed="false">Automatic</button><button aria-pressed="true">Night</button><button aria-pressed="false">Day</button></div></div>
-        <div class="row setrow"><div class="rlbl">Contrast<div class="why hid">Changed. Default: Standard</div></div><button class="tbtn ghost" tabindex="-1" aria-hidden="true">Reset</button><div class="seg" role="group" aria-label="Contrast"><button aria-pressed="true">Standard</button><button aria-pressed="false">More</button></div></div></div>
-        <div class="cap">A value that opens the number entry (distance). A written HK amp value says “Sent, not confirmed” until the amp reads it back. The HK amp wait line has its time and Read again</div>
-        <div class="row"><div class="rlbl">Left distance<div class="rsub">Entered</div></div><button class="round" aria-label="Left distance closer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button class="vs vbtn" aria-label="Left distance 95&nbsp;cm. Enter distance">95<span class="u">cm</span></button><button class="round" aria-label="Left distance farther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="row"><div class="rlbl">Fade</div><button class="round" aria-label="Fade down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><div class="vs vs-hk">Rear 4<span class="vsub">Sent, not confirmed</span></div><button class="round" aria-label="Fade up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-        <div class="hkwait"><span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Waiting for the HK amp: 7&nbsp;s</span><button class="btn">Read again</button></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">2026-12-13. Live line with Hold and the count of the changes not shown (DATA-54). A changed value has a neutral fill that stays 1.1 s and fades in 400 ms (DATA-40)</div>
-        <div class="row"><div class="rlbl">Now<div class="why num">Held at 21:40:07, 3 changes not shown</div></div><span class="t-body-s num"><span class="livev cue-a">62&nbsp;km/h, boost +1.8&nbsp;dB</span></span><button class="btn"><span class="stk"><span>Resume</span><span class="ghost" aria-hidden="true">Resume</span></span></button></div>
-        <div class="cap">Search field above a long list, with the count of the part shown; no “No results” alone; the bottom bar of a pane</div>
-        <div class="pfind" style="max-width:420px"><label class="rsub" for="g-pq">Find a preset</label><input class="inp" id="g-pq" type="search" value="xyz"></div>
-        <div class="hstack" style="flex-wrap:wrap"><span class="copy">No preset name has “xyz”.</span><button class="btn">Clear the search</button></div>
-        <div class="pbar"><button class="btn">Import file</button><button class="btn">Import QR image</button><button class="btn">Export all presets</button></div>
-        <div class="cap">QR code: dark modules on light modules at L 0.88 in Night (COL-37); a required name says “Required” under the field (COMP-45)</div>
-        <div class="hstack" style="align-items:flex-start;gap:var(--sp-group)"><div class="qr" role="img" aria-label="QR code example"><svg viewBox="0 0 29 29" shape-rendering="crispEdges"><rect x="0" y="0" width="7" height="1"></rect><rect x="0" y="6" width="7" height="1"></rect><rect x="0" y="0" width="1" height="7"></rect><rect x="6" y="0" width="1" height="7"></rect><rect x="2" y="2" width="3" height="3"></rect><rect x="22" y="0" width="7" height="1"></rect><rect x="22" y="6" width="7" height="1"></rect><rect x="22" y="0" width="1" height="7"></rect><rect x="28" y="0" width="1" height="7"></rect><rect x="24" y="2" width="3" height="3"></rect><rect x="0" y="22" width="7" height="1"></rect><rect x="0" y="28" width="7" height="1"></rect><rect x="0" y="22" width="1" height="7"></rect><rect x="6" y="22" width="1" height="7"></rect><rect x="2" y="24" width="3" height="3"></rect><rect x="10" y="10" width="3" height="2"></rect><rect x="15" y="12" width="2" height="4"></rect><rect x="19" y="17" width="4" height="2"></rect><rect x="11" y="20" width="2" height="5"></rect></svg></div>
-          <div class="col" style="gap:var(--sp-tight);min-width:260px"><label class="rsub" for="g-nm">Name</label><input class="inp" id="g-nm" type="text" value="My preset"><div class="fmsg"><span class="why">Required</span></div></div></div>
-      </section>
-      <section class="card gc" style="grid-column:span 2">
-        <div class="cap">2026-12-14 (Tune takes the room). A caution with its actions in the row at the top of the graph: the buttons keep their width, the text wraps between words. Hold: a toggle in its own segment track</div>
-        <div class="hstack" style="gap:var(--sp-group);align-items:center"><div class="cact" style="max-width:420px"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Media capture not allowed.</span><button class="btn">Allow capture</button><button class="lnk">Details</button></div><div class="seg"><button aria-pressed="false">Hold</button></div></div>
-        <div class="cap">The band chips in one row that scrolls sideways: whole chips only, one width each. The filter type breaks its names between words.</div>
-        <div class="bcard" style="border-top:0;padding:0"><div class="brow b1"><div class="chipw" style="max-width:420px"><div class="chips">
-          <button class="bchip sel"><span class="cd" style="--bc:var(--b1);--bco:var(--b1-off)">1</span><span class="med">55</span><span class="gv">+4.5</span></button>
-          <button class="bchip"><span class="cd" style="--bc:var(--b2);--bco:var(--b2-off)">2</span><span class="med">140</span><span class="gv">−3.5</span></button>
-          <button class="bchip"><span class="cd" style="--bc:var(--b3);--bco:var(--b3-off)">3</span><span class="med">900</span><span class="gv">−2.5</span></button></div></div>
-          <div class="btype"><div class="seg compact" role="group" aria-label="Filter type example"><button aria-pressed="true">Bell</button><button aria-pressed="false">Low shelf</button><button aria-pressed="false">High shelf</button><button aria-pressed="false">Notch</button><button aria-pressed="false">Low cut</button></div></div></div>
-        <div class="cap">The compact value tile (56 dp): the steppers, the label and the value (heading size from font size 1.2, else the sub-value size; TYPE-36)</div>
-        <div class="brow b2"><div class="tiles" style="max-width:520px;grid-template-columns:repeat(2,minmax(0,1fr))">
-          <div class="vt"><button class="round" aria-label="Lower frequency"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button class="vc" aria-label="Frequency 55&nbsp;Hz. Enter frequency"><span class="lab">Frequency</span><span class="vnum">55<span class="u">Hz</span></span></button><button class="round" aria-label="Higher frequency"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
-          <div class="vt"><button class="round" aria-label="Less gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button class="vc" aria-label="Gain +4.5&nbsp;dB. Enter gain"><span class="lab">Gain</span><span class="vnum">+4.5<span class="u">dB</span></span></button><button class="round" aria-label="More gain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div></div></div>
+      <section class="gc">
+        <div class="cap">Table in a section (Warning counts), with its example footer; QR code on light modules (COL-37)</div>
+        <div class="grp wc" role="table" aria-label="Warning counts example"><div class="wr hd" role="row"><span role="columnheader">Warning</span><span role="columnheader">Shown</span><span role="columnheader">Accepted</span><span role="columnheader">Overridden</span></div><div class="wr" role="row"><span role="cell">W13 Bands</span><span class="num" role="cell">3</span><span class="num" role="cell">2</span><span class="num" role="cell">1</span></div></div>
+        <div class="qr" role="img" aria-label="QR code example"><svg viewBox="0 0 29 29" shape-rendering="crispEdges"><rect x="0" y="0" width="7" height="1"></rect><rect x="0" y="0" width="1" height="7"></rect><rect x="6" y="0" width="1" height="7"></rect><rect x="0" y="6" width="7" height="1"></rect><rect x="2" y="2" width="3" height="3"></rect><rect x="22" y="0" width="7" height="1"></rect><rect x="22" y="0" width="1" height="7"></rect><rect x="28" y="0" width="1" height="7"></rect><rect x="22" y="6" width="7" height="1"></rect><rect x="24" y="2" width="3" height="3"></rect><rect x="0" y="22" width="7" height="1"></rect><rect x="0" y="22" width="1" height="7"></rect><rect x="6" y="22" width="1" height="7"></rect><rect x="0" y="28" width="7" height="1"></rect><rect x="2" y="24" width="3" height="3"></rect><rect x="10" y="10" width="2" height="2"></rect><rect x="14" y="12" width="3" height="1"></rect><rect x="18" y="16" width="2" height="4"></rect></svg></div>
       </section>
     </div>
   </div>
