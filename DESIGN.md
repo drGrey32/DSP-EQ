@@ -2028,6 +2028,22 @@ dialog. Cautions, errors, guesses ("guessed") and the age of a held value stay (
 Not checked in this revision: the app on the head unit, keyboard-only use, a 0.25× motion recording, the HighBar audit
 pack, and the blind comparison of TELL-96 (owner to arrange).
 
+#### 10.29.10 Owner changes of 2026-12-16 (second round)
+
+Owner: "remove the 'live' on the eq graph. Clicking auto-tune scrolls the eq page up and down. Put the current version
+somewhere. Remove 'Soundstage'. Make the left panel only show icons for more screen space for the main screen."
+
+| Topic | Decision | Rule |
+|---|---|---|
+| "Live" on the graph | Removed. A moving spectrum shows that it is live; "Held" stays while Hold is on (the age of a held value) | 10.29.7, DATA-41 |
+| Sheet opens without a jump | Opening a sheet moves the focus to its title without scrolling anything (`focus({preventScroll: true})`; the app area clips with `overflow: clip`, so a layer that slides in cannot scroll it). In the app, a sheet opens over the page and never moves its scroll | MOT-21, LAYOUT-14 |
+| Version | Settings, last section "About": "Version 0.2.1" (the app reads its own version name; the prototype shows the same number) | DATA-59 |
+| App name in the sidebar | Removed; the sidebar starts with EQ | owner |
+| Sidebar | Icons only: a floating glass column 72 dp wide (8 dp from the edges), one 56 dp tile for each section with a 24 dp icon; the current tile in `--sel-fill` with the icon in the accent. Each tile keeps its section name as its accessible name and shows it as a tooltip on long press (pointer: on hover). The page title in the toolbar names the section (EQ: the preset name) | ICON-27, NAV-06 (deviation, owner request) |
+
+Deviation (owner agreement 2026-12-16): ICON-27 asks for a visible text label on each main section. The sidebar shows icons
+only; the toolbar title names the current section, and each icon has its name for screen readers and as a tooltip.
+
 ## 11. Design record
 
 
@@ -2217,3 +2233,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-16 | Car setup, Head unit: first row "Start after ACC on" from Android's own record of the app's last end: "Starts by itself", or how it ended (force stop, kill, low memory, error) with the time and the system's note, with a caution mark. A value longer than 40 characters goes under its label | STATE-28, TELL-67, LAYOUT-06 | Owner: the head unit stops the app at ACC off; no computer for ADB |
 | 2026-12-16 | HK amp fade: + moves the sound to the front, − to the rear (was the amp's own count: + to the rear). Balance stays: + to the right | COMP-60 | Owner: "In fade, plus should be going to front, minus goes to rear" |
 | 2026-12-16 | Revision 12 "Glass": the iPadOS 26 look; 5 sections EQ, Presets, Sound, Speakers, Settings (each control in one place); Basic/Full removed, less-used controls under "Advanced"; Auto-tune, System check and Volume check in sheets; spring motion; help lines that repeat the screen removed; the car drawing with the front at the top (10.29) | TELL-87, NAV-43, MOT-03, PLAT-31 (deviations, 10.29.8) | Owner: "The screens are getting too crowded … The app is hard to navigate … Make the UI and UX look and feel more like apple's current OS, including animations"; answers: order EQ, Presets, Sound, Speakers, Settings; Advanced; iPadOS 26 |
+| 2026-12-16 | Sidebar icons only (72 dp) with no app name; "Live" removed from the graph; a sheet opens with no scroll jump; the version in Settings, About (10.29.10) | ICON-27 (deviation) | Owner: "Make the left panel only show icons for more screen space for the main screen" |
