@@ -433,7 +433,10 @@ fun ColumnScope.SoundScreen(c: Controller, s: UiState, host: Host) {
 fun volumeCheckState(v: com.soundstage.dsp.state.VolumeCheck): String = when {
     v.running -> "Running"
     v.done && v.applied -> "Offset applied"
+    v.done && v.clipAbove != null && v.slow -> "Distorts above ${v.clipAbove}"
     v.done && v.clipAbove != null -> "Clips above ${v.clipAbove}"
+    v.done && v.micOverAt != null -> "Measured up to ${v.measuredTo ?: 0}"
+    v.done && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy"
     v.done -> "No clipping"
     else -> "Not run"
 }
@@ -599,8 +602,10 @@ fun ColumnScope.VolumeCheckSheet(c: Controller, s: UiState, host: Host, live: Bo
     })
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.volumeCheckScroll).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
         // the USB microphone need first, before any dialog (J7, STATE-43)
-        if (!v.done && !v.running) Note("Needs the USB microphone. Plays a low tone at 4 volumes for about 1\u00A0minute, then sets the volume back to " +
-            (if (s.volume.huVol >= 0) "${s.volume.huVol}." else "where it was."))
+        if (!v.done && !v.running) {
+            val (t2, eq) = com.soundstage.dsp.audio.VolumeMeasure.secondTone(s.shownBands)
+            Note(volumeCheckIntro(t2, eq, s.volume.huVol))
+        }
         // without the question, the caution stays at the button (CALM-10)
         if (!v.running && !v.done && s.skipVolumeWarning) Status(Mark.CAUTION, "Sound source does not come back", label = true)
         // while it runs: the step, a bar and the minutes left (STATE-05)
@@ -674,10 +679,26 @@ fun MicRefused(c: Controller, s: UiState, host: Host) {
  * which stage, the stages to lower; after Apply, the new state (calculated).
  */
 fun volumeResult(v: com.soundstage.dsp.state.VolumeCheck): String = when {
-    v.clipAbove == null -> "No clipping up to volume 36, measured at 4 volumes."
     v.applied && v.sugOffset != null -> "Applied: the offset is ${pct(v.sugOffset)}. No clipping up to volume 36 (calculated)."
+    v.micOverAt != null -> if (v.measuredTo != null) "The microphone overloads above volume ${v.measuredTo}, so the louder volumes are not measured. Move the microphone away from the speakers, then check again."
+        else "The microphone overloads already at volume ${v.micOverAt}. Move the microphone away from the speakers, then check again."
+    v.clipAbove == null && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy to measure. Stop the engine and close the doors, then check again."
+    v.clipAbove == null -> "No clipping up to volume ${v.measuredTo ?: 36}." + noisyText(v.noisy)
+    v.slow -> "Distortion passes 3% above volume ${v.clipAbove}. It rose slowly, so the cause is probably the speakers or the microphone, not clipping (guessed)."
     else -> "The whole chain clips above volume ${v.clipAbove}. The check cannot tell which stage. Lower one of the stages 2 to 4."
 }
+
+/** " Too noisy to measure at volumes 12 and 20." for the volumes the noise hid; empty when none. */
+fun noisyText(vols: List<Int>): String = when (vols.size) {
+    0 -> ""
+    1 -> " Too noisy to measure at volume ${vols[0]}."
+    else -> " Too noisy to measure at volumes ${vols.dropLast(1).joinToString(", ")} and ${vols.last()}."
+}
+
+/** The text before the run (DESIGN.md 10.34): the microphone, the 2 tones, the 8 volumes, the time, the volume after, and where the microphone goes. */
+fun volumeCheckIntro(tone2: Double, fromEq: Boolean, huVol: Int): String =
+    "Needs the USB microphone. Plays 2 loud tones, 63\u00A0Hz and ${com.soundstage.dsp.state.hz(tone2)}${if (fromEq) " (the largest EQ boost)" else ""}, at the 8 volumes below for about 1\u00A0minute, " +
+        "then sets the volume back to ${if (huVol >= 0) "$huVol" else "where it was"}. Put the microphone at your head, away from the speakers, and keep the car quiet."
 
 /** The fix line of volume stage [i] (2 head-unit volume, 3 volume offset, 4 HK amp volume) after the check (J7). */
 fun stageFix(i: Int, v: com.soundstage.dsp.state.VolumeCheck, s: UiState): String? {

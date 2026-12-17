@@ -254,7 +254,7 @@ class RuleTests17 {
         assertTrue("one row height: $gaps", gaps.toSet().size == 1)
         // the volume check rows use the same row: same label style
         c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK); rule.waitForIdle()
-        val vol = rows(listOf("Volume 12", "Volume 20", "Volume 28"))
+        val vol = rows(listOf("Volume 12", "Volume 20", "Volume 24"))
         assertEquals(checks.mapNotNull { fontSp(it) }.first(), vol.mapNotNull { fontSp(it) }.first())
         assertTrue(vol.map { dp(it.boundsInRoot.top) }.zipWithNext { a, b -> Math.round(b - a) }.toSet() == gaps.toSet())
     }

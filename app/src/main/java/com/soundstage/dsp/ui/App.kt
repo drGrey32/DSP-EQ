@@ -667,7 +667,7 @@ private fun DialogLayer(c: Controller, s: UiState, d: Dialog, host: Host, exitin
         // at most 3 sentences, one instruction each (COPY-52)
         // the consequence first (COPY-60)
         Dialog.VolumeCheckWarning -> D("Start the volume check?", "The radio or Bluetooth source does not come back by itself. " +
-            "A low tone plays at head-unit volumes 12, 20, 28 and 36, then the volume goes back to ${if (s.volume.huVol >= 0) s.volume.huVol else "where it was"}. Close the doors, with the engine off.", false,
+            "Loud test tones play at 8 head-unit volumes from 12 to 36, then the volume goes back to ${if (s.volume.huVol >= 0) s.volume.huVol else "where it was"}. Close the doors, with the engine off.", false,
             listOf(B("Cancel", false, safe = true, go = close), B("Start volume check", true) { if (dontAsk) c.setSkipWarning(volume = true); c.startVolumeCheck() }), "Do not ask again for this check")
         Dialog.SystemCheckWarning -> D("Start the system check?", "The radio or Bluetooth source does not come back by itself. " + (if (s.auto.usbMic && s.auto.usbPresent) "Hold the USB microphone at the driver’s head. " else "Checks 4 and 8 need the USB microphone; the head-unit microphone is used. ") +
             // at most 20 words a sentence (COPY-01)

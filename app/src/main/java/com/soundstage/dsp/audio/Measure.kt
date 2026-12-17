@@ -190,6 +190,73 @@ fun thdPercent(binsDb: DoubleArray, rate: Int, n: Int, f0: Double): Double {
     return 100 * harm / fund
 }
 
+/**
+ * The volume check (DESIGN.md 10.34): 3 frames of [N] samples averaged in power, the background noise taken off each
+ * harmonic, and a reading that says when the noise is too high or the microphone overloads.
+ */
+object VolumeMeasure {
+    const val N = 16_384
+    const val FRAMES = 3
+    const val RATE = 48_000
+    /** A sample at or above this is the microphone's full scale: the microphone overloads (−0.2 dBFS). */
+    const val OVERLOAD = 0.977f
+    /** The test tones play 1 dB under full scale, near the peaks of mastered music. */
+    const val LEVEL_DBFS = -1.0
+    const val LOW_HZ = 63.0
+
+    /** Power-averaged spectrum (dBFS per bin) of the whole frames in [pcm]. */
+    fun avgDb(pcm: FloatArray): DoubleArray {
+        val fft = Fft(N); val frames = maxOf(1, pcm.size / N); val acc = DoubleArray(N / 2 + 1); val bins = DoubleArray(N / 2 + 1)
+        for (k in 0 until frames) {
+            val frame = if (pcm.size >= (k + 1) * N) pcm.copyOfRange(k * N, (k + 1) * N) else FloatArray(N).also { pcm.copyInto(it, 0, 0, minOf(pcm.size, N)) }
+            fft.magnitudeDb(frame, bins); for (i in acc.indices) acc[i] += 10.0.pow(bins[i] / 10)
+        }
+        return DoubleArray(acc.size) { 10 * log10(acc[it] / frames + 1e-30) }
+    }
+
+    fun peak(pcm: FloatArray): Float { var m = 0f; for (x in pcm) { val a = abs(x); if (a > m) m = a }; return m }
+
+    /**
+     * Distortion of a tone at [f0] (harmonics 2–5, %), with the background noise [noiseDb] taken off each harmonic in power.
+     * Null when the noise at the harmonics is too high to see 1 % distortion.
+     */
+    fun thd(binsDb: DoubleArray, f0: Double, noiseDb: DoubleArray?): Double? {
+        fun peakDb(b: DoubleArray, f: Double): Double { val k = (f * N / RATE).toInt(); return (k - 2..k + 2).filter { it in 1 until b.size }.maxOf { b[it] } }
+        val fund = 10.0.pow(peakDb(binsDb, f0) / 10)
+        var harm = 0.0; var noise = 0.0
+        for (h in 2..5) {
+            val f = f0 * h; if (f >= RATE / 2.0) break
+            val p = 10.0.pow(peakDb(binsDb, f) / 10); val n = noiseDb?.let { 10.0.pow(peakDb(it, f) / 10) } ?: 0.0
+            harm += maxOf(0.0, p - n); noise += n
+        }
+        if (noise > 1e-4 * fund) return null
+        return 100 * sqrt(harm / fund)
+    }
+
+    /** null thd: too noisy; [overload]: the microphone reached its full scale, so nothing louder can be measured. */
+    data class Reading(val thd: Double?, val overload: Boolean)
+
+    fun reading(pcm: FloatArray, f0: Double, noiseDb: DoubleArray?): Reading =
+        if (peak(pcm) >= OVERLOAD) Reading(null, true) else Reading(thd(avgDb(pcm), f0, noiseDb), false)
+
+    /**
+     * The second tone: the frequency of the largest boost of [bands] between 100 Hz and 4 kHz, rounded; 1 kHz when no
+     * boost is larger than 1 dB. The second value is true when the tone comes from the EQ.
+     */
+    fun secondTone(bands: List<Band>): Pair<Double, Boolean> {
+        var best = 1000.0; var g = 1.0
+        for (k in 0..60) { val f = 100 * 40.0.pow(k / 60.0); val d = Eq.curveDb(bands, f); if (d > g) { g = d; best = f } }
+        val r = if (best >= 1000) Math.round(best / 100) * 100.0 else Math.round(best / 10) * 10.0
+        return r to (g > 1.0)
+    }
+
+    /**
+     * True when the distortion rose slowly into [thd] from the step before ([prev]): more probably the speakers or the
+     * microphone than clipping, which jumps (guessed).
+     */
+    fun slowRise(prev: Double?, thd: Double) = prev != null && prev >= 1.5 && thd < 2.5 * prev
+}
+
 /** Auto-tune solver: target minus the averaged measurement, smoothed 1/6 octave, fitted with up to 8 bells, cuts first. */
 object AutoEq {
     fun target(f: Double, kind: String) = when (kind) {

@@ -100,7 +100,7 @@ Persona: the owner hears distortion at high volume. Goal: no clipping at volume 
 | Step | What happens | Friction | Rule | Sev. |
 |---|---|---|---|---|
 | 1 | Processing, Volume chain: four stages with values and sources | None | | |
-| 2 | "Run the volume check": 4 volumes measured, volume 36 "Clips" (triangle) | None | | |
+| 2 | "Run the volume check": 8 volumes measured with 2 tones, volume 34 "Clips at 63 Hz" (triangle), volume 36 "Not played" | None | | |
 | 3 | Suggestion 78 % to 70 % and 38 to 42, "Apply these values" | None | | |
 | 4 | "Applied", values tagged "Set by the app", "Restore 78 % and 38" | The result after Apply is calculated, not measured again; the text says so | DATA | S4 |
 | E1 | No microphone | Not designed in this tab (same gap as J4 E1) | STATE-04 | S3 |

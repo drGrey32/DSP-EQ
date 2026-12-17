@@ -1356,7 +1356,7 @@ The design (`design/nightdrive/`, the gallery first) and the app change in the s
 | Band handle actions | A handle on the graph is a slider with 4 actions: "Higher frequency", "Lower frequency", "More gain", "Less gain" (the stepper steps: 1/12 octave, 1/48 with Fine; the gain step of the inspector). Keyboard: Left and Right change the frequency, Up and Down the gain (no change for Low cut and Notch); its value text says the frequency and gain ("140 Hz, −3.0 dB", "off", "not confirmed"). Off while driving and with the link lost (the handle is off then) | A11Y-18 |
 | Tab rows and dialog | A tab row is one tab stop: Left and Right move to the next tab, Home and End to the first and the last. The dialog layer is a dialog (`role="dialog"`, `aria-modal`; in the app the pane title and the dialog role) | A11Y-21, A11Y-22 |
 | Focus ring | 2 dp accent ring, 2 dp outside the control's edge, on every control, as on the dialog title. Scroll areas (band chips, Speakers and System panels, the Presets list) keep 4 dp of room on each side, so no ring is clipped | A11Y-03 |
-| Volume check | Each step shows the distortion it measured: "Volume 20: 0.8 % distortion"; a step above 3 % keeps "Clips: 4 % distortion" with the caution mark. After the offset is applied the last step says "Calculated: no clipping" | DATA-13 |
+| Volume check | Each step shows the distortion it measured: "Volume 20: 0.8 % distortion"; a step above 3 % keeps "Clips at 63 Hz: 4 % distortion" with the caution mark ("Distorts at" for a slow rise, 10.34); "Too noisy to measure", "Microphone overloads", "Not played". After the offset is applied the last step says "Calculated: no clipping" | DATA-13 |
 | Colour roles in the app | `Pal` fields named by role: layer, control, raised, track, well, muted, accent (selection, focus, data line); speakers use text colours. No change on screen (app only) | COL-01 |
 | Passive-filter speakers | The choice names the models entered in System, This car: "Dash: <model>", "Front doors: <model>" (was the fixed "Dash KSC270", "Door C1-650x") | TELL-12, DATA-10 |
 | EQ mode | Kept on Tune only (10.18) | NAV-43 |
@@ -2162,6 +2162,35 @@ Owner: "fix the background GPS and remove the hold button".
 - **No spectrum Hold.** The Hold button and the "Held at" tag leave the EQ graph well. A moving trace is enough to set a
   band; the auto-tune measures with the microphone. Hold stays on the road-noise live value and the auto-tune level bar.
 
+### 10.34 A more accurate volume check (2026-12-17)
+
+Owner: "yes, make it more accurate, design first. fyi, i will be using the mic i got" (the USB lavalier microphone).
+The earlier check played one 63 Hz tone at −6 dBFS at 4 volumes, with one recording at each. Its limits: a clip between
+2 steps 8 volumes apart; music peaks 6 dB above the tone; one frequency only; noise read as distortion; a microphone that
+distorts read as clipping.
+
+- **Tones.** 2 tones, one after the other at each volume: 63 Hz and the largest EQ boost between 100 Hz and 4 kHz (the
+  curve that plays; 1 kHz when no boost is larger than 1 dB). Both at −1 dBFS, near the peaks of mastered music. The
+  text before the run names both tones ("63 Hz and 250 Hz (the largest EQ boost)"). The dialog says the tones are loud.
+- **Volumes.** 8: 12, 20, 24, 28, 30, 32, 34, 36. The step is 2 volumes near the top, where clipping starts. About 1 minute.
+- **Averaging and noise.** At each tone 3 recordings of 16 384 samples, averaged in power. Before the first tone, the
+  same recording with no tone: its power at each harmonic is taken off. When the noise at the harmonics would hide 1 %
+  distortion, the step says "Too noisy to measure" (no mark) and the check goes on.
+- **Microphone overload.** A sample at −0.2 dBFS or more is the microphone's full scale: the step says "Microphone
+  overloads" (caution) and the check stops; nothing louder is played. The result asks to move the microphone away from
+  the speakers. A small lavalier microphone can also distort before its full scale; the check cannot see that.
+- **Clip or slow rise.** A step above 3 % stops the check, as before. When the step before was already 1.5 % or more and
+  the distortion did not reach 2.5 times it, the rise is slow: the row says "Distorts at 63 Hz: 3% distortion" and the
+  result says the cause is probably the speakers or the microphone, not clipping (guessed, PSY-56). The offset suggestion
+  stays: a lower offset lowers both. A jump says "Clips at 63 Hz: 6% distortion".
+- **Rows.** Each step shows the larger distortion of the 2 tones; a clip names its tone. Steps after the stop say
+  "Not played". The row on Sound says "Clips above 32", "Distorts above 32", "Measured up to 30" or "No clipping".
+- **Offset.** Unchanged: the offset and the volume set the same chip register (C32107_DSP §2.1), so volume 36 after the
+  offset equals the last clean volume in register units. The 2-volume steps make the suggestion up to 6 volumes more
+  exact than before.
+- The prototype has 3 faults for the states: "Volume: slow distortion", "Volume: microphone overloads", "Volume: too
+  noisy". The sheet body keeps the height of each part (no part shrinks over the next).
+
 ## 11. Design record
 
 
@@ -2358,3 +2387,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-17 | Auto-tune measures the car flat: the preset (both banks), the app loudness and road-noise bands, the chip loudness and the HK amp tone are off or centred while it measures, and are put back after (also after Stop or leaving the app). Before, the result was measured through the current preset and then replaced it, so that preset was corrected twice | STATE-51, TELL-67 | Owner: "Fix the fault" |
 | 2026-12-17 | Time alignment with no stock app: the seat choice turns the chip surround stage on or off; the switch is removed; the app turns the stage on again when the head unit turns it off; delays are one a side (10.32). App 0.3.2 | STATE-51, TELL-67, COPY-61 | Owner: "I dont want to open the stock eq app anymore. Put whatever it need to function on soundstage app" |
 | 2026-12-17 | Road noise with the app closed: the service holds the location type; "Allow all the time" from the Road noise caution; the spectrum Hold is removed from the EQ graph (10.33). App 0.3.3 | NAV-26, PLAT-26, TELL-67 | Owner: "fix the background GPS and remove the hold button" |
+| 2026-12-17 | A more accurate volume check: 2 tones (63 Hz and the largest EQ boost) at −1 dBFS, 8 volumes, 3 recordings averaged, the background noise taken off, the microphone overload and a slow rise said as such (10.34). App 0.3.4 | TELL-67, DATA-13, PSY-56 | Owner: "yes, make it more accurate, design first. fyi, i will be using the mic i got" |

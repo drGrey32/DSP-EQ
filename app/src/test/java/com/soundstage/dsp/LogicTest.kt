@@ -486,7 +486,8 @@ class LogicTest {
         val (clean, m1) = com.soundstage.dsp.state.Controller.volumeStep(0.84)
         assertEquals("0.8% distortion", clean); assertEquals(com.soundstage.dsp.state.Mark.OK, m1)
         val (clip, m2) = com.soundstage.dsp.state.Controller.volumeStep(4.2)
-        assertEquals("Clips: 4% distortion", clip); assertEquals(com.soundstage.dsp.state.Mark.CAUTION, m2)
+        assertEquals("Clips: 4% distortion", clip); assertEquals("Clips at 63\u00A0Hz: 4% distortion", com.soundstage.dsp.state.Controller.volumeStep(4.2, 63.0).first)
+        assertEquals("Distorts at 63\u00A0Hz: 4% distortion", com.soundstage.dsp.state.Controller.volumeStep(4.2, 63.0, slow = true).first); assertEquals(com.soundstage.dsp.state.Mark.CAUTION, m2)
         assertEquals("3% is not clipping", com.soundstage.dsp.state.Mark.OK, com.soundstage.dsp.state.Controller.volumeStep(3.0).second)
     }
 

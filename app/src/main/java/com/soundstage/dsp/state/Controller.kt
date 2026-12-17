@@ -17,6 +17,7 @@ import com.soundstage.dsp.audio.MicMath
 import com.soundstage.dsp.audio.MicSource
 import com.soundstage.dsp.audio.Rta
 import com.soundstage.dsp.audio.SpectrumFrame
+import com.soundstage.dsp.audio.VolumeMeasure
 import com.soundstage.dsp.audio.SpectrumKind
 import com.soundstage.dsp.audio.SpectrumSource
 import com.soundstage.dsp.audio.TestSignal
@@ -1395,30 +1396,51 @@ class Controller(private val ctx: Context) {
         Mic.configure(ctx, s0.auto.usbMic)
         val t0 = System.currentTimeMillis()
         stopReason = null
+        val (tone2, tone2Eq) = VolumeMeasure.secondTone(curveFor(s0))
+        val tones = listOf(VolumeMeasure.LOW_HZ, tone2)
         set { it.copy(dialog = null, vcheck = VolumeCheck(running = true, rows = VOLS.map { v -> CheckRow("Volume $v", "Not measured", Mark.NONE) },
-            progress = Progress(1, VOLS.size, t0, List(VOLS.size) { 4 }))) }
+            progress = Progress(1, VOLS.size, t0, List(VOLS.size) { 5 }), tone2 = tone2, tone2Eq = tone2Eq)) }
         startRun {
             val origVol = s0.volume.huVol
-            val results = mutableListOf<Pair<Int, Double>>()
+            val n = VolumeMeasure.N * VolumeMeasure.FRAMES
+            var prev: Double? = null; var measuredTo: Int? = null; var clip: Int? = null; var micOver: Int? = null; var slow = false
+            val noisy = mutableListOf<Int>()
             try {
-                if (!signal.start(-6.0, 63.0)) throw IllegalStateException("player")
+                // the background noise first, with no tone: it is taken off each harmonic (DESIGN.md 10.34)
+                val noise = VolumeMeasure.avgDb(Mic.record(n) ?: throw IllegalStateException("mic"))
                 for ((i, v) in VOLS.withIndex()) {
                     mark(i, "Measuring", Mark.WAIT)
                     set { it.copy(vcheck = it.vcheck.copy(progress = it.vcheck.progress?.copy(step = i + 1))) }
-                    syu.cmd(Syu.SOUND, Syu.CMD_VOLUME, v); delay(1500)
-                    val pcm = Mic.record(16_384) ?: throw IllegalStateException("mic")
-                    val thd = thdPercent(Fft(16_384).magnitudeDb(pcm), 48_000, 16_384, 63.0)
-                    results += v to thd
-                    val clips = thd > 3
-                    // each step shows the distortion the run measured (DATA-13)
-                    val (text, mk) = volumeStep(thd); mark(i, text, mk)
-                    if (clips) break                                          // never go louder than the first clipping step
+                    syu.cmd(Syu.SOUND, Syu.CMD_VOLUME, v); delay(700)
+                    // the larger distortion of the 2 tones; the tone that gave it names the row
+                    var worst: Pair<Double, Double>? = null; var over = false
+                    for (f in tones) {
+                        if (!signal.start(VolumeMeasure.LEVEL_DBFS, f)) throw IllegalStateException("player")
+                        delay(800)
+                        val pcm = Mic.record(n) ?: throw IllegalStateException("mic")
+                        signal.stop()
+                        val r = VolumeMeasure.reading(pcm, f, noise)
+                        if (r.overload) { over = true; break }
+                        r.thd?.let { t -> if (worst == null || t > worst!!.first) worst = t to f }
+                    }
+                    val w = worst
+                    when {
+                        over -> { micOver = v; mark(i, "Microphone overloads", Mark.CAUTION) }
+                        w == null -> { noisy += v; mark(i, "Too noisy to measure", Mark.NONE) }
+                        else -> {
+                            val clips = w.first > 3
+                            if (clips) { clip = v; slow = VolumeMeasure.slowRise(prev, w.first) }
+                            // each step shows the distortion the run measured (DATA-13)
+                            val (text, mk) = volumeStep(w.first, w.second, slow); mark(i, text, mk)
+                            if (!clips) { measuredTo = v; prev = w.first }
+                        }
+                    }
+                    if (over || clip != null) break                         // never go louder than the first clipping step
                 }
-                val clip = results.firstOrNull { it.second > 3 }?.first
-                val lastClean = results.lastOrNull { it.second <= 3 }?.first
-                val (sug, err) = suggestOffset(s0.volume.offsetUi, clip, lastClean)
-                set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) lastClean ?: 0 else null, sugOffset = sug, sugHk = null,
-                    before = s0.volume.offsetUi to s0.hk.vol, error = err)) }
+                val (sug, err) = suggestOffset(s0.volume.offsetUi, clip, measuredTo)
+                set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) measuredTo ?: 0 else null, sugOffset = sug, sugHk = null,
+                    before = s0.volume.offsetUi to s0.hk.vol, error = err, measuredTo = measuredTo, noisy = noisy.toList(), micOverAt = micOver, slow = slow,
+                    rows = it.vcheck.rows.map { r -> if (r.mark == Mark.NONE && r.value == "Not measured") r.copy(value = "Not played") else r })) }
             } catch (e: Exception) {
                 set { it.copy(vcheck = it.vcheck.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> stopReason })) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -1439,7 +1461,7 @@ class Controller(private val ctx: Context) {
      */
     private fun suggestOffset(offsetUi: Int, clip: Int?, lastClean: Int?): Pair<Int?, String?> {
         if (clip == null) return null to null
-        if (lastClean == null) return null to "The whole chain clips already at volume ${VOLS.first()}. Lower the HK amp volume or the volume offset."
+        if (lastClean == null) return null to "The whole chain clips already at volume $clip. Lower the HK amp volume or the volume offset."
         if (offsetUi < 0) return null to "The volume offset is not known yet. Run the check again."
         val units = MAIN_VOL_TOB[lastClean] - MAIN_VOL_TOB[36]
         val ui = (offsetUi - Math.ceil(units * 100.0 / 60).toInt()).coerceIn(0, 100)
@@ -2248,8 +2270,11 @@ class Controller(private val ctx: Context) {
          */
         fun volumeChainRow(v: VolumeCheck): String = when {
             v.done && v.clipAbove != null && v.applied && v.sugOffset != null -> "No clipping up to volume 36 (calculated)."
+            v.done && v.clipAbove != null && v.slow -> "Distortion passes 3% above volume ${v.clipAbove}."
             v.done && v.clipAbove != null -> "The whole chain clips above volume ${v.clipAbove}."
-            v.done -> "No clipping up to volume 36."
+            v.done && v.micOverAt != null -> "Measured up to volume ${v.measuredTo ?: 0}: the microphone overloads above."
+            v.done && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy to measure"
+            v.done -> "No clipping up to volume ${v.measuredTo ?: 36}."
             else -> "Run the volume check in Loudness"
         }
         /** A level check is silent when the samples are digital silence or below about −90 dBFS RMS (rms 0 on 2026-12-12). */
@@ -2279,14 +2304,15 @@ class Controller(private val ctx: Context) {
         }
         fun nextAmbient(cur: Float, target: Float) = cur + (target - cur) * (if (target > cur) 0.08f else 0.02f)
         val DEFAULT_FC = intArrayOf(30, 50, 80, 125, 200, 320, 500, 800, 1000, 1250, 2000, 3000, 5000, 8000, 12000, 16000)
-        val VOLS = listOf(12, 20, 28, 36)
+        /** 8 volumes, closer near the top where clipping starts (DESIGN.md 10.34). */
+        val VOLS = listOf(12, 20, 24, 28, 30, 32, 34, 36)
         /** Band edits kept for Undo in a session (STATE-07: at least 20). */
         const val UNDO_STEPS = 50
         /** Expected seconds of the 8 system checks, for "About N minutes left" (STATE-05). */
         val ACOUSTIC_SECONDS = listOf(16, 10, 10, 10, 1, 1, 16, 12)
         /** What a volume step shows: its measured distortion ("0.8% distortion", DATA-01); above 3% it clips and has the caution (DATA-13). */
-        fun volumeStep(thd: Double): Pair<String, Mark> =
-            if (thd > 3) "Clips: ${pct(thd, 0)} distortion" to Mark.CAUTION
+        fun volumeStep(thd: Double, toneHz: Double? = null, slow: Boolean = false): Pair<String, Mark> =
+            if (thd > 3) "${if (slow) "Distorts" else "Clips"}${toneHz?.let { " at " + hz(it) } ?: ""}: ${pct(thd, 0)} distortion" to Mark.CAUTION
             else "${pct(thd, 1)} distortion" to Mark.OK
         /** Volume register per head-unit step (C32107_DSP §2.1); lower = louder. */
         val MAIN_VOL_TOB = intArrayOf(0, 180, 168, 158, 150, 143, 137, 131, 126, 122, 118, 114, 112, 110, 108, 106, 104, 102, 100, 98, 96, 94, 92, 90, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70, 68, 66, 64)

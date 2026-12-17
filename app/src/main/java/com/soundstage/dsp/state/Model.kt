@@ -113,10 +113,13 @@ data class Progress(val step: Int, val of: Int, val startedAt: Long, val expectS
 /** How often warning [id] (DESIGN.md 10.10, W01…W30) was shown, heeded (the user changed something) and overridden (STATE-50). */
 data class WarnCount(val shown: Int = 0, val accepted: Int = 0, val overridden: Int = 0)
 
-/** [progress]: "Step n of 4" and the time left while the check runs (STATE-05). */
+/** [progress]: "Step n of 8" and the time left while the check runs (STATE-05). */
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false, val progress: Progress? = null,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
-                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null)
+                       val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null,
+                       /** DESIGN.md 10.34: the highest volume measured without clipping; the volumes too noisy to measure; the volume at which the microphone overloads; the distortion rose slowly (guessed: speakers or microphone); the second tone and whether it is the largest EQ boost. */
+                       val measuredTo: Int? = null, val noisy: List<Int> = emptyList(), val micOverAt: Int? = null, val slow: Boolean = false,
+                       val tone2: Double? = null, val tone2Eq: Boolean = false)
 
 /**
  * Auto-tune. Step 1 is the microphone only; the target curve and the calibration file are chosen on the Review step (A11Y-32):

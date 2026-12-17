@@ -469,7 +469,7 @@ class Component extends DCLogic {
         buttons:[B_('Keep editing', () => this.setState({ dlg:D.prev }), false, true), B_('Discard name', close, true)] };
     // the volume and system checks ask once; the owner can stop the question (CALM-10)
     else if (D && D.kind === 'chk') { const v = D.which === 'v';
-      dlg = { title: v ? 'Volume check: the sound source stops' : 'System check: the sound source stops', text: v ? 'The radio or Bluetooth source stops and does not come back by itself. At the end the check sets the volume back to ' + s.vol + '.' : 'The radio or Bluetooth source stops and does not come back by itself. Start it again after the check.', hasInput:false, value:'',
+      dlg = { title: v ? 'Volume check: the sound source stops' : 'System check: the sound source stops', text: v ? 'The radio or Bluetooth source stops and does not come back by itself. The test tones are loud. At the end the check sets the volume back to ' + s.vol + '.' : 'The radio or Bluetooth source stops and does not come back by itself. Start it again after the check.', hasInput:false, value:'',
         hasNoAsk:true, noAskS:pr(!!D.noAsk), noAskLabel: D.noAsk ? 'On' : 'Off', toggleNoAsk:() => this.setState({ dlg:Object.assign({}, D, { noAsk:!D.noAsk }) }),
         buttons:[B_('Cancel', close, false, true), B_(v ? 'Start volume check' : 'Start system check', () => { this.setState(v ? { dlg:null, vNoAsk:!!D.noAsk } : { dlg:null, sNoAsk:!!D.noAsk }); (v ? runV : runCheck)(); }, true)] }; }
     // head units have no camera: a phone takes the photo, the other unit imports it (audit T17)
@@ -524,18 +524,35 @@ class Component extends DCLogic {
       { label:'Head-unit volume', val:s.vol + ' of 36' },
       { label:'Volume offset', val:s.offUi + '%', open:true },
       { label:'Amp volume', val:s.hk.vol + ' of 63', hk:true } ];
-    const vFix = [ '', s.vchk >= 4 && !s.vApplied ? 'Keep it at 30 or less.' : '', s.vchk < 4 ? '' : (s.vApplied ? 'Applied: no clipping up to volume 36 (calculated).' : 'Apply 70%: volume 36 becomes as loud as volume 30 was.'), s.vchk >= 4 && !s.vApplied ? 'Lower it on Sound, Volume.' : '' ];
-    volRows.forEach((r, i) => { r.open = !!r.open; r.hk = !!r.hk && hkAmp; r.apply = i === 2 && s.vchk >= 4; r.fix = vFix[i]; r.hasFix = !!vFix[i]; r.hasAct = r.apply || r.open || r.hk; });
-    // volume check (J7): a low tone (63 Hz) at 4 head-unit volumes, measured with the microphone; each step shows the distortion it measured (DATA-13)
+    // volume check (DESIGN.md 10.34): 2 tones (63 Hz and the largest EQ boost, else 1 kHz) at 1 dB under full scale, 8 head-unit
+    // volumes, 3 recordings averaged at each; the background noise is measured first and taken off. Each step shows the larger
+    // distortion of the 2 tones (DATA-13). It stops at the first step above 3 % or when the microphone overloads.
+    // Faults: vslow (distortion rises slowly: guessed speaker or microphone), vmic (the microphone overloads), vnoise (too noisy at low volumes)
     const SR = (k, src, v, m) => ({ k, src, v, ok:m === 'ok', cau:m === 'cau', dan:m === 'dan', wait:m === 'wait', none:m === 'none', stCls:'st ' + m });
-    const VL = [12, 20, 28, 36], VD = ['0.3', '0.8', '1.9', '4'], vDone = s.vchk >= VL.length;
-    const vRows = VL.map((v, i) => { const done = s.vchk > i, now = !done && this._vRun && s.vchk === i, clip = i === 3;
-      return done ? (clip ? (s.vApplied ? SR('Volume ' + v, '', 'Calculated: no clipping', 'ok') : SR('Volume ' + v, '', 'Clips: ' + VD[i] + '% distortion', 'cau')) : SR('Volume ' + v, '', VD[i] + '% distortion', 'ok'))
-        : SR('Volume ' + v, '', now ? 'Measuring' : 'Not measured', now ? 'wait' : 'none'); });
+    const VL = [12, 20, 24, 28, 30, 32, 34, 36], vF = s.fault;
+    const VD = vF === 'vslow' ? ['0.8', '1.1', '1.4', '1.8', '2.2', '2.6', '3.3'] : vF === 'vnoise' ? [null, null, '0.4', '0.5', '0.6', '0.8', '1.0', '1.2'] : ['0.3', '0.3', '0.4', '0.5', '0.6', '0.8', '6'];
+    const vStop = vF === 'vmic' ? 5 : vF === 'vnoise' ? VL.length : 6, vEnd = Math.min(VL.length, vStop + 1), vDone = s.vchk >= vEnd;
+    const vClip = vDone && vStop < VL.length && vF !== 'vmic', vLast = vF === 'vmic' ? 30 : 32, vSug = 64;
+    let vF2 = 1000, vG2 = 1; for (let k = 0; k <= 60; k++) { const f = 100 * Math.pow(40, k / 60), g = this.eqAt(s.bands, f); if (g > vG2) { vG2 = g; vF2 = f; } }
+    vF2 = vF2 >= 1000 ? Math.round(vF2 / 100) * 100 : Math.round(vF2 / 10) * 10;
+    const vT2 = vF2 + NB + 'Hz', vT2Why = vG2 > 1 ? ' (the largest EQ boost)' : '';
+    const vRows = VL.map((v, i) => { const done = Math.min(s.vchk, vEnd) > i, now = !done && this._vRun && s.vchk === i, k = 'Volume ' + v;
+      if (!done) return SR(k, '', now ? 'Measuring' : vDone ? 'Not played' : 'Not measured', now ? 'wait' : 'none');
+      if (i === vStop && vF === 'vmic') return SR(k, '', 'Microphone overloads', 'cau');
+      if (i === vStop) return s.vApplied ? SR(k, '', 'Calculated: no clipping', 'ok') : SR(k, '', (vF === 'vslow' ? 'Distorts' : 'Clips') + ' at 63' + NB + 'Hz: ' + VD[i] + '% distortion', 'cau');
+      return VD[i] == null ? SR(k, '', 'Too noisy to measure', 'none') : SR(k, '', VD[i] + '% distortion', 'ok'); }).map(r => Object.assign(r, { stCls:r.stCls + ' num' }));
+    const vFix = [ '', vClip && !s.vApplied ? 'Keep it at ' + vLast + ' or less.' : '', !vClip ? '' : (s.vApplied ? 'Applied: no clipping up to volume 36 (calculated).' : 'Apply ' + vSug + '%: volume 36 becomes as loud as volume ' + vLast + ' was.'), vClip && !s.vApplied ? 'Lower it on Sound, Volume.' : '' ];
+    volRows.forEach((r, i) => { r.open = !!r.open; r.hk = !!r.hk && hkAmp; r.apply = i === 2 && vClip; r.fix = vFix[i]; r.hasFix = !!vFix[i]; r.hasAct = r.apply || r.open || r.hk; });
+    const vResult = s.vApplied ? 'Applied: the offset is ' + vSug + '%. No clipping up to volume 36 (calculated).'
+      : vF === 'vmic' ? 'The microphone overloads above volume ' + vLast + ', so the louder volumes are not measured. Move the microphone away from the speakers, then check again.'
+      : vF === 'vnoise' ? 'No clipping up to volume 36. Too noisy to measure at volumes 12 and 20.'
+      : vF === 'vslow' ? 'Distortion passes 3% above volume ' + vLast + '. It rose slowly, so the cause is probably the speakers or the microphone, not clipping (guessed).'
+      : 'The whole chain clips above volume ' + vLast + '. The check cannot tell which stage. Lower one of the stages 2 to 4.';
+    const vState = !vDone ? (this._vRun ? 'Measuring' : 'Not run') : s.vApplied || vF === 'vnoise' ? 'No clipping' : vF === 'vmic' ? 'Measured up to ' + vLast : vF === 'vslow' ? 'Distorts above ' + vLast : 'Clips above ' + vLast;
     const runV = () => { if (!this._vRun && micDead) { this.setState({ vNoMic:true }); return; } if (!this._vRun && s.fault === 'nosound') { this.setState({ sndErr:true }); return; } if (this._vRun) { this._vRun = false; this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 }); return; } this._vRun = true; const g = this._vGen = (this._vGen || 0) + 1; this.setState({ vchk:0 });
-      const tick = () => this._vGen === g && this.setState(st => { const n = st.vchk + 1; if (n >= VL.length) this._vRun = false; else setTimeout(tick, 700); return { vchk:n }; }); setTimeout(tick, 700); };
+      const tick = () => this._vGen === g && this.setState(st => { const n = st.vchk + 1; if (n >= vEnd) this._vRun = false; else setTimeout(tick, 700); return { vchk:n }; }); setTimeout(tick, 700); };
     const applyVNow = () => { clearTimeout(this._vc); if (!s.vConfirm) { this.setState({ vConfirm:true }); this._vc = setTimeout(() => this.setState({ vConfirm:false }), 5000); return; }
-      this.setState(st => ({ vConfirm:false, vApplied:true, vBefore:{ off:st.offUi, hkVol:st.hk.vol, date:'9 Dec' }, offUi:70 })); };
+      this.setState(st => ({ vConfirm:false, vApplied:true, vBefore:{ off:st.offUi, hkVol:st.hk.vol, date:'9 Dec' }, offUi:vSug })); };
     // road-noise live line (simulated): speed and boost; Hold freezes it and counts the changes not shown (DATA-54)
     const rT = Math.floor((s.roadN || 0) / 3), rSpd = Math.round(62 + 18 * Math.sin(rT / 9)), rBoost = Math.round(s.spdAmt / 100 * s.spdMax * Math.min(1, rSpd / 120) * 10) / 10;
     const roadVals = { roadNow: spdOn ? rSpd + NB + 'km/h, boost ' + sg(rBoost, 1) + NB + 'dB' : 'Off', roadCue: 'livev' + (spdOn && !s.roadHold && rT ? (rT % 2 ? ' cue-a' : ' cue-b') : ''),
@@ -585,7 +602,7 @@ class Component extends DCLogic {
     const askV = () => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (!this._vRun && micDead) { this.setState({ vNoMic:true }); return; } if (this._vRun || s.vNoAsk) runV(); else this.setState({ dlg:{ kind:'chk', which:'v', noAsk:false } }); };
     // running checks: the step, a bar and the minutes left, in minutes only (STATE-05)
     const mins = k => k < 1 ? 'Less than 1' + NB + 'minute left' : k === 1 ? 'About 1' + NB + 'minute left' : 'About ' + k + NB + 'minutes left';
-    const vpOn = !!this._vRun && s.vchk < VL.length, vpN = Math.min(VL.length, s.vchk + 1), cpOn = !!this._chkRun && s.chk < CH.length, cpN = Math.min(CH.length, s.chk + 1);
+    const vpOn = !!this._vRun && s.vchk < vEnd, vpN = Math.min(VL.length, s.vchk + 1), cpOn = !!this._chkRun && s.chk < CH.length, cpN = Math.min(CH.length, s.chk + 1);
     const wcRows = [['W13 Bands not confirmed', 3, 2, 1], ['W14 Head unit rounds', 5, 1, 4], ['W30 System check results', 2, 0, 2]].map(r => ({ name:r[0], shown:String(r[1]), acc:String(r[2]), ov:String(r[3]) }));
     const runCheck = () => { if (this._chkRun) { this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this.setState({ chkStopped:true }); return; } this._chkRun = true; const g = this._cGen = (this._cGen || 0) + 1; this.setState({ chk:0, chkStopped:false });
       const tick = () => this._cGen === g && this.setState(st => { const n = st.chk + 1; if (n >= CH.length) { this._chkRun = false; return { chk:n, chkModel:'0.4' }; } setTimeout(tick, 700); return { chk:n }; }); setTimeout(tick, 700); };
@@ -673,7 +690,7 @@ class Component extends DCLogic {
           buttons:[B2('Keep the head-unit equalizer', () => { openStock(); this.setState({ i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }))] } };
     const su = ST[s.conn] || ST.reading;
     const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
-    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['noloc','No location'],['nogps','GPS off'],['fgloc','Location only while open'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['noloc','No location'],['nogps','GPS off'],['fgloc','Location only while open'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['vslow','Volume: slow distortion'],['vmic','Volume: microphone overloads'],['vnoise','Volume: too noisy'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
       go:() => { if (o[0] === 'call') { // a call starts: stop a running check through the normal stop path (volume and tune are restored), keep the choice of spectrum
           if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; }
           const was = !!(this._chkRun || this._vRun); this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this._vGen = (this._vGen || 0) + 1; const vWas = this._vRun; this._vRun = false;
@@ -867,7 +884,7 @@ class Component extends DCLogic {
       hkReadOn: noRead && hkT >= 5, hkReadHold: hkT < 5, hkRead:() => this.setState({ hkAskAt:Date.now(), now:Date.now() }),
       hpfRows, rearHpfWarn: !hkAmp && s.hpf.rear > 60, subHpfWarn: hkAmp && s.hpf.front > 30, frontHpf:String(s.hpf.front), rearHpf:String(s.hpf.rear), hkRows,
       subS:pr(s.sub.on), subLabel: s.sub.on ? 'On' : 'Off', subDis: !s.sub.on || wOff, toggleSub:() => this.setState(st => ({ sub:Object.assign({}, st.sub, { on:!st.sub.on }) })), subRows,
-      vpOn, vpStep:'Step ' + vpN + ' of ' + VL.length, vpLeft:mins(Math.ceil((VL.length - s.vchk) / 2)), vpName:'Volume check progress', vpNow:String(Math.round(vpN / VL.length * 100)), vpPct:(vpN / VL.length * 100) + '%',
+      vpOn, vpStep:'Step ' + vpN + ' of ' + VL.length, vpLeft:mins(Math.max(1, Math.ceil((VL.length - s.vchk) * 6 / 60))), vpName:'Volume check progress', vpNow:String(Math.round(vpN / VL.length * 100)), vpPct:(vpN / VL.length * 100) + '%',
       cpOn, cpStep:'Step ' + cpN + ' of ' + CH.length, cpLeft:mins(Math.ceil((CH.length - s.chk) / 3)), cpName:'System check progress', cpNow:String(Math.round(cpN / CH.length * 100)), cpPct:(cpN / CH.length * 100) + '%', wcRows,
       // the Measure step tab has the same level gate as the Measure button, with its reason under it (J4, NAV-01)
       steps, revNo:s.meas < 5, measNo: s.step < 2 && !s.levOk,
@@ -908,12 +925,12 @@ class Component extends DCLogic {
       p2bS:pr(s.p2b.on), p2bLabel: s.p2b.on ? 'On' : 'Off', p2bDis: !s.p2b.on || wOff, toggleP2b:() => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { on:!st.p2b.on }) })), p2bRows,
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, bgLocNo: spdOn && s.fault === 'fgloc', allowBgLoc:() => this.setState({ fault:'none' }), spdLoc: locNo, spdLocOk: !locNo,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: spdOn && s.speedVol > 0,
-      ...roadVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'Needs the USB microphone. Plays a low tone at the 4 volumes below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
+      ...roadVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'Needs the USB microphone. Plays 2 loud tones, 63' + NB + 'Hz and ' + vT2 + vT2Why + ', at the 8 volumes below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '. Put the microphone at your head, away from the speakers, and keep the car quiet.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
       // J7: the result names what the check can tell and what it cannot
-      vResult: s.vApplied ? 'Applied: the offset is 70%. No clipping up to volume 36 (calculated).' : 'The whole chain clips above volume 30. The check cannot tell which stage. Lower one of the stages 2 to 4.',
-      applyVCls: vDone && !s.vApplied && !s.dlg ? 'btn pri' : 'btn', applyVDis: !vDone || wOff, openHkAmp:() => this.setState({ sheet:null, screen:'fx' }),
+      vResult,
+      applyVCls: vClip && !s.vApplied && !s.dlg ? 'btn pri' : 'btn', applyVDis: !vClip || wOff, openHkAmp:() => this.setState({ sheet:null, screen:'fx' }),
       // Apply asks a second time in the button for 5 s; the before values are kept with the date, so Restore stays (STATE-51)
-      applyVLabel: s.vApplied ? 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec') : (s.vConfirm ? 'Apply offset 70' + '%?' : 'Apply this offset'), applyVGhost:'Apply offset 70' + '%?',
+      applyVLabel: s.vApplied ? 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec') : (s.vConfirm ? 'Apply offset ' + vSug + '%?' : 'Apply this offset'), applyVGhost:'Apply offset ' + vSug + '%?',
       applyVGo:() => s.vApplied ? this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })) : applyVNow(),
       applyV:() => applyVNow(),
       restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
@@ -981,7 +998,7 @@ class Component extends DCLogic {
       resetTone:() => resetHk(['bass','mid','treb'], 'Tone reset'), toneResetDis: wOff || noRead || ['bass','mid','treb'].every(k => s.hk[k] === 10),
       resetBal:() => resetHk(['fade','bal'], 'Balance and fade reset'), balResetDis: wOff || noRead || ['fade','bal'].every(k => s.hk[k] === 10),
       hkFootOn: (noRead && (s.screen === 'fx' || s.screen === 'spk')) || noHk, offVal: s.offUi + '%', vol: String(s.vol),
-      vState: vDone ? (s.vApplied ? 'No clipping' : 'Clips above 30') : (this._vRun ? 'Measuring' : 'Not run'),
+      vState,
       loudAdvRows, svDecDis: wOff || s.speedVol <= 0, svIncDis: wOff || s.speedVol >= 10, roadHoldS: pr(!!s.roadHold), levHoldS: pr(!!s.levHold),
       // Speakers
       subOn: !hkAmp, noRead, hkOff, dLTOn: dlyMis && dLr > 0, dRTOn: dlyMis && dRr > 0, dL: V.dL + NB + 'ms', dR: V.dR + NB + 'ms',
