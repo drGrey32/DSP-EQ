@@ -81,6 +81,8 @@ import kotlin.math.log10
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) {
+    // a page pushed inside the sheet: Back, its title, its primary (DESIGN.md 10.30; no sheet over a sheet)
+    when (s.autoPage) { "check" -> { MicCheckPage(c, s, host, live); return }; "calibration" -> { CalMakerPage(c, s, host, live); return } }
     val p = LocalPal.current; val a = s.auto
     val primary: (@Composable () -> Unit)? = when (a.step) {
         // the verb names the step (COPY-04); the microphone is asked for on this tap (NAV-26)
@@ -132,6 +134,13 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                     Box(Modifier.weight(1f, false)) { Status(Mark.CAUTION, micDeadText(a)) }
                     if (!a.usbMic) Toggletip("mic", Msg.MIC_DETAILS, link = "Details") }
                 // one line before the Android request says why it comes (PLAT-26); the request comes with Set the level
+                // know the microphone before Auto-tune, and calibrate it from a reference (DESIGN.md 10.30)
+                Section {
+                    val v = s.micCheck.result?.let { r -> "${r.verdict.second}, ${com.soundstage.dsp.state.dayTime(r.at)}" } ?: "Not checked"
+                    GroupRow("Check microphone", value = v, chevron = true, name = "Check microphone: $v", onClick = { c.openAutoPage("check") })
+                    GroupRow("Make calibration file", value = a.calibrationName ?: "None", chevron = true, name = "Make calibration file: ${a.calibrationName ?: "None"}",
+                        onClick = { c.openAutoPage("calibration") })
+                }
                 // the calibration of the USB microphone can be loaded before the first measurement (J4)
                 Calibration(c, s, host)
             }
@@ -221,6 +230,8 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                     Note("8 bands at most, boost at most +3\u00A0dB, scored 60\u00A0Hz to 12\u00A0kHz.")
                     CountShown(c, "W23", !a.usbMic)
                     if (!a.usbMic) Status(Mark.CAUTION, "Measured with the head-unit microphone: not reliable")
+                    // the unconfirmed result is marked where it is used (DESIGN.md 10.30.1, DATA-41, PSY-56)
+                    if (a.calibrationName == null) Status(Mark.CAUTION, com.soundstage.dsp.audio.MicMath.NOT_CALIBRATED)
                     // the target curve and the calibration file come before the save: they change the result here, at once (A11Y-32, J4)
                     RadioGroup("Target curve") { listOf("ref" to "Reference car curve", "flat" to "Flat", "warm" to "Warm").forEachIndexed { i, (k, l) -> RadioRow(l, a.target == k, i == 0) { c.setTarget(k) } } }
                     Calibration(c, s, host)
@@ -712,5 +723,133 @@ private fun RoadNow(c: Controller, s: UiState) {
         // the value changes with the GPS: a neutral cue that fades with age (DATA-55, DATA-40)
         Txt(if (s.roadHold && live) held else nowText, T.bodyStrong.num(), if (live) p.text1 else p.muted, cut = false, modifier = Modifier.changeHighlight(if (s.roadHold) held else nowText).padding(horizontal = S.tight))
         Pill(if (s.roadHold) "Resume" else "Hold", alt = "Resume", enabled = live, modifier = Modifier.semantics { stateDescription = if (s.roadHold) "Held" else "Live" }) { c.setRoadHold(!s.roadHold) }
+    }
+}
+
+
+/**
+ * Check microphone (DESIGN.md 10.30.1), a page inside the Auto-tune sheet: the verdict first after a run, one section of
+ * facts, one section of 4 tests; "Run check" in the bar ("Check again" after a run). About 25 s, with the car quiet.
+ */
+@Composable
+fun ColumnScope.MicCheckPage(c: Controller, s: UiState, @Suppress("UNUSED_PARAMETER") host: Host, live: Boolean) {
+    val m = s.micCheck; val r = m.result
+    SheetBar(c, s, "Check microphone", { if (live) c.closeAutoPage() }, when {
+        m.running -> ({ Pill("Stop", alt = "Check again", enabled = live) { c.stopRun() } })
+        else -> ({ Pill(if (r == null) "Run check" else "Check again", primary = true, enabled = live) { c.runMicCheck() } })
+    }, closeLabel = "Back")
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.micCheckScroll).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
+        // the verdict: the first thing on the page after a run (10.30.1)
+        if (r != null && !m.running) r.verdict.let { (mark, text) -> if (mark == Mark.OK) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+            Icon(Ic.check, LocalPal.current.text1, 24.dp); Txt(text, T.head) } else Status(mark, text, instruction = true) }
+        Note("Close the doors. Engine off.")
+        if (m.running) CheckProgress(m.progress, "Microphone check progress")
+        m.error?.let { Status(Mark.CAUTION, it) }
+        val facts = r?.let { com.soundstage.dsp.audio.MicMath.factRows(it.product, it.rates, it.channels, it.unprocessed) }
+            ?: m.facts?.let { com.soundstage.dsp.audio.MicMath.factRows(it.product, it.rates, it.channels, it.unprocessed) }
+        Section { (facts ?: listOf("Microphone", "Sample rates", "Channels", "Input path").map { com.soundstage.dsp.audio.MicMath.Row(it, "Not read", Mark.NONE) }).forEach { MicRow(it) } }
+        val tests = r?.let { com.soundstage.dsp.audio.MicMath.testRows(it.noiseDbfs, it.gapDb, it.peakDbfs, it.spreadDb, s.auto.calibrationName) }
+            ?: listOf("Noise floor", "Clipping", "Repeatability").map { com.soundstage.dsp.audio.MicMath.Row(it, "Not checked", Mark.NONE) } +
+                (s.auto.calibrationName?.let { com.soundstage.dsp.audio.MicMath.Row("Calibration", it, Mark.OK) } ?: com.soundstage.dsp.audio.MicMath.Row("Calibration", "None", Mark.CAUTION, com.soundstage.dsp.audio.MicMath.NOT_CALIBRATED))
+        Section("Tests") { tests.forEach { row -> MicRow(row) { if (row.label == "Calibration" && row.mark != Mark.OK) Pill("Make calibration file", enabled = live) { c.openAutoPage("calibration") } } } }
+    }
+}
+
+/** A row of the microphone check: the label, the value (with its mark when it is not OK) and the words that say what to do. */
+@Composable
+private fun MicRow(row: com.soundstage.dsp.audio.MicMath.Row, action: (@Composable () -> Unit)? = null) {
+    val p = LocalPal.current
+    Column(Modifier.fillMaxWidth().heightIn(min = S.rowOne).padding(horizontal = S.group, vertical = S.tight), verticalArrangement = Arrangement.Center) {
+        SideOrStack(Modifier.fillMaxWidth().heightIn(min = S.h48 - S.related), { Txt(row.label, T.label) }, {
+            if (row.mark == Mark.OK || row.mark == Mark.NONE) Txt(row.value, T.label.numIn(row.value), if (row.mark == Mark.NONE) p.muted else p.text2, cut = false)
+            else Status(row.mark, row.value, label = true) })
+        if (row.note != null || action != null) Row(Modifier.fillMaxWidth().padding(bottom = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
+            row.note?.let { Txt(it, T.cap, p.text2, modifier = Modifier.weight(1f)) } ?: Spacer(Modifier.weight(1f))
+            action?.invoke() }
+    }
+}
+
+/**
+ * Make calibration file (DESIGN.md 10.30.2), a page inside the Auto-tune sheet: 3 steps in one list (the Auto-tune step
+ * style): the reference microphone, your microphone, the result. The step's primary is in the bar.
+ */
+@Composable
+fun ColumnScope.CalMakerPage(c: Controller, s: UiState, host: Host, live: Boolean) {
+    val p = LocalPal.current; val m = s.calMaker
+    SheetBar(c, s, "Make calibration file", { if (live) c.closeAutoPage() }, when {
+        m.measuring -> ({ Pill("Stop", alt = "Measure your microphone", enabled = live) { c.stopRun() } })
+        m.step == 0 -> ({ Pill("Measure reference", primary = true, enabled = live) { host.askMicPermission { c.measureCal(true) } } })
+        m.step == 1 -> ({ Pill("Measure your microphone", primary = true, enabled = live && m.ref != null) { host.askMicPermission { c.measureCal(false) } } })
+        m.result != null && m.savedName == null -> ({ Pill("Save calibration", primary = true, enabled = live) { c.saveCalibration() } })
+        else -> null
+    }, closeLabel = "Back")
+    Row(Modifier.fillMaxWidth().clip(Capsule).background(p.control).padding(horizontal = S.tight, vertical = S.segInset), horizontalArrangement = Arrangement.spacedBy(S.tight)) {
+        listOf("Reference microphone", "Your microphone", "Result").forEachIndexed { i, l ->
+            val cur = m.step == i; val done = m.step > i
+            val open = !m.measuring && (i == 0 || (i == 1 && m.ref != null) || (i == 2 && m.result != null))
+            Row(Modifier.weight(1f).heightIn(min = S.hSeg).focusRing(S.hSeg / 2).clip(Capsule).background(if (cur) p.selFill else androidx.compose.ui.graphics.Color.Transparent)
+                .semantics(mergeDescendants = true) { selected = cur; if (!open) disabled() }.tap(enabled = open && live, ground = if (cur) Ground.RAISED else Ground.CONTROL) { c.calStep(i) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(if (cur) p.control else p.selFill), contentAlignment = Alignment.Center) {
+                    if (done) Icon(Ic.check, p.text1, 20.dp) else Txt("${i + 1}", T.capStrong) }
+                Spacer(Modifier.width(S.related)); Txt(l, T.capMedium.trim(), if (cur) p.text1 else if (done || open) p.text2 else p.muted, maxLines = 2)
+            }
+        }
+    }
+    Spacer(Modifier.height(S.inset))
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.calMakerScroll).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
+        m.error?.let { Status(Mark.CAUTION, it) }
+        if (m.measuring) Status(Mark.WAIT, if (m.run == 0) "Measuring the noise" else "Measuring: run ${m.run} of 3")
+        val input = if (s.auto.usbMic) (if (s.auto.usbPresent) (s.micCheck.facts?.product ?: "USB microphone") else "None connected") else "Head-unit microphone"
+        when (m.step) {
+            0 -> {
+                Note("Connect the calibrated microphone and load its calibration file.")
+                Section {
+                    GroupRow("Input", value = input)
+                    GroupRow("Reference file", value = m.refFile ?: "None") { Pill("Load reference file", enabled = live) { host.pickReferenceFile() } }
+                }
+            }
+            1 -> {
+                Note("Put your microphone at the same place. Connect it.")
+                Section { GroupRow("Input", value = input); GroupRow("Reference", value = m.refInput ?: "Not measured") }
+            }
+            else -> {
+                val f = m.freqs; val r = m.result
+                m.caution?.let { Status(Mark.CAUTION, it) }
+                if (f != null && r != null) CalCurve(f, r, m.lo, m.hi, "${m.mineInput ?: "Your microphone"} from ${m.refInput ?: "reference"}")
+                if (f != null) com.soundstage.dsp.audio.MicMath.rangeNote(f, if (m.lo >= 0) m.lo..m.hi else null)?.let { FooterText(it) }
+                m.savedName?.let { n -> Row(Modifier.semantics(mergeDescendants = true) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) { Icon(Ic.check, p.text1, 20.dp); Txt("Saved as “$n”", T.bodyMedium) } }
+                Pill("Share file", enabled = live && r != null) { c.calFileText()?.let { host.shareCalibration(c.calFileName(), it) } }
+            }
+        }
+    }
+}
+
+/**
+ * The calibration curve on the EQ graph style (DESIGN.md 10.30.2: no new chart style): the well, the grid, the gain labels at
+ * the left (±20 dB), the curve solid inside the valid range and dashed outside it, where the file holds 0 dB.
+ */
+@Composable
+private fun CalCurve(freqs: DoubleArray, curve: DoubleArray, lo: Int, hi: Int, name: String) {
+    val p = LocalPal.current; val k = fsk(); val d = androidx.compose.ui.platform.LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth().height(220.dp * k).padding(start = S.axisGutter * k, top = S.inset * k, bottom = S.section * k)) {
+        val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
+        listOf(20, 10, 0, -10, -20).forEach { db -> val y = ((0.5 - db / 40.0) * hPx).toInt()
+            Txt(if (db == 20) "+20\u00A0dB" else if (db == 0) "0" else sgn(db.toDouble(), 0), T.cap.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.muted, maxLines = 1,
+                modifier = Modifier.width((S.axisGutter - S.related) * k).offset { androidx.compose.ui.unit.IntOffset(with(d) { -(S.axisGutter * k).roundToPx() }, y - with(d) { (10.dp * k).roundToPx() }) }) }
+        listOf(20.0, 100.0, 1000.0, 10_000.0, 20_000.0).forEachIndexed { i, f -> val lw = with(d) { (56.dp * k).roundToPx() }; val x = ((log10(f / 20) / 3) * wPx).toInt()
+            Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.num().copy(textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; 4 -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center }),
+                p.muted, maxLines = 1, modifier = Modifier.width(56.dp * k).offset { androidx.compose.ui.unit.IntOffset(when (i) { 0 -> x; 4 -> x - lw; else -> x - lw / 2 }, hPx.toInt() + with(d) { 4.dp.roundToPx() }) }) }
+        Canvas(Modifier.fillMaxSize().well().semantics { contentDescription = "Calibration curve, $name: " + (if (lo >= 0) "from ${num(curve.slice(lo..hi).min(), 1)} to ${num(curve.slice(lo..hi).max(), 1)}\u00A0dB" else "no data") }) {
+            val x = { f: Double -> (log10(f / 20) / 3).toFloat() * size.width }; val y = { db: Double -> (0.5 - db / 40).toFloat() * size.height }
+            listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { f -> drawLine(p.grid, Offset(x(f), 0f), Offset(x(f), size.height), 1f) }
+            listOf(20.0, 10.0, 0.0, -10.0, -20.0).forEach { db -> drawLine(if (db == 0.0) p.gridZero else p.grid, Offset(0f, y(db)), Offset(size.width, y(db)), 1f) }
+            fun path(r: IntRange) = Path().apply { r.forEachIndexed { n, i -> if (n == 0) moveTo(x(freqs[i]), y(curve[i])) else lineTo(x(freqs[i]), y(curve[i])) } }
+            if (lo < 0) { drawPath(path(freqs.indices), p.muted, style = resultStroke(2)); return@Canvas }
+            if (lo > 0) drawPath(path(0..lo), p.muted, style = resultStroke(2))
+            if (hi < freqs.lastIndex) drawPath(path(hi..freqs.lastIndex), p.muted, style = resultStroke(2))
+            drawPath(path(lo..hi), p.text1, style = Stroke(3.dp.toPx()))
+        }
     }
 }

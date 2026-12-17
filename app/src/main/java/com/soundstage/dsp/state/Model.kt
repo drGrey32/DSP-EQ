@@ -148,6 +148,34 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
 }
 
 /**
+ * The microphone check (DESIGN.md 10.30.1): the facts of the input and, after a run, the measured values. [at]: when it
+ * ran (0: not run). The rows, marks and the verdict come from [com.soundstage.dsp.audio.MicMath].
+ */
+data class MicCheckResult(val product: String, val rates: List<Int>, val channels: List<Int>, val unprocessed: Boolean,
+                          val noiseDbfs: Double, val gapDb: Double, val peakDbfs: Double, val spreadDb: Double, val calibration: String?, val at: Long) {
+    val rows get() = com.soundstage.dsp.audio.MicMath.factRows(product, rates, channels, unprocessed) +
+        com.soundstage.dsp.audio.MicMath.testRows(noiseDbfs, gapDb, peakDbfs, spreadDb, calibration)
+    val verdict get() = com.soundstage.dsp.audio.MicMath.verdict(rows)
+}
+
+/** The facts of the chosen input, read when the check page opens (DESIGN.md 10.30.1). */
+data class MicFacts(val product: String, val rates: List<Int>, val channels: List<Int>, val unprocessed: Boolean)
+
+/** The check page: its facts, the run ([progress] while it runs) and the last result, kept over a restart. */
+data class MicCheckState(val facts: MicFacts? = null, val running: Boolean = false, val progress: Progress? = null, val result: MicCheckResult? = null,
+                         val error: String? = null)
+
+/**
+ * The calibration maker (DESIGN.md 10.30.2): [step] 0 reference, 1 your microphone, 2 result; the two averaged spectra and their
+ * noise; the reference calibration file ([refFile], [refText]); the result curve and its valid range ([lo]..[hi] column
+ * indexes, −1 when none); [caution] a same-microphone warning; [savedName] after Save. Kept over a restart.
+ */
+data class CalMaker(val step: Int = 0, val freqs: DoubleArray? = null, val ref: DoubleArray? = null, val refNoise: DoubleArray? = null, val refInput: String? = null,
+                    val refFile: String? = null, val refText: String? = null, val mine: DoubleArray? = null, val mineNoise: DoubleArray? = null, val mineInput: String? = null,
+                    val result: DoubleArray? = null, val lo: Int = -1, val hi: Int = -1, val caution: String? = null, val measuring: Boolean = false,
+                    val run: Int = 0, val error: String? = null, val savedName: String? = null)
+
+/**
  * The level caution of the measurement level (CALM-08): it shows after 2 s outside 55–77 %, and ends after 1 s back inside
  * 57–75 %, so it does not flicker at a mark.
  */
@@ -293,6 +321,10 @@ data class UiState(
     val fx: FxState = FxState(),
     val vcheck: VolumeCheck = VolumeCheck(),
     val auto: AutoTune = AutoTune(),
+    /** The page pushed inside the Auto-tune sheet (DESIGN.md 10.30): "check" or "calibration"; null: the steps. */
+    val autoPage: String? = null,
+    val micCheck: MicCheckState = MicCheckState(),
+    val calMaker: CalMaker = CalMaker(),
     val checks: List<CheckRow> = emptyList(),
     val acoustic: List<CheckRow> = emptyList(),
     val acousticRunning: Boolean = false,

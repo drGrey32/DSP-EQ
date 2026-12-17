@@ -1068,6 +1068,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Import | Add a preset from a file or a QR image | Load |
 | Keep | Keep the current state ("Keep editing", "Keep the head-unit EQ") | Cancel |
 | Load | Put a stored preset on A ("Load"; "Load “X”" on the update start view) or B ("Load to B") | Apply |
+| Make | Create a file from a measurement ("Make calibration file": the microphone calibration from a reference microphone, 10.30) | Save (store what is already made), Export |
 | Measure | Go to the measuring step ("Measure"); record the next microphone position ("Measure position n"); "Measure again" after a measurement that stopped (a call, a rail tap) | Start |
 | Open | Go to a place a text names (COPY-30): an Android page ("Open app settings", "Open sound settings") or a screen or tab of the app ("Open Auto-tune", "Open Processing", "Open Speakers", "Open This car", "Open the volume check", "Open HK amp" in Loudness, stage 4, and "Open Loudness" in the system check row of the volume chain) | Allow |
 | Read again | Read the head-unit state again (also on Speakers, HK amp, when the amp does not answer) | Check again |

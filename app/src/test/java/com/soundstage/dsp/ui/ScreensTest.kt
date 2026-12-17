@@ -221,6 +221,26 @@ open class ScreensTest {
     /** The spectrum source and the filter type as pop-up buttons with their menus (DESIGN.md 10.29.4). */
     @Test fun spectrumMenu() = shot("eq-spectrum-menu", base(true), open = "Spectrum:")
     @Test fun typeMenu() = shot("eq-type-menu", base(true), open = "Filter type of band")
+    // DESIGN.md 10.30: the microphone check and the calibration maker, pages inside the Auto-tune sheet
+    private fun micCheck(product: String = "LM1", unprocessed: Boolean = true, gap: Double = 41.0, peak: Double = -9.0, spread: Double = 0.4, cal: String? = null) =
+        com.soundstage.dsp.state.MicCheckResult(product, listOf(48_000), listOf(1), unprocessed, -71.0, gap, peak, spread, cal, 1_797_464_038_000L)
+    private fun page(p: String, m: com.soundstage.dsp.state.MicCheckResult? = null, cal: String? = null, maker: com.soundstage.dsp.state.CalMaker = com.soundstage.dsp.state.CalMaker()) =
+        base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, autoPage = p, auto = com.soundstage.dsp.state.AutoTune(usbPresent = true, calibrationName = cal),
+            micCheck = com.soundstage.dsp.state.MicCheckState(facts = com.soundstage.dsp.state.MicFacts("LM1", listOf(48_000), listOf(1), true), result = m), calMaker = maker)
+    @Test fun micStep1() = shot("mic-step1", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(usbPresent = true),
+        micCheck = com.soundstage.dsp.state.MicCheckState(result = micCheck())))
+    @Test fun micNotChecked() = shot("mic-check-none", page("check"))
+    @Test fun micGoodForTiming() = shot("mic-check-lm1", page("check", micCheck()))
+    @Test fun micReady() = shot("mic-check-ready", page("check", micCheck(product = "UMIK-1", cal = "UMIK-1 7023456.txt"), cal = "UMIK-1 7023456.txt"))
+    @Test fun micNoisy() = shot("mic-check-noisy", page("check", micCheck(gap = 24.0, unprocessed = false)))
+    @Test fun micClipping() = shot("mic-check-clip", page("check", micCheck(peak = -0.4)))
+    @Test fun micNotSteady() = shot("mic-check-unsteady", page("check", micCheck(spread = 2.6)))
+    @Test fun calReference() = shot("cal-reference", page("calibration", maker = com.soundstage.dsp.state.CalMaker(refFile = "UMIK-1 7023456.txt")))
+    @Test fun calResult() { val f = com.soundstage.dsp.audio.Rta.freqs()
+        val mine = DoubleArray(f.size) { -46.0 + (if (f[it] < 200) -12 * Math.log10(200 / f[it]) / Math.log10(2.0) else 0.0) + (if (f[it] > 6000) 4.0 else 0.0) }
+        val d = com.soundstage.dsp.audio.MicMath.difference(f, mine, DoubleArray(f.size) { if (f[it] < 45) -50.0 else -100.0 }, DoubleArray(f.size) { -40.0 }, DoubleArray(f.size) { -100.0 }, null)
+        shot("cal-result", page("calibration", maker = com.soundstage.dsp.state.CalMaker(step = 2, freqs = f, ref = DoubleArray(f.size) { -40.0 }, refInput = "UMIK-1", refFile = "UMIK-1 7023456.txt",
+            mine = mine, mineInput = "LM1", result = d.curve, lo = d.range!!.first, hi = d.range!!.last))) }
     @Test fun importMenu() = shot("presets-import-menu", base(true).copy(screen = Screen.PRESETS), openText = "Import")
 
 }

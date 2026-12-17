@@ -13,6 +13,7 @@ import com.soundstage.dsp.audio.ChipSpectrumSource
 import com.soundstage.dsp.audio.Fft
 import com.soundstage.dsp.audio.MediaCaptureSource
 import com.soundstage.dsp.audio.Mic
+import com.soundstage.dsp.audio.MicMath
 import com.soundstage.dsp.audio.MicSource
 import com.soundstage.dsp.audio.Rta
 import com.soundstage.dsp.audio.SpectrumFrame
@@ -1468,6 +1469,172 @@ class Controller(private val ctx: Context) {
         resolveAuto()
     }
 
+    // ================= microphone check and calibration maker (DESIGN.md 10.30)
+    /** Tests only: what the microphone records for [seconds] (silence while no test sound plays): spectrum and peak dBFS. */
+    @androidx.annotation.VisibleForTesting internal var micRecorderForTest: ((seconds: Double, sound: Boolean) -> Pair<DoubleArray, Double>?)? = null
+
+    /** Opens a page inside the Auto-tune sheet: "check" or "calibration" (iPadOS push, 10.30). */
+    fun openAutoPage(page: String) {
+        if (page == "check") refreshMicFacts()
+        set { it.copy(autoPage = page, micCheck = it.micCheck.copy(error = null), calMaker = it.calMaker.copy(error = null)) }
+    }
+    /** Back: the page's run stops, as Close stops it (J4). */
+    fun closeAutoPage() {
+        if (_state.value.micCheck.running || _state.value.calMaker.measuring) stopRun()
+        set { it.copy(autoPage = null) }
+    }
+
+    /** The facts of the chosen input (10.30.1): Android's name, rates and channels, and whether the unprocessed path exists. */
+    fun refreshMicFacts() {
+        refreshMics()
+        val usb = _state.value.auto.usbMic
+        val f = runCatching {
+            Mic.configure(ctx, usb)
+            val am = ctx.getSystemService(AudioManager::class.java)
+            val d = Mic.device ?: am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+            MicFacts(d?.productName?.toString()?.takeIf { it.isNotBlank() } ?: if (usb) "USB microphone" else "Head-unit microphone",
+                d?.sampleRates?.toList() ?: emptyList(), d?.channelCounts?.toList() ?: emptyList(), Mic.unprocessed)
+        }.getOrNull()
+        set { it.copy(micCheck = it.micCheck.copy(facts = f)) }
+    }
+
+    /** One measurement: the test hook, or the microphone (the averaged 1/24-octave spectrum and its peak in dBFS). */
+    private fun micRun(seconds: Double, sound: Boolean, cancelled: () -> Boolean): Pair<DoubleArray, Double>? {
+        micRecorderForTest?.let { return it(seconds, sound) }
+        val peak = doubleArrayOf(-200.0)
+        return Rta.measure(seconds, null, peak, cancelled)?.let { it.second to peak[0] }
+    }
+
+    /**
+     * The microphone check (10.30.1), about 25 s: 3 s of silence (the noise floor), then pink noise at the auto-tune level,
+     * 3 runs of 5 s (the test level, the peak, the repeatability). One long run at a time; Back, Close or a section change
+     * stops it.
+     */
+    fun runMicCheck() {
+        if (running) return
+        refreshMicFacts()
+        val facts = _state.value.micCheck.facts ?: MicFacts(if (_state.value.auto.usbMic) "USB microphone" else "Head-unit microphone", emptyList(), emptyList(), Mic.unprocessed)
+        val t0 = System.currentTimeMillis()
+        set { it.copy(micCheck = it.micCheck.copy(running = true, error = null, progress = Progress(1, 4, t0, listOf(3, 6, 5, 5)))) }
+        startRun {
+            try {
+                val quiet = micRun(3.0, false) { false } ?: throw IllegalStateException("mic")
+                if (!signal.start(-12.0) && micRecorderForTest == null) throw IllegalStateException("player")
+                if (micRecorderForTest == null) delay(800)
+                val runs = ArrayList<DoubleArray>(); var peak = -200.0
+                repeat(3) { k ->
+                    set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.copy(step = k + 2))) }
+                    val m = micRun(5.0, true) { false } ?: throw IllegalStateException("mic")
+                    runs += m.first; peak = maxOf(peak, m.second)
+                }
+                signal.stop()
+                val f = Rta.freqs()
+                val noise = MicMath.dbfs(f, quiet.first); val test = MicMath.dbfs(f, MicMath.average(runs))
+                val r = MicCheckResult(facts.product, facts.rates, facts.channels, facts.unprocessed, noise, test - noise, maxOf(peak, quiet.second),
+                    MicMath.spread(f, runs), _state.value.auto.calibrationName, System.currentTimeMillis())
+                set { it.copy(micCheck = it.micCheck.copy(result = r)) }
+                writeMicCheck(r)
+            } catch (e: Exception) {
+                set { it.copy(micCheck = it.micCheck.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.micCheck.error })) }
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            } finally {
+                set { it.copy(micCheck = it.micCheck.copy(running = false, progress = null)) }
+            }
+        }
+    }
+
+    /** The reference microphone's own calibration file (10.30.2): kept for the maker; it does not replace the calibration in use. */
+    fun setReferenceFile(name: String, text: String) {
+        if (Calibration.parse(text) == null) { set { it.copy(calMaker = it.calMaker.copy(error = "Not a calibration file. Choose a text file with frequency and dB columns.")) }; return }
+        set { it.copy(calMaker = it.calMaker.copy(refFile = name, refText = text, error = null)) }; writeCalMaker()
+    }
+    fun referenceRefused() = set { it.copy(calMaker = it.calMaker.copy(error = Msg.FILE_REFUSED)) }
+    /** A step of the maker: the reference, your microphone, the result (only with a result). */
+    fun calStep(step: Int) {
+        val m = _state.value.calMaker
+        if (m.measuring || (step == 1 && m.ref == null) || (step == 2 && m.result == null)) return
+        set { it.copy(calMaker = it.calMaker.copy(step = step.coerceIn(0, 2), error = null)) }; writeCalMaker()
+    }
+
+    /**
+     * Measures one microphone for the maker (10.30.2): 3 s of silence (its noise), then the pink noise, 3 runs of 5 s
+     * averaged. [reference]: the calibrated microphone (then step 2); else your microphone, and the result is worked out.
+     */
+    fun measureCal(reference: Boolean) {
+        if (running) return
+        refreshMics(); Mic.configure(ctx, _state.value.auto.usbMic)
+        val input = Mic.device?.productName?.toString()?.takeIf { it.isNotBlank() } ?: if (_state.value.auto.usbMic) "USB microphone" else "Head-unit microphone"
+        set { it.copy(calMaker = it.calMaker.copy(measuring = true, run = 0, error = null, savedName = null)) }
+        startRun {
+            try {
+                val quiet = micRun(3.0, false) { false } ?: throw IllegalStateException("mic")
+                if (!signal.start(-12.0) && micRecorderForTest == null) throw IllegalStateException("player")
+                if (micRecorderForTest == null) delay(800)
+                val runs = ArrayList<DoubleArray>()
+                repeat(3) { k -> set { it.copy(calMaker = it.calMaker.copy(run = k + 1)) }; runs += (micRun(5.0, true) { false } ?: throw IllegalStateException("mic")).first }
+                signal.stop()
+                val f = Rta.freqs(); val avg = MicMath.average(runs)
+                if (reference) set { it.copy(calMaker = it.calMaker.copy(step = 1, freqs = f, ref = avg, refNoise = quiet.first, refInput = input, mine = null, result = null, caution = null)) }
+                else {
+                    val m = _state.value.calMaker
+                    val refCal = m.refText?.let { Calibration.parse(it) }?.at(f)?.let { c -> DoubleArray(c.size) { c[it].toDouble() } }
+                    val d = MicMath.difference(f, avg, quiet.first, m.ref!!, m.refNoise!!, refCal)
+                    val changed = kotlin.math.abs(MicMath.bandLevel(f, avg) - MicMath.bandLevel(f, m.ref)) > MicMath.LEVEL_CHANGE_DB
+                    val caution = if (changed || input == m.refInput) SAME_MIC else null
+                    set { it.copy(calMaker = it.calMaker.copy(step = 2, mine = avg, mineNoise = quiet.first, mineInput = input, result = d.curve,
+                        lo = d.range?.first ?: -1, hi = d.range?.last ?: -1, caution = caution)) }
+                }
+                writeCalMaker()
+            } catch (e: Exception) {
+                set { it.copy(calMaker = it.calMaker.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.calMaker.error })) }
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            } finally { set { it.copy(calMaker = it.calMaker.copy(measuring = false, run = 0)) } }
+        }
+    }
+
+    /** The name of the file the maker saves: "<your microphone> from <reference>, <date>.txt" (10.30.2). */
+    fun calFileName(now: Long = System.currentTimeMillis()): String { val m = _state.value.calMaker
+        return "${m.mineInput ?: "Microphone"} from ${m.refInput ?: "reference"}, ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(now))}.txt" }
+    /** The "Hz dB" text of the maker's result, or null without one. */
+    fun calFileText(name: String = calFileName()): String? { val m = _state.value.calMaker; val f = m.freqs ?: return null; val r = m.result ?: return null
+        return MicMath.fileText(name, f, r) }
+
+    /** Save calibration (10.30.2): the result becomes the calibration in use; Undo brings the earlier one back (STATE-07). */
+    fun saveCalibration() {
+        val name = calFileName(); val text = calFileText(name) ?: return
+        val prevName = settings.calibrationName; val prevText = settings.calibration
+        loadCalibration(name, text)
+        set { it.copy(calMaker = it.calMaker.copy(savedName = name)) }; writeCalMaker()
+        toast("Saved “$name”") {
+            if (prevText == null) removeCalibration() else loadCalibration(prevName ?: "Calibration file", prevText)
+            set { s -> s.copy(calMaker = s.calMaker.copy(savedName = null)) }; writeCalMaker()
+        }
+    }
+
+    private fun writeMicCheck(r: MicCheckResult) {
+        settings.micCheck = JSONObject().put("product", r.product).put("rates", org.json.JSONArray(r.rates)).put("channels", org.json.JSONArray(r.channels))
+            .put("unprocessed", r.unprocessed).put("noise", r.noiseDbfs).put("gap", r.gapDb).put("peak", r.peakDbfs).put("spread", r.spreadDb)
+            .put("calibration", r.calibration ?: JSONObject.NULL).put("at", r.at).toString()
+    }
+    private fun readMicCheck(): MicCheckResult? = runCatching { val o = JSONObject(settings.micCheck ?: return null)
+        fun ints(k: String) = o.getJSONArray(k).let { a -> List(a.length()) { a.getInt(it) } }
+        MicCheckResult(o.getString("product"), ints("rates"), ints("channels"), o.getBoolean("unprocessed"), o.getDouble("noise"), o.getDouble("gap"),
+            o.getDouble("peak"), o.getDouble("spread"), if (o.isNull("calibration")) null else o.getString("calibration"), o.getLong("at")) }.getOrNull()
+    private fun writeCalMaker() {
+        val m = _state.value.calMaker
+        fun arr(a: DoubleArray?) = a?.let { org.json.JSONArray(it.toList()) } ?: JSONObject.NULL
+        settings.calMaker = JSONObject().put("step", m.step).put("freqs", arr(m.freqs)).put("ref", arr(m.ref)).put("refNoise", arr(m.refNoise))
+            .put("refInput", m.refInput ?: JSONObject.NULL).put("refFile", m.refFile ?: JSONObject.NULL).put("refText", m.refText ?: JSONObject.NULL)
+            .put("mine", arr(m.mine)).put("mineNoise", arr(m.mineNoise)).put("mineInput", m.mineInput ?: JSONObject.NULL).put("result", arr(m.result))
+            .put("lo", m.lo).put("hi", m.hi).put("caution", m.caution ?: JSONObject.NULL).put("saved", m.savedName ?: JSONObject.NULL).toString()
+    }
+    private fun readCalMaker(): CalMaker = runCatching { val o = JSONObject(settings.calMaker ?: return CalMaker())
+        fun arr(k: String) = if (o.isNull(k)) null else o.getJSONArray(k).let { a -> DoubleArray(a.length()) { a.getDouble(it) } }
+        fun str(k: String) = if (o.isNull(k)) null else o.getString(k)
+        CalMaker(o.optInt("step", 0), arr("freqs"), arr("ref"), arr("refNoise"), str("refInput"), str("refFile"), str("refText"), arr("mine"), arr("mineNoise"),
+            str("mineInput"), arr("result"), o.optInt("lo", -1), o.optInt("hi", -1), str("caution"), savedName = str("saved")) }.getOrDefault(CalMaker())
+    init { set { it.copy(micCheck = it.micCheck.copy(result = readMicCheck()), calMaker = readCalMaker()) } }
+
     private val levelWatch = LevelWatch()
     fun setNoise(on: Boolean) {
         levelJob?.cancel(); levelWatch.feed(-1, 0); set { it.copy(auto = it.auto.copy(levelCaution = 0)) }
@@ -1834,7 +2001,7 @@ class Controller(private val ctx: Context) {
     fun go(s: Screen) {
         if (s != _state.value.screen && running) stopForLeave()
         settings.screen = s.name
-        set { it.copy(screen = s, sheet = if (it.screen != s) null else it.sheet, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
+        set { it.copy(screen = s, sheet = if (it.screen != s) null else it.sheet, autoPage = if (it.screen != s) null else it.autoPage, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
         if (s == Screen.SETTINGS) runSystemCheck()
         if (s == Screen.SOUND) { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }      // read here, not while drawing (P2-7)
     }
@@ -1862,7 +2029,7 @@ class Controller(private val ctx: Context) {
     fun closeSheet() {
         if (_state.value.sheet == null) return
         if (running || _state.value.auto.measuring) stopForLeave()
-        set { it.copy(sheet = null) }
+        set { it.copy(sheet = null, autoPage = null) }
     }
     /** Opens or closes the "Advanced" rows of section [key] in place; the state is kept over a restart (DESIGN.md 10.29.4). */
     fun setAdvanced(key: String, open: Boolean) {
@@ -1953,6 +2120,8 @@ class Controller(private val ctx: Context) {
             return CheckRow(ROW_ACC, "$what at ${dayTime(at)}. The app starts again only when you open it.$n", Mark.CAUTION)
         }
         const val ROW_ACC = "Start after ACC on"
+        /** The caution of the calibration maker when the level changed much or the input is the same (10.30.2). */
+        const val SAME_MIC = "Same microphone as the reference?"
         fun dayText(at: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(at))
         /** The notification permission now: "allowed", or "unasked", "refused", "refused2" by the refusals stored (PLAT-26). */
         fun notifState(ctx: Context, refusals: Int): String =

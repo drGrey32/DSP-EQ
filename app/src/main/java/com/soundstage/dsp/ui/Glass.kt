@@ -437,10 +437,12 @@ fun SwitchGroupRow(label: String, on: Boolean, name: String = label, enabled: Bo
  * an Undo is never under the sheet.
  */
 @Composable
-fun SheetBar(c: com.soundstage.dsp.state.Controller, s: com.soundstage.dsp.state.UiState, title: String, close: () -> Unit, primary: (@Composable () -> Unit)?) {
+fun SheetBar(c: com.soundstage.dsp.state.Controller, s: com.soundstage.dsp.state.UiState, title: String, close: () -> Unit, primary: (@Composable () -> Unit)?,
+             /** "Back" on a page pushed inside the sheet (DESIGN.md 10.30, the iPadOS push). */
+             closeLabel: String = "Close") {
     val msg = headerMessage(s, unconf = unconfCount(s)) != null
     Row(Modifier.fillMaxWidth().heightIn(min = S.h48 + S.related), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-        Pill("Close", plain = true, onClick = close)
+        Pill(closeLabel, plain = true, icon = if (closeLabel == "Back") Ic.back else null, onClick = close)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             // the title keeps its room, so nothing moves when a message comes (LAYOUT-14)
             Txt(title, T.bodyStrong, if (msg) Color.Transparent else LocalPal.current.text1, modifier = if (msg) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }, maxLines = 1)

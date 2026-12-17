@@ -99,6 +99,10 @@ interface Host {
     fun openNotificationSettings() {}
     /** Android's sound settings, where the head unit keeps the volume offset (COPY-30). */
     fun openSoundSettings() {}
+    /** The reference microphone's calibration file for the calibration maker (DESIGN.md 10.30.2). */
+    fun pickReferenceFile() {}
+    /** Shares a calibration file ("Hz dB" text) the calibration maker made (DESIGN.md 10.30.2). */
+    fun shareCalibration(name: String, text: String) = shareText(name, text)
     /** Android allows location for the app now (COMP-31: the road-noise switch never asks for it). */
     fun locationAllowed(): Boolean = true
 }
@@ -117,6 +121,9 @@ class UiMemory {
     val reviewScroll = androidx.compose.foundation.ScrollState(0)
     val systemCheckScroll = androidx.compose.foundation.ScrollState(0)
     val volumeCheckScroll = androidx.compose.foundation.ScrollState(0)
+    /** The microphone check and the calibration maker pages (DESIGN.md 10.30). */
+    val micCheckScroll = androidx.compose.foundation.ScrollState(0)
+    val calMakerScroll = androidx.compose.foundation.ScrollState(0)
 }
 val LocalMemory = androidx.compose.runtime.staticCompositionLocalOf { UiMemory() }
 

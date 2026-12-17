@@ -250,6 +250,9 @@ class Settings(context: Context) {
      */
     var autoProgress: String? get() = p.getString("autoProgress", null); set(v) { p.edit().apply { if (v == null) remove("autoProgress") else putString("autoProgress", v) }.commit() }
     /** An auto-tune result that is not saved yet, kept over a restart (STATE-24). Written with commit(). */
+    /** The last microphone check (DESIGN.md 10.30.1), JSON; and the calibration maker's spectra and result (10.30.2). Written with commit(). */
+    var micCheck: String? get() = p.getString("micCheck", null); set(v) { p.edit().apply { if (v == null) remove("micCheck") else putString("micCheck", v) }.commit() }
+    var calMaker: String? get() = p.getString("calMaker", null); set(v) { p.edit().apply { if (v == null) remove("calMaker") else putString("calMaker", v) }.commit() }
     var autoResult: String? get() = p.getString("autoResult", null); set(v) { p.edit().apply { if (v == null) remove("autoResult") else putString("autoResult", v) }.commit() }
     /** The preset loaded to B, kept over a restart and an ACC off. Written with commit(): the process can end at ACC off. */
     var bId: String? get() = p.getString("bId", null); set(v) { p.edit().apply { if (v == null) remove("bId") else putString("bId", v) }.commit() }

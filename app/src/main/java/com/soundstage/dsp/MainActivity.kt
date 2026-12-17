@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity(), Host {
         uri?.let { readText(it)?.let(controller::importJson) ?: controller.importRefused("the file cannot be read or is larger than 1 MB. Share it again from the other head unit") } }
     private val openCalibration = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
         uri?.let { u -> readText(u)?.let { controller.loadCalibration(displayName(u), it) } ?: controller.calibrationRefused() } }
+    private val openReference = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
+        uri?.let { u -> readText(u)?.let { controller.setReferenceFile(displayName(u), it) } ?: controller.referenceRefused() } }
     private val capture = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> hostBusy = false
         startForegroundService(Intent(this, DspService::class.java).setAction(DspService.ACTION_PROJECTION)
             .putExtra(DspService.EXTRA_CODE, r.resultCode).putExtra(DspService.EXTRA_DATA, r.data))
@@ -138,6 +140,15 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "*/*")) }
     override fun pickCalibrationFile() { hostBusy = true; openCalibration.launch(arrayOf("text/plain", "*/*")) }
+    override fun pickReferenceFile() { hostBusy = true; openReference.launch(arrayOf("text/plain", "*/*")) }
+    /** A calibration file the app made (DESIGN.md 10.30.2): a real .txt file through the FileProvider. */
+    override fun shareCalibration(name: String, text: String) {
+        val file = runCatching { java.io.File(cacheDir, "shared").apply { mkdirs() }.let { d -> java.io.File(d, name.replace(Regex("[\\\\/:*?\"<>|]"), "_")).apply { writeText(text, Charsets.UTF_8) } } }.getOrNull() ?: return
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, file.name)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(file.name, uri) }
+        runCatching { startActivity(Intent.createChooser(send, "Share calibration file").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+    }
     /**
      * "Share as file" (J8): a real file, name.soundstage.json, in the app cache, given to the share target through the
      * FileProvider with read permission; not the JSON as text.

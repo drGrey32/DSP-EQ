@@ -116,6 +116,8 @@ object Ic {
     // the body's bottom corners round at 2 px (ICON-02)
     val trash = icon("trash", "M5 7h14M10 7V4.5h4V7", "M7 7L7.85 18Q8 20 10 20H14Q16 20 16.15 18L17 7")
     val chevron = icon("chevron", "M10 7l5 5-5 5")
+    /** Back on a page pushed inside a sheet (DESIGN.md 10.30). */
+    val back = icon("back", "M14 7l-5 5 5 5")
     val check = icon("check", "M5 12.5l4.5 4.5L19 7")
     /** The toggletip button (COMP-35): a ring with an "i". */
     val info = icon("info", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M12 12.2v4.3M12 7.4v.2")

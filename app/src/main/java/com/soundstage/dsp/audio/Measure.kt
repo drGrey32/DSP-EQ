@@ -144,13 +144,17 @@ object Mic {
 /** Averages the microphone spectrum for a while (an RTA measurement with pink noise). */
 object Rta {
     const val COLUMNS = 240   // 1/24 octave over 20 Hz–20 kHz
+    /** The column frequencies of [measure] (the same as [LogColumns]). */
+    fun freqs() = DoubleArray(COLUMNS) { 20 * 1000.0.pow(it / (COLUMNS - 1.0)) }
 
     /**
      * Records [seconds] and returns the column frequencies and the power-averaged level per column (dB, relative).
      * The power is SUMMED over each 1/24-octave column, so pink noise reads flat. Returns null on a microphone failure
      * or when [cancelled] stops it before the full time (an interrupted measurement is never returned as complete).
      */
-    fun measure(seconds: Double, calibration: Calibration?, cancelled: () -> Boolean): Pair<DoubleArray, DoubleArray>? {
+    fun measure(seconds: Double, calibration: Calibration?,
+                /** When given, [peak][0] gets the largest sample magnitude in dBFS (the clipping test, DESIGN.md 10.30.1). */
+                peak: DoubleArray? = null, cancelled: () -> Boolean): Pair<DoubleArray, DoubleArray>? {
         val rate = 48_000; val n = 16_384
         val rec = Mic.open(rate, n * 4 * 2) ?: return null
         val fft = Fft(n); val cols = LogColumns(n, rate, COLUMNS, sum = true); val frame = FloatArray(n); val bins = DoubleArray(n / 2 + 1)
@@ -162,6 +166,7 @@ object Rta {
                 if (cancelled()) return null
                 var got = 0
                 while (got < n) { val r = rec.read(frame, got, n - got, AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
+                if (peak != null) { var m = 0f; for (x in frame) { val a = abs(x); if (a > m) m = a }; peak[0] = maxOf(peak[0], 20 * log10(maxOf(m.toDouble(), 1e-9))) }
                 fft.magnitudeDb(frame, bins)
                 cols.map(bins).forEachIndexed { i, v -> acc[i] += 10.0.pow(v / 10.0) }
                 frames++
