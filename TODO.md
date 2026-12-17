@@ -11,8 +11,8 @@ resumes with a quick fade in.
 
 **Plan (option B, recommended):**
 1. Soundstage gets an invisible handler (trampoline activity or exported receiver) that toggles:
-   - first press: fade the head-unit volume to 0 over 300–500 ms, then send media **pause**
-     (`AudioManager.dispatchMediaKeyEvent`); sources that cannot pause (radio, AUX) stay at volume 0;
+   - first press: fade the head-unit volume to 0 over 300–500 ms, then send **pause** through `com.syu.ms`
+     (main cmd 133 [127]; Android has no media-button session here); sources that cannot pause (radio, AUX) stay at volume 0;
    - second press: send media **play**, then fade the volume back to the stored level.
 2. Fade path (decided, `docs/MUTE_FADE.md` §2): ramp chip 0x0900–0x0904 directly, hold with cmd 92, pause/play with
    main cmd 133 [127]/[126]. Not cmd 0 (saves every step, slow ramp, can become the boot volume).
