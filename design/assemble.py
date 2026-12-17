@@ -33,7 +33,7 @@ MAC = {
   'none2': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>',
   'check': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>',
   'check2': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>',
-  'minus': IC('M5 12h14'), 'plus': IC('M12 5v14M5 12h14'),
+  'minus': IC('M5 12h14'), 'plus': IC('M12 5v14M5 12h14'), 'chevl': IC('M15 6l-6 6 6 6'),
   'chevr': IC('M9 6l6 6-6 6', 'ic chev'), 'chevd': IC('M7 10l5 5 5-5'), 'updn': IC('M8 9.5l4-4 4 4M8 14.5l4 4 4-4'),
   'sw': '<span class="sw" aria-hidden="true"><span class="trk"><span class="knb"></span></span></span>',
   '/adv': '</div></div>',
@@ -54,6 +54,11 @@ def macro(m):
   if k.startswith('srow:'):
     v = k[5:]
     return ('<div class="li"><span class="lt">{{%s.label}}<sc-if value="{{%s.hasSub}}" hint-placeholder-val="{{false}}"><span class="ls">{{%s.sub}}</span></sc-if></span><span class="lv v num">{{%s.val}}</span>' % (v, v, v, v)) + stp(v) + '</div>'
+  if k.startswith('mcrows:'):
+    v = k[7:]
+    return ('<sc-for list="{{%s}}" as="r" hint-placeholder-count="4"><div class="li"><span class="lt">{{r.k}}<sc-if value="{{r.hasNote}}" hint-placeholder-val="{{false}}"><span class="{{r.noteCls}}">' % v
+      + '<sc-if value="{{r.nCau}}" hint-placeholder-val="{{false}}">' + MAC['cau'] + '</sc-if><sc-if value="{{r.nDan}}" hint-placeholder-val="{{false}}">' + MAC['dan'] + '</sc-if>{{r.note}}</span></sc-if><sc-if value="{{r.act}}" hint-placeholder-val="{{false}}"><button class="btn pl" onClick="{{openMicCal}}">Make calibration file</button></sc-if></span>'
+      + '<span class="{{r.vCls}}"><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}">' + MAC['wait'] + '</sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}">' + MAC['none'] + '</sc-if>{{r.v}}</span></div></sc-for>')
   if k.startswith('adv:'):
     a = k[4:]
     return ('<button class="li adv" aria-expanded="{{adv.%s.exp}}" aria-controls="adv-%s" onClick="{{adv.%s.go}}"><span class="lt">Advanced</span>' % (a, a, a)) + MAC['chevr'] + ('</button><div class="{{adv.%s.cls}}" id="adv-%s"><div class="advi">' % (a, a))

@@ -311,10 +311,12 @@
             <div class="li stack"><span class="lt">USB microphone</span><div class="seg wrap sm" role="group" aria-label="USB microphone"><sc-for list="{{usbStates}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li stack"><span class="lt">Notification</span><div class="seg wrap sm" role="group" aria-label="Notification permission"><sc-for list="{{notifStates}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li stack"><span class="lt">Presets</span><div class="seg wrap sm" role="group" aria-label="Preset count"><sc-for list="{{presetSets}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="li stack"><span class="lt">Microphone check</span><div class="seg wrap sm" role="group" aria-label="Microphone check outcome"><sc-for list="{{mcOutcomes}}" as="o" hint-placeholder-count="6"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
+            <div class="li stack"><span class="lt">Calibration reference</span><div class="seg wrap sm" role="group" aria-label="Calibration reference"><sc-for list="{{cfRefKinds}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.2.1</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.0</span></div>
           </div></div>
         </div>
       </div></div>
@@ -327,8 +329,10 @@
   <sc-if value="{{sheetOn}}" hint-placeholder-val="{{false}}">
     <div class="{{shScrimCls}}" aria-hidden="true"></div>
     <div class="{{sheetCls}}" role="dialog" aria-modal="true" aria-labelledby="sh-title" onKeyDown="{{sheetKey}}" aria-hidden="{{shHide}}">
-      <div class="shbar"><button class="btn pl" onClick="{{closeSheet}}">Close</button><h2 id="sh-title" tabindex="-1">{{sheetTitle}}</h2><div class="shr">
-        <sc-if value="{{shAuto}}" hint-placeholder-val="{{false}}">
+      <div class="shbar"><sc-if value="{{micPageOn}}" hint-placeholder-val="{{false}}"><button class="btn pl back" onClick="{{micBack}}">@@chevl@@Back</button></sc-if><sc-if value="{{micPageOff}}" hint-placeholder-val="{{true}}"><button class="btn pl" onClick="{{closeSheet}}">Close</button></sc-if><h2 id="sh-title" tabindex="-1">{{sheetTitle}}</h2><div class="shr">
+        <sc-if value="{{shMicChk}}" hint-placeholder-val="{{false}}"><button class="{{mcBtnCls}}" onClick="{{runMicChk}}" disabled="{{mcBtnDis}}"><span class="stk"><span>{{mcBtnLabel}}</span><span class="ghost" aria-hidden="true">Check again</span></span></button></sc-if>
+        <sc-if value="{{shMicCal}}" hint-placeholder-val="{{false}}"><button class="{{cfBtnCls}}" onClick="{{cfGo}}" disabled="{{cfBtnDis}}"><span class="stk"><span>{{cfBtnLabel}}</span><span class="ghost" aria-hidden="true">{{cfBtnGhost}}</span></span></button></sc-if>
+        <sc-if value="{{autoSteps}}" hint-placeholder-val="{{false}}">
           <sc-if value="{{st0}}" hint-placeholder-val="{{true}}"><button class="{{shPri}}" onClick="{{next}}" disabled="{{nextDis}}">Set the level</button></sc-if>
           <sc-if value="{{st1}}" hint-placeholder-val="{{false}}"><button class="{{shPri}}" onClick="{{next}}" disabled="{{levNextDis}}">Measure</button></sc-if>
           <sc-if value="{{st2}}" hint-placeholder-val="{{false}}"><button class="{{measCls}}" onClick="{{measure}}" disabled="{{measDis}}"><span class="stk"><span>{{measLabel}}</span><span class="ghost" aria-hidden="true">{{measGhost}}</span></span></button></sc-if>
@@ -337,9 +341,63 @@
         <sc-if value="{{shChk}}" hint-placeholder-val="{{false}}"><button class="{{checkCls}}" onClick="{{runCheck}}" disabled="{{vDis}}"><span class="stk"><span>{{checkLabel}}</span><span class="ghost" aria-hidden="true">{{checkGhost}}</span></span></button></sc-if>
         <sc-if value="{{shVol}}" hint-placeholder-val="{{false}}"><button class="{{vRunCls}}" onClick="{{runV}}" disabled="{{vDis}}"><span class="stk"><span>{{vRunLabel}}</span><span class="ghost" aria-hidden="true">{{vRunGhost}}</span></span></button></sc-if>
       </div></div>
+      <!-- the one message (Undo) has its slot under the sheet bar while a sheet is open: the toolbar is under the scrim -->
+      <sc-if value="{{msgSheet}}" hint-placeholder-val="{{false}}"><div class="shmsg">/*@MSG@*/</div></sc-if>
+
+      <!-- Auto-tune, step 1, pushed pages (10.30): Check microphone; Make calibration file -->
+      <sc-if value="{{shMicChk}}" hint-placeholder-val="{{false}}">
+        <div class="shbody">
+          <sc-if value="{{mcDone}}" hint-placeholder-val="{{false}}"><div class="verdict" role="status"><span class="{{mcVCls}}"><sc-if value="{{mcVOk}}" hint-placeholder-val="{{false}}">@@check2@@</sc-if><sc-if value="{{mcVCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{mcVDan}}" hint-placeholder-val="{{false}}">@@dan@@</sc-if>{{mcVText}}</span><span class="why num">{{mcVAt}}</span></div></sc-if>
+          <p class="lead">Close the doors. Engine off. The check takes about 25&nbsp;seconds.</p>
+          <div class="sect"><div class="sh"><h2>Microphone</h2></div><div class="grp">@@mcrows:mcFacts@@</div></div>
+          <div class="sect"><div class="sh"><h2>Tests</h2></div><div class="grp">@@mcrows:mcTests@@</div><sc-if value="{{mcExample}}" hint-placeholder-val="{{false}}"><div class="sf">Example values</div></sc-if></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{shMicCal}}" hint-placeholder-val="{{false}}">
+        <div class="shbody">
+          <div class="seg full steps" role="group" aria-label="Calibration steps"><span class="thumb" aria-hidden="true"></span><sc-for list="{{cfSteps}}" as="s" hint-placeholder-count="3"><button onClick="{{s.go}}" aria-current="{{s.cur}}" disabled="{{s.off}}"><span class="ord"><sc-if value="{{s.done}}" hint-placeholder-val="{{false}}">@@check2@@</sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if></span>{{s.label}}</button></sc-for></div>
+          <sc-if value="{{cf0}}" hint-placeholder-val="{{true}}">
+            <p class="lead">Connect the calibrated microphone and load its calibration file.</p>
+            <div class="grp">
+              <div class="li"><span class="lt">Input</span><span class="lv">{{cfRefInput}}</span></div>
+              <sc-if value="{{cfRefNoFile}}" hint-placeholder-val="{{true}}"><button class="li act" onClick="{{cfLoadRef}}"><span class="lt">Load reference file</span></button></sc-if>
+              <sc-if value="{{cfRefHasFile}}" hint-placeholder-val="{{false}}"><div class="li"><span class="lt">Reference file<span class="ls">{{cfRefFile}}</span></span><button class="btn pl" onClick="{{cfRemoveRef}}">Remove</button></div></sc-if>
+              <div class="li"><span class="lt">Reference</span><span class="{{cfRefStCls}}"><sc-if value="{{cfRefWait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if>{{cfRefSt}}</span></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{cf1}}" hint-placeholder-val="{{false}}">
+            <p class="lead">Put your microphone at the same place. Connect it.</p>
+            <div class="grp">
+              <div class="li"><span class="lt">Input</span><span class="lv">{{cfYouInput}}</span></div>
+              <div class="li"><span class="lt">Your microphone</span><span class="{{cfYouStCls}}"><sc-if value="{{cfYouWait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if>{{cfYouSt}}</span></div>
+            </div>
+            <sc-if value="{{cfSame}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@Same microphone as the reference?</span></div></sc-if>
+          </sc-if>
+          <sc-if value="{{cf2}}" hint-placeholder-val="{{false}}">
+            <div class="gcard calg" role="group" aria-label="Calibration result">
+              <div class="well">
+                <svg viewBox="0 0 1000 400" preserveAspectRatio="none" role="img" aria-label="{{cfAria}}">
+                  <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><line class="g" x1="{{g.x}}" x2="{{g.x}}" y1="0" y2="400" vector-effect="non-scaling-stroke"></line></sc-for>
+                  <sc-for list="{{cfGrid}}" as="g" hint-placeholder-count="5"><line class="{{g.cls}}" x1="0" x2="1000" y1="{{g.y}}" y2="{{g.y}}" vector-effect="non-scaling-stroke"></line></sc-for>
+                  <path class="l-tgt" d="{{cfOut}}" vector-effect="non-scaling-stroke"></path>
+                  <path class="l-eq" d="{{cfIn}}" vector-effect="non-scaling-stroke"></path>
+                </svg>
+                <sc-for list="{{cfGrid}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
+                <sc-for list="{{cfX}}" as="g" hint-placeholder-count="3"><div class="{{g.xcls}}" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
+              </div>
+            </div>
+            <div class="sf" style="padding-top:var(--sp-group)">No data below 45&nbsp;Hz and above 14&nbsp;kHz: the file holds 0&nbsp;dB there. Example result.</div>
+            <div class="grp">
+              <div class="li"><span class="lt">File</span><span class="lv">{{cfFile}}</span></div>
+              <button class="li act" onClick="{{cfShare}}"><span class="lt">Share file</span></button>
+            </div>
+            <sc-if value="{{cfSaved}}" hint-placeholder-val="{{false}}"><span class="st ok" role="status">@@check2@@{{cfInUse}}</span></sc-if>
+          </sc-if>
+        </div>
+      </sc-if>
 
       <!-- Auto-tune: 4 steps -->
-      <sc-if value="{{shAuto}}" hint-placeholder-val="{{false}}">
+      <sc-if value="{{autoSteps}}" hint-placeholder-val="{{false}}">
         <div class="shbody">
           <div class="seg full steps" role="group" aria-label="Auto-tune steps"><span class="thumb" aria-hidden="true"></span><sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><button onClick="{{s.go}}" aria-current="{{s.cur}}" disabled="{{s.off}}"><span class="ord"><sc-if value="{{s.done}}" hint-placeholder-val="{{false}}">@@check2@@</sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if></span>{{s.label}}</button></sc-for></div>
           <sc-if value="{{st0}}" hint-placeholder-val="{{true}}">
@@ -351,6 +409,10 @@
                 <sc-if value="{{hasCal}}" hint-placeholder-val="{{false}}"><div class="li"><span class="lt">Calibration<span class="ls">{{calName}}</span></span><button class="btn pl" onClick="{{removeCal}}">Remove</button></div></sc-if>
               </div>
               <sc-if value="{{calErr}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@{{calErrText}}</span></div></sc-if>
+              <div class="grp" style="margin-top:var(--sp-group)">
+                <button class="li" onClick="{{openMicChk}}"><span class="lt">Check microphone</span><span class="{{mcRowCls}}"><sc-if value="{{mcRowCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if>{{mcRowText}}</span>@@chevr@@</button>
+                <button class="li" onClick="{{openMicCal}}"><span class="lt">Make calibration file</span><span class="lv">{{calRowText}}</span>@@chevr@@</button>
+              </div>
               <sc-if value="{{micWarn}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@{{micWarnText}}</span><sc-if value="{{micTipOn}}" hint-placeholder-val="{{false}}"><span class="note">On 12 Dec, Android got only silence from this microphone, with every source and with the head-unit microphone switch in both positions.</span></sc-if></div></sc-if>
             </div>
           </sc-if>
@@ -397,6 +459,7 @@
                 <div class="hstack" style="gap:var(--sp-panel)"><div><div class="rsub">Error before</div><div class="big sv num">±6.8<span class="u">dB</span></div></div><div><div class="rsub">Predicted after</div><div class="big sv num">±1.3<span class="u">dB</span></div></div></div>
                 <div class="sect"><div class="sh"><h2 id="tgt-h">Target curve</h2></div>
                   <div class="grp" role="radiogroup" aria-labelledby="tgt-h" onKeyDown="{{rove}}"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="li radio" role="radio" aria-checked="{{t.on}}" tabindex="{{t.ti}}" onClick="{{t.go}}"><span class="mk"></span><span class="lt">{{t.name}}</span></button></sc-for></div></div>
+                <sc-if value="{{noCalCau}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@Not calibrated: bass and treble are not reliable.</span></sc-if>
                 <p class="note">{{autoLimits}}</p>
                 <sc-if value="{{calUsbOnly}}" hint-placeholder-val="{{false}}"><p class="note">The calibration file is used with the USB microphone only.</p></sc-if>
                 <sc-if value="{{autoNotSaved}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{applyB}}" style="align-self:flex-start">Save to B</button></sc-if>

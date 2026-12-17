@@ -293,6 +293,20 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .shbar>h2{font-size:var(--fs-body);font-weight:var(--fw-strong);text-align:center}
 .shbar>.btn.pl{justify-self:start}
 .shbar>.shr{justify-self:end;display:flex;gap:var(--sp-related)}
+/* a page pushed inside a sheet (10.30): Back with its chevron at the left of the sheet bar */
+.shbar>.btn.pl.back{justify-self:start;padding-left:var(--sp-tight);gap:var(--sp-tight)}
+.shbar>.btn.pl.back .ic{width:20px;height:20px}
+/* the one message under the sheet bar while a sheet is open */
+.shmsg{display:flex;justify-content:center;padding:var(--sp-related) var(--sp-wide) 0}
+/* the verdict of a check: the first thing on the page after a run, at the heading size, with its time */
+.verdict{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-tight)}
+.verdict>.st{font-size:var(--fs-head);font-weight:var(--fw-strong);line-height:var(--lh-label)}
+.verdict>.st svg{width:24px;height:24px}
+/* a test row: the label, and under it the caution or danger words of its result */
+.lt>.st{display:flex;margin-top:var(--sp-tight)}
+.lt>.btn.pl{display:flex;margin-left:calc(0px - var(--sp-control-inset));min-height:44px}
+.calg{flex:none;height:calc(240px*var(--fsk));padding-bottom:calc(28px*var(--fsk))}
+.calg>.well{height:100%}
 .shbody{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-group) var(--sp-wide) var(--sp-panel);display:flex;flex-direction:column;gap:var(--sp-group)}
 .scrim{position:absolute;inset:0;z-index:30;background:var(--scrim);display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity var(--spring-smooth)}
 @starting-style{.scrim{opacity:0}}
