@@ -142,12 +142,15 @@ class MainActivity : ComponentActivity(), Host {
     override fun pickCalibrationFile() { hostBusy = true; openCalibration.launch(arrayOf("text/plain", "*/*")) }
     override fun pickReferenceFile() { hostBusy = true; openReference.launch(arrayOf("text/plain", "*/*")) }
     /** A calibration file the app made (DESIGN.md 10.30.2): a real .txt file through the FileProvider. */
-    override fun shareCalibration(name: String, text: String) {
+    override fun shareCalibration(name: String, text: String) = shareFile(name, text, "Share calibration file")
+    /** The chip register file (DESIGN.md 10.31). */
+    override fun shareRegisters(name: String, text: String) = shareFile(name, text, "Share chip registers")
+    private fun shareFile(name: String, text: String, title: String) {
         val file = runCatching { java.io.File(cacheDir, "shared").apply { mkdirs() }.let { d -> java.io.File(d, name.replace(Regex("[\\\\/:*?\"<>|]"), "_")).apply { writeText(text, Charsets.UTF_8) } } }.getOrNull() ?: return
         val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(file.name, uri) }
-        runCatching { startActivity(Intent.createChooser(send, "Share calibration file").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+        runCatching { startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
     }
     /**
      * "Share as file" (J8): a real file, name.soundstage.json, in the app cache, given to the share target through the

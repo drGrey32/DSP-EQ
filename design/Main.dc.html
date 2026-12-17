@@ -986,6 +986,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
               <sc-for list="{{detect}}" as="d" hint-placeholder-count="6">
                 <div class="{{d.cls}}"><span class="lt">{{d.k}}</span><sc-if value="{{d.cau}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>{{d.v}}</span></sc-if><sc-if value="{{d.plain}}" hint-placeholder-val="{{true}}"><span class="lv">{{d.v}}</span></sc-if></div>
               </sc-for>
+              <div class="li"><span class="lt">Chip registers</span><sc-if value="{{regCau}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>{{regValue}}</span></sc-if><sc-if value="{{regPlain}}" hint-placeholder-val="{{true}}"><span class="lv">{{regValue}}</span></sc-if></div>
+              <sc-for list="{{regDiffs}}" as="r" hint-placeholder-count="0">
+                <div class="li"><span class="lt tnum">{{r.k}}</span><span class="lv tnum">{{r.v}}</span></div>
+              </sc-for>
+              <button class="li act" onClick="{{readRegs}}" disabled="{{regDis}}"><span class="lt"><span class="stk"><span>{{regLabel}}</span><span class="ghost" aria-hidden="true">Reading registers</span></span></span></button>
+              <button class="li act" onClick="{{shareRegs}}" disabled="{{regShareDis}}"><span class="lt">Share registers</span></button>
             </div></div>
           </div></div>
         </div>
@@ -1017,7 +1023,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.0</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.1</span></div>
           </div></div>
         </div>
       </div></div>
@@ -1292,7 +1298,7 @@ class Component extends DCLogic {
       deleted:[], motion:'system', micPerm:'unasked', linkAt:0, now:0,
       // pack 3: meter caution (CALM-08), check questions not asked again (CALM-10), spectrum hold (DATA-54), first band row in view (DATA-44),
       // save and read states (STATE-02, STATE-03), reveal count (MOT-51)
-      mWarn:false, mHi:false, vNoAsk:false, sNoAsk:false, hold:false, chipRow:0, saving:null, huReading:false, sigCount:0,
+      mWarn:false, mHi:false, vNoAsk:false, sNoAsk:false, hold:false, chipRow:0, saving:null, huReading:false, sigCount:0, regN:0, regReading:false,
       // pack 4: Calm (A11Y-34), location requests (PLAT-26), distances are examples until changed (DATA-41)
       calm:false, locPerm:'unasked', distEdited:false,
       // 2026-12-12: Basic and Full views, Basic first (NAV-11); one open toggletip (COMP-35); a USB microphone is connected (design review)
@@ -2257,6 +2263,12 @@ class Component extends DCLogic {
       pfRows,
       // Settings
       readLabel: s.huReading === 'show' ? 'Reading the head unit' : 'Read again',
+      regValue: !s.i2cOk ? 'No direct chip access' : s.regN === 0 ? 'Not read' : s.regN === 1 ? 'Read 1 at 14:03' : 'Read ' + s.regN + ' at 14:0' + (2 + s.regN) + ', 3 changed since read ' + (s.regN - 1),
+      regCau: !s.i2cOk, regPlain: !!s.i2cOk,
+      regDiffs: s.regN >= 2 && s.i2cOk ? [{ k:'0x0203', v:'0x00 to 0x08' }, { k:'0x0205', v:'0x00 to 0x20' }, { k:'0x0709', v:'0x00 to 0x80' }] : [],
+      readRegs: () => { if (!s.regReading && s.i2cOk) this.slow('regReading', 1500, () => this.setState(t => ({ regN: t.regN + 1 })), '_rr1', '_rr2'); },
+      regDis: !!s.regReading || !s.i2cOk, regLabel: s.regReading === 'show' ? 'Reading registers' : 'Read registers',
+      shareRegs: () => {}, regShareDis: !s.regN || !s.i2cOk,
       chkRowText: this._chkRun ? 'Step ' + cpN + ' of ' + CH.length : (s.chk >= CH.length ? (CH.length - nBad) + ' of ' + CH.length + ' pass' : (s.chkStopped ? 'Stopped' : 'Not run')),
       chkRowCau: !this._chkRun && s.chk >= CH.length && nBad > 0, chkRowCls: !this._chkRun && s.chk >= CH.length && nBad > 0 ? 'st cau' : 'lv',
       // Presets

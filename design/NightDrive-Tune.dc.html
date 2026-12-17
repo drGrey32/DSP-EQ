@@ -775,7 +775,7 @@ class Component extends DCLogic {
       deleted:[], motion:'system', micPerm:'unasked', linkAt:0, now:0,
       // pack 3: meter caution (CALM-08), check questions not asked again (CALM-10), spectrum hold (DATA-54), first band row in view (DATA-44),
       // save and read states (STATE-02, STATE-03), reveal count (MOT-51)
-      mWarn:false, mHi:false, vNoAsk:false, sNoAsk:false, hold:false, chipRow:0, saving:null, huReading:false, sigCount:0,
+      mWarn:false, mHi:false, vNoAsk:false, sNoAsk:false, hold:false, chipRow:0, saving:null, huReading:false, sigCount:0, regN:0, regReading:false,
       // pack 4: Calm (A11Y-34), location requests (PLAT-26), distances are examples until changed (DATA-41)
       calm:false, locPerm:'unasked', distEdited:false,
       // 2026-12-12: Basic and Full views, Basic first (NAV-11); one open toggletip (COMP-35); a USB microphone is connected (design review)
@@ -1740,6 +1740,12 @@ class Component extends DCLogic {
       pfRows,
       // Settings
       readLabel: s.huReading === 'show' ? 'Reading the head unit' : 'Read again',
+      regValue: !s.i2cOk ? 'No direct chip access' : s.regN === 0 ? 'Not read' : s.regN === 1 ? 'Read 1 at 14:03' : 'Read ' + s.regN + ' at 14:0' + (2 + s.regN) + ', 3 changed since read ' + (s.regN - 1),
+      regCau: !s.i2cOk, regPlain: !!s.i2cOk,
+      regDiffs: s.regN >= 2 && s.i2cOk ? [{ k:'0x0203', v:'0x00 to 0x08' }, { k:'0x0205', v:'0x00 to 0x20' }, { k:'0x0709', v:'0x00 to 0x80' }] : [],
+      readRegs: () => { if (!s.regReading && s.i2cOk) this.slow('regReading', 1500, () => this.setState(t => ({ regN: t.regN + 1 })), '_rr1', '_rr2'); },
+      regDis: !!s.regReading || !s.i2cOk, regLabel: s.regReading === 'show' ? 'Reading registers' : 'Read registers',
+      shareRegs: () => {}, regShareDis: !s.regN || !s.i2cOk,
       chkRowText: this._chkRun ? 'Step ' + cpN + ' of ' + CH.length : (s.chk >= CH.length ? (CH.length - nBad) + ' of ' + CH.length + ' pass' : (s.chkStopped ? 'Stopped' : 'Not run')),
       chkRowCau: !this._chkRun && s.chk >= CH.length && nBad > 0, chkRowCls: !this._chkRun && s.chk >= CH.length && nBad > 0 ? 'st cau' : 'lv',
       // Presets

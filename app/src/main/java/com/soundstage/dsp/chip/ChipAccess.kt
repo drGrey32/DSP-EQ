@@ -68,10 +68,19 @@ class ChipAccess(private val path: String = "/dev/i2c-4", private val addr7: Int
         IntArray(16) { i -> ((b[2 * i].toInt() and 0xFF) shl 8) or (b[2 * i + 1].toInt() and 0xFF) }
     }
 
+    /**
+     * Reads 256 one-byte registers from [page] × 256 (the register reader, DESIGN.md 10.31): −1 for a failed read.
+     * Null when there is no chip access or the head unit runs its setup. One page is one bus call (about 0.2 s).
+     */
+    fun readPage(page: Int): IntArray? = call(null, 3000) {
+        if (fd < 0 || quiet()) return@call null
+        IntArray(256) { k -> I2cNative.read(fd, page * 256 + k, 1)?.get(0)?.toInt()?.and(0xFF) ?: -1 }
+    }
+
     fun close() { call(Unit) { if (fd >= 0) I2cNative.close(fd); fd = -1 }; bus.shutdown() }
 
-    private fun <T> call(fallback: T, block: () -> T): T = try {
-        bus.submit<T> { block() }.get(500, TimeUnit.MILLISECONDS)
+    private fun <T> call(fallback: T, timeoutMs: Long = 500, block: () -> T): T = try {
+        bus.submit<T> { block() }.get(timeoutMs, TimeUnit.MILLISECONDS)
     } catch (e: Exception) {
         Log.w(tag, "bus call failed", e); fallback
     }

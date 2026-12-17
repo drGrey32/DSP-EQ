@@ -237,6 +237,33 @@ class Controller(private val ctx: Context) {
     /** "Read again" in Car setup, Head unit: the check rows and one new probe of direct chip access (J9). */
     fun readAgain() { runSystemCheck(); if (probeJob?.isActive != true) probeJob = scope.launch(Dispatchers.IO) { probeChip(1) } }
 
+    // ================= chip register reader (DESIGN.md 10.31): maps the mixer and surround registers
+    private val regDumps = ArrayList<com.soundstage.dsp.chip.RegisterDump>()
+    /** Test hook: reads one page (null = no access) in place of the bus. */
+    var regPageForTest: ((Int) -> IntArray?)? = null
+
+    /** Reads 0x0000–0x0BFF twice and compares with the read before. Only reads: nothing is written to the chip. */
+    fun readRegisters() {
+        if (_state.value.regs.reading || !_state.value.chipWritable) return
+        set { it.copy(regs = it.regs.copy(reading = true, failed = false)) }
+        scope.launch(Dispatchers.IO) {
+            val page = regPageForTest ?: chip::readPage
+            fun pass(): IntArray? {
+                val out = IntArray(com.soundstage.dsp.chip.RegisterDump.COUNT)
+                for (p in 0 until com.soundstage.dsp.chip.RegisterDump.COUNT / 256) { (page(p) ?: return null).copyInto(out, p * 256) }
+                return out
+            }
+            val a = pass(); val b = a?.let { pass() }
+            if (a == null || b == null) { set { it.copy(regs = it.regs.copy(reading = false, failed = true)) }; return@launch }
+            val d = com.soundstage.dsp.chip.RegisterDump.of(regDumps.size + 1, System.currentTimeMillis(), a, b)
+            val ch = regDumps.lastOrNull()?.let { com.soundstage.dsp.chip.RegisterDump.changes(it, d) } ?: emptyList()
+            regDumps += d
+            set { it.copy(regs = RegState(reads = d.number, lastAt = d.at, changed = ch.size, changes = ch.take(RegState.SHOWN))) }
+        }
+    }
+    /** The text file of every read of this session, for "Share registers". Null before the first read. */
+    fun registersText(): String? = if (regDumps.isEmpty()) null else com.soundstage.dsp.chip.RegisterDump.fileText(regDumps)
+
     // ================= start states (J1, J9)
     private fun onLink(s: LinkState) {
         when (s) {

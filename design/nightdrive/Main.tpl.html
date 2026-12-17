@@ -285,6 +285,12 @@
               <sc-for list="{{detect}}" as="d" hint-placeholder-count="6">
                 <div class="{{d.cls}}"><span class="lt">{{d.k}}</span><sc-if value="{{d.cau}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{d.v}}</span></sc-if><sc-if value="{{d.plain}}" hint-placeholder-val="{{true}}"><span class="lv">{{d.v}}</span></sc-if></div>
               </sc-for>
+              <div class="li"><span class="lt">Chip registers</span><sc-if value="{{regCau}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{regValue}}</span></sc-if><sc-if value="{{regPlain}}" hint-placeholder-val="{{true}}"><span class="lv">{{regValue}}</span></sc-if></div>
+              <sc-for list="{{regDiffs}}" as="r" hint-placeholder-count="0">
+                <div class="li"><span class="lt tnum">{{r.k}}</span><span class="lv tnum">{{r.v}}</span></div>
+              </sc-for>
+              <button class="li act" onClick="{{readRegs}}" disabled="{{regDis}}"><span class="lt"><span class="stk"><span>{{regLabel}}</span><span class="ghost" aria-hidden="true">Reading registers</span></span></span></button>
+              <button class="li act" onClick="{{shareRegs}}" disabled="{{regShareDis}}"><span class="lt">Share registers</span></button>
             @@/adv@@
           </div></div>
         </div>
@@ -316,7 +322,7 @@
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.0</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.1</span></div>
           </div></div>
         </div>
       </div></div>

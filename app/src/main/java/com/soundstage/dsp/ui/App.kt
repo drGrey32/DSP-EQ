@@ -103,6 +103,8 @@ interface Host {
     fun pickReferenceFile() {}
     /** Shares a calibration file ("Hz dB" text) the calibration maker made (DESIGN.md 10.30.2). */
     fun shareCalibration(name: String, text: String) = shareText(name, text)
+    /** Shares the chip register file (DESIGN.md 10.31). */
+    fun shareRegisters(name: String, text: String) = shareCalibration(name, text)
     /** Android allows location for the app now (COMP-31: the road-noise switch never asks for it). */
     fun locationAllowed(): Boolean = true
 }

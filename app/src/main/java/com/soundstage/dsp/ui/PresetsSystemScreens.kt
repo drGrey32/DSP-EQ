@@ -167,10 +167,10 @@ fun ColumnScope.SettingsScreen(c: Controller, s: UiState, host: Host) {
     val two = !large()
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.settingsScroll)) {
         if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { CarSection(c, s); HeadUnitSection(c, s) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { CarSection(c, s); HeadUnitSection(c, s, host) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection() }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-            CarSection(c, s); HeadUnitSection(c, s); SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection()
+            CarSection(c, s); HeadUnitSection(c, s, host); SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection()
         }
     }
 }
@@ -193,7 +193,7 @@ private fun CarSection(c: Controller, s: UiState) {
 private val HU_MAIN = setOf(Controller.ROW_ACC, "Head-unit service", "Car protocol")
 
 @Composable
-private fun HeadUnitSection(c: Controller, s: UiState) {
+private fun HeadUnitSection(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     @Composable fun row(r: com.soundstage.dsp.state.CheckRow, label: String = r.label) =
         LabelRow(label, style = T.label, labelColor = p.text1, stacked = r.value.length > 40) { StateText(r.mark, r.value, large = true) }
@@ -207,6 +207,7 @@ private fun HeadUnitSection(c: Controller, s: UiState) {
         ActionRow("Read again") { c.readAgain() }
         Advanced("Head unit", s.advOpen(Adv.HEAD_UNIT), { c.setAdvanced(Adv.HEAD_UNIT, it) }) {
             s.checks.filter { it.label !in HU_MAIN }.forEach { row(it) }
+            RegisterRows(c, s, host)
         }
     }
 }
@@ -428,3 +429,35 @@ suspend fun androidx.compose.foundation.lazy.LazyListState.glideTo(i: Int, reduc
     animateScrollBy((target - now).toFloat(), androidx.compose.animation.core.tween(Motion.scroll, easing = Motion.easeInOut))
 }
 
+
+/**
+ * The chip register reader (DESIGN.md 10.31): reads the sound chip's registers, shows what changed since the read
+ * before, and shares every read of this session as a text file. It only reads.
+ */
+@Composable
+private fun RegisterRows(c: Controller, s: UiState, host: Host) {
+    val p = LocalPal.current
+    val r = s.regs
+    val value = when {
+        !s.chipWritable -> null
+        r.failed -> "Not read: the chip did not answer"
+        r.reads == 0 -> "Not read"
+        r.reads == 1 -> "Read 1 at ${com.soundstage.dsp.state.clock(r.lastAt)}"
+        else -> "Read ${r.reads} at ${com.soundstage.dsp.state.clock(r.lastAt)}, ${r.changed} changed since read ${r.reads - 1}"
+    }
+    LabelRow("Chip registers", style = T.label, labelColor = p.text1, stacked = (value?.length ?: 0) > 40) {
+        if (value == null) StateText(Mark.CAUTION, "No direct chip access", large = true)
+        else if (r.failed) StateText(Mark.CAUTION, value, large = true)
+        else Txt(value, T.label, p.text2)
+    }
+    r.changes.forEach { ch ->
+        LabelRow(com.soundstage.dsp.chip.RegisterDump.hex4(ch.reg), style = T.label, labelColor = p.text1) {
+            Txt("${com.soundstage.dsp.chip.RegisterDump.hex2(ch.old)} to ${com.soundstage.dsp.chip.RegisterDump.hex2(ch.new)}", T.label, p.text2)
+        }
+    }
+    if (r.changed > r.changes.size) Box(Modifier.padding(horizontal = S.group, vertical = S.inset)) {
+        Txt("${r.changes.size} of ${r.changed} shown. The file has all.", T.label, p.text2)
+    }
+    ActionRow(if (r.reading) "Reading registers" else "Read registers", enabled = s.chipWritable && !r.reading) { c.readRegisters() }
+    ActionRow("Share registers", enabled = s.chipWritable && r.reads > 0) { c.registersText()?.let { host.shareRegisters("chip-registers.txt", it) } }
+}

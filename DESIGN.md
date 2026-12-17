@@ -2117,6 +2117,22 @@ Copy rules of 10.29.7 apply: no line repeats what the page shows; numbers have u
 App: Auto-tune state gains the check result (verdict, time, rows) and the calibration-maker state (step, the two averaged
 spectra, the result curve); both are kept over a restart like the auto-tune result. Version 0.3.0.
 
+### 10.31 Chip register reader (2026-12-17)
+
+Purpose: map the sound chip's mixer and surround registers, so a later "Surround" feature can write all 4 channels
+directly (owner: "I want real surround using all channels"). The reader only reads; it writes nothing to the chip.
+
+- Place: Settings, Head unit, Advanced, after the detected rows. Off ("No direct chip access", caution) when the chip
+  probe fails.
+- "Read registers" reads 0x0000–0x0BFF twice (about 2 × 12 bus calls). A register whose two reads differ is unsteady
+  (a meter, a volume ramp or a service write in between) and is not compared. The label is "Reading registers" while
+  it runs.
+- The "Chip registers" row: "Not read", "Read 1 at 14:03:05", or "Read N at …, M changed since read N − 1". Below it,
+  up to 8 changed registers as rows ("0x0709", "0x00 to 0x80"); with more, "8 of M shown. The file has all."
+- "Share registers": one text file, chip-registers.txt, with the changes between each read and the one before, then
+  every read as a hex table (16 registers a line; "--" = failed, "*" = unsteady). The reads live until the app stops.
+- Use: read, change one setting in the stock EQ app (for example surround on), read again, share the file.
+
 ## 11. Design record
 
 
@@ -2309,4 +2325,5 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-16 | Sidebar icons only (72 dp) with no app name; "Live" removed from the graph; a sheet opens with no scroll jump; the version in Settings, About (10.29.10) | ICON-27 (deviation) | Owner: "Make the left panel only show icons for more screen space for the main screen" |
 | 2026-12-16 | Sidebar tiles 64 dp with 28 dp icons, 12 dp apart, in an 80 dp column (10.29.11) | A11Y-02 | Owner: "make the sidebar icons slightly bigger and more separated for easier touch targets" |
 | 2026-12-16 | Auto-tune, Microphone step: "Check microphone" (device facts, input path, noise floor, clipping, repeatability, calibration; one verdict) and "Make calibration file" from a calibrated reference microphone (measured one after the other at the same place; the difference saved as a "Hz dB" file); results of an uncalibrated microphone are marked "Not calibrated" where they are used (10.30) | DATA-41, PSY-56, STATE-15 | Owner: "Is there a way to find out the capabilities of the mic first or 'tune' it" … "Add both features" |
+| 2026-12-17 | Chip register reader in Settings, Head unit, Advanced: reads 0x0000–0x0BFF twice, shows the changes since the read before, shares all reads as a text file; reads only (10.31). App 0.3.1 | TELL-67, DATA-44, COMP-41 | Owner: "I want real surround using all channels" … "Add the reader and build apk" |
 | 2026-12-17 | Auto-tune measures the car flat: the preset (both banks), the app loudness and road-noise bands, the chip loudness and the HK amp tone are off or centred while it measures, and are put back after (also after Stop or leaving the app). Before, the result was measured through the current preset and then replaced it, so that preset was corrected twice | STATE-51, TELL-67 | Owner: "Fix the fault" |

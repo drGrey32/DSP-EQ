@@ -305,6 +305,7 @@ data class UiState(
     val fine: Boolean = false,
     val exact: Boolean = true,
     val chipWritable: Boolean = false,
+    val regs: RegState = RegState(),
     val chipError: Double = 0.0,
     /** Bands whose write the head unit did not echo: front bank index, or 1000 + rear bank index (audit T4). */
     val unconfirmed: Set<Int> = emptySet(),
@@ -382,4 +383,14 @@ data class UiState(
     val night get() = when (theme) { ThemeMode.NIGHT -> true; ThemeMode.DAY -> false; ThemeMode.AUTO -> lightsOn }
     /** The curve that is on the chip now: A (edited), B (a preset), or none (bypass). */
     val shownBands get() = when { ab == Ab.BYPASS -> emptyList(); ab == Ab.B && presetB != null -> presetB!!.bands; else -> editBands }
+}
+
+/**
+ * The chip register reader (DESIGN.md 10.31): the reads of this session, the changes from the read before (up to
+ * [RegState.SHOWN]) and their count. [reading] keeps the button label and width while the bus is read (COMP-41).
+ */
+data class RegState(val reads: Int = 0, val lastAt: Long = 0, val changed: Int = 0,
+                    val changes: List<com.soundstage.dsp.chip.RegisterDump.Change> = emptyList(),
+                    val reading: Boolean = false, val failed: Boolean = false) {
+    companion object { const val SHOWN = 8 }
 }
