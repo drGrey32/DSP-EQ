@@ -158,6 +158,8 @@
               <div class="li"><span class="lt">Now<span class="ls num">{{roadSub}}</span></span><span class="lv v num"><span class="{{roadCue}}">{{roadNow}}</span></span><button class="btn tog" onClick="{{toggleRoadHold}}" aria-pressed="{{roadHoldS}}" disabled="{{spdOff}}">Hold</button></div>
             @@/adv@@
           </div>
+            <!-- Android 14 gives a closed app no GPS speed unless the location is allowed all the time (10.33) -->
+            <sc-if value="{{bgLocNo}}" hint-placeholder-val="{{false}}"><div class="sf"><div class="cact"><span class="st cau">@@cau@@Road noise stops when the app closes: the location is allowed only while the app is open.</span><button class="btn" onClick="{{allowBgLoc}}">Allow all the time</button></div></div></sc-if>
             <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@The bass rises twice: the sound chip loudness is also on.</span></div></sc-if>
           </div>
           <div class="sect"><div class="sh"><h2>Media effects</h2></div><div class="grp">
@@ -321,7 +323,7 @@
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.2</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.3</span></div>
           </div></div>
         </div>
       </div></div>

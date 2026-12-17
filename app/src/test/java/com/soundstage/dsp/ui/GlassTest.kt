@@ -178,12 +178,10 @@ class GlassTest {
         assertTrue(shows("About")); assertTrue(shows("Version")); assertTrue(shows(com.soundstage.dsp.BuildConfig.VERSION_NAME))
     }
 
-    @Test fun `owner no Live on the EQ graph, Held stays while Hold is on`() {
+    @Test fun `owner no Live and no Hold on the EQ graph`() {
         start()
         c.frameForTest(com.soundstage.dsp.audio.SpectrumFrame(com.soundstage.dsp.audio.SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -30f })); rule.waitForIdle()
-        assertFalse(shows("Live"))
-        c.setSpectrumHold(true); rule.waitForIdle()
-        assertTrue(shows("Held"))
+        assertFalse(shows("Live")); assertFalse("no Hold (owner 2026-12-17)", shows("Hold")); assertFalse(shows("Held"))
     }
 
     @Test fun `J4 Close stops a measurement and says so on return, with the positions kept`() {
@@ -226,7 +224,7 @@ class GlassTest {
 
     @Test fun `owner each control is in exactly one section`() {
         start { it.copy(advanced = allAdvanced, amp = "hk") }
-        val controls = listOf("Compare A, B or bypass", "Spectrum:", "Hold the spectrum", "Fine steps", "Filter type of band", "Auto-tune", "Save preset",
+        val controls = listOf("Compare A, B or bypass", "Spectrum:", "Fine steps", "Filter type of band", "Auto-tune", "Save preset",
             "Export all presets", "Amp volume up", "Volume offset", "Volume check:", "Android media stream", "Bass up", "Mid up", "Treble up", "=Loudness",
             "Loudness amount", "Flat at head-unit volume up", "Bass enhance", "Road-noise compensation", "Stock speed volume up", "Night compressor", "Limiter",
             "Media gain correction", "Fade up", "Balance up", "Listening seat", "Head-unit output up", "Left side delay", "Capacitor up",

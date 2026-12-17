@@ -230,6 +230,8 @@ data class UiState(
     val micGranted: Boolean = false,
     /** Location was refused this many times (PLAT-26): after 2, the way is Android's app page. */
     val locRefusals: Int = 0,
+    /** Android allows the location all the time: road noise keeps the GPS speed with the app closed (DESIGN.md 10.33). */
+    val bgLocation: Boolean = true,
     /** Cabin light "Still" (COPY-30, A11Y-34): the light does not follow the music. Same value as [cabinStill]. */
     val calm: Boolean = false,
     val cabinStill: Boolean = false,

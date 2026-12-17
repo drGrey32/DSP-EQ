@@ -42,7 +42,7 @@
         <div class="legend">
           <div class="{{mpCls}}"><div class="mline">
             <sc-if value="{{keyOn}}" hint-placeholder-val="{{true}}"><div class="keyrow">
-            <sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live num">Held at {{heldAt}}</span><span class="why num">{{heldCount}}</span></sc-if>
+            
             <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><span class="why">Simulated data</span></sc-if>
             </div></sc-if>
             <sc-if value="{{capCall}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span></sc-if>
@@ -58,8 +58,7 @@
         </div>
         <div class="gtr">
           <div class="hstack">
-            <span class="menuw"><button class="pop" onClick="{{specMenu.go}}" aria-haspopup="menu" aria-expanded="{{specMenu.exp}}" aria-controls="m-spec" onKeyDown="{{specMenu.btnKey}}">Spectrum: {{specName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span>
-            <button class="btn tog" onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div>
+            <span class="menuw"><button class="pop" onClick="{{specMenu.go}}" aria-haspopup="menu" aria-expanded="{{specMenu.exp}}" aria-controls="m-spec" onKeyDown="{{specMenu.btnKey}}">Spectrum: {{specName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span></div>
           <!-- Linked / Front / Rear (not the owner's car): above the bands area, under the spectrum controls -->
           <sc-if value="{{banksInTools}}" hint-placeholder-val="{{false}}"><div class="seg" role="group" aria-label="Equalizer mode"><span class="thumb" aria-hidden="true"></span><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></sc-if>
         </div>

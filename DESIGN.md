@@ -1089,7 +1089,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Try again | Repeat a failed start; the busy label is "Trying again" (off for at least 600 ms) | Send again |
 | Undo | Reverse the last destructive action, and the last band edit (a session stack of 20 steps or more) | Restore |
 | Play | Start the test sound of the level step | Start |
-| Hold | Freeze the live spectrum or the auto-tune level bar; the label then says the time ("Held at 21:40:07") | Stop |
+| Hold | Freeze the road-noise live value or the auto-tune level bar (the EQ spectrum has no Hold since 10.33); the label then says the time ("Held at 21:40:07") | Stop |
 | Resume | Let a held spectrum or level bar run again | Start |
 
 Dialog buttons (COPY-04, revision 11): the primary repeats the title verb and object in at most 3 words: "Start volume
@@ -1944,8 +1944,8 @@ No component of Night drive outside this table is used on a new page; the galler
 #### 10.29.5 Pages
 
 - **EQ.** The graph well fills the width; no key box and no axis caption: "dB" after the +12 label and "Hz" after the first
-  frequency label. The spectrum source is a pop-up button ("Spectrum: Media") with Hold as a toggle button beside it, at the
-  top right of the well; the cautions of 10.28 stay in that row. Bands area under one hairline: the band chips (one row,
+  frequency label. The spectrum source is a pop-up button ("Spectrum: Media") at the
+  top right of the well (no Hold since 10.33); the cautions of 10.28 stay in that row. Bands area under one hairline: the band chips (one row,
   scrolls sideways) and, for the selected band, Band on (switch), the filter type (pop-up button), Frequency, Gain and Width
   (value tiles), Fine (switch) and Delete (an icon button with a trash can, named "Delete band"). Linked / Front / Rear stays a
   segmented control above the bands area (not the owner's car). No "Bands 2 to 3 of 6" line and no "Frequency in Hz, gain in
@@ -2145,6 +2145,23 @@ directly (owner: "I want real surround using all channels"). The reader only rea
   and "Right side delay".
 - Seat and distances are kept by the app and by `com.syu.ms` (IPC cmd 30 and 32), so they come back at ACC on.
 
+### 10.33 Road noise with the app closed; no spectrum Hold (2026-12-17)
+
+Owner: "fix the background GPS and remove the hold button".
+
+- **Background GPS.** Android 14 gives a closed app the GPS speed only a few times an hour, unless a foreground service
+  of type location holds it. The service adds the location type while road noise is on and the location is allowed.
+  After ACC on the app starts in the background; Android then allows the location type only when the location is
+  allowed all the time. So the app asks for it, from the row that names it (NAV-26, PLAT-26):
+  - Road noise on, location only while the app is open: under the Road noise group, a caution "Road noise stops when
+    the app closes: the location is allowed only while the app is open." with the button "Allow all the time".
+  - The button sends the Android request (Android opens its own location page). When Android shows nothing (refused
+    before), the button opens the app's Android page.
+  - The permission is read again each time the app comes back. If Android refuses the location type, the service keeps
+    its other types and the caution stays.
+- **No spectrum Hold.** The Hold button and the "Held at" tag leave the EQ graph well. A moving trace is enough to set a
+  band; the auto-tune measures with the microphone. Hold stays on the road-noise live value and the auto-tune level bar.
+
 ## 11. Design record
 
 
@@ -2340,3 +2357,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-17 | Chip register reader in Settings, Head unit, Advanced: reads 0x0000–0x0BFF twice, shows the changes since the read before, shares all reads as a text file; reads only (10.31). App 0.3.1 | TELL-67, DATA-44, COMP-41 | Owner: "I want real surround using all channels" … "Add the reader and build apk" |
 | 2026-12-17 | Auto-tune measures the car flat: the preset (both banks), the app loudness and road-noise bands, the chip loudness and the HK amp tone are off or centred while it measures, and are put back after (also after Stop or leaving the app). Before, the result was measured through the current preset and then replaced it, so that preset was corrected twice | STATE-51, TELL-67 | Owner: "Fix the fault" |
 | 2026-12-17 | Time alignment with no stock app: the seat choice turns the chip surround stage on or off; the switch is removed; the app turns the stage on again when the head unit turns it off; delays are one a side (10.32). App 0.3.2 | STATE-51, TELL-67, COPY-61 | Owner: "I dont want to open the stock eq app anymore. Put whatever it need to function on soundstage app" |
+| 2026-12-17 | Road noise with the app closed: the service holds the location type; "Allow all the time" from the Road noise caution; the spectrum Hold is removed from the EQ graph (10.33). App 0.3.3 | NAV-26, PLAT-26, TELL-67 | Owner: "fix the background GPS and remove the hold button" |

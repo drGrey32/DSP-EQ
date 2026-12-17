@@ -79,7 +79,7 @@ class ViewsTest {
     @Test fun `owner no Basic or Full, every EQ control is there`() {
         start()
         assertTrue("A/B", named("Compare A, B or bypass").isNotEmpty())
-        assertTrue("width", shows(WIDTH_Q)); assertTrue("Fine", shows("Fine")); assertTrue("Hold", shows("Hold"))
+        assertTrue("width", shows(WIDTH_Q)); assertTrue("Fine", shows("Fine"))
         assertTrue("filter type", named("Filter type of band").isNotEmpty())
         Screen.entries.forEach { sc -> c.go(sc); rule.waitForIdle()
             assertFalse("$sc: no view switch", named("Controls").isNotEmpty() || rule.onAllNodesWithText("Basic", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -297,7 +297,7 @@ class ViewsTest {
     @Test fun `NAV-43 an edit moves no shared control, Linked Front Rear`() = viewsStay("ext")
     private fun viewsStay(amp: String) {
         start { it.copy(amp = amp) }
-        val keys = listOf("A", "Bypass", "Frequency", "Gain", "Hold") + if (amp == "ext") listOf("Linked", "Rear") else emptyList()
+        val keys = listOf("A", "Bypass", "Frequency", "Gain") + if (amp == "ext") listOf("Linked", "Rear") else emptyList()
         val spectrum = { rule.onAllNodes(hasContentDescription("Spectrum:", substring = true))[0].fetchSemanticsNode().boundsInRoot }
         val before = keys.associateWith { box(it) }; val sp = spectrum()
         edit(); keys.forEach { assertEquals("$it moved on an edit ($amp)", before[it], box(it)) }

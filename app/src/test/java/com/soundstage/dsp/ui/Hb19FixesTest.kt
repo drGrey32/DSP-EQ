@@ -68,11 +68,13 @@ class Hb19FixesTest {
     private val s get() = c.state.value
     private var notifAsked = 0
     private var shared: Pair<String, String>? = null
+    private var bgAsked = 0
     private var exportedAll: Pair<String, String>? = null
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) { shared = name to json }
         override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
         override fun askNotificationPermission() { notifAsked++ }
+        override fun askBackgroundLocation() { bgAsked++ }
         override fun exportAllPresets(name: String, json: String) { exportedAll = name to json }
     }
     private val presets = listOf(Preset("stock", "Head-unit equalizer", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) +
@@ -264,6 +266,14 @@ class Hb19FixesTest {
     @Test fun `DATA-54 road noise has Hold with the changes not shown`() {
         start { it.copy(screen = Screen.SOUND, advanced = setOf(com.soundstage.dsp.state.Adv.ROAD), fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0)) }
         assertTrue(shows("Live")); tap("Hold"); assertTrue(s.roadHold); assertTrue(shows("Held at"))
+    }
+    /** DESIGN.md 10.33: with the location only while the app is open, road noise says it stops when the app closes. */
+    @Test fun `10_33 road noise asks for the location all the time and the button asks Android`() {
+        start { it.copy(screen = Screen.SOUND, bgLocation = false, fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0)) }
+        assertTrue(shows(BG_LOCATION_NOTE)); assertTrue(shows("Allow all the time"))
+        tap("Allow all the time"); assertEquals(1, bgAsked)
+        set { it.copy(bgLocation = true) }; assertFalse(shows(BG_LOCATION_NOTE))
+        set { it.copy(bgLocation = false, fx = KNOWN_FX.copy(roadOn = false)) }; assertFalse("only while road noise is on", shows(BG_LOCATION_NOTE))
     }
     @Test fun `DATA-03 Bass enhance gain 0 dB has no sign`() {
         start { it.copy(screen = Screen.SOUND, fx = KNOWN_FX.copy(p2bOn = true, p2bGainF = 0)) }

@@ -27,6 +27,7 @@ import com.soundstage.dsp.SoundstageApp
 class DspService : Service() {
     private var projection: MediaProjection? = null
     private var micInUse = false
+    private var locationUse = false
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -37,7 +38,11 @@ class DspService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Sound settings", NotificationManager.IMPORTANCE_MIN))
         foreground()
         // Android 14 lets a service record only while it holds the microphone type: add it for each measurement
-        (application as SoundstageApp).controller.onMicInUse = { on -> main.post { if (micInUse != on) { micInUse = on; foreground() } } }
+        val c = (application as SoundstageApp).controller
+        c.onMicInUse = { on -> main.post { if (micInUse != on) { micInUse = on; foreground() } } }
+        // Android 14 gives a closed app the GPS speed only while this service holds the location type (DESIGN.md 10.33)
+        c.onLocationUse = { on -> main.post { if (locationUse != on) { locationUse = on; foreground() } } }
+        c.refreshLocation()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -65,6 +70,7 @@ class DspService : Service() {
     override fun onDestroy() {
         val c = (application as SoundstageApp).controller
         c.onMicInUse = null
+        c.onLocationUse = null
         c.stop()                                        // ends runs, returns to A, stops the spectrum
         val p = projection; projection = null; p?.stop()
         super.onDestroy()
@@ -75,7 +81,12 @@ class DspService : Service() {
         var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         if (withProjection) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         if (micInUse) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-        try { foreground(t) } catch (e: Exception) { Log.w("DspService", "foreground type $t refused", e) }
+        if (locationUse) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        try { foreground(t) } catch (e: Exception) {
+            Log.w("DspService", "foreground type $t refused", e)
+            // started in the background with the location allowed only while the app is open: keep the rest (the app says so)
+            if (locationUse) runCatching { foreground(t and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION.inv()) }
+        }
     }
 
     private fun foreground(types: Int) {

@@ -693,7 +693,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
         <div class="legend">
           <div class="{{mpCls}}"><div class="mline">
             <sc-if value="{{keyOn}}" hint-placeholder-val="{{true}}"><div class="keyrow">
-            <sc-if value="{{specHeld}}" hint-placeholder-val="{{false}}"><span class="live num">Held at {{heldAt}}</span><span class="why num">{{heldCount}}</span></sc-if>
+            
             <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><span class="why">Simulated data</span></sc-if>
             </div></sc-if>
             <sc-if value="{{capCall}}" hint-placeholder-val="{{false}}"><span class="st none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"></path></svg>Paused during the call</span></sc-if>
@@ -709,8 +709,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
         </div>
         <div class="gtr">
           <div class="hstack">
-            <span class="menuw"><button class="pop" onClick="{{specMenu.go}}" aria-haspopup="menu" aria-expanded="{{specMenu.exp}}" aria-controls="m-spec" onKeyDown="{{specMenu.btnKey}}">Spectrum: {{specName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span>
-            <button class="btn tog" onClick="{{toggleHold}}" aria-pressed="{{hold}}" disabled="{{holdDis}}" aria-label="Hold the spectrum">Hold</button></div>
+            <span class="menuw"><button class="pop" onClick="{{specMenu.go}}" aria-haspopup="menu" aria-expanded="{{specMenu.exp}}" aria-controls="m-spec" onKeyDown="{{specMenu.btnKey}}">Spectrum: {{specName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span></div>
           <!-- Linked / Front / Rear (not the owner's car): above the bands area, under the spectrum controls -->
           <sc-if value="{{banksInTools}}" hint-placeholder-val="{{false}}"><div class="seg" role="group" aria-label="Equalizer mode"><span class="thumb" aria-hidden="true"></span><sc-for list="{{eqBanks}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></sc-if>
         </div>
@@ -859,6 +858,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
               <div class="li"><span class="lt">Now<span class="ls num">{{roadSub}}</span></span><span class="lv v num"><span class="{{roadCue}}">{{roadNow}}</span></span><button class="btn tog" onClick="{{toggleRoadHold}}" aria-pressed="{{roadHoldS}}" disabled="{{spdOff}}">Hold</button></div>
             </div></div>
           </div>
+            <!-- Android 14 gives a closed app no GPS speed unless the location is allowed all the time (10.33) -->
+            <sc-if value="{{bgLocNo}}" hint-placeholder-val="{{false}}"><div class="sf"><div class="cact"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Road noise stops when the app closes: the location is allowed only while the app is open.</span><button class="btn" onClick="{{allowBgLoc}}">Allow all the time</button></div></div></sc-if>
             <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>The bass rises twice: the sound chip loudness is also on.</span></div></sc-if>
           </div>
           <div class="sect"><div class="sh"><h2>Media effects</h2></div><div class="grp">
@@ -1022,7 +1023,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.2</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.3</span></div>
           </div></div>
         </div>
       </div></div>
@@ -1941,7 +1942,7 @@ class Component extends DCLogic {
           buttons:[B2('Keep the head-unit equalizer', () => { openStock(); this.setState({ i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }); }, false, false, true), B2('Load “' + nm(recP) + '”', () => this.setState({ conn:'ok', screen:'tune', activeId:'rec', preSel:'rec', bands:cp(recP.bands), bandsR:cp(recP.bands), sel:0, i2cOk:false, exactChip:false, spec: s.spec === 'chip' ? 'off' : s.spec }))] } };
     const su = ST[s.conn] || ST.reading;
     const capStates = [['ok','Allowed'],['ask','Not allowed'],['blocked','App blocks'],['idle','No sound']].map(o => ({ label:o[1], on:pr(s.cap === o[0]), go:() => this.setState({ cap:o[0] }) }));
-    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['noloc','No location'],['nogps','GPS off'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
+    const faults = [['none','None'],['unconf','Not confirmed'],['save','Save fails'],['chkfail','No microphone signal'],['link','Link lost'],['noloc','No location'],['nogps','GPS off'],['fgloc','Location only while open'],['badcal','Bad calibration file'],['nosound','Test sound refused'],['mstop','Measuring stops'],['noread','Not read'],['nohk','No HK amp'],['busy','Busy'],['call','Phone call'],['bg','Back from background']].map(o => ({ label:o[1], on:pr((s.fault || 'none') === o[0]),
       go:() => { if (o[0] === 'call') { // a call starts: stop a running check through the normal stop path (volume and tune are restored), keep the choice of spectrum
           if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; }
           const was = !!(this._chkRun || this._vRun); this._chkRun = false; this._cGen = (this._cGen || 0) + 1; this._vGen = (this._vGen || 0) + 1; const vWas = this._vRun; this._vRun = false;
@@ -2174,7 +2175,7 @@ class Component extends DCLogic {
 
       loudModes, loudRows, loudDis: !loudApp || wOff,
       p2bS:pr(s.p2b.on), p2bLabel: s.p2b.on ? 'On' : 'Off', p2bDis: !s.p2b.on || wOff, toggleP2b:() => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { on:!st.p2b.on }) })), p2bRows,
-      spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, spdLoc: locNo, spdLocOk: !locNo,
+      spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, bgLocNo: spdOn && s.fault === 'fgloc', allowBgLoc:() => this.setState({ fault:'none' }), spdLoc: locNo, spdLocOk: !locNo,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: spdOn && s.speedVol > 0,
       ...roadVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vBody:'Needs the USB microphone. Plays a low tone at the 4 volumes below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
       // J7: the result names what the check can tell and what it cannot

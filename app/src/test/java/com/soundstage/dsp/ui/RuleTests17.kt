@@ -658,7 +658,10 @@ class RuleTests17 {
         assertTrue("used on the live values", Regex("""\.changeHighlight\(""").findAll(auto).count() >= 2)
         // a live update repaints in place: the spectrum frames do not recompose the Tune screen
         val tune = java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText()
-        assertTrue(tune.contains("c.frame.map { it != null }.distinctUntilChanged()"))
+        // only the spectrum layer reads the frames (the Held tag that also read them is gone, owner 2026-12-17)
+        assertEquals(1, Regex("""c\.frame\b""").findAll(tune).count())
+        assertTrue(tune.contains("private fun SpectrumLayer(c: Controller, bands: List<Band>, chipBells: Pair<List<com.soundstage.dsp.dsp.ChipBell>, Double?>?) {\n    val p = LocalPal.current\n    val frame by c.frame.collectAsState()") ||
+            Regex("""fun SpectrumLayer\([^)]*\)[^{]*\{[^}]*?c\.frame\.collectAsState\(\)""").containsMatchIn(tune))
     }
 
     @Test fun `STATE-27 one toast at a time, the newest replaces it`() {

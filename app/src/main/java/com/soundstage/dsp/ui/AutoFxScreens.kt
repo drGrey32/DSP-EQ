@@ -527,8 +527,10 @@ private fun BassSection(c: Controller, s: UiState) {
 
 /**
  * Road noise: the switch (it never asks for location: "Allow location" in the row, COMP-31); the boost rows only while it is
- * on; Advanced: the stock speed volume and the live value with Hold (DATA-54).
+ * on; Advanced: the stock speed volume and the live value with Hold (DATA-54). With the location allowed only while the app
+ * is open, a caution says that road noise stops when the app closes, with "Allow all the time" (DESIGN.md 10.33).
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun RoadSection(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current; val fx = s.fx
@@ -540,7 +542,12 @@ private fun RoadSection(c: Controller, s: UiState, host: Host) {
         if (fx.roadOn && fx.speedNote == null && fx.speedKmh == null) Mark.WAIT to "Waiting for the GPS speed" else null,
         // the consequence first (COPY-60); counted per appearance (STATE-50)
         if (fx.roadOn && fx.speedVol > 0) Mark.CAUTION to "The bass rises twice with speed: the stock speed volume is also on." else null)
-    Section(footer = if (notes.isEmpty()) null else ({ Column(verticalArrangement = Arrangement.spacedBy(S.related)) { notes.forEach { (m, t) -> Status(m, t) } } })) {
+    val bgNo = fx.roadOn && located && !s.bgLocation
+    Section(footer = if (notes.isEmpty() && !bgNo) null else ({ Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
+        notes.forEach { (m, t) -> Status(m, t) }
+        if (bgNo) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
+            Status(Mark.CAUTION, BG_LOCATION_NOTE); Pill("Allow all the time") { host.askBackgroundLocation() } }
+    } })) {
         SwitchRow("Road-noise compensation", fx.roadOn && located, enabled = located || fx.roadOn,
             // one line before the Android request says why it comes; after 2 refusals, Android's app page (PLAT-26)
             sub = if (located || s.locRefusals > 0) null else ({ Txt("Android asks for the location. Only the speed is used.", T.cap, p.text2) }),
@@ -853,3 +860,6 @@ private fun CalCurve(freqs: DoubleArray, curve: DoubleArray, lo: Int, hi: Int, n
         }
     }
 }
+
+/** Road noise with the location allowed only while the app is open (DESIGN.md 10.33). */
+const val BG_LOCATION_NOTE = "Road noise stops when the app closes: the location is allowed only while the app is open."

@@ -9,7 +9,10 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />      <!-- GPS speed for road-noise compensation -->
+    <!-- the GPS speed with the app closed and after ACC on (Android 14; DESIGN.md 10.33) -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -72,7 +75,7 @@
         <service
             android:name=".service.DspService"
             android:exported="false"
-            android:foregroundServiceType="specialUse|mediaProjection|microphone">
+            android:foregroundServiceType="specialUse|mediaProjection|microphone|location">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_FOREGROUND_SERVICE_SUBTYPE"
                 android:value="Keeps the car DSP settings applied after head-unit events" />

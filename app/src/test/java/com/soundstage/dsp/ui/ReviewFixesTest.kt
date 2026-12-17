@@ -127,11 +127,10 @@ class ReviewFixesTest {
         assertEquals("then 900 to 3500 Hz, and the new band is selected", Math.round(Math.sqrt(900.0 * 3500.0)).toDouble(), s.editBands[s.sel].freq, 0.0)
     }
 
-    @Test fun `NAV-43 Hold stays in its place while the spectrum is off`() {
+    @Test fun `NAV-43 the spectrum source stays in its place while the spectrum is off`() {
         start { it.copy(spectrum = SpectrumKind.CHIP) }
         c.setSpectrum(SpectrumKind.OFF); rule.waitForIdle()
-        assertTrue("Hold is there", shows("Hold"))
-        assertTrue("and off", rule.onAllNodes(hasText("Hold") and isEnabled()).fetchSemanticsNodes().isEmpty())
+        assertTrue("the source is there", rule.onAllNodes(hasContentDescription("Spectrum:", substring = true)).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun `STATE-02 a rear-bank edit and Linked on a split preset are changes`() {

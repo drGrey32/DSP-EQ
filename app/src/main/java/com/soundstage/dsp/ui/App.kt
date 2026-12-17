@@ -107,6 +107,8 @@ interface Host {
     fun shareRegisters(name: String, text: String) = shareCalibration(name, text)
     /** Android allows location for the app now (COMP-31: the road-noise switch never asks for it). */
     fun locationAllowed(): Boolean = true
+    /** The Android request for the location all the time, from the road-noise row that names it (NAV-26; DESIGN.md 10.33). */
+    fun askBackgroundLocation() {}
 }
 
 /** UI state that outlives a section: one scroll position per section and sheet, and the Presets list (NAV-04). */

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
@@ -49,6 +50,10 @@ class MainActivity : ComponentActivity(), Host {
     private var afterLocation: (() -> Unit)? = null
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false
         if (ok) afterLocation?.invoke() else controller.roadRefused(); afterLocation = null }
+    private var bgAskedAt = 0L
+    // a refusal within 0.5 s: Android showed nothing (refused before), so the app page opens (PLAT-26)
+    private val bgLocationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false
+        if (!ok && System.currentTimeMillis() - bgAskedAt < 500) openAppSettings(); controller.refreshLocation() }
     /** The backup of all presets: Android's "create document" picker, then the file is written (J9). */
     private var pendingExport: Pair<String, String>? = null
     private val exportAll = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> hostBusy = false
@@ -92,7 +97,7 @@ class MainActivity : ComponentActivity(), Host {
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); updateLights(newConfig) }
-    override fun onResume() { super.onResume(); updateLights(resources.configuration); controller.refreshMotion(); controller.refreshNotif() }
+    override fun onResume() { super.onResume(); updateLights(resources.configuration); controller.refreshMotion(); controller.refreshNotif(); controller.refreshLocation() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); openShared(intent) }
 
     /** A preset file opened or shared to the app (J8): imported, and Presets shows it. */
@@ -183,6 +188,11 @@ class MainActivity : ComponentActivity(), Host {
     override fun askLocationPermission(then: () -> Unit) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) then()
         else { afterLocation = then; hostBusy = true; locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION) }
+    }
+    /** Android 11 and later open their own page for "Allow all the time"; after a refusal there, the app page (PLAT-26). */
+    override fun askBackgroundLocation() {
+        if (Build.VERSION.SDK_INT < 29) return
+        bgAskedAt = System.currentTimeMillis(); hostBusy = true; bgLocationPermission.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     }
     override fun openAppSettings() {
         runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }

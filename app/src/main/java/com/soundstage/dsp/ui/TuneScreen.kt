@@ -83,7 +83,6 @@ import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.Mark
 import com.soundstage.dsp.state.UiState
 import com.soundstage.dsp.state.Msg
-import com.soundstage.dsp.state.clock
 import com.soundstage.dsp.state.hz
 import com.soundstage.dsp.state.hzParts
 import com.soundstage.dsp.state.db
@@ -94,7 +93,6 @@ import kotlin.math.log10
 import androidx.compose.foundation.gestures.animateScrollBy
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private fun xOf(f: Double) = (log10(f / 20) / 3).toFloat()          // 0..1 over 20 Hz–20 kHz
@@ -230,11 +228,9 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, compact:
             }
         }
     }
-    // live data has a steady dot and the word; held data says since when and how many changes it hides (DATA-17, DATA-54);
-    // then the source as a pop-up button and Hold as a toggle beside it (DESIGN.md 10.29.5); Off removes the trace
+    // the source as a pop-up button (DESIGN.md 10.29.5); Off removes the trace. No Hold: the owner removed it (10.33)
     val right = @Composable {
         Row(horizontalArrangement = Arrangement.spacedBy(S.related), verticalAlignment = Alignment.CenterVertically) {
-            LiveTag(c, s, Modifier)
             val kinds = spectrumKinds(s)
             val chipAt = kinds.indexOf(SpectrumKind.CHIP)
             // the words in full: "Microphone", "Sound chip" (COPY-12, COPY-44); the sound chip needs exact filters: said at the
@@ -244,9 +240,6 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, compact:
                     if (k == SpectrumKind.MIC) host.askMicPermission { c.micAllowed(); c.setSpectrum(k) } else c.setSpectrum(k) },
                 Modifier.width(popupWidth(kinds.map { "Spectrum: " + SPEC_LABEL.getValue(it) })), prefix = "Spectrum: ",
                 disabled = if (s.chipWritable || chipAt < 0) emptySet() else setOf(chipAt), subs = if (s.chipWritable || chipAt < 0) emptyMap() else mapOf(chipAt to "Needs exact filters"))
-            // Hold stays in its place, off when there is no trace (review 2026-12-13)
-            Seg(listOf("Hold"), if (s.spectrumHold) 0 else -1, { c.setSpectrumHold(!s.spectrumHold) },
-                disabled = if (s.spectrum != SpectrumKind.OFF && s.spectrumPaused == null) emptySet() else setOf(0), name = "Hold the spectrum")
         }
     }
     val r = 20.dp * handleScale()
@@ -703,29 +696,6 @@ fun spectrumSummary(fr: com.soundstage.dsp.audio.SpectrumFrame, stale: Boolean):
     val src = when (fr.source) { SpectrumKind.MEDIA -> "media"; SpectrumKind.MIC -> "microphone"; else -> "sound chip" }
     val top = fr.db.indices.maxByOrNull { fr.db[it] } ?: return "Spectrum, $src: no data"
     return "Spectrum, $src" + (if (stale) ", no new sound" else "") + ": loudest at ${fmtHz(fr.freqs[top])}, ${num(fr.db[top].toDouble(), 0)}\u00A0dB"
-}
-
-/** True while spectrum frames come in; changes only when that changes, so the caller does not redraw at the data rate. */
-@Composable
-private fun hasFrame(c: Controller): Boolean {
-    val f = remember(c) { c.frame.map { it != null }.distinctUntilChanged() }
-    // the first value comes from the flow itself: no StateFlow.value read during composition (lint StateFlowValueCalledInComposition)
-    return f.collectAsState(false).value
-}
-
-/**
- * Held (DATA-54): "Held at 21:40:07" and how many changes it hides, in
- * tabular figures (DATA-54).
- */
-@Composable
-private fun LiveTag(c: Controller, s: UiState, modifier: Modifier) {
-    val p = LocalPal.current
-    // a moving spectrum shows that it is live: no word for it (DESIGN.md 10.29.10); held data says since when
-    if (!s.spectrumHold || !hasFrame(c) || s.spectrumPaused != null) return
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        Txt(if (s.spectrumHeldAt > 0) "Held at ${clock(s.spectrumHeldAt)}" else "Held", T.cap.num(), p.text2, maxLines = 1)
-        if (s.spectrumHold && s.spectrumHidden > 0) Txt(if (s.spectrumHidden == 1) "1 change not shown" else "${s.spectrumHidden} changes not shown", T.cap.num(), p.muted, maxLines = 1)
-    }
 }
 
 /**

@@ -111,6 +111,8 @@ class Controller(private val ctx: Context) {
 
     /** The foreground service adds the microphone type while a measurement runs (Android 14 rule). */
     @Volatile var onMicInUse: ((Boolean) -> Unit)? = null
+    /** The service adds the location type while road noise needs the GPS speed (Android 14; DESIGN.md 10.33). */
+    @Volatile var onLocationUse: ((Boolean) -> Unit)? = null
 
     // ---------- chip mirror: what the service reports for each of 32 chip bands (freq, gain raw, Q raw)
     private val chipFreq = IntArray(32) { -1 }
@@ -143,6 +145,7 @@ class Controller(private val ctx: Context) {
         watchConnect()
         applyEffects()
         if (settings.roadOn) startSpeed()
+        refreshLocation()
         watchAudioDevices()
     }
 
@@ -740,7 +743,23 @@ class Controller(private val ctx: Context) {
         }
         amount?.let { settings.roadAmt = it.coerceIn(0, 100) }; max?.let { settings.roadMax = it.coerceIn(0, 10) }
         set { it.copy(fx = it.fx.copy(roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax)) }
+        if (on != null) refreshLocation()
         schedulePush()
+    }
+    private fun granted(perm: String) =
+        androidx.core.content.ContextCompat.checkSelfPermission(ctx, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    /**
+     * Reads the location permissions again (at start, at a road-noise change and when the app comes back). Android 14 gives a
+     * closed app the GPS speed only through a foreground service of type location, and after ACC on only when the
+     * location is allowed all the time (DESIGN.md 10.33).
+     */
+    fun refreshLocation() {
+        val fine = granted(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val bg = android.os.Build.VERSION.SDK_INT < 29 || granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        if (_state.value.bgLocation != bg) set { it.copy(bgLocation = bg) }
+        onLocationUse?.invoke(settings.roadOn && fine)
+        // the GPS may have been refused at the start (no permission then): try again now
+        if (settings.roadOn && fine && !speedOn) startSpeed()
     }
     /** Location was refused: road noise stays off, and the reason shows at the switch. */
     fun roadRefused() { settings.roadOn = false; set { it.copy(locRefusals = it.locRefusals + 1, fx = it.fx.copy(roadOn = false, speedNote = "No GPS speed: location is not allowed for the app.")) } }
