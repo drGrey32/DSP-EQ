@@ -1676,10 +1676,13 @@ class Controller(private val ctx: Context) {
         if (from == 0) { partSums.clear(); partFreqs = null }
         val usb = Mic.device != null
         set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null)) }
+        // measure the car, not the current settings: the equalizer is flat while Auto-tune measures (owner 2026-12-17)
+        val flat = flatForMeasure()
         startRun {
             val sums = partSums
             var freqs: DoubleArray? = partFreqs
             try {
+                flat.apply()
                 var pos = from
                 while (pos < 5) {
                     while (_state.value.auto.paused != null) delay(300)
@@ -1712,9 +1715,34 @@ class Controller(private val ctx: Context) {
                 set { it.copy(auto = it.auto.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.auto.error })) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
+                withContext(NonCancellable) { flat.restore() }
                 set { it.copy(auto = it.auto.copy(measuring = false, paused = null, waitingNext = false)) }
             }
         }
+    }
+
+    /**
+     * Everything that changes the sound on top of the car: the preset (both banks), the app's loudness and road-noise
+     * bands, the chip loudness and the HK amp tone. Auto-tune sets these flat while it measures and puts them back after,
+     * so the result is not corrected twice.
+     */
+    private inner class FlatForMeasure(private val chipLoud: Boolean?, private val tone: List<Pair<Int, Int>>) {
+        suspend fun apply() {
+            override = emptyList(); push(); delay(40)
+            if (chipLoud == true) { syu.cmd(Syu.SOUND, Syu.CMD_LOUDNESS, 0); delay(40) }
+            for ((item, v) in tone) if (v != HK_TONE_FLAT) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, HK_TONE_FLAT); delay(40) }
+            delay(400)
+        }
+        suspend fun restore() {
+            for ((item, v) in tone) if (v != HK_TONE_FLAT) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, v); delay(40) }
+            if (chipLoud == true) { syu.cmd(Syu.SOUND, Syu.CMD_LOUDNESS, 1); delay(40) }
+            override = null; push()
+        }
+    }
+    private fun flatForMeasure(): FlatForMeasure {
+        val s = _state.value
+        val tone = listOf(Syu.HK_ITEM_BASS, Syu.HK_ITEM_MID, Syu.HK_ITEM_TREBLE).filter { s.hk.itemKnown(it) }.map { it to s.hk.item(it) }
+        return FlatForMeasure(s.fx.chipLoudness, tone)
     }
     private val partSums = ArrayList<DoubleArray>()
     private var partFreqs: DoubleArray? = null
@@ -2067,6 +2095,8 @@ class Controller(private val ctx: Context) {
     }
 
     companion object {
+        /** HK amp tone centre (1–19): the flat setting. */
+        const val HK_TONE_FLAT = 10
         /**
          * The part of "<system build> / ms <service version>" that changed, in words (audit N2): "System <old> to <new>" or
          * "Service <old> to <new>"; both when both changed.
