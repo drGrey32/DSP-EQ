@@ -494,7 +494,7 @@ class Controller(private val ctx: Context) {
                     it.vcheck.restoring && u.ints.last() == it.vcheck.before?.first -> { settings.volBefore = null; it.vcheck.copy(restoring = false, applied = false, sendFailed = false) }
                     else -> it.vcheck }) }
             Syu.UP_LOUDNESS -> set { it.copy(fx = it.fx.copy(chipLoudness = u.int(0) == 1)) }
-            Syu.UP_SURROUND -> set { it.copy(speakers = it.speakers.copy(surround = u.int(0) == 1)) }
+            Syu.UP_SURROUND -> { set { it.copy(speakers = it.speakers.copy(surround = u.int(0) == 1)) }; keepAlignment() }
             Syu.UP_HPF -> {
                 val ch = u.int(0); val hz = u.int(1)
                 val front = ch == Syu.FACE_FRONT || ch == 65552; val rear = ch == Syu.FACE_REAR || ch == 131088
@@ -572,7 +572,10 @@ class Controller(private val ctx: Context) {
     private fun onCallEnd() {
         set { it.copy(spectrumPaused = null, auto = if (it.auto.error == Msg.CALL_SOUND_STOPPED) it.auto.copy(error = null) else it.auto) }
         if (spectrumWanted) restartSpectrum()
+        alignAgainAt = 0; keepAlignment()
     }
+    /** Tests only: the head unit reports the surround stage on or off. */
+    @androidx.annotation.VisibleForTesting internal fun surroundForTest(on: Boolean) = onSound(SyuUpdate(Syu.SOUND, Syu.UP_SURROUND, intArrayOf(if (on) 1 else 0), null, null))
     /** Tests only: the head unit reports source [src] (2 = a phone call). */
     @androidx.annotation.VisibleForTesting internal fun sourceForTest(src: Int) = onMain(SyuUpdate(Syu.MAIN, Syu.UP_SOURCE, intArrayOf(src), null, null))
 
@@ -1172,18 +1175,49 @@ class Controller(private val ctx: Context) {
 
     // ================= speakers and HK amp
     fun setSurround(on: Boolean) { syu.cmd(Syu.SOUND, Syu.CMD_SURROUND, if (on) 1 else 0); set { it.copy(speakers = it.speakers.copy(surround = on)) }; sendDelays() }
-    fun setSeat(driver: Boolean) { settings.seatDriver = driver; set { it.copy(speakers = it.speakers.copy(seatDriver = driver)) }; sendDelays() }
+    /**
+     * The app owns the chip's surround stage (DESIGN.md 10.32): the chip applies delays only while it is on. Driver turns it
+     * on and sends the delays; Both sends 0 and turns it off. No stock EQ app is needed.
+     */
+    fun setSeat(driver: Boolean) {
+        settings.seatDriver = driver; set { it.copy(speakers = it.speakers.copy(seatDriver = driver)) }
+        if (driver) sendAlignment()
+        else { set { it.copy(speakers = it.speakers.copy(surround = false)) }; scope.launch { sendDelaysNow(); delay(40); syu.cmd(Syu.SOUND, Syu.CMD_SURROUND, 0) } }
+    }
+    /** Surround stage on (when a delay is wanted), then the delays. The state shows the change at once. */
+    private fun sendAlignment() {
+        val (l, r) = _state.value.speakers.delaySteps()
+        val on = l > 0 || r > 0
+        if (on) set { it.copy(speakers = it.speakers.copy(surround = true)) }
+        scope.launch { if (on) { syu.cmd(Syu.SOUND, Syu.CMD_SURROUND, 1); delay(40) }; sendDelaysNow() }
+    }
+    private var alignAgainAt = 0L
+    /**
+     * The head unit turned the surround stage off by itself (a call, a wake, the stock app) while the driver seat has a
+     * delay: on again after 1.5 s, at most once in 30 s, never during a call (DESIGN.md 10.32).
+     */
+    private fun keepAlignment() {
+        val s = _state.value; val (l, r) = s.speakers.delaySteps()
+        if (s.speakers.surround != false || (l == 0 && r == 0) || s.inCall) return
+        val now = System.currentTimeMillis(); if (now - alignAgainAt < ALIGN_AGAIN_MS) return
+        alignAgainAt = now
+        scope.launch { delay(1500); val st = _state.value; if (st.speakers.surround == false && !st.inCall && st.speakers.delaySteps().let { it.first > 0 || it.second > 0 }) sendAlignment() }
+    }
     fun setDistance(left: Boolean, cm: Int) {
         val v = cm.coerceIn(30, 300)
         if (left) settings.distL = v else settings.distR = v
         settings.distEntered = true
         set { it.copy(speakers = if (left) it.speakers.copy(distL = v, distEntered = true) else it.speakers.copy(distR = v, distEntered = true)) }
-        sendDelays()
+        sendAlignment()
     }
     /** "Send again" when the sound chip has not confirmed the target delay (J5). */
-    fun resendDelays() { sendDelays() }
-    /** Alignment sets the front pair only; the rear delays (set elsewhere, e.g. 22 = 1.75 ms) are kept. */
-    private fun sendDelays() = scope.launch {
+    fun resendDelays() { sendAlignment() }
+    private fun sendDelays() = scope.launch { sendDelaysNow() }
+    /**
+     * One delay a side: with the HK amp the chip's FL output feeds the left front and rear speakers, and its RL/RR outputs
+     * reach no speaker (docs/C32107_SURROUND.md); the rear delays are kept.
+     */
+    private suspend fun sendDelaysNow() {
         val (l, r) = _state.value.speakers.delaySteps()
         for ((ch, v) in listOf(Syu.CH_FL to l, Syu.CH_FR to r)) { syu.cmd(Syu.SOUND, Syu.CMD_DELAY, ch, v); delay(20) }
     }
@@ -2177,6 +2211,7 @@ class Controller(private val ctx: Context) {
             return CheckRow(ROW_ACC, "$what at ${dayTime(at)}. The app starts again only when you open it.$n", Mark.CAUTION)
         }
         const val ROW_ACC = "Start after ACC on"
+        const val ALIGN_AGAIN_MS = 30_000L
         /** The caution of the calibration maker when the level changed much or the input is the same (10.30.2). */
         const val SAME_MIC = "Same microphone as the reference?"
         fun dayText(at: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(at))

@@ -167,8 +167,7 @@ class ControlsTest {
         tap("Import"); check("Import opens its menu", shows("QR image")); tap("File")
         // ---------- Speakers
         nav("Speakers"); check("Sidebar Speakers", s.screen == Screen.SPEAKERS)
-        tapDesc("Surround stage"); check("Surround switch", s.speakers.surround == true)
-        tap("Driver"); check("Driver seat", s.speakers.seatDriver)
+        tap("Driver"); check("Driver seat", s.speakers.seatDriver); check("Driver seat turns the surround stage on", s.speakers.surround == true)
         val dl = s.speakers.distL; tapDesc("Left distance up"); check("Left distance +", s.speakers.distL == dl + 5)
         val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
         tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)

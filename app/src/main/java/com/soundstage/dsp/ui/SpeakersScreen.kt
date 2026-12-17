@@ -188,28 +188,26 @@ fun HkRow(c: Controller, s: UiState, item: Int, label: String, text: String, dir
 }
 
 /**
- * Time alignment (DESIGN.md 10.29.5): Surround stage, the listening seat, the distances (only for the driver seat, which uses
- * them); Advanced: the delays the chip reports, with the target.
+ * Time alignment (DESIGN.md 10.29.5, 10.32): the listening seat, the distances (only for the driver seat, which uses them);
+ * Advanced: the delays the chip reports, with the target. The app turns the chip's surround stage on and off with the seat.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TimeAlignment(c: Controller, s: UiState) {
     val sp = s.speakers
     val (l, r) = sp.delaySteps()
-    val idle = sp.surround != true && (l > 0 || r > 0)
+    val idle = sp.surround == null && (l > 0 || r > 0)
     CountShown(c, "W28", idle)
-    val late = sp.surround == true && listOf(Syu.CH_FL to l, Syu.CH_FR to r).any { (ch, t) -> sp.delays[ch] != null && sp.delays[ch] != t }
+    // the stage off while a delay is wanted counts as not confirmed: the app turns it on again (10.32)
+    val late = sp.surround == false && (l > 0 || r > 0) ||
+        sp.surround == true && listOf(Syu.CH_FL to l, Syu.CH_FR to r).any { (ch, t) -> sp.delays[ch] != null && sp.delays[ch] != t }
     Section("Time alignment", footer = when {
         // the cause and the next step (J5, COPY-07); "not read" is not "off" (COPY-10)
-        idle && sp.surround == null -> ({ Status(Mark.CAUTION, DELAY_NOT_READ) })
-        idle -> ({ Status(Mark.CAUTION, DELAY_OFF) })
+        idle -> ({ Status(Mark.CAUTION, DELAY_NOT_READ) })
         late -> ({ androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.tight)) {
             Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, DELAY_LATE) }; Pill("Send again") { c.resendDelays() } } })
         else -> null
     }) {
-        // a value that is not read says why (COPY-10)
-        if (sp.surround == null) GroupRow("Surround stage", sub = NOT_READ_WHY, value = "Not read")
-        else SwitchRow("Surround stage", sp.surround) { c.setSurround(it) }
         GroupRow("Listening seat") { Seg(listOf("Driver", "Both"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, name = "Listening seat") }
         // the distances set the delays only for the driver seat (audit P7): shown only then; "Example" until the owner changes
         // one (DATA-10, DATA-41); − off at 30 cm, + off at 300 cm; a tap on the value enters it exactly (J5, COMP-27)
@@ -229,13 +227,12 @@ private fun TimeAlignment(c: Controller, s: UiState) {
                     value = if (now == null) "Not read" else ms(now * 0.08))
             }
             // with the HK amp each head-unit output feeds the whole side (audit P10)
-            delay("Left delay", Syu.CH_FL, l); delay("Right delay", Syu.CH_FR, r)
+            delay("Left side delay", Syu.CH_FL, l); delay("Right side delay", Syu.CH_FR, r)
         }
     }
 }
 
-const val DELAY_OFF = "Not applied: the surround stage is off. Turn it on to apply the delays."
-const val DELAY_NOT_READ = "Not known if applied: the surround stage is not read yet. Tap Read again in Settings, Head unit."
+const val DELAY_NOT_READ = "Not known if applied: the sound chip is not read yet. Tap Read again in Settings, Head unit."
 const val DELAY_LATE = "The sound chip has not confirmed the target delay. Tap Send again."
 
 /** The head-unit high-pass (DESIGN.md 10.29.5); with the HK amp one output, else the front and the rear pair. */
@@ -374,7 +371,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
             }
             val ms = when { sp.pos == "front" && sp.side == 'L' -> dl * 0.08f; sp.pos == "front" && sp.side == 'R' -> dr * 0.08f
                 sp.pos == "rear" -> (s.speakers.delays[if (sp.side == 'L') Syu.CH_RL else Syu.CH_RR] ?: 0) * 0.08f; else -> 0f }
-            if (ms > 0) drawCircle(p.text2.copy(alpha = if (s.speakers.surround == true) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
+            if (ms > 0) drawCircle(p.text2.copy(alpha = if (s.speakers.surround != null) 1f else 0.35f), (12f + ms * 20f).coerceAtMost(26f), Offset(sp.x, sp.y),
                 style = Stroke(sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
         }
     }

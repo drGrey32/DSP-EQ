@@ -229,7 +229,7 @@ class GlassTest {
         val controls = listOf("Compare A, B or bypass", "Spectrum:", "Hold the spectrum", "Fine steps", "Filter type of band", "Auto-tune", "Save preset",
             "Export all presets", "Amp volume up", "Volume offset", "Volume check:", "Android media stream", "Bass up", "Mid up", "Treble up", "=Loudness",
             "Loudness amount", "Flat at head-unit volume up", "Bass enhance", "Road-noise compensation", "Stock speed volume up", "Night compressor", "Limiter",
-            "Media gain correction", "Fade up", "Balance up", "Surround stage", "Listening seat", "Head-unit output up", "Left delay", "Capacitor up",
+            "Media gain correction", "Fade up", "Balance up", "Listening seat", "Head-unit output up", "Left side delay", "Capacitor up",
             "Amplifier:", "Car protocol", "Exact filters", "Read again", "System check:", "Appearance", "Driver side", "=Motion", "Cabin light", "Contrast",
             "Text spacing", "Notification", "Reset tone", "Reset balance and fade", "Reset display settings")
         fun found(n: String): Boolean = if (n.startsWith("=")) rule.onAllNodes(hasContentDescription(n.drop(1)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

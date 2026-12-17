@@ -1963,8 +1963,8 @@ No component of Night drive outside this table is used on a new page; the galler
 - **Speakers.** Left: the car drawing, **front at the top** (the 10.x drawing turned 90° clockwise: the driver on the left
   for left-hand drive), as tall as the page; the sound image point can be dragged to set balance and fade (an accelerator on
   top of the steppers, NAV-19). No key and no "Drawing, not a measurement" line under it. Right: Balance and fade (Fade:
-  "Front 3", "Centre", "Rear 3"; Balance: "Left 2", "Centre", "Right 2"; "Reset" in the header), Time alignment (Surround stage
-  switch; Listening seat Driver | Both; Left and Right distance steppers in cm; Advanced: the delays in ms), High-pass
+  "Front 3", "Centre", "Rear 3"; Balance: "Left 2", "Centre", "Right 2"; "Reset" in the header), Time alignment (Listening seat
+  Driver | Both; Left and Right distance steppers in cm; Advanced: the Left side and Right side delays in ms; 10.32), High-pass
   (Head-unit output), Speakers (one row a speaker place with its model and a chevron; Advanced: the passive filter). One
   footer under the Speakers section while the models are the examples: "Example models: tap a speaker to set yours."
 - **Settings.** Column 1: Car (Amplifier: a pop-up button Built-in / Harman Kardon / Other; Car protocol), Head unit (Start
@@ -2132,6 +2132,18 @@ directly (owner: "I want real surround using all channels"). The reader only rea
 - "Share registers": one text file, chip-registers.txt, with the changes between each read and the one before, then
   every read as a hex table (16 registers a line; "--" = failed, "*" = unsteady). The reads live until the app stops.
 - Use: read, change one setting in the stock EQ app (for example surround on), read again, share the file.
+
+### 10.32 Time alignment with no stock app (2026-12-17)
+
+- The chip applies delays only while its surround stage is on (`docs/C32107_SURROUND.md`). The app owns that stage: Driver
+  turns it on and sends the delays; Both sends 0 and turns it off. No "Surround stage" switch: it had no other audible effect
+  on this car, and a switch that is needed for the delays is a step the user must not have to know.
+- When the head unit turns the stage off by itself (after a call, a wake or the stock app) while Driver has a delay, the app
+  turns it on again after 1.5 s, at most once in 30 s, never during a call.
+- One delay a side: with the HK amp the chip's left output feeds the left front and the left rear speaker, and the chip's
+  rear outputs reach no speaker. Separate front and rear delays are not possible as wired. The rows say "Left side delay"
+  and "Right side delay".
+- Seat and distances are kept by the app and by `com.syu.ms` (IPC cmd 30 and 32), so they come back at ACC on.
 
 ## 11. Design record
 
@@ -2327,3 +2339,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-16 | Auto-tune, Microphone step: "Check microphone" (device facts, input path, noise floor, clipping, repeatability, calibration; one verdict) and "Make calibration file" from a calibrated reference microphone (measured one after the other at the same place; the difference saved as a "Hz dB" file); results of an uncalibrated microphone are marked "Not calibrated" where they are used (10.30) | DATA-41, PSY-56, STATE-15 | Owner: "Is there a way to find out the capabilities of the mic first or 'tune' it" … "Add both features" |
 | 2026-12-17 | Chip register reader in Settings, Head unit, Advanced: reads 0x0000–0x0BFF twice, shows the changes since the read before, shares all reads as a text file; reads only (10.31). App 0.3.1 | TELL-67, DATA-44, COMP-41 | Owner: "I want real surround using all channels" … "Add the reader and build apk" |
 | 2026-12-17 | Auto-tune measures the car flat: the preset (both banks), the app loudness and road-noise bands, the chip loudness and the HK amp tone are off or centred while it measures, and are put back after (also after Stop or leaving the app). Before, the result was measured through the current preset and then replaced it, so that preset was corrected twice | STATE-51, TELL-67 | Owner: "Fix the fault" |
+| 2026-12-17 | Time alignment with no stock app: the seat choice turns the chip surround stage on or off; the switch is removed; the app turns the stage on again when the head unit turns it off; delays are one a side (10.32). App 0.3.2 | STATE-51, TELL-67, COPY-61 | Owner: "I dont want to open the stock eq app anymore. Put whatever it need to function on soundstage app" |

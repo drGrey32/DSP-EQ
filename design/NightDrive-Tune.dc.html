@@ -762,7 +762,7 @@ class Component extends DCLogic {
         { id:'night', name:'Night drive, wider and deeper stage 3', meta:'4 bands, driver seat', kind:'user', bands:[{t:'pk',f:80,g:2,q:1,on:true},{t:'pk',f:400,g:-2,q:1.4,on:true},{t:'pk',f:2500,g:1,q:1,on:true},{t:'hs',f:9000,g:-2,q:0.7,on:true}] } ],
       drag:null, cap:'ask', showChip:true, exactChip:true, toast:'', toastUndo:false, spec:'post', specT:0, fine:false,
       eqMode:'linked', bank:'front', bands:rec.map(b => Object.assign({}, b)), bandsR:rec.map(b => Object.assign({}, b)),
-      spkTab:'align', seat:'both', distL:95, distR:136, surround:false, pin:null,
+      spkTab:'align', seat:'both', distL:95, distR:136, pin:null,
       hpf:{ front:25, rear:250 }, sub:{ on:false, level:0, lpf:11, hpf:2 },
       hk:{ vol:38, fade:13, bal:10, bass:10, mid:10, treb:10 },
       fxTab:'loud', loudMode:'chip', loudAmt:60, refVol:30, vol:14, p2b:{ on:true, gf:0, gr:0, freq:4 },
@@ -793,7 +793,7 @@ class Component extends DCLogic {
     try { if (typeof window !== 'undefined') window.__ndFsk = k => this.setState({ fsk:+k }); } catch (e) {}
     // Undo has no timer (A11Y-26): the toast stays until the next edit, a preset load or Close. A bank change keeps it (STATE-07).
     const QUIET = ['nameSmall','specT','amb','now','heldN','tip','tipOut','menu','menuOut','sheetOut','adv','sigDone','sigCount','sigSeen','dlgOut','msgShort','probe','roadN'];
-    const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','surround','seat','pf','amp','exactChip'];
+    const EDIT = ['bands','bandsR','activeId','presets','hk','hpf','sub','p2b','spd','spdAmt','spdMax','speedVol','loudMode','loudAmt','refVol','fx','distL','distR','seat','pf','amp','exactChip'];
     const ss = this.setState.bind(this);
     this.setState = (u, cb) => { const w = st => { let patch = typeof u === 'function' ? u(st) : u;
       // session undo of band edits, 20 steps; a drag is one step (STATE-07)
@@ -1109,7 +1109,8 @@ class Component extends DCLogic {
     const diff = (s.distR - s.distL) / 34300 * 1000, raw = Math.round(Math.abs(diff) / 0.08), near = diff >= 0 ? 'left' : 'right', gap = Math.abs(s.distR - s.distL);
     const dLr = s.seat === 'both' ? 0 : (diff > 0 ? raw : 0), dRr = s.seat === 'both' ? 0 : (diff < 0 ? raw : 0);
     // the sound chip reports its delay; with "Not confirmed" it lags 3 steps (0.24 ms) behind the target
-    const dlyUnconf = s.fault === 'unconf' && s.surround, dlyLag = dlyUnconf ? 3 : 0, dlyOn = s.surround && s.fault !== 'noread', dlyMis = (dLr > 0 || dRr > 0) && (!s.surround || s.fault === 'noread' || dlyUnconf);
+    // the app turns the chip's surround stage on with the driver seat (the chip applies delays only then) and off with Both
+    const dlyUnconf = s.fault === 'unconf', dlyLag = dlyUnconf ? 3 : 0, dlyOn = s.fault !== 'noread', dlyMis = (dLr > 0 || dRr > 0) && (s.fault === 'noread' || dlyUnconf);
     // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
     const noRead = s.fault === 'noread', noHk = s.fault === 'nohk';
     const hpfRows = (hkAmp ? [['front','Head-unit output']] : [['front','Front pair'],['rear','Rear pair']]).map(h => ({ label:h[1], val: noRead ? 'Not read' : s.hpf[h[0]] + NB + 'Hz', decOff: wOff || noRead || s.hpf[h[0]] <= 20, incOff: wOff || noRead || s.hpf[h[0]] >= 500, hasSub:false,
@@ -1448,7 +1449,7 @@ class Component extends DCLogic {
     const startStates = [['reading','Reading'],['noconn','Not connected'],['noms','No service'],['chip','Other chip'],['noupd','No reply'],['restore','After update']].map(o => ({ label:o[1], on:'false', go:() => { if (o[0] === 'reading') { startReading(); return; } this.setState({ conn:o[0], startTry:0, tryBusy:false }); if (o[0] === 'restore') this.startProbe('no'); } }));
     // car diagram follows the settings: fade, balance and tone change each speaker's level (mark size), the sound
     // image (rings) moves with fade and balance, ring size follows the HK amp volume, delays show as rings on the
-    // speakers that wait (dashed and faint while the surround stage is off, because then they are not applied)
+    // speakers that wait (dashed and faint while the chip is not read, because then they are not known)
     const HKSTEP = 1.5, hk = s.hk, fadeR = hk.fade - 10, balR = hk.bal - 10;
     const POS = ['front','front','front','front','rear','rear','sub'], SIDE = ['L','R','L','R','L','R','C'], TONE = ['mid','mid','treb','treb','mid','mid','bass'];
     const dMs = { L:dLr * 0.08, R:dRr * 0.08, C:0 };
@@ -1458,7 +1459,7 @@ class Component extends DCLogic {
       const k = cl(Math.pow(10, db / 40), 0.45, 1.6), rot = p[0] === 'R' ? 'rotate(45deg) ' : '', ms = dMs[SIDE[i]];
       return { aria:p[1], x:p[2], y:p[3], size:p[4] + 'px', on:pr(s.pin === i), cls:'pin ' + p[0] + (s.pin === i ? ' sel' : ''), pick:() => this.setState({ pin:i }),
         look:'width:' + p[4] + 'px;height:' + p[4] + 'px;transform:' + rot + 'scale(' + (k * (p[0] === 'R' ? 0.86 : 1)).toFixed(3) + ');opacity:' + (db < -12 ? 0.45 : 1),
-        dly: ms > 0, dcls: s.surround ? 'dly' : 'dly off', dsize:'width:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px;height:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px' }; });
+        dly: ms > 0, dcls: s.fault === 'noread' ? 'dly off' : 'dly', dsize:'width:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px;height:' + Math.min(52, 24 + ms * 40).toFixed(0) + 'px' }; });
     const seatY = s.seat === 'driver' ? 192 : 150, volK = 0.6 + s.hk.vol / 63 * 0.8, imgSel = this._imgDrag;
     // the rings show the fade and balance point: at Centre / Centre they sit at the centre of the speakers (front and rear
     // doors x 240 and 360, left and right sides y 243 and 57); each step moves them 1/9 of the way to that end or side
@@ -1603,12 +1604,11 @@ class Component extends DCLogic {
         else this.setState(st => { const a = st.presets.slice(); a.splice(u.idx, 0, u.p); return { presets:a, preSel:u.p.id, deleted:st.deleted.filter(x => x.p.id !== u.p.id), undo:null, toast:'', toastUndo:false }; }); },
       closeToast:() => this.setState({ undo:null, toast:'', toastUndo:false }), tCls: ['toast','bhint','bg'].includes(msgK) ? 'toast' : 'tline',
       spkPins, pinInfo, pinOn: s.pin != null, spkScroll, keepScroll, fieldX:(300 - imgY).toFixed(1), fieldY:imgX.toFixed(1), seatX:String(300 - seatY), seatY:'350', fieldRings, seats, distRows,
-      surrS:pr(s.surround && !noRead), surrLabel: noRead ? 'Not read' : (s.surround ? 'On' : 'Off'), toggleSurr:() => this.setState({ surround:!s.surround }),
       // J5: a delay that differs from its target: the target under the value, and one line with the cause and the next step
       dL:(dlyOn ? Math.max(0, dLr - dlyLag) * 0.08 : 0).toFixed(2), dR:(dlyOn ? Math.max(0, dRr - dlyLag) * 0.08 : 0).toFixed(2),
       dLTarget:'Target ' + (dLr * 0.08).toFixed(2) + NB + 'ms', dRTarget:'Target ' + (dRr * 0.08).toFixed(2) + NB + 'ms',
       dLTCls:'t-cap sec num' + (dlyMis && dLr > 0 ? '' : ' hid'), dRTCls:'t-cap sec num' + (dlyMis && dRr > 0 ? '' : ' hid'),
-      dlyCau: dlyMis, dlySend: dlyMis && dlyUnconf, dlyText: noRead ? 'Not known if applied: the surround stage is not read yet. Tap Read again in Settings, Head unit.' : (dlyUnconf ? 'The sound chip has not confirmed the target delay. Tap Send again.' : 'Not applied: the surround stage is off. Turn it on to apply the delays.'),
+      dlyCau: dlyMis, dlySend: dlyMis && dlyUnconf, dlyText: noRead ? 'Not known if applied: the sound chip is not read yet. Tap Read again in Settings, Head unit.' : 'The sound chip has not confirmed the target delay. Tap Send again.',
       hkWaiting: noRead && hkT < 15, hkGone: noRead && hkT >= 15, hkWaitText:'Waiting for the HK amp: ' + hkT + NB + 's', hkGoneText:'No answer from the HK amp in 15' + NB + 's. Check that the car is on. Then tap Read again.',
       hkReadOn: noRead && hkT >= 5, hkReadHold: hkT < 5, hkRead:() => this.setState({ hkAskAt:Date.now(), now:Date.now() }),
       hpfRows, rearHpfWarn: !hkAmp && s.hpf.rear > 60, subHpfWarn: hkAmp && s.hpf.front > 30, frontHpf:String(s.hpf.front), rearHpf:String(s.hpf.rear), hkRows,

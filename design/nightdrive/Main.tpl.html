@@ -215,14 +215,13 @@
             <sc-if value="{{hkFootOn}}" hint-placeholder-val="{{false}}">@@hkfoot@@</sc-if>
           </div>
           <div class="sect"><div class="sh"><h2>Time alignment</h2></div><div class="grp">
-            <button class="li swrow" role="switch" aria-checked="{{surrS}}" onClick="{{toggleSurr}}" disabled="{{wOff}}"><span class="lt">Surround stage<sc-if value="{{noRead}}" hint-placeholder-val="{{false}}"><span class="ls">Not read</span></sc-if></span>@@sw@@</button>
             <div class="li"><span class="lt">Listening seat</span><div class="seg" role="group" aria-label="Listening seat"><span class="thumb" aria-hidden="true"></span><sc-for list="{{seats}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></div>
             <sc-for list="{{distRows}}" as="r" hint-placeholder-count="2">
               <div class="li"><span class="lt">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><span class="ls">{{r.sub}}</span></sc-if></span><button class="btn pl num" onClick="{{r.edit}}" aria-label="{{r.valA}}" disabled="{{r.dis}}">{{r.val}}</button>@@stp:r@@</div>
             </sc-for>
             @@adv:dly@@
-              <div class="li"><span class="lt">Left delay<sc-if value="{{dLTOn}}" hint-placeholder-val="{{false}}"><span class="ls num">{{dLTarget}}</span></sc-if></span><span class="lv v num">{{dL}}</span></div>
-              <div class="li"><span class="lt">Right delay<sc-if value="{{dRTOn}}" hint-placeholder-val="{{false}}"><span class="ls num">{{dRTarget}}</span></sc-if></span><span class="lv v num">{{dR}}</span></div>
+              <div class="li"><span class="lt">Left side delay<sc-if value="{{dLTOn}}" hint-placeholder-val="{{false}}"><span class="ls num">{{dLTarget}}</span></sc-if></span><span class="lv v num">{{dL}}</span></div>
+              <div class="li"><span class="lt">Right side delay<sc-if value="{{dRTOn}}" hint-placeholder-val="{{false}}"><span class="ls num">{{dRTarget}}</span></sc-if></span><span class="lv v num">{{dR}}</span></div>
             @@/adv@@
           </div>
             <sc-if value="{{dlyCau}}" hint-placeholder-val="{{false}}"><div class="sf" role="status"><span class="st cau">@@cau@@{{dlyText}}</span><sc-if value="{{dlySend}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{resend}}">Send again</button></sc-if></div></sc-if>
@@ -322,7 +321,7 @@
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.1</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.2</span></div>
           </div></div>
         </div>
       </div></div>

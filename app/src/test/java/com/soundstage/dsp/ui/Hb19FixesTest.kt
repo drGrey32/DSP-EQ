@@ -179,9 +179,21 @@ class Hb19FixesTest {
     @Test fun `J5 COPY-07 COPY-10 the delay line says the cause and the next step`() {
         start { it.copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true, surround = null)) }
         assertTrue(shows(DELAY_NOT_READ))
-        set { it.copy(speakers = it.speakers.copy(surround = false)) }; assertTrue(shows(DELAY_OFF))
+        set { it.copy(speakers = it.speakers.copy(surround = false)) }; assertTrue(shows(DELAY_LATE))
         set { it.copy(speakers = it.speakers.copy(surround = true, delays = mapOf(com.soundstage.dsp.ipc.Syu.CH_FL to 0, com.soundstage.dsp.ipc.Syu.CH_FR to 0))) }
         assertTrue(shows(DELAY_LATE)); assertTrue(shows("Send again"))
+    }
+    @Test fun `10_32 the seat turns the surround stage on and off and the app turns it on again after the head unit`() {
+        start { it.copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = false, surround = false)) }
+        assertFalse("no Surround stage switch", shows("Surround stage"))
+        c.setSeat(true); rule.waitForIdle(); assertEquals(true, s.speakers.surround)
+        c.setSeat(false); rule.waitForIdle(); assertEquals(false, s.speakers.surround)
+        // the head unit turns it off by itself while the driver seat has a delay: on again after 1.5 s, not during a call
+        c.setSeat(true); rule.waitForIdle()
+        c.sourceForTest(2); c.surroundForTest(false); Thread.sleep(1800); rule.waitForIdle()
+        assertEquals("not during a call", false, s.speakers.surround)
+        c.sourceForTest(1); Thread.sleep(1800); rule.waitForIdle()
+        assertEquals("on again after the call", true, s.speakers.surround)
     }
     @Test fun `J6 STATE-11 an HK write shows Sent, not confirmed until the amp reads it back`() {
         start { it.copy(screen = Screen.SOUND) }
