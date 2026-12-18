@@ -3,7 +3,6 @@ package com.soundstage.dsp
 import com.soundstage.dsp.audio.RoadMeasure
 import com.soundstage.dsp.audio.VolumeMeasure
 import com.soundstage.dsp.dsp.BandType
-import com.soundstage.dsp.dsp.MuteFade
 import com.soundstage.dsp.state.Ab
 import com.soundstage.dsp.state.FxState
 import com.soundstage.dsp.state.Mark
@@ -24,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.ln
 
-/** Road-noise measurement, the road-noise line on the EQ graph and the Mute button fade (DESIGN.md 10.35). */
+/** Road-noise measurement, the road-noise line on the EQ graph and the removed Mute button fade (DESIGN.md 10.35, 10.38). */
 class RoadMuteTest {
     private fun lv(vararg rise: Double?) = rise.map { it?.let { r -> -40.0 + r } }
 
@@ -95,15 +94,10 @@ class RoadMuteTest {
         assertEquals("", roadSummary(null, 60.0))
     }
 
-    @Test fun muteFade_stepsEndOnTheTarget() {
-        val from = intArrayOf(0x70, 0x70, 0x72, 0x70, 0x70); val to = IntArray(5) { MuteFade.SILENT }
-        val st = MuteFade.steps(from, to, MuteFade.stepCount(3))
-        assertEquals(15, st.size)
-        assertArrayEquals(to, st.last())
-        assertTrue(st.zipWithNext().all { (a, b) -> b[0] >= a[0] })                     // quieter at each step
-        assertArrayEquals(from, MuteFade.steps(to, from, 15).last())                     // and back
-        assertTrue(MuteFade.steps(from, to, MuteFade.stepCount(0)).isEmpty())            // 0 s: an instant cut
-        assertEquals(50, MuteFade.stepCount(10)); assertEquals(50, MuteFade.stepCount(14))
-        assertEquals("0.3\u00A0s", MuteFade.label(3)); assertEquals("1.0\u00A0s", MuteFade.label(10)); assertEquals("0.0\u00A0s", MuteFade.label(0))
+    @Test fun `10_38 the Mute button fade is removed and MainActivity is the launcher again`() {
+        val m = java.io.File("src/main/AndroidManifest.xml").readText()
+        assertTrue(!m.contains("KeyEntryActivity"))
+        val main = m.substringAfter("android:name=\".MainActivity\"").substringBefore("</activity>")
+        assertTrue(main.contains("android.intent.category.LAUNCHER"))
     }
 }

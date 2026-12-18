@@ -1956,7 +1956,7 @@ No component of Night drive outside this table is used on a new page; the galler
   Save a copy) and one with "Delete preset" (destructive). No "N presets, in the order added" line and no reason line under a
   button that is off.
 - **Sound.** Column 1: Volume (Amp volume stepper; Volume offset row with the value and a chevron to Android's sound
-  settings; Volume check row that opens its sheet; "Mute button fades and pauses" switch with Fade time while on (10.35);
+  settings; Volume check row that opens its sheet; the Mute button fade of 10.35 is removed (10.38);
   Advanced: the Android media stream and head-unit volume rows), Tone (Bass, Mid, Treble steppers; "Reset" in the header),
   Bass enhance (switch; Gain and Frequency only while on; beside Tone since 10.35). Column 2: Loudness (Off | Sound chip |
   App; Amount, only with App; Advanced: Flat above head-unit volume), Road noise (switch; Boost amount, Maximum boost and
@@ -2226,7 +2226,7 @@ slightly bigger and more spaced apart".
   The Total curve does not include it (it does not move while the owner edits; AUDIT.md). The graph's spoken summary
   adds "Road noise adds +4.1 dB below 120 Hz at 62 km/h." The line follows the speed like the Sound page value; no band
   colour (those name bands).
-- **Mute button fades and pauses** (Sound, Volume, a switch; Fade time 0.0 to 1.0 s in 0.1 s steps while on, default
+- **Mute button fades and pauses** (removed in 10.38) (Sound, Volume, a switch; Fade time 0.0 to 1.0 s in 0.1 s steps while on, default
   0.3 s). The steering-wheel Mute button fades the sound out over the fade time and pauses the source; a second press
   plays and fades in. 0 s is an instant cut. The way: MUTE_FADE.md §2 (the head unit opens the app's key entry on the
   Custom key; the service ramps the chip volume registers, holds silence with cmd 92 and pauses with main cmd 133). On
@@ -2290,6 +2290,27 @@ to be hard hitting and maintaining those speeds when measuring road noise".
   the amount rule is unchanged (10.35). Text before the run: "Drive as usual: the app records each second at a steady
   speed, 10 s in each speed range below, in any order."
 - App 0.3.8.
+
+### 10.38 The Mute button fade is removed (2026-12-18)
+
+Owner, after a test in the car with app 0.3.8: "While on the eq app and i press the mute button, the app disappears and i
+have to press the mute button again to mute. When on carplay app and i press mute button, the screen flashes and the mute
+fade works. If mute fade cannot be implemented as stock without any issues then we remove the feature".
+
+- Both faults come from the head unit's Custom key, the only way the app gets the key (MUTE_FADE.md §1):
+  - The service `com.syu.ms` starts the custom application with `startActivity` on each press, so the screen over the
+    current app (CarPlay) changes for a moment: the flash.
+  - When the custom application is already on top, `com.syu.ms` switches back to the app before it and starts nothing:
+    the app goes away and nothing mutes.
+- The app cannot change either: `com.syu.ms` sends no key broadcast and has no key callback. So the feature goes.
+- Removed: the switch "Mute button fades and pauses", Fade time and the line about the steering-wheel settings (Sound,
+  Volume); the key entry activity (the launcher is MainActivity again); the toggle in the service.
+- Once after the update, when the setting was on: the app releases the held silence (cmd 92), turns the setting off and,
+  while the head unit still names this app as the custom application, puts back the application from before (main cmd
+  185), when one was saved.
+- The owner learns the wheel Mute button as Mute again in the steering-wheel settings (the stock mute, with the stock
+  ramp and volume bar).
+- App 0.3.9.
 
 ## 11. Design record
 
@@ -2492,3 +2513,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-18 | The version at the foot of the sidebar, caption size in text 3, on every section (10.36). App 0.3.6 | DATA-59, LAYOUT-11 | Owner: "show on the app the version number. Subtle" |
 | 2026-12-18 | Faster response: a section change is instant (no 200 ms crossfade, as the iPadOS sidebar); the spectrum starts and stops off the main thread; the APK is a release build (R8, not debuggable) signed with the same key, so it installs over 0.3.6 with the settings kept (10.29.6). App 0.3.7 | MOT-03, MOT-25, PLAT-51, STATE-02 | Owner: "theres about a second delay from tapping an icon to the app changing to that page. Tapping on other ui buttons, switches, dropdowns are faster but can be better" |
 | 2026-12-18 | Volume check: with the HK amp, after a clip, the amp volume 6 steps lower tells the stage that clips; an amp volume that plays volume 36 clean is measured and applied with Restore. Road-noise measurement at any speed: 5 speed ranges filled by steady seconds in any order (10.37). App 0.3.8 | TELL-67, DATA-13, PSY-56, STATE-51, STATE-39 | Owner: "Yes add that" and "Its going to be hard hitting and maintaining those speeds when measuring road noise" |
+| 2026-12-18 | The Mute button fade is removed: the head unit's Custom key flashes the screen over CarPlay and switches apps when Soundstage is on top; the app cannot change either (10.38). App 0.3.9 | ETHIC-01, CALM-15, STATE-51 | Owner: "If mute fade cannot be implemented as stock without any issues then we remove the feature" |

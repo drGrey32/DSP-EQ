@@ -46,8 +46,6 @@ class DspService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // the Mute key through the key entry (DESIGN.md 10.35): the service is already running, so the fade starts at once
-        if (intent?.action == ACTION_MUTE_TOGGLE) (application as SoundstageApp).controller.muteToggle(intent.getLongExtra(EXTRA_PRESS_AT, android.os.SystemClock.elapsedRealtime()))
         if (intent?.action == ACTION_PROJECTION) {
             val code = intent.getIntExtra(EXTRA_CODE, Activity.RESULT_CANCELED)
             val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(EXTRA_DATA, Intent::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_DATA)
@@ -101,8 +99,6 @@ class DspService : Service() {
     companion object {
         const val CHANNEL = "dsp"
         const val ACTION_PROJECTION = "com.soundstage.dsp.PROJECTION"
-        const val ACTION_MUTE_TOGGLE = "com.soundstage.dsp.MUTE_TOGGLE"
-        const val EXTRA_PRESS_AT = "pressAt"
         const val EXTRA_CODE = "code"
         const val EXTRA_DATA = "data"
         fun start(ctx: Context) = ctx.startForegroundService(Intent(ctx, DspService::class.java))

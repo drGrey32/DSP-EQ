@@ -32,21 +32,6 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33">
 
-        <!-- The launcher entry (DESIGN.md 10.35): the head unit opens it for the wheel key learned as Custom; it toggles the
-             Mute button fade or opens MainActivity. No window, its own task, not in Recents -->
-        <activity
-            android:name=".KeyEntryActivity"
-            android:exported="true"
-            android:noHistory="true"
-            android:excludeFromRecents="true"
-            android:taskAffinity="com.soundstage.dsp.key"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -54,6 +39,10 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
             android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <!-- A shared preset file (name.soundstage.json) opens in the app: "Open with" and "Share to" (J8, PLAT-20) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -69,3 +69,11 @@ Built as §2, with these choices [I, V]:
   stop write the saved values back and release cmd 92.
 - No chip access: cmd 92 and cmd 133 only (no fade).
 
+
+## 6. Removed (app 0.3.9, 2026-12-18)
+
+Owner test with app 0.3.8: over CarPlay the fade works, but the screen flashes on each press (ms starts the custom
+application with `startActivity`). With Soundstage on top, the press switches back to the app before it and nothing mutes
+(the pitfall in §1, now seen live [L]). Both are inside `com.syu.ms`; an app cannot change them. The owner decided to
+remove the feature (DESIGN.md 10.38). The app releases cmd 92 and puts back the earlier custom application once after the
+update. Learn the wheel Mute button as Mute again.

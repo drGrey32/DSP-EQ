@@ -19,7 +19,6 @@ import com.soundstage.dsp.audio.Rta
 import com.soundstage.dsp.audio.SpectrumFrame
 import com.soundstage.dsp.audio.VolumeMeasure
 import com.soundstage.dsp.audio.RoadMeasure
-import com.soundstage.dsp.dsp.MuteFade
 import com.soundstage.dsp.audio.SpectrumKind
 import com.soundstage.dsp.audio.SpectrumSource
 import com.soundstage.dsp.audio.TestSignal
@@ -97,7 +96,7 @@ class Controller(private val ctx: Context) {
         fx = FxState(loudMode = settings.loudMode, loudAmt = settings.loudAmt, refVol = settings.refVol,
             limiter = settings.limiter, compressor = settings.compressor, exactMedia = settings.exactMedia,
             roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
-        roadMeasAt = settings.roadMeasAt, muteFade = settings.muteFade, muteFadeT = settings.muteFadeT.coerceIn(0, 10),
+        roadMeasAt = settings.roadMeasAt,
         amp = settings.ampChoice ?: "hk", ampChoice = settings.ampChoice, pf = loadPf(),
         auto = readAutoResult(AutoTune(calibrationName = settings.calibration?.let { settings.calibrationName ?: "Calibration file" })),
         calm = settings.calm, cabinStill = settings.calm, contrastMore = settings.contrastMore, textSpacing = settings.textSpacing,
@@ -199,7 +198,7 @@ class Controller(private val ctx: Context) {
     /** Releases everything (service shutdown). The tune (A) goes back on the chip first. */
     fun stop() {
         deviceCallback?.let { cb -> runCatching { ctx.getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(cb) } }; deviceCallback = null
-        roadJob?.cancel(); muteJob?.cancel(); muted = false; muteSaved?.let { v -> chip.writeVolume(v) }; muteSaved = null
+        roadJob?.cancel()
         stopRun(); signal.stop(); stopSpectrum(); returnToA(); syu.releaseMute()
         stopSpeed(); dynamics?.release(); dynamics = null
         scope.launch { delay(600); syu.disconnect(); chip.close() }
@@ -547,13 +546,12 @@ class Controller(private val ctx: Context) {
     }
 
     private fun onMain(u: SyuUpdate) {
-        if (u.code == Syu.UP_ACC && u.int(0) == 0) muteReset()
         when (u.code) {
             Syu.UP_SOURCE -> { val was = _state.value.source; val now = u.int(0); set { it.copy(source = now) }
                 if (now == 2 && was != 2) onCallStart() else if (now != 2 && was == 2) onCallEnd()
                 scheduleReapply() }
             Syu.UP_VOICE, Syu.UP_NAV_VOICE -> if (u.int(0) == 1) pauseMeasure("Paused during a voice prompt")
-            Syu.UP_STANDBY -> if (u.int(0) == 1) { stopRun(); muteReset() }
+            Syu.UP_STANDBY -> if (u.int(0) == 1) stopRun()
             Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 1) {
                 wakeSeen = 0; quiet(15_000)                      // until the setup echoes arrive (wakeEcho), at most 15 s
                 readHkAgain()
@@ -561,7 +559,7 @@ class Controller(private val ctx: Context) {
                 if (_state.value.start.let { it is Start.NoReply || it is Start.NoConnect }) scope.launch { delay(WAKE_READ_MS); autoRetry(0) }
             }
             Syu.UP_REVERSE -> { reverseOn = u.int(0) == 1; scheduleReapply() }
-            Syu.UP_CUSTOM_APP -> customApp = u.strs?.firstOrNull()
+            Syu.UP_CUSTOM_APP -> { customApp = u.strs?.firstOrNull(); undoMuteFade() }
         }
     }
 
@@ -756,57 +754,19 @@ class Controller(private val ctx: Context) {
     }
     private fun granted(perm: String) =
         androidx.core.content.ContextCompat.checkSelfPermission(ctx, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    // ---------- Mute button: fade out and pause; press again: play and fade in (DESIGN.md 10.35, docs/MUTE_FADE.md)
+    // ---------- the Mute button fade of 0.3.5 is removed (DESIGN.md 10.38); once after the update it is undone
     @Volatile private var reverseOn = false
     @Volatile private var customApp: String? = null
-    @Volatile private var muted = false
-    @Volatile private var muteSaved: IntArray? = null
-    private var muteJob: Job? = null
-    /** Turns the Mute button fade on or off; the app becomes the head unit's custom application (main cmd 185) while on. */
-    fun setMuteFade(on: Boolean) {
-        settings.muteFade = on; set { it.copy(muteFade = on) }
-        if (on) {
-            if (customApp != ctx.packageName) settings.muteCustomPrev = customApp.orEmpty()
-            syu.cmdStr(Syu.MAIN, Syu.MAIN_CMD_CUSTOM_APP, ctx.packageName)
-        } else {
-            muteReset()
-            settings.muteCustomPrev?.takeIf { it.isNotEmpty() }?.let { syu.cmdStr(Syu.MAIN, Syu.MAIN_CMD_CUSTOM_APP, it) }
-        }
-    }
-    fun setMuteFadeTime(tenths: Int) { val t = tenths.coerceIn(0, 10); settings.muteFadeT = t; set { it.copy(muteFadeT = t) } }
     /**
-     * The Mute key (the head unit opened the app's key entry): the first press fades out over the fade time, holds silence
-     * with cmd 92 and pauses the source; the next press plays and fades in. Nothing during a call or with the reverse camera.
+     * Once, when the removed setting was on: the held silence (cmd 92) goes, the setting goes off, and while the head unit
+     * still names this app as its custom application the one from before is put back (main cmd 185), when one was saved.
      */
-    fun muteToggle(pressAt: Long = android.os.SystemClock.elapsedRealtime()) {
-        val s0 = _state.value
-        if (!s0.muteFade || s0.source == 2 || reverseOn) return
-        val out = !muted; muted = out
-        muteJob?.cancel()
-        muteJob = scope.launch(Dispatchers.IO) {
-            val n = MuteFade.stepCount(_state.value.muteFadeT)
-            suspend fun gate() { val w = MuteFade.KEY_GATE_MS - (android.os.SystemClock.elapsedRealtime() - pressAt); if (w > 0) delay(w) }
-            if (out) {
-                val cur = if (chip.writable && n > 0) chip.readVolume() else null
-                if (cur != null) { muteSaved = cur; for (v in MuteFade.steps(cur, IntArray(5) { MuteFade.SILENT }, n)) { chip.writeVolume(v); delay(MuteFade.STEP_MS) } }
-                syu.cmd(Syu.SOUND, Syu.CMD_APP_MUTE, 1, Syu.APP_MUTE_ID)
-                gate(); syu.cmd(Syu.MAIN, Syu.MAIN_CMD_KEY, Syu.KEY_PAUSE)
-            } else {
-                gate(); syu.cmd(Syu.MAIN, Syu.MAIN_CMD_KEY, Syu.KEY_PLAY)
-                val saved = muteSaved; muteSaved = null
-                if (saved != null && n > 0 && chip.writable) {
-                    chip.writeVolume(IntArray(5) { MuteFade.SILENT }); syu.releaseMute()
-                    for (v in MuteFade.steps(IntArray(5) { MuteFade.SILENT }, saved, n)) { chip.writeVolume(v); delay(MuteFade.STEP_MS) }
-                } else syu.releaseMute()
-            }
-        }
-    }
-    /** Standby, ACC off, the setting off or the app stop: no paused state is left, and the sound is not held off. */
-    private fun muteReset() {
-        if (!muted && muteSaved == null) return
-        muteJob?.cancel(); muted = false
-        muteSaved?.let { v -> chip.writeVolume(v) }; muteSaved = null
+    private fun undoMuteFade() {
+        if (!settings.muteFade) return
         syu.releaseMute()
+        val prev = settings.muteCustomPrev?.takeIf { it.isNotEmpty() }
+        if (customApp == ctx.packageName && prev != null) syu.cmdStr(Syu.MAIN, Syu.MAIN_CMD_CUSTOM_APP, prev)
+        if (customApp != null) { settings.muteFade = false; settings.muteCustomPrev = null }
     }
 
     // ---------- road-noise measurement (DESIGN.md 10.35, 10.37): the bass noise in 5 speed ranges; the fit sets the boost amount

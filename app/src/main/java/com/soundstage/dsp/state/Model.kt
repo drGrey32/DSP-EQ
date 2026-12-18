@@ -359,7 +359,6 @@ data class UiState(
     /** When the boost amount was set from a road-noise measurement (ms), 0 = never (the age of a held value, DESIGN.md 10.35). */
     val roadMeasAt: Long = 0L,
     /** Mute button: fade out and pause, press again to play and fade in (DESIGN.md 10.35); the fade time in tenths of a second. */
-    val muteFade: Boolean = false, val muteFadeT: Int = 3,
     val auto: AutoTune = AutoTune(),
     /** The page pushed inside the Auto-tune sheet (DESIGN.md 10.30): "check" or "calibration"; null: the steps. */
     val autoPage: String? = null,

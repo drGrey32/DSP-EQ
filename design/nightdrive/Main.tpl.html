@@ -45,7 +45,7 @@
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); also in Settings, About -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.3.8</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.3.9</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -128,15 +128,12 @@
             <sc-for list="{{hkVolRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
             <button class="li" onClick="{{openSndSettings}}"><span class="lt">Volume offset</span><span class="lv num">{{offVal}}</span>@@chevr@@</button>
             <button class="li" onClick="{{openVolSheet}}"><span class="lt">Volume check</span><span class="lv">{{vState}}</span>@@chevr@@</button>
-            <!-- 10.35: the steering-wheel Mute button fades the sound out and pauses; a second press plays and fades in -->
-            <button class="li swrow" role="switch" aria-checked="{{muteS}}" onClick="{{toggleMute}}" disabled="{{wOff}}"><span class="lt">Mute button fades and pauses</span>@@sw@@</button>
-            <sc-for list="{{muteRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
+            <!-- 10.38: no Mute button fade (removed: the head unit switches apps on the key and the screen flashes) -->
             @@adv:vol@@
               <div class="li"><span class="lt">Android media stream</span><span class="lv num">25 of 25</span></div>
               <div class="li"><span class="lt">Head-unit volume</span><span class="lv num">{{vol}} of 36</span></div>
             @@/adv@@
           </div>
-            <sc-if value="{{muteNote}}" hint-placeholder-val="{{false}}"><div class="sf">In the steering-wheel settings, learn the Mute button again as Custom.</div></sc-if>
           </div>
           <div class="sect"><div class="sh"><h2>Tone</h2><button class="btn pl" onClick="{{resetTone}}" disabled="{{toneResetDis}}" aria-label="Reset tone">Reset</button></div><div class="grp">
             <sc-for list="{{toneRows}}" as="r" hint-placeholder-count="3">@@srow:r@@</sc-for>
@@ -345,7 +342,7 @@
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.8</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.9</span></div>
           </div></div>
         </div>
       </div></div>

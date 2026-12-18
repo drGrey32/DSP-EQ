@@ -4,6 +4,8 @@ Open work for Soundstage DSP, newest first. Each item says what, why, and what i
 
 ## Mute button: fade out and pause, press again to resume with fade in
 
+**Removed in app 0.3.9 (DESIGN.md 10.38), owner decision 2026-12-18:** the head unit's Custom key flashes the screen over CarPlay and switches apps when Soundstage is on top. The text below is kept as history.
+
 **Asked by the owner, 2026-12-17. Built in app 0.3.5 (DESIGN.md 10.35): Sound, Volume, "Mute button fades and pauses" with Fade time 0–1 s; `KeyEntryActivity` is the launcher entry; the service toggles. Not yet tested on the head unit: see `docs/MUTE_FADE.md` §4 and §5.** The owner must still learn the Mute button as Custom in the stock mapper (step 4 below).
 
 **Wanted:** the steering-wheel Mute button pauses audio from any source with a quick fade out; pressing it again

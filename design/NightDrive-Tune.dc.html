@@ -1361,11 +1361,6 @@ class Component extends DCLogic {
       rnBtnCls: rnRun || s.dlg || (rnDone && s.rnApplied) ? 'btn' : 'btn pri', rnBtnDis: wOff, rnAgainOn: rnDone && !s.rnApplied,
       rnGo:() => { if (this._rnRun) { this._rnRun = false; this.setState({ rnT:0 }); return; } if (rnDone && !s.rnApplied) rnApply(); else rnStart(); },
       rnAgain: rnStart };
-    // mute button (10.35): fade out and pause, then play and fade in; fade time 0 to 1 s in 0.1 s steps
-    const muteT = s.muteT == null ? 3 : s.muteT;
-    const muteVals = { muteS:pr(!!s.muteOn), toggleMute:() => this.setState({ muteOn:!s.muteOn }), muteNote: !!s.muteOn,
-      muteRows: !s.muteOn ? [] : [{ label:'Fade time', hasSub:false, val:(muteT / 10).toFixed(1) + NB + 's', decOff: wOff || muteT <= 0, incOff: wOff || muteT >= 10,
-        dec:() => this.setState({ muteT:cl(muteT - 1, 0, 10) }), inc:() => this.setState({ muteT:cl(muteT + 1, 0, 10) }), decA:'Shorter fade', incA:'Longer fade' }] };
     const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter at −1' + NB + 'dB full scale (dBFS)']];
     const fxOnNames = FXD.filter(f => s.fx[f[0]]).map(f => f[0] === 'lim' ? 'Limiter' : f[1]);
     const fxList = FXD.map(f => ({ name:f[1], onS:pr(s.fx[f[0]]), label: s.fx[f[0]] ? 'On' : 'Off', go:() => this.setState(st => ({ fx:Object.assign({}, st.fx, { [f[0]]:!st.fx[f[0]] }) })) }));
@@ -1735,7 +1730,7 @@ class Component extends DCLogic {
       p2bS:pr(s.p2b.on), p2bLabel: s.p2b.on ? 'On' : 'Off', p2bDis: !s.p2b.on || wOff, toggleP2b:() => this.setState(st => ({ p2b:Object.assign({}, st.p2b, { on:!st.p2b.on }) })), p2bRows,
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, bgLocNo: spdOn && s.fault === 'fgloc', allowBgLoc:() => this.setState({ fault:'none' }), spdLoc: locNo, spdLocOk: !locNo,
       svVal: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', svDec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), svInc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), bothSpeed: spdOn && s.speedVol > 0,
-      ...roadVals, ...rnVals, ...muteVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vStageRows, vStageOn: vStage && (this._vRun || s.vchk > 0), vBody:'Needs the USB microphone. Plays 2 loud tones, 63' + NB + 'Hz and ' + vT2 + vT2Why + ', at the 8 volumes below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.' + (hkAmp ? ' After a clip, it plays again with the amp volume lower to find the stage that clips, then sets the amp volume back to ' + s.hk.vol + '.' : '') + ' Put the microphone at your head, away from the speakers, and keep the car quiet.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
+      ...roadVals, ...rnVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vStageRows, vStageOn: vStage && (this._vRun || s.vchk > 0), vBody:'Needs the USB microphone. Plays 2 loud tones, 63' + NB + 'Hz and ' + vT2 + vT2Why + ', at the 8 volumes below for about 1' + NB + 'minute, then sets the volume back to ' + s.vol + '.' + (hkAmp ? ' After a clip, it plays again with the amp volume lower to find the stage that clips, then sets the amp volume back to ' + s.hk.vol + '.' : '') + ' Put the microphone at your head, away from the speakers, and keep the car quiet.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
       // J7: the result names what the check can tell and what it cannot
       vResult,
       applyVCls: vOffOk && !vAnyApplied && !s.dlg ? 'btn pri' : 'btn', applyVDis: !vOffOk || s.vHkApplied || wOff,

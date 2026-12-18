@@ -453,10 +453,7 @@ private fun VolumeSection(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     val (mv, mmax) = s.volume.media
     CountShown(c, "W26", mv in 0 until mmax)
-    Section("Volume", footer = if (mv in 0 until mmax || s.muteFade) ({ Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
-        if (mv in 0 until mmax) Status(Mark.CAUTION, "All app sound is quieter: the media stream is not at maximum.")
-        // a step that the app cannot do (DESIGN.md 10.35)
-        if (s.muteFade) Txt(MUTE_LEARN, T.cap, p.text2) } }) else null) {
+    Section("Volume", footer = if (mv in 0 until mmax) ({ Status(Mark.CAUTION, "All app sound is quieter: the media stream is not at maximum.") }) else null) {
         if (s.amp == "hk" && s.hk.present) HkRow(c, s, com.soundstage.dsp.ipc.Syu.HK_ITEM_VOL, "Amp volume", if (s.hk.vol < 0) "Not read" else "${s.hk.vol}")
         // the head unit keeps the offset in Android's sound settings: the row opens them (COPY-30); the value changes with the
         // head unit: a neutral cue on each change (DATA-55)
@@ -464,12 +461,6 @@ private fun VolumeSection(c: Controller, s: UiState, host: Host) {
         GroupRow("Volume offset", chevron = true, name = "Volume offset $off. Open sound settings", onClick = { host.openSoundSettings() }) {
             Txt(off, T.label.num(), if (off == "Not read" || LocalHold.current != null) p.muted else p.text2, cut = false, modifier = Modifier.changeHighlight(off)) }
         GroupRow("Volume check", value = volumeCheckState(s.vcheck), chevron = true, name = "Volume check: ${volumeCheckState(s.vcheck)}", onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK) })
-        // the steering-wheel Mute button fades out and pauses; a second press plays and fades in (DESIGN.md 10.35)
-        SwitchRow("Mute button fades and pauses", s.muteFade) { c.setMuteFade(it) }
-        Reveal(s.muteFade) { Rows {
-            StepperRow("Fade time", com.soundstage.dsp.dsp.MuteFade.label(s.muteFadeT), name = "Fade time", onDec = { c.setMuteFadeTime(s.muteFadeT - 1) }, onInc = { c.setMuteFadeTime(s.muteFadeT + 1) },
-                canDec = s.muteFadeT > 0, canInc = s.muteFadeT < 10)
-        } }
         Advanced("Volume", s.advOpen(Adv.VOLUME), { c.setAdvanced(Adv.VOLUME, it) }) {
             val media = if (mv < 0) "Not read" else "$mv of $mmax"
             val hu = if (s.volume.huVol >= 0) "${s.volume.huVol} of 36" else "Not read"
@@ -933,8 +924,6 @@ private fun CalCurve(freqs: DoubleArray, curve: DoubleArray, lo: Int, hi: Int, n
 /** Road noise with the location allowed only while the app is open (DESIGN.md 10.33). */
 const val BG_LOCATION_NOTE = "Road noise stops when the app closes: the location is allowed only while the app is open."
 
-/** The step that the app cannot do for the Mute button fade (DESIGN.md 10.35). */
-const val MUTE_LEARN = "In the steering-wheel settings, learn the Mute button again as Custom."
 
 /** The state of the road-noise measurement for its row on Sound (DESIGN.md 10.35). */
 fun roadMeasState(s: UiState): String = when {
