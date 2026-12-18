@@ -2252,6 +2252,12 @@ slightly bigger and more spaced apart".
 - **Not checked:** the app on the head unit, TalkBack, a keyboard, 200 % text and forced colours (A11Y-29, A11Y-12); the
   blind comparison of TELL-96; a GPS run and the microphone on the road; the Mute key entry latency (MUTE_FADE.md §4).
 
+### 10.36 The version in the sidebar (2026-12-18)
+
+Owner: "show on the app the version number. Subtle". The version shows as "v0.3.6" at the foot of the sidebar, on every
+section: caption size (15), `--text-3`, tabular figures, centred, no target and no tooltip; spoken as "Version 0.3.6". The
+tiles keep their places at the top. Settings, About keeps the Version row (the place where people look for it).
+
 ## 11. Design record
 
 
@@ -2450,3 +2456,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-17 | Road noise with the app closed: the service holds the location type; "Allow all the time" from the Road noise caution; the spectrum Hold is removed from the EQ graph (10.33). App 0.3.3 | NAV-26, PLAT-26, TELL-67 | Owner: "fix the background GPS and remove the hold button" |
 | 2026-12-17 | A more accurate volume check: 2 tones (63 Hz and the largest EQ boost) at −1 dBFS, 8 volumes, 3 recordings averaged, the background noise taken off, the microphone overload and a slow rise said as such (10.34). App 0.3.4 | TELL-67, DATA-13, PSY-56 | Owner: "yes, make it more accurate, design first. fyi, i will be using the mic i got" |
 | 2026-12-17 | Road-noise measurement sheet (5 speeds, fit of the boost amount, Undo); the road-noise shelf as a fine dashed line on the EQ graph; Mute button fade and pause with Fade time 0–1 s; sidebar icons 32 dp, 24 dp apart (ICON-06 deviation); page check of Presets, Sound, Speakers, Settings with 16 changes (10.35). App 0.3.5 | ICON-06, NAV-58, LAYOUT-05, MOT-17, TELL-48, TELL-84, STATE-07, CALM-01, COPY-30, DATA-08, DATA-10, TYPE-11, PLAT-33 | Owner: "Build it there. When road noise is active, I want to see its live eq curve change on the eq page [...] implement the mute fade with adjustable fade time (0s-1s). Check all pages except EQ page [...] Make the sidebar icons slightly bigger and more spaced apart" |
+| 2026-12-18 | The version at the foot of the sidebar, caption size in text 3, on every section (10.36). App 0.3.6 | DATA-59, LAYOUT-11 | Owner: "show on the app the version number. Subtle" |

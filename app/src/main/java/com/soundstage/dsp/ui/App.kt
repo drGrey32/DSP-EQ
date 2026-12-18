@@ -226,8 +226,13 @@ private fun Sidebar(c: Controller, s: UiState) {
     val p = LocalPal.current
     val shape = RoundedCornerShape(Rad.r4)
     Column(Modifier.padding(S.related).width(SIDEBAR_W).fillMaxHeight().shadow(6.dp, shape, clip = false).clip(shape).background(p.layer).border(1.dp, p.ring, shape)
-        .verticalScroll(rememberScrollState()).padding(S.related).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-        Screen.entries.forEach { sc -> SideTile(sc.title, sectionIcon(sc), s.screen == sc) { c.go(sc) } }
+        .padding(S.related), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.section)) {
+            Screen.entries.forEach { sc -> SideTile(sc.title, sectionIcon(sc), s.screen == sc) { c.go(sc) } }
+        }
+        // the version, subtle, at the foot of the sidebar: caption size, text 3, no target (DESIGN.md 10.36)
+        Txt("v$APP_VERSION", T.cap.num(), p.muted, maxLines = 1, modifier = Modifier.padding(top = S.related, bottom = S.related)
+            .clearAndSetSemantics { contentDescription = "Version $APP_VERSION" })
     }
 }
 

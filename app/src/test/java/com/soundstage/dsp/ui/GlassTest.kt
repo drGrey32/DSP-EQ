@@ -173,6 +173,13 @@ class GlassTest {
         assertEquals("one column", 1, tiles.map { Math.round(it.left) }.toSet().size)
     }
 
+    @Test fun `DATA-59 the sidebar shows the version on every section, subtle and spoken`() {
+        start { it.copy(screen = Screen.EQ) }
+        val v = com.soundstage.dsp.BuildConfig.VERSION_NAME
+        // the visible text is "v0.3.6"; the node is spoken as "Version 0.3.6"
+        assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Version $v")).fetchSemanticsNodes().isNotEmpty())
+    }
+
     @Test fun `DATA-59 Settings, About shows the app's version`() {
         start { it.copy(screen = Screen.SETTINGS) }
         assertTrue(shows("About")); assertTrue(shows("Version")); assertTrue(shows(com.soundstage.dsp.BuildConfig.VERSION_NAME))
