@@ -552,7 +552,7 @@ class RuleTests17 {
 
     @Test fun `LAYOUT-31 the Display rows come in labelled groups of 3 to 7`() {
         start { it.copy(screen = Screen.SETTINGS) }
-        val rows = listOf("Theme", "Driver side", "Motion", "Contrast", "Text spacing", "Cabin light", "Notification").filter { shows(it) }
+        val rows = listOf("Appearance", "Driver side", "Motion", "Contrast", "Text spacing", "Cabin light").filter { shows(it) }
         val headings = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).size
         assertTrue("${rows.size} rows, $headings group headings", rows.size <= 7 || headings >= 2)
     }
@@ -678,9 +678,9 @@ class RuleTests17 {
         assertTrue("says what goes here", shows("No bands. Add the first band"))
         assertTrue("no band chips and no count", nodes(hasContentDescription("Band 1", substring = true)).isEmpty() && !shows("bands, by frequency"))
         assertTrue("its action is not filled", rule.onAllNodes(hasText("Add band") and hasClickAction()).fetchSemanticsNodes().isNotEmpty())
-        // the warning table: no column headers with no rows
-        set { it.copy(screen = Screen.SETTINGS, sheet = com.soundstage.dsp.state.Sheet.SYSTEM_CHECK, warnings = emptyMap()) }
-        assertTrue(shows("No warning shown yet.") && !shows("Overridden"))
+        // the warning table (Settings, Head unit, Advanced; DESIGN.md 10.35): no column headers with no rows
+        set { it.copy(screen = Screen.SETTINGS, warnings = emptyMap()) }; c.setAdvanced(com.soundstage.dsp.state.Adv.HEAD_UNIT, true); rule.waitForIdle()
+        assertTrue(shows("No warning shown yet") && !shows("Overridden"))
     }
 
     @Test fun `STATE-36 unsent band edits have one counted status`() {

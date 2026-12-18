@@ -162,14 +162,14 @@ class GlassTest {
         }
     }
 
-    /** DESIGN.md 10.29.11: sidebar tiles of 64 × 64 dp or more, 12 dp apart, in one column. */
-    @Test fun `A11Y-02 the sidebar tiles are 64 dp and 12 dp apart`() {
+    /** DESIGN.md 10.29.11, 10.35: sidebar tiles of 64 × 64 dp or more, 24 dp apart, in one column. */
+    @Test fun `A11Y-02 the sidebar tiles are 64 dp and 24 dp apart`() {
         start()
         val d = rule.density.density
         val tiles = Screen.entries.map { sc -> rule.onAllNodes(hasContentDescription(sc.title) and androidx.compose.ui.test.hasClickAction() and
             androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected)).fetchSemanticsNodes().single().boundsInRoot }
         tiles.forEach { assertTrue("64 × 64: ${it.width / d} × ${it.height / d}", it.width / d >= 63.5f && it.height / d >= 63.5f) }
-        tiles.zipWithNext { a, b -> assertEquals("12 dp apart", 12f, (b.top - a.bottom) / d, 0.6f) }
+        tiles.zipWithNext { a, b -> assertEquals("24 dp apart", 24f, (b.top - a.bottom) / d, 0.6f) }
         assertEquals("one column", 1, tiles.map { Math.round(it.left) }.toSet().size)
     }
 
@@ -229,7 +229,7 @@ class GlassTest {
             "Loudness amount", "Flat at head-unit volume up", "Bass enhance", "Road-noise compensation", "Stock speed volume up", "Night compressor", "Limiter",
             "Media gain correction", "Fade up", "Balance up", "Listening seat", "Head-unit output up", "Left side delay", "Capacitor up",
             "Amplifier:", "Car protocol", "Exact filters", "Read again", "System check:", "Appearance", "Driver side", "=Motion", "Cabin light", "Contrast",
-            "Text spacing", "Notification", "Reset tone", "Reset balance and fade", "Reset display settings")
+            "Text spacing", "Notifications", "Reset tone", "Reset balance and fade", "Reset display settings")
         fun found(n: String): Boolean = if (n.startsWith("=")) rule.onAllNodes(hasContentDescription(n.drop(1)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             else named(n).isNotEmpty() || rule.onAllNodesWithText(n, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         val where = controls.associateWith { ArrayList<Screen>() }

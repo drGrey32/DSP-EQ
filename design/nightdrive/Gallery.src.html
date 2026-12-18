@@ -127,12 +127,14 @@
         </div>
       </section>
       <section class="gc">
-        <div class="cap">Graph well: hairline edge, direct labels on a well plate, Live, a handle (selected) and an unconfirmed handle</div>
+        <div class="cap">Graph well: hairline edge, direct labels on a well plate, Live, a handle (selected), an unconfirmed handle and the road-noise line (fine dashes, 10.35)</div>
         <div class="well" style="height:150px">
           <div class="hstack" style="position:absolute;right:12px;top:8px"><span class="live"><i></i>Live</span></div>
           <button class="node sel" role="slider" aria-label="Band 2" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="140" aria-valuetext="140&nbsp;Hz, −3.0&nbsp;dB" style="left:30%;top:60%"><span class="dot" style="--bc:var(--b2);--bco:var(--b2-off)">2</span></button>
           <button class="node" role="slider" aria-label="Band 4, not confirmed" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="3500" aria-valuetext="3500&nbsp;Hz, not confirmed" style="left:62%;top:55%"><span class="dot" style="--bc:var(--b4);--bco:var(--b4-off)">4</span><svg class="nbadge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg></button>
           <div class="dl" style="top:40%" aria-hidden="true">Total</div><div class="dl sec" style="top:75%" aria-hidden="true">Sound chip</div>
+          <svg viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><path class="l-road" d="M0 60 L120 60 C220 62 260 90 330 98 L420 100" vector-effect="non-scaling-stroke"></path></svg>
+          <div class="dl sec road num" style="top:8%" aria-hidden="true"><svg class="rkey" viewBox="0 0 24 8"><path class="l-road" d="M0 4H24"></path></svg>Road noise +4.1&nbsp;dB below 120&nbsp;Hz</div>
         </div>
       </section>
       <section class="gc">

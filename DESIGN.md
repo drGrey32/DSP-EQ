@@ -974,8 +974,8 @@ change (≤ 100 ms) and to the final frame (≤ 1 s): **Not measured**. It needs
 
 **Warning list (STATE-50, revision 11).** The app keeps three counts for each warning ID, on the head unit only:
 **shown** (the warning appeared), **accepted** (the user did what it asked, or changed the setting) and **overridden**
-(the user went on). The counts are stored locally and never sent (the app has no network permission). Car setup > System
-check shows them in the table "Warning counts". `Controller.warningShown(id)`, `warningAccepted(id)` and
+(the user went on). The counts are stored locally and never sent (the app has no network permission). Settings > Head
+unit > Advanced shows them in the table "Warning counts" (since 10.35; before, the System check sheet). `Controller.warningShown(id)`, `warningAccepted(id)` and
 `warningOverridden(id)` write them; W01, W02, W03 and W24 are wired in the controller, and the screens call the others
 once per appearance. This replaces the earlier deviation "not logged". The share of overridden warnings per release is
 for the owner to read; no rate is invented here.
@@ -1482,6 +1482,7 @@ app does not draw them.
 | Runtime permission dialogs | Microphone, location, notifications | `ActivityResultContracts.RequestPermission` |
 | Foreground-service notification and its channel "Sound settings" | While the service runs (10.11) | Android notification channel |
 | Android settings pages | "Open app settings", "Open sound settings", "Open notification settings" | `ACTION_APPLICATION_DETAILS_SETTINGS`, `ACTION_SOUND_SETTINGS`, `ACTION_CHANNEL_NOTIFICATION_SETTINGS` |
+| Plain tooltip (Material 3 `TooltipBox`, `PlainTooltip`) | The name of a sidebar tile on a long press; colours from the tokens `--float` and `--text-1` | `androidx.compose.material3` |
 | FYT status bar (67 dp) and dock (93 dp) | Around the app area on the head unit; drawn in the prototype frame only, with generic icons and placeholder tiles (10.28) | Head-unit system UI, not drawn by the app |
 
 The QR code that the app shows for a preset is drawn by the app (`Qr.kt`) in its own dialog, not by a system component.
@@ -1934,7 +1935,7 @@ scrolls as one, except EQ, which does not scroll up to font size 1.3 (10.28).
 | Segmented control | A capsule track `--s2`; the selected item is a thumb (`--sel-fill`, radius round, `--shadow-1` in Day, the 1 px ring in Night) that slides to the new item on the spring; labels 15–18 sp weight 560 |
 | Button | Capsule (radius round), 48 dp. Primary: `--accent-fill`, `--on-accent`, weight 700, at most one per view. Secondary: `--s2` fill, `--text-1`. Destructive: `--s2` fill, `--danger` text. Plain (text) button: `--accent` text, no fill. Pressed: one fill step darker and scale 0.97 (two cues, SURF-30) |
 | Pop-up button | A capsule with the current value and an up-down chevron; opens a menu (filter type, spectrum source, amplifier type) |
-| Menu | A floating plate `--float`, radius 24, ring and `--shadow-1`; rows 48 dp with a leading check on the chosen item; it grows from its button (scale 0.92 → 1 and fade, spring) |
+| Menu | A floating plate `--float`, radius 24, ring and `--shadow-1`; rows 48 dp with a leading check on the chosen item; it grows from its button (scale 0.94 → 1 and fade, spring) |
 | Sheet | iPadOS page sheet: a plate 720 dp × font size wide (at most the content width), from 24 dp under the top of the app area to the bottom, radius 28 at the top corners, `--s1` solid, `--shadow-2`; scrim 0.35. Its own bar: "Close" (plain button) at the left, the title in the middle (18 sp, weight 700), the sheet's primary at the right. It slides up from the bottom on the spring. Used by Auto-tune, System check, Volume check |
 | Alert | The risk and number dialogs of 10.10 stay as centred alerts (radius 28); they scale from 1.08 to 1 and fade in on the spring |
 | Status | The OK / caution / danger / wait marks stay (COL-24); only exceptions have a mark (CALM-31) |
@@ -1955,23 +1956,27 @@ No component of Night drive outside this table is used on a new page; the galler
   Save a copy) and one with "Delete preset" (destructive). No "N presets, in the order added" line and no reason line under a
   button that is off.
 - **Sound.** Column 1: Volume (Amp volume stepper; Volume offset row with the value and a chevron to Android's sound
-  settings; Volume check row that opens its sheet; Advanced: the Android media stream and head-unit volume rows), Tone (Bass,
-  Mid, Treble steppers; "Reset" in the header). Column 2: Loudness (Off | Sound chip | App; Amount, only with App; Advanced:
-  Flat above head-unit volume), Bass enhance (switch; Gain and Frequency only while on), Road noise (switch; Boost amount and
-  Maximum boost only while on; Advanced: stock speed volume and the live value with Hold), Media effects under an Advanced
-  row of its own section.
+  settings; Volume check row that opens its sheet; "Mute button fades and pauses" switch with Fade time while on (10.35);
+  Advanced: the Android media stream and head-unit volume rows), Tone (Bass, Mid, Treble steppers; "Reset" in the header),
+  Bass enhance (switch; Gain and Frequency only while on; beside Tone since 10.35). Column 2: Loudness (Off | Sound chip |
+  App; Amount, only with App; Advanced: Flat above head-unit volume), Road noise (switch; Boost amount, Maximum boost and
+  "Measure road noise" only while on; Advanced: stock speed volume and the live value with Hold), Media effects under an
+  Advanced row of its own section.
 - **Speakers.** Left: the car drawing, **front at the top** (the 10.x drawing turned 90° clockwise: the driver on the left
   for left-hand drive), as tall as the page; the sound image point can be dragged to set balance and fade (an accelerator on
-  top of the steppers, NAV-19). No key and no "Drawing, not a measurement" line under it. Right: Balance and fade (Fade:
-  "Front 3", "Centre", "Rear 3"; Balance: "Left 2", "Centre", "Right 2"; "Reset" in the header), Time alignment (Listening seat
-  Driver | Both; Left and Right distance steppers in cm; Advanced: the Left side and Right side delays in ms; 10.32), High-pass
-  (Head-unit output), Speakers (one row a speaker place with its model and a chevron; Advanced: the passive filter). One
-  footer under the Speakers section while the models are the examples: "Example models: tap a speaker to set yours."
-- **Settings.** Column 1: Car (Amplifier: a pop-up button Built-in / Harman Kardon / Other; Car protocol), Head unit (Start
-  after ACC on, Connection, Exact filters switch, "Read again"; Advanced: sound chip, direct chip access, media effects,
-  media spectrum, microphone). Column 2: System check (one row with its state, opens the sheet), Display (Appearance
-  Automatic | Night | Day; Driver side; Motion System | Reduced | Off; Cabin light Follows music | Still; Contrast; Text
-  spacing), Notifications.
+  top of the steppers, NAV-19). No key and no "Drawing, not a measurement" line under it. Right, in 2 columns (10.35):
+  column 1 Balance and fade (Fade: "Front 3", "Centre", "Rear 3"; Balance: "Left 2", "Centre", "Right 2"; "Reset" in the
+  header) and Time alignment (Listening seat Driver | Both; Left and Right distance steppers in cm; Advanced: the Left side
+  and Right side delays in ms; 10.32); column 2 Installed speakers (one row a speaker place with its model and a chevron;
+  Advanced: the passive filter; the footer "Example models: tap a speaker to set yours." while the models are the
+  examples), High-pass (Head-unit output) and Sub output (not with the HK amp).
+- **Settings** (13 rows with Advanced closed, NAV-58; 10.35). Column 1: Car (Amplifier: a pop-up button Built-in /
+  Harman Kardon / Other, with "Choose the amplifier" only when none is found; System check: one row with its state, opens
+  the sheet), Head unit (Start after ACC on; Exact filters switch; Notifications with its reason and the Android request;
+  Advanced: Connection, Car protocol, "Read again", sound chip, direct chip access, media effects, media spectrum,
+  microphone, the chip registers and the warning counts of STATE-50). Column 2: Display ("Reset" in the header, with Undo;
+  Appearance Automatic | Night | Day; Driver side; Motion System | Reduced | Off; Cabin light Follows music | Still;
+  Contrast; Text spacing; the segmented controls at the 18 sp body size), About.
 - **Start view.** Unchanged in content; the rows are one inset grouped section and the buttons capsules.
 
 #### 10.29.6 Motion (replaces 10.7 where they differ)
@@ -2052,6 +2057,11 @@ wide (8 dp from the edges); each tile is 64 × 64 dp with a 28 dp icon (stroke 1
 5 × 64 + 4 × 12 = 368 dp, inside the 624 dp column with room at every font size). The current tile keeps `--sel-fill` and
 the accent icon; radius 18 (concentric in the 28 dp column: 28 − 8 = 20, the nearest token 18). Replaces the 72 / 56 / 24 dp
 values of 10.29.10.
+
+**Changed 2026-12-17 (10.35):** the icons are 32 dp (stroke 1.75) and the tiles 24 dp apart (5 × 64 + 4 × 24 = 416 dp).
+Owner: "Make the sidebar icons slightly bigger and more spaced apart". Deviation from ICON-06 (Android icon sizes 20, 24,
+40, 48): 32 dp is the owner's size between 24 and 40, only for the 5 sidebar icons; the stroke stays 1.75 (ICON-03, one
+recipe for the sidebar set).
 
 ### 10.30 Microphone check and calibration from a reference microphone (2026-12-16)
 
@@ -2190,6 +2200,57 @@ distorts read as clipping.
   exact than before.
 - The prototype has 3 faults for the states: "Volume: slow distortion", "Volume: microphone overloads", "Volume: too
   noisy". The sheet body keeps the height of each part (no part shrinks over the next).
+
+### 10.35 Road-noise measurement, road-noise line, mute fade, a page check (2026-12-17)
+
+Owner: "Build it there. When road noise is active, I want to see its live eq curve change on the eq page. Overlay the
+frequency range and gains its adding. Make it a fine- dashed line so it is distinguishable but not distracting. Also
+implement the mute fade with adjustable fade time (0s-1s). Check all pages except EQ page. [...] Make the sidebar icons
+slightly bigger and more spaced apart".
+
+- **Measure road noise** (Sound, Road noise, a row with its state; opens a page sheet like the volume check). The app
+  records the cabin noise with the USB microphone at 30, 50, 70, 90 and 110 km/h. It records a speed by itself when the
+  GPS speed stays within 3 km/h of it for 10 s; it plays nothing, and the driver does not touch the screen. Each row
+  shows the bass noise (20–200 Hz, the band that the boost acts on) compared with 30 km/h; before a run the rows have no
+  value (TELL-48), while a speed records the row says "Recording, 6 s left". With 3 or more speeds the sheet fits the
+  rise per doubling of speed (least squares on log2 of speed) and gives the boost amount that puts back half of it
+  (0.5 dB per dB, ACOUSTICS.md §7): amount = 0.5 × rise ÷ 6.02 dB × 100 %, rounded to 10 %, 0 to 100 %. "Set boost to
+  60%" sets Boost amount, with Undo; the Boost amount row then shows "Measured 17 Dec" (the age of a held value). The
+  result says that it is for one road ("Measured on one road. A rougher road is louder."). The measurement goes on when
+  the sheet closes; the row on Sound says "Measuring". It needs the microphone and the location; each refusal shows at
+  its cause in the sheet.
+- **Road-noise line on the EQ graph.** While road noise adds 0.5 dB or more and the EQ is not bypassed, the graph shows
+  the low shelf that the app adds (120 Hz, Q 0.7, the live gain) as a fine dashed line (1.5 px, dashes 3 and 3,
+  `--text-2`) from 0 dB, drawn only where it adds 0.1 dB or more, so the line shows the range. The label "Road noise
+  +4.1 dB below 120 Hz", with a short dashed sample, sits under the +12 dB line at the left, where the curves seldom go.
+  The Total curve does not include it (it does not move while the owner edits; AUDIT.md). The graph's spoken summary
+  adds "Road noise adds +4.1 dB below 120 Hz at 62 km/h." The line follows the speed like the Sound page value; no band
+  colour (those name bands).
+- **Mute button fades and pauses** (Sound, Volume, a switch; Fade time 0.0 to 1.0 s in 0.1 s steps while on, default
+  0.3 s). The steering-wheel Mute button fades the sound out over the fade time and pauses the source; a second press
+  plays and fades in. 0 s is an instant cut. The way: MUTE_FADE.md §2 (the head unit opens the app's key entry on the
+  Custom key; the service ramps the chip volume registers, holds silence with cmd 92 and pauses with main cmd 133). On
+  turning it on, the app sets itself as the head unit's custom application (main cmd 185) and puts back the earlier one
+  when turned off. One line under the group while on: "In the steering-wheel settings, learn the Mute button again as
+  Custom." (a step that the app cannot do). Nothing happens during a call or with the reverse camera.
+- **Sidebar.** Icons 32 dp, tiles 24 dp apart (10.29.11).
+- **Page check** (HighBar 19.0.0 audit pack, all rules, Presets, Sound, Speakers, Settings, System check and Volume check;
+  `highbar-audits/2026-12-17-pages.md`). Changes:
+  - Sound: Bass enhance moved beside Tone; the Road noise rows stay in the first view at font size 1.25 (LAYOUT-05).
+  - Speakers: the right side in 2 columns; labels stay near their values and the speaker models show in the first view;
+    the section is "Installed speakers" (not the page title again) (LAYOUT-05, LAYOUT-17, DATA-10).
+  - Settings: 13 rows: Connection, Car protocol and "Read again" under Head unit, Advanced; System check in Car;
+    Notifications in Head unit; the warning counts move from the System check sheet to Head unit, Advanced (NAV-58,
+    CALM-01). The Amplifier line "Found by the system check" goes (it contradicted "Not run"; DATA-08). The Display
+    segmented controls use the body size (TYPE-11). Display "Reset" has Undo (STATE-07).
+  - Presets: the preset in use has no Load row ("In use" says it; Revert stays in the EQ title menu; NAV-07, TELL-84); the
+    curves line up in one column (a fixed trailing slot).
+  - Text actions: on = accent at weight 560, off = `--text-3` at 450, so they differ in grayscale (TELL-84).
+  - Advanced opens at once and fades in (opacity, 200 ms); no height animation (MOT-17). Menus grow from 0.94 (MOT-05).
+  - Volume check rows have no value before a run (TELL-48). Path texts ("Settings, then Car, then Amplifier") go; the
+    row or a button opens the place (COPY-30).
+- **Not checked:** the app on the head unit, TalkBack, a keyboard, 200 % text and forced colours (A11Y-29, A11Y-12); the
+  blind comparison of TELL-96; a GPS run and the microphone on the road; the Mute key entry latency (MUTE_FADE.md §4).
 
 ## 11. Design record
 
@@ -2388,3 +2449,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-17 | Time alignment with no stock app: the seat choice turns the chip surround stage on or off; the switch is removed; the app turns the stage on again when the head unit turns it off; delays are one a side (10.32). App 0.3.2 | STATE-51, TELL-67, COPY-61 | Owner: "I dont want to open the stock eq app anymore. Put whatever it need to function on soundstage app" |
 | 2026-12-17 | Road noise with the app closed: the service holds the location type; "Allow all the time" from the Road noise caution; the spectrum Hold is removed from the EQ graph (10.33). App 0.3.3 | NAV-26, PLAT-26, TELL-67 | Owner: "fix the background GPS and remove the hold button" |
 | 2026-12-17 | A more accurate volume check: 2 tones (63 Hz and the largest EQ boost) at −1 dBFS, 8 volumes, 3 recordings averaged, the background noise taken off, the microphone overload and a slow rise said as such (10.34). App 0.3.4 | TELL-67, DATA-13, PSY-56 | Owner: "yes, make it more accurate, design first. fyi, i will be using the mic i got" |
+| 2026-12-17 | Road-noise measurement sheet (5 speeds, fit of the boost amount, Undo); the road-noise shelf as a fine dashed line on the EQ graph; Mute button fade and pause with Fade time 0–1 s; sidebar icons 32 dp, 24 dp apart (ICON-06 deviation); page check of Presets, Sound, Speakers, Settings with 16 changes (10.35). App 0.3.5 | ICON-06, NAV-58, LAYOUT-05, MOT-17, TELL-48, TELL-84, STATE-07, CALM-01, COPY-30, DATA-08, DATA-10, TYPE-11, PLAT-33 | Owner: "Build it there. When road noise is active, I want to see its live eq curve change on the eq page [...] implement the mute fade with adjustable fade time (0s-1s). Check all pages except EQ page [...] Make the sidebar icons slightly bigger and more spaced apart" |

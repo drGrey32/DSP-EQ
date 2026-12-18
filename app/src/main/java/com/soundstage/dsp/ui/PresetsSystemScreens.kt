@@ -113,7 +113,9 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                                 // a read-only preset has a lock, not a word (DESIGN.md 10.29.7)
                                 if (pr.readOnly) Box(Modifier.semantics { contentDescription = "Read-only" }) { Icon(Ic.lock, p.text2, 20.dp) }
                             }
-                            presetRowState(pr, s).takeIf { it.isNotEmpty() }?.let { Txt(it, T.cap, p.text2, maxLines = 1) }
+                            // the state in a slot of a fixed minimum width, so the small curves line up in one column (DESIGN.md 10.35)
+                            Box(Modifier.widthIn(min = PRESET_STATE_W * fsk()), contentAlignment = Alignment.CenterEnd) {
+                                presetRowState(pr, s).takeIf { it.isNotEmpty() }?.let { Txt(it, T.cap, p.text2, maxLines = 1) } }
                             Canvas(Modifier.width(120.dp / fsk()).height(36.dp)) {
                                 val path = Path()
                                 (0..90).forEach { k -> val f = 20 * 1000.0.pow(k / 90.0); val x = (log10(f / 20) / 3).toFloat() * size.width
@@ -135,8 +137,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             // the name once, in the heading (LAYOUT-13); the full name for a screen reader (LAYOUT-06)
             Txt(sel.name.ifBlank { "this preset" }, T.head, maxLines = 3, modifier = Modifier.padding(start = S.group).semantics { heading() })
             Section {
-                // for the preset in use the first action is Revert to saved, off when nothing changed (NAV-43)
-                ActionRow(if (inUse) "Revert to saved" else "Load", enabled = !inUse || s.dirty) { if (inUse) c.revert() else c.requestLoad(sel.id) }
+                // the preset in use has no Load row: "In use" says it, and Revert is in the EQ title menu (DESIGN.md 10.35, NAV-07)
+                if (!inUse) ActionRow("Load") { c.requestLoad(sel.id) }
                 ActionRow(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id) { c.loadToB(sel.id) }
                 ActionRow("Rename…", enabled = !sel.readOnly, name = "Rename preset") { c.dialog(Dialog.Rename(sel.id, sel.name)) }
                 ActionRow("Share") { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it, changed = sel.id == s.activeId && s.dirty)) } }
@@ -151,6 +153,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     }
 }
 
+/** The minimum width of the state slot of a preset row ("In use", "On B"), times the font size (design `.prow`). */
+val PRESET_STATE_W = 64.dp
 /** From this many presets on, a search field is above the list (NAV-31). */
 const val PRESET_SEARCH_FROM = 8
 /** The state of a preset row: "In use", "Edited" and "On B" (J3); a read-only preset has its lock. */
@@ -159,8 +163,9 @@ fun presetRowState(pr: com.soundstage.dsp.data.Preset, s: UiState): String = lis
     if (pr.id == s.bId) "On B" else null).joinToString(", ")
 
 /**
- * Settings (DESIGN.md 10.29.5): two columns of sections that scroll as one. Column 1: Car and Head unit. Column 2: System check
- * (a sheet), Display and Notifications. The display settings change no sound: on when the link is lost.
+ * Settings (DESIGN.md 10.29.5, 10.35): two columns of sections that scroll as one, 13 rows with Advanced closed (NAV-58).
+ * Column 1: Car (Amplifier, System check) and Head unit. Column 2: Display and About. The display settings change no sound:
+ * on when the link is lost.
  */
 @Composable
 fun ColumnScope.SettingsScreen(c: Controller, s: UiState, host: Host) {
@@ -168,9 +173,9 @@ fun ColumnScope.SettingsScreen(c: Controller, s: UiState, host: Host) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.settingsScroll)) {
         if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { CarSection(c, s); HeadUnitSection(c, s, host) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { DisplaySection(c, s); AboutSection() }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-            CarSection(c, s); HeadUnitSection(c, s, host); SystemCheckRow(c, s); DisplaySection(c, s); NotificationSection(s, host); AboutSection()
+            CarSection(c, s); HeadUnitSection(c, s, host); DisplaySection(c, s); AboutSection()
         }
     }
 }
@@ -179,19 +184,30 @@ fun ColumnScope.SettingsScreen(c: Controller, s: UiState, host: Host) {
 val AMP_KEYS = listOf("hu", "hk", "ext")
 val AMP_LABELS = listOf("Built-in", "Harman Kardon", "Other")
 
+/**
+ * Car (DESIGN.md 10.35): the amplifier (a pop-up button; "Choose the amplifier" only while none is chosen or found) and the
+ * system check (one row with its state; it opens the sheet).
+ */
 @Composable
 private fun CarSection(c: Controller, s: UiState) {
-    val proto = s.checks.firstOrNull { it.label == "Car protocol" }
+    val state = systemCheckState(s)
+    val attention = !s.acousticRunning && s.acoustic.any { it.mark == Mark.CAUTION || it.mark == Mark.DANGER }
     Section("Car") {
-        GroupRow("Amplifier", sub = if (s.ampFound) "Found by the system check" else if (s.ampShown == null) "Choose the amplifier" else null) {
+        GroupRow("Amplifier", sub = if (s.ampShown == null) "Choose the amplifier" else null) {
             PopupButton("Amplifier", AMP_LABELS, AMP_KEYS.indexOf(s.ampShown), { c.setAmp(AMP_KEYS[it]) }, Modifier.width(popupWidth(AMP_LABELS))) }
-        GroupRow("Car protocol") { if (proto != null) StateText(proto.mark, proto.value, large = true) else Txt("Not read", T.label, LocalPal.current.muted) }
+        // a result that needs attention has its mark and word (COL-24); any other state is plain (CALM-31)
+        GroupRow("System check", value = if (attention) null else state, chevron = true, name = "System check: $state",
+            onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.SYSTEM_CHECK) }) { if (attention) StateText(Mark.CAUTION, state) }
     }
 }
 
-/** The head-unit rows shown first; the others are under Advanced (DESIGN.md 10.29.5). */
-private val HU_MAIN = setOf(Controller.ROW_ACC, "Head-unit service", "Car protocol")
+/** The head-unit readouts under Advanced, in this order (DESIGN.md 10.35); the others follow them. */
+private val HU_FIRST = listOf("Head-unit service", "Car protocol")
 
+/**
+ * Head unit (DESIGN.md 10.29.5, 10.35): Start after ACC on, Exact filters and Notifications; Advanced: Connection, Car
+ * protocol, Read again, the other readouts, the chip registers and the warning counts (STATE-50).
+ */
 @Composable
 private fun HeadUnitSection(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
@@ -201,13 +217,17 @@ private fun HeadUnitSection(c: Controller, s: UiState, host: Host) {
         // the loading line only after 500 ms (STATE-03)
         if (delayedLoading(s.checks.isEmpty())) Box(Modifier.padding(horizontal = S.group, vertical = S.inset)) { Status(Mark.WAIT, "Reading the head unit") }
         s.checks.firstOrNull { it.label == Controller.ROW_ACC }?.let { row(it) }
-        s.checks.firstOrNull { it.label == "Head-unit service" }?.let { row(it, "Connection") }
         SwitchRow("Exact filters", s.exact && s.chipWritable, enabled = s.chipWritable) { c.setExact(it) }
-        // "Read again": this section reads, direct chip access included (J9); the system check measures (audit N12)
-        ActionRow("Read again") { c.readAgain() }
+        NotificationRow(s, host)
         Advanced("Head unit", s.advOpen(Adv.HEAD_UNIT), { c.setAdvanced(Adv.HEAD_UNIT, it) }) {
-            s.checks.filter { it.label !in HU_MAIN }.forEach { row(it) }
+            s.checks.firstOrNull { it.label == "Head-unit service" }?.let { row(it, "Connection") }
+            s.checks.firstOrNull { it.label == "Car protocol" }?.let { row(it) } ?: GroupRow("Car protocol", value = "Not read")
+            // "Read again": this section reads, direct chip access included (J9); the system check measures (audit N12)
+            ActionRow("Read again") { c.readAgain() }
+            s.checks.filter { it.label != Controller.ROW_ACC && it.label !in HU_FIRST }.forEach { row(it) }
             RegisterRows(c, s, host)
+            // how often each warning was shown, accepted and overridden: diagnostics, not a step of the system check (CALM-01, STATE-50)
+            WarningCounts(s.warnings)
         }
     }
 }
@@ -219,18 +239,17 @@ fun systemCheckState(s: UiState): String = when {
     else -> { val n = s.acoustic.count { it.mark == Mark.CAUTION || it.mark == Mark.DANGER }; if (n == 0) "No problem found" else "$n to check" }
 }
 
-@Composable
-private fun SystemCheckRow(c: Controller, s: UiState) {
-    Section("System check") { GroupRow("Results", value = systemCheckState(s), chevron = true, name = "System check: ${systemCheckState(s)}", onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.SYSTEM_CHECK) }) }
-}
-
-/** The display settings and their defaults (one "Reset" for the section, DESIGN.md 10.29.7). */
+/**
+ * The display settings and their defaults (one "Reset" for the section, with Undo; DESIGN.md 10.29.7, 10.35). The segmented
+ * controls have the 18 sp body size (TYPE-11).
+ */
 @Composable
 private fun DisplaySection(c: Controller, s: UiState) = CompositionLocalProvider(LocalHold provides null) {
     val motions = listOf("system", "reduced", "off")
     val changed = s.theme != ThemeMode.AUTO || s.driverRight || s.motionSetting != "system" || s.cabinStill || s.contrastMore || s.textSpacing != 0
     Section("Display", action = { TextBtn("Reset", enabled = changed, modifier = Modifier.semantics { contentDescription = "Reset display settings" }) {
-        listOf("theme", "side", "motion", "cabin", "contrast", "spacing").forEach { c.resetSetting(it) } } }) {
+        // one Reset for the 6 values, with Undo (STATE-07)
+        c.resetDisplay() } }) {
         GroupRow("Appearance") { Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Appearance") }
         GroupRow("Driver side") { Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
         // reduced motion in the app, apart from Android's setting (MOT-08); Off stops every animation (MOT-09)
@@ -254,24 +273,31 @@ private fun AboutSection() = Section("About") { GroupRow("Version", value = APP_
 /** The text spacing steps (A11Y-35). */
 val TEXT_SPACING = listOf("Normal", "Wider", "Widest")
 
-/** The notification is asked for here, from the row that names it, with its reason (PLAT-26, NAV-26); then set in Android (CALM-20). */
+/**
+ * The notification row (Settings, Head unit): asked for here, from the row that names it, with its reason (PLAT-26, NAV-26);
+ * then set in Android (CALM-20).
+ */
 @Composable
-private fun NotificationSection(s: UiState, host: Host) = CompositionLocalProvider(LocalHold provides null) {
-    Section("Notifications") {
-        GroupRow("Notification", sub = if (s.notif == "allowed") null else (if (s.notif.startsWith("refused")) "Refused. " else "") + "Shows that the app keeps your preset on the head unit.") {
-            when (s.notif) {
-                "allowed" -> Pill("Open notification settings") { host.openNotificationSettings() }
-                "refused" -> Pill("Ask again") { host.askNotificationPermission() }
-                "refused2" -> Pill("Open app settings") { host.openAppSettings() }
-                else -> Pill("Allow notification") { host.askNotificationPermission() }
-            }
+private fun NotificationRow(s: UiState, host: Host) = CompositionLocalProvider(LocalHold provides null) {
+    GroupRow("Notifications", sub = (if (s.notif.startsWith("refused")) "Refused. " else "") + "Shows that the app keeps your preset on the head unit.") {
+        when (s.notif) {
+            "allowed" -> Pill("Open notification settings") { host.openNotificationSettings() }
+            "refused" -> Pill("Ask again") { host.askNotificationPermission() }
+            "refused2" -> Pill("Open app settings") { host.openAppSettings() }
+            else -> Pill("Allow notification") { host.askNotificationPermission() }
         }
     }
 }
 
 /**
- * The system check in its page sheet (DESIGN.md 10.29.4): the 8 checks and their results, the end of a run with one next step
- * (STATE-20), and the warning counts (STATE-50). The run is the sheet's primary.
+ * The value a check row of the system check shows: none before the check runs (TELL-48); the running row and the done or
+ * failed rows show theirs.
+ */
+fun checkRowValue(r: com.soundstage.dsp.state.CheckRow): String? = if (r.mark == Mark.NONE && (r.value.isEmpty() || r.value == "Not checked")) null else r.value
+
+/**
+ * The system check in its page sheet (DESIGN.md 10.29.4): the 8 checks and their results and the end of a run with one next
+ * step (STATE-20). The run is the sheet's primary. The warning counts are in Settings, Head unit, Advanced (10.35).
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -300,7 +326,7 @@ fun ColumnScope.SystemCheckSheet(c: Controller, s: UiState, @Suppress("UNUSED_PA
         }
         // the same names as the run uses (second review N2-9)
         val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "Harman Kardon (HK) amp fade" else "Head-unit fade", "Head-unit sub output", "Step size of the HK amp", "Volume chain",
-            "Effects on CarPlay and Android Auto", "Delay calibration", "Equalizer model check").map { com.soundstage.dsp.state.CheckRow(it, "Not checked", Mark.NONE) } }
+            "Effects on CarPlay and Android Auto", "Delay calibration", "Equalizer model check").map { com.soundstage.dsp.state.CheckRow(it, "", Mark.NONE) } }
         CountShown(c, "W30", rows.any { it.mark == Mark.CAUTION || it.mark == Mark.DANGER })
         Section("Checks") {
             rows.forEachIndexed { i, r -> ListRow(minHeight = S.rowOne) {
@@ -309,11 +335,9 @@ fun ColumnScope.SystemCheckSheet(c: Controller, s: UiState, @Suppress("UNUSED_PA
                     // the volume chain row opens the volume check when the chain clips (J7)
                     if (r.value.endsWith("in Processing") || r.value.endsWith("in Loudness") || (r.label == "Volume chain" && r.mark == Mark.CAUTION))
                         Box(Modifier.padding(top = S.tight)) { Pill("Open volume check") { c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK) } } }
-                // a pass is plain text; only a result that needs attention has its mark (CALM-31)
-                StateText(r.mark, r.value) } }
+                // a pass is plain text; only a result that needs attention has its mark (CALM-31); no value before it runs (TELL-48)
+                checkRowValue(r)?.let { StateText(r.mark, it) } } }
         }
-        // how often each warning was shown, accepted and overridden, kept on this head unit only (STATE-50)
-        WarningCounts(s.warnings)
     }
 }
 
@@ -405,19 +429,17 @@ private val WARNING_NAMES = mapOf(
     "W28" to "Surround off", "W29" to "Start view", "W30" to "System check results")
 
 /**
- * The warning counts (STATE-50): per warning, how often it was shown, accepted (the owner changed the setting) and overridden
- * (the owner went on). Kept on this head unit; the app has no network.
+ * The warning counts (STATE-50), rows of Settings, Head unit, Advanced (DESIGN.md 10.35): per warning, how often it was shown,
+ * accepted (the owner changed the setting) and overridden (the owner went on). Kept on this head unit; the app has no network.
  */
 @Composable
 private fun WarningCounts(w: Map<String, com.soundstage.dsp.state.WarnCount>) {
     val shown = w.filterValues { it.shown > 0 }.toSortedMap()
     @Composable fun row(a: String, b: String, c2: String, d: String, st: androidx.compose.ui.text.TextStyle) = ListRow(gap = S.inset) {
         Txt(a, st, modifier = Modifier.weight(1f)); listOf(b, c2, d).forEach { v -> Txt(v, st.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), modifier = Modifier.width(104.dp * fsk()), cut = false) } }
-    Section("Warning counts") {
-        if (shown.isEmpty()) GroupRow("No warning shown yet.")
-        else { row("Warning", "Shown", "Accepted", "Overridden", T.capMedium)
-            shown.forEach { (id, n) -> row("$id ${WARNING_NAMES[id] ?: ""}".trim(), "${n.shown}", "${n.accepted}", "${n.overridden}", T.label) } }
-    }
+    if (shown.isEmpty()) GroupRow("Warning counts", value = "No warning shown yet")
+    else { row("Warning", "Shown", "Accepted", "Overridden", T.capMedium)
+        shown.forEach { (id, n) -> row("$id ${WARNING_NAMES[id] ?: ""}".trim(), "${n.shown}", "${n.accepted}", "${n.overridden}", T.label) } }
 }
 
 /** Scrolls a list so item [i] is in view: 250 ms ease-in-out, or at once with reduced motion (MOT-30). */

@@ -418,7 +418,8 @@ class Hb19FixesTest {
         assertEquals(c2 - c1, c3 - c2, 2f)
     }
     @Test fun `J9 Read again also checks direct chip access`() {
-        start { it.copy(screen = Screen.SETTINGS) }
+        // Read again is under Head unit, Advanced since DESIGN.md 10.35 (NAV-58)
+        start { it.copy(screen = Screen.SETTINGS, advanced = setOf(com.soundstage.dsp.state.Adv.HEAD_UNIT)) }
         tap("Read again"); assertTrue("the probe runs or ran", s.probing || s.checks.isNotEmpty())
     }
     @Test fun `ICON-06 an icon in a pill is 20 dp, 8 dp from its word`() {

@@ -48,6 +48,12 @@ object Syu {
     const val CMD_VOL_OFFSET = 52      // 0..100
     const val CMD_SPEED_VOL = 57
     const val CMD_APP_MUTE = 92        // [on, id]; always send [0, id] on exit and on errors
+    // main module (0), docs/MUTE_FADE.md: cmd 133 [code] goes through the head unit's per-source key router (126 play,
+    // 127 pause); cmd 185 [package] sets "Control custom application", which the wheel key learned as Custom (633) opens
+    const val MAIN_CMD_KEY = 133
+    const val MAIN_CMD_CUSTOM_APP = 185
+    const val KEY_PLAY = 126
+    const val KEY_PAUSE = 127
 
     // sound module updates
     const val UP_CHIP_ID = 1
@@ -75,6 +81,7 @@ object Syu {
     const val UP_SOURCE = 0
     const val UP_STANDBY = 2
     const val UP_REVERSE = 12
+    const val UP_CUSTOM_APP = 185
     const val UP_WAKE = 43
     const val UP_ACC = 50
     const val UP_VOICE = 57
@@ -112,7 +119,7 @@ object Syu {
     val SOUND_UPDATES = intArrayOf(UP_CHIP_ID, UP_VOLUME, UP_MUTE, UP_BAL_FADE, UP_EQ_GAIN, UP_LOUDNESS, UP_EQ_FREQ, UP_EQ_Q,
         UP_SUB_LEVEL, UP_SUB_FILTER, UP_P2B_ON, UP_P2B_GAIN, UP_P2B_FREQ, UP_HPF, UP_SURROUND, UP_DELAY, UP_EQ_MODE,
         UP_SUB_ON, UP_VOL_OFFSET, UP_SPEED_VOL)
-    val MAIN_UPDATES = intArrayOf(UP_SOURCE, UP_STANDBY, UP_REVERSE, UP_WAKE, UP_ACC, UP_VOICE, UP_NAV_VOICE)
+    val MAIN_UPDATES = intArrayOf(UP_SOURCE, UP_STANDBY, UP_REVERSE, UP_WAKE, UP_ACC, UP_VOICE, UP_NAV_VOICE, UP_CUSTOM_APP)
     val CAN_UPDATES = intArrayOf(UP_CAR_ID, UP_HK_PRESENT, UP_HK_VOL, UP_HK_FADE, UP_HK_BAL, UP_HK_BASS, UP_HK_MID, UP_HK_TREBLE)
 }
 
@@ -202,6 +209,15 @@ class SyuClient(private val context: Context) {
         if (mod == null) { synchronized(waiting) { if (waiting.size >= 64) waiting.removeFirst(); waiting.addLast(Triple(module, code, ints.copyOf())) }; return false }
         executor(module).execute {
             try { mod.cmd(code, ints, null, null) } catch (e: Exception) { Log.w(tag, "cmd $module/$code failed", e); main.post { onLost("cmd failed") } }
+        }
+        return true
+    }
+
+    /** A command with text arguments (main cmd 185 takes the package name); same thread and same waiting as [cmd]. */
+    fun cmdStr(module: Int, code: Int, vararg strs: String): Boolean {
+        val mod = modules[module] ?: return false
+        executor(module).execute {
+            try { mod.cmd(code, null, null, arrayOf(*strs)) } catch (e: Exception) { Log.w(tag, "cmd $module/$code failed", e); main.post { onLost("cmd failed") } }
         }
         return true
     }

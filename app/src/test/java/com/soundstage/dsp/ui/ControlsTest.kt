@@ -172,7 +172,7 @@ class ControlsTest {
         val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
         tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
-        tapDesc("Speakers, advanced"); check("Speakers Advanced opens", s.advOpen(com.soundstage.dsp.state.Adv.SPEAKERS))
+        tapDesc("Installed speakers, advanced"); check("Speakers Advanced opens", s.advOpen(com.soundstage.dsp.state.Adv.SPEAKERS))
         tap("Front doors", rule.onAllNodesWithText("Front doors", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         // ---------- Sound

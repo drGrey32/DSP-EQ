@@ -103,7 +103,7 @@ class Hb19LogicTest {
     /** DESIGN.md 10.29.5 names the sections of Settings; the headings are those names, at most 8 words (COPY-52). */
     @Test fun `COPY-52 Settings has the section headings of the spec`() {
         val sys = File("src/main/java/com/soundstage/dsp/ui/PresetsSystemScreens.kt").readText()
-        listOf("Car", "Head unit", "System check", "Display", "Notifications").forEach { h ->
+        listOf("Car", "Head unit", "Display", "About").forEach { h ->
             assertTrue(h, sys.contains("Section(\"$h\"")); assertTrue(h, h.split(" ").size <= 8) }
         listOf("SetGroup(", "Display and driving", "This car").forEach { assertFalse(it, sys.contains(it)) }
     }

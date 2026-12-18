@@ -18,6 +18,8 @@ import com.soundstage.dsp.audio.MicSource
 import com.soundstage.dsp.audio.Rta
 import com.soundstage.dsp.audio.SpectrumFrame
 import com.soundstage.dsp.audio.VolumeMeasure
+import com.soundstage.dsp.audio.RoadMeasure
+import com.soundstage.dsp.dsp.MuteFade
 import com.soundstage.dsp.audio.SpectrumKind
 import com.soundstage.dsp.audio.SpectrumSource
 import com.soundstage.dsp.audio.TestSignal
@@ -58,6 +60,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -93,6 +96,7 @@ class Controller(private val ctx: Context) {
         fx = FxState(loudMode = settings.loudMode, loudAmt = settings.loudAmt, refVol = settings.refVol,
             limiter = settings.limiter, compressor = settings.compressor, exactMedia = settings.exactMedia,
             roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
+        roadMeasAt = settings.roadMeasAt, muteFade = settings.muteFade, muteFadeT = settings.muteFadeT.coerceIn(0, 10),
         amp = settings.ampChoice ?: "hk", ampChoice = settings.ampChoice, pf = loadPf(),
         auto = readAutoResult(AutoTune(calibrationName = settings.calibration?.let { settings.calibrationName ?: "Calibration file" })),
         calm = settings.calm, cabinStill = settings.calm, contrastMore = settings.contrastMore, textSpacing = settings.textSpacing,
@@ -194,6 +198,7 @@ class Controller(private val ctx: Context) {
     /** Releases everything (service shutdown). The tune (A) goes back on the chip first. */
     fun stop() {
         deviceCallback?.let { cb -> runCatching { ctx.getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(cb) } }; deviceCallback = null
+        roadJob?.cancel(); muteJob?.cancel(); muted = false; muteSaved?.let { v -> chip.writeVolume(v) }; muteSaved = null
         stopRun(); signal.stop(); stopSpectrum(); returnToA(); syu.releaseMute()
         stopSpeed(); dynamics?.release(); dynamics = null
         scope.launch { delay(600); syu.disconnect(); chip.close() }
@@ -541,19 +546,21 @@ class Controller(private val ctx: Context) {
     }
 
     private fun onMain(u: SyuUpdate) {
+        if (u.code == Syu.UP_ACC && u.int(0) == 0) muteReset()
         when (u.code) {
             Syu.UP_SOURCE -> { val was = _state.value.source; val now = u.int(0); set { it.copy(source = now) }
                 if (now == 2 && was != 2) onCallStart() else if (now != 2 && was == 2) onCallEnd()
                 scheduleReapply() }
             Syu.UP_VOICE, Syu.UP_NAV_VOICE -> if (u.int(0) == 1) pauseMeasure("Paused during a voice prompt")
-            Syu.UP_STANDBY -> if (u.int(0) == 1) stopRun()
+            Syu.UP_STANDBY -> if (u.int(0) == 1) { stopRun(); muteReset() }
             Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 1) {
                 wakeSeen = 0; quiet(15_000)                      // until the setup echoes arrive (wakeEcho), at most 15 s
                 readHkAgain()
                 // a start that failed while the head unit slept reads again after the service setup, with no tap
                 if (_state.value.start.let { it is Start.NoReply || it is Start.NoConnect }) scope.launch { delay(WAKE_READ_MS); autoRetry(0) }
             }
-            Syu.UP_REVERSE -> scheduleReapply()
+            Syu.UP_REVERSE -> { reverseOn = u.int(0) == 1; scheduleReapply() }
+            Syu.UP_CUSTOM_APP -> customApp = u.strs?.firstOrNull()
         }
     }
 
@@ -700,8 +707,7 @@ class Controller(private val ctx: Context) {
             val k = ((s.fx.refVol - s.volume.huVol).coerceAtLeast(0) / 10.0) * (s.fx.loudAmt / 100.0)
             if (k > 0) { out += Band(BandType.LOW_SHELF, 100.0, (9.4 * k).coerceAtMost(12.0), 0.7); out += Band(BandType.HIGH_SHELF, 10_000.0, (3.2 * k).coerceAtMost(6.0), 0.7) }
         }
-        val road = s.fx.roadBoost()
-        if (road >= 0.5) out += Band(BandType.LOW_SHELF, 120.0, Math.round(road * 2) / 2.0, 0.7)
+        s.fx.roadBand()?.let { out += it }
         return out
     }
 
@@ -740,7 +746,7 @@ class Controller(private val ctx: Context) {
     fun setRoad(on: Boolean? = null, amount: Int? = null, max: Int? = null) {
         on?.let {
             if (it && !startSpeed()) { settings.roadOn = false; set { s -> s.copy(fx = s.fx.copy(roadOn = false)) }; return }
-            settings.roadOn = it; if (!it) { stopSpeed(); set { s -> s.copy(fx = s.fx.copy(speedKmh = null, speedNote = null)) } }
+            settings.roadOn = it; if (!it) { roadJob?.cancel(); stopSpeed(); set { s -> s.copy(fx = s.fx.copy(speedKmh = null, speedNote = null)) } }
         }
         amount?.let { settings.roadAmt = it.coerceIn(0, 100) }; max?.let { settings.roadMax = it.coerceIn(0, 10) }
         set { it.copy(fx = it.fx.copy(roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax)) }
@@ -749,6 +755,109 @@ class Controller(private val ctx: Context) {
     }
     private fun granted(perm: String) =
         androidx.core.content.ContextCompat.checkSelfPermission(ctx, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    // ---------- Mute button: fade out and pause; press again: play and fade in (DESIGN.md 10.35, docs/MUTE_FADE.md)
+    @Volatile private var reverseOn = false
+    @Volatile private var customApp: String? = null
+    @Volatile private var muted = false
+    @Volatile private var muteSaved: IntArray? = null
+    private var muteJob: Job? = null
+    /** Turns the Mute button fade on or off; the app becomes the head unit's custom application (main cmd 185) while on. */
+    fun setMuteFade(on: Boolean) {
+        settings.muteFade = on; set { it.copy(muteFade = on) }
+        if (on) {
+            if (customApp != ctx.packageName) settings.muteCustomPrev = customApp.orEmpty()
+            syu.cmdStr(Syu.MAIN, Syu.MAIN_CMD_CUSTOM_APP, ctx.packageName)
+        } else {
+            muteReset()
+            settings.muteCustomPrev?.takeIf { it.isNotEmpty() }?.let { syu.cmdStr(Syu.MAIN, Syu.MAIN_CMD_CUSTOM_APP, it) }
+        }
+    }
+    fun setMuteFadeTime(tenths: Int) { val t = tenths.coerceIn(0, 10); settings.muteFadeT = t; set { it.copy(muteFadeT = t) } }
+    /**
+     * The Mute key (the head unit opened the app's key entry): the first press fades out over the fade time, holds silence
+     * with cmd 92 and pauses the source; the next press plays and fades in. Nothing during a call or with the reverse camera.
+     */
+    fun muteToggle(pressAt: Long = android.os.SystemClock.elapsedRealtime()) {
+        val s0 = _state.value
+        if (!s0.muteFade || s0.source == 2 || reverseOn) return
+        val out = !muted; muted = out
+        muteJob?.cancel()
+        muteJob = scope.launch(Dispatchers.IO) {
+            val n = MuteFade.stepCount(_state.value.muteFadeT)
+            suspend fun gate() { val w = MuteFade.KEY_GATE_MS - (android.os.SystemClock.elapsedRealtime() - pressAt); if (w > 0) delay(w) }
+            if (out) {
+                val cur = if (chip.writable && n > 0) chip.readVolume() else null
+                if (cur != null) { muteSaved = cur; for (v in MuteFade.steps(cur, IntArray(5) { MuteFade.SILENT }, n)) { chip.writeVolume(v); delay(MuteFade.STEP_MS) } }
+                syu.cmd(Syu.SOUND, Syu.CMD_APP_MUTE, 1, Syu.APP_MUTE_ID)
+                gate(); syu.cmd(Syu.MAIN, Syu.MAIN_CMD_KEY, Syu.KEY_PAUSE)
+            } else {
+                gate(); syu.cmd(Syu.MAIN, Syu.MAIN_CMD_KEY, Syu.KEY_PLAY)
+                val saved = muteSaved; muteSaved = null
+                if (saved != null && n > 0 && chip.writable) {
+                    chip.writeVolume(IntArray(5) { MuteFade.SILENT }); syu.releaseMute()
+                    for (v in MuteFade.steps(IntArray(5) { MuteFade.SILENT }, saved, n)) { chip.writeVolume(v); delay(MuteFade.STEP_MS) }
+                } else syu.releaseMute()
+            }
+        }
+    }
+    /** Standby, ACC off, the setting off or the app stop: no paused state is left, and the sound is not held off. */
+    private fun muteReset() {
+        if (!muted && muteSaved == null) return
+        muteJob?.cancel(); muted = false
+        muteSaved?.let { v -> chip.writeVolume(v) }; muteSaved = null
+        syu.releaseMute()
+    }
+
+    // ---------- road-noise measurement (DESIGN.md 10.35): the bass noise at 5 steady speeds; the fit sets the boost amount
+    private var roadJob: Job? = null
+    /** Starts the measurement; it records each speed by itself while the GPS speed holds it, and goes on when the sheet closes. */
+    fun startRoadMeasure() {
+        if (roadJob?.isActive == true) return
+        val s0 = _state.value
+        val err = when {
+            !speedOn -> "No GPS speed: location is not allowed for the app."
+            running -> Msg.BUSY
+            s0.auto.micDead || !s0.auto.usbReady -> "Connect the USB microphone."
+            else -> null
+        }
+        if (err != null) { set { it.copy(roadMeas = it.roadMeas.copy(error = err)) }; return }
+        Mic.configure(ctx, s0.auto.usbMic)
+        onMicInUse?.invoke(true)
+        set { it.copy(roadMeas = RoadMeas(running = true)) }
+        roadJob = scope.launch(Dispatchers.IO) {
+            try {
+                val levels = MutableList<Double?>(RoadMeasure.SPEEDS.size) { null }
+                while (isActive && levels.any { it == null }) {
+                    val i = _state.value.fx.speedKmh?.let { RoadMeasure.target(it) } ?: -1
+                    if (i < 0 || levels[i] != null) { set { it.copy(roadMeas = it.roadMeas.copy(recording = null)) }; delay(1000); continue }
+                    // 10 one-second parts while the speed stays at the target; a part off the speed starts that speed again
+                    val acc = DoubleArray(VolumeMeasure.N / 2 + 1); var parts = 0
+                    for (k in 0 until RoadMeasure.HOLD_S) {
+                        set { it.copy(roadMeas = it.roadMeas.copy(recording = i, secsLeft = RoadMeasure.HOLD_S - k)) }
+                        val pcm = Mic.record(VolumeMeasure.N * VolumeMeasure.FRAMES) ?: throw IllegalStateException("mic")
+                        val sp = _state.value.fx.speedKmh
+                        if (sp == null || abs(sp - RoadMeasure.SPEEDS[i]) > RoadMeasure.TOL) break
+                        val db = VolumeMeasure.avgDb(pcm); for (b in acc.indices) acc[b] += 10.0.pow(db[b] / 10); parts++
+                    }
+                    if (parts == RoadMeasure.HOLD_S) {
+                        levels[i] = RoadMeasure.bassDb(DoubleArray(acc.size) { 10 * kotlin.math.log10(acc[it] / parts + 1e-30) })
+                        val l = levels.toList(); set { it.copy(roadMeas = it.roadMeas.copy(levels = l, recording = null)) }
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) { set { it.copy(roadMeas = it.roadMeas.copy(error = "No sound from the microphone. Connect the USB microphone.")) }
+            } finally { withContext(NonCancellable) { onMicInUse?.invoke(false); set { it.copy(roadMeas = it.roadMeas.copy(running = false, recording = null)) } } }
+        }
+    }
+    fun stopRoadMeasure() { roadJob?.cancel() }
+    /** Sets the boost amount from the measurement, with Undo; the Boost amount row then shows its date (DESIGN.md 10.35). */
+    fun applyRoadMeasure() {
+        val amt = RoadMeasure.amount(_state.value.roadMeas.slope ?: return)
+        val oldAmt = settings.roadAmt; val oldAt = settings.roadMeasAt; val now = System.currentTimeMillis()
+        setRoad(amount = amt); settings.roadMeasAt = now; set { it.copy(roadMeasAt = now) }
+        toast("Boost amount set to $amt%") { setRoad(amount = oldAmt); settings.roadMeasAt = oldAt; set { it.copy(roadMeasAt = oldAt) } }
+    }
+
     /**
      * Reads the location permissions again (at start, at a road-noise change and when the app comes back). Android 14 gives a
      * closed app the GPS speed only through a foreground service of type location, and after ACC on only when the
@@ -1167,6 +1276,17 @@ class Controller(private val ctx: Context) {
         "motion" -> setMotion("system"); "cabin" -> setCabinLight(false); "theme" -> setTheme(ThemeMode.AUTO)
         "contrast" -> setContrast(false); "spacing" -> setTextSpacing(0); "side" -> setDriverRight(false); else -> Unit }
 
+    /** Display "Reset" (10.29.7): the 6 display settings back to their defaults, with Undo (STATE-07; DESIGN.md 10.35). */
+    fun resetDisplay() {
+        val s0 = _state.value
+        val prev = listOf(s0.motionSetting, s0.cabinStill, s0.theme, s0.contrastMore, s0.textSpacing, s0.driverRight)
+        setMotion("system"); setCabinLight(false); setTheme(ThemeMode.AUTO); setContrast(false); setTextSpacing(0); setDriverRight(false)
+        toast("Display reset") {
+            setMotion(prev[0] as String); setCabinLight(prev[1] as Boolean); setTheme(prev[2] as ThemeMode)
+            setContrast(prev[3] as Boolean); setTextSpacing(prev[4] as Int); setDriverRight(prev[5] as Boolean)
+        }
+    }
+
     // ---------- notification (PLAT-26, NAV-26): asked only from the Car setup row that names it
     /** The Android answer to the notification request from the Car setup row. */
     fun notifAnswer(allowed: Boolean) {
@@ -1352,7 +1472,7 @@ class Controller(private val ctx: Context) {
     private var levelJob: Job? = null
     /** Why the running check was stopped, for its result line (a call: [Msg.CALL_STOPPED]); null: the owner's own Stop. */
     @Volatile private var stopReason: String? = null
-    val running get() = runJob?.isActive == true || levelJob?.isActive == true
+    val running get() = runJob?.isActive == true || levelJob?.isActive == true || roadJob?.isActive == true
 
     /** Stops any test sound and any measurement; settings changed by a run are restored by the run's own `finally`. */
     fun stopRun() {
@@ -1398,7 +1518,7 @@ class Controller(private val ctx: Context) {
         stopReason = null
         val (tone2, tone2Eq) = VolumeMeasure.secondTone(curveFor(s0))
         val tones = listOf(VolumeMeasure.LOW_HZ, tone2)
-        set { it.copy(dialog = null, vcheck = VolumeCheck(running = true, rows = VOLS.map { v -> CheckRow("Volume $v", "Not measured", Mark.NONE) },
+        set { it.copy(dialog = null, vcheck = VolumeCheck(running = true, rows = VOLS.map { v -> CheckRow("Volume $v", "", Mark.OK) },
             progress = Progress(1, VOLS.size, t0, List(VOLS.size) { 5 }), tone2 = tone2, tone2Eq = tone2Eq)) }
         startRun {
             val origVol = s0.volume.huVol
@@ -1440,7 +1560,7 @@ class Controller(private val ctx: Context) {
                 val (sug, err) = suggestOffset(s0.volume.offsetUi, clip, measuredTo)
                 set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) measuredTo ?: 0 else null, sugOffset = sug, sugHk = null,
                     before = s0.volume.offsetUi to s0.hk.vol, error = err, measuredTo = measuredTo, noisy = noisy.toList(), micOverAt = micOver, slow = slow,
-                    rows = it.vcheck.rows.map { r -> if (r.mark == Mark.NONE && r.value == "Not measured") r.copy(value = "Not played") else r })) }
+                    rows = it.vcheck.rows.map { r -> if (r.value.isEmpty()) r.copy(value = "Not played", mark = Mark.NONE) else r })) }
             } catch (e: Exception) {
                 set { it.copy(vcheck = it.vcheck.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> stopReason })) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -2146,13 +2266,14 @@ class Controller(private val ctx: Context) {
      * sheet belongs to its section: opening one shows that section behind it.
      */
     fun openSheet(sh: Sheet) {
-        val home = when (sh) { Sheet.AUTO -> Screen.EQ; Sheet.SYSTEM_CHECK -> Screen.SETTINGS; Sheet.VOLUME_CHECK -> Screen.SOUND }
+        val home = when (sh) { Sheet.AUTO -> Screen.EQ; Sheet.SYSTEM_CHECK -> Screen.SETTINGS; Sheet.VOLUME_CHECK, Sheet.ROAD_NOISE -> Screen.SOUND }
         if (_state.value.screen != home) go(home)
         set { it.copy(sheet = sh) }
         when (sh) {
             Sheet.AUTO -> { refreshMics(); set { it.copy(micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) } }
             Sheet.VOLUME_CHECK -> { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }
             Sheet.SYSTEM_CHECK -> Unit
+            Sheet.ROAD_NOISE -> refreshMics()
         }
     }
     /** Close on a sheet, or Back: a run of the sheet stops, as a section change stops it (J4). */

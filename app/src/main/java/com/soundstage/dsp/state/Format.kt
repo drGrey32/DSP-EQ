@@ -59,6 +59,8 @@ fun ms(v: Double, d: Int = 2): String = num(v, d) + NB + "ms"
 /** A clock time with seconds, for held values (DATA-54): "21:40:07". Show it with tabular figures. */
 fun clock(at: Long): String = java.text.SimpleDateFormat("HH:mm:ss", Locale.ENGLISH).format(java.util.Date(at))
 /** A day and time (TELL-28): "12 Dec, 21:40". */
+/** "17 Dec": the date of a held value (DATA-13). */
+fun dayMonth(at: Long): String = java.text.SimpleDateFormat("d MMM", Locale.ENGLISH).format(java.util.Date(at))
 fun dayTime(at: Long): String = java.text.SimpleDateFormat("d MMM, HH:mm", Locale.ENGLISH).format(java.util.Date(at))
 /** "Measured 12 Dec, 21:40", or "Measured: time not known" for a result from before the time was stored (TELL-28). */
 fun measuredText(at: Long): String = if (at > 0) "Measured ${dayTime(at)}" else "Measured: time not known"

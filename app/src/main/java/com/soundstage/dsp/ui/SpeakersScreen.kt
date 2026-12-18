@@ -88,13 +88,16 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
     // the drawing keeps at least its smallest fixed size: the settings column gives up width first (review 2026-12-12)
     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
         CarDrawing(c, s, Modifier.fillMaxHeight())
-        // one column of inset grouped sections that scrolls as one (DESIGN.md 10.29.2)
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(LocalMemory.current.speakersScroll), verticalArrangement = Arrangement.spacedBy(S.section)) {
-            BalanceFade(c, s)
-            TimeAlignment(c, s)
-            HighPass(c, s)
-            if (s.amp != "hk") SubOutput(c, s)
-            SpeakerModels(c, s)
+        // two columns of inset grouped sections that scroll as one (DESIGN.md 10.29.2, 10.35): each label stays near its value
+        // and the speaker models show in the first view (LAYOUT-05); one column at a very large font size (A11Y-13)
+        val two = !large()
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(LocalMemory.current.speakersScroll)) {
+            if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { BalanceFade(c, s); TimeAlignment(c, s) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SpeakerModels(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s) }
+            } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
+                BalanceFade(c, s); TimeAlignment(c, s); SpeakerModels(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s)
+            }
         }
     }
 }
@@ -162,11 +165,11 @@ fun imageToBalFade(x: Float, y: Float): Pair<Int, Int> {
 private fun BalanceFade(c: Controller, s: UiState) {
     val hk = s.hk
     when {
-        // a path in the text has a button to the place it names (COPY-30)
-        s.amp != "hk" -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp chosen", sub = "Settings, then Car, then Amplifier", chevron = true, name = "Open Settings", onClick = { c.go(Screen.SETTINGS) }) }
+        // the row opens the place: no path in the text (COPY-30)
+        s.amp != "hk" -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp chosen", chevron = true, name = "No factory Harman Kardon (HK) amp chosen. Open Settings", onClick = { c.go(Screen.SETTINGS) }) }
         // the car protocol says the amp is there: a wait with its time, Read again and an end state (J6)
         !hk.present && s.carProtocol == 439 -> Section("Balance and fade") { Box(Modifier.padding(horizontal = S.group)) { HkWait(c, s) } }
-        !hk.present -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp found", sub = "Settings, then Car, then Amplifier", chevron = true, name = "Open Settings", onClick = { c.go(Screen.SETTINGS) }) }
+        !hk.present -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp found", chevron = true, name = "No factory Harman Kardon (HK) amp found. Open Settings", onClick = { c.go(Screen.SETTINGS) }) }
         else -> Section("Balance and fade", action = {
             TextBtn("Reset", enabled = (hk.itemKnown(Syu.HK_ITEM_FADE) && hk.fade != 10) || (hk.itemKnown(Syu.HK_ITEM_BAL) && hk.bal != 10),
                 modifier = Modifier.semantics { contentDescription = "Reset balance and fade" }) { c.centreBalanceFade() } }) {
@@ -202,8 +205,9 @@ private fun TimeAlignment(c: Controller, s: UiState) {
     val late = sp.surround == false && (l > 0 || r > 0) ||
         sp.surround == true && listOf(Syu.CH_FL to l, Syu.CH_FR to r).any { (ch, t) -> sp.delays[ch] != null && sp.delays[ch] != t }
     Section("Time alignment", footer = when {
-        // the cause and the next step (J5, COPY-07); "not read" is not "off" (COPY-10)
-        idle -> ({ Status(Mark.CAUTION, DELAY_NOT_READ) })
+        // the cause and a button to the place of the next step (J5, COPY-07, COPY-30); "not read" is not "off" (COPY-10)
+        idle -> ({ androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.tight)) {
+            Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, DELAY_NOT_READ) }; Pill("Open Settings") { c.go(Screen.SETTINGS) } } })
         late -> ({ androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.tight)) {
             Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, DELAY_LATE) }; Pill("Send again") { c.resendDelays() } } })
         else -> null
@@ -232,7 +236,7 @@ private fun TimeAlignment(c: Controller, s: UiState) {
     }
 }
 
-const val DELAY_NOT_READ = "Not known if applied: the sound chip is not read yet. Tap Read again in Settings, Head unit."
+const val DELAY_NOT_READ = "Not known if applied: the sound chip is not read yet."
 const val DELAY_LATE = "The sound chip has not confirmed the target delay. Tap Send again."
 
 /** The head-unit high-pass (DESIGN.md 10.29.5); with the HK amp one output, else the front and the rear pair. */
@@ -277,16 +281,17 @@ private fun SubOutput(c: Controller, s: UiState) {
 }
 
 /**
- * The speakers in the car (DESIGN.md 10.29.5): one row a place with its model and a chevron (a tap enters the model, DATA-10,
- * TELL-12); one footer while the models are the examples; Advanced: the passive filter.
+ * The installed speakers (DESIGN.md 10.29.5, 10.35): one row a place with its model and a chevron (a tap enters the model,
+ * DATA-10, TELL-12); one footer while the models are the examples; Advanced: the passive filter. The header does not repeat
+ * the page title.
  */
 @Composable
 private fun SpeakerModels(c: Controller, s: UiState) {
     val examples = com.soundstage.dsp.state.SPEAKER_PLACES.any { (k, _) -> s.modelExample(k) }
-    Section("Speakers", footer = if (examples) ({ FooterText(EXAMPLE_MODELS) }) else null) {
+    Section("Installed speakers", footer = if (examples) ({ FooterText(EXAMPLE_MODELS) }) else null) {
         com.soundstage.dsp.state.SPEAKER_PLACES.forEach { (k, place) -> val m = s.speakerModels[k] ?: ""
             GroupRow(place, value = m, chevron = true, name = "$place: $m. Change the speaker", onClick = { c.dialog(com.soundstage.dsp.state.Dialog.SpeakerModel(k, m)) }) }
-        Advanced("Speakers", s.advOpen(Adv.SPEAKERS), { c.setAdvanced(Adv.SPEAKERS, it) }) { PassiveFilterPanel(c, s) }
+        Advanced("Installed speakers", s.advOpen(Adv.SPEAKERS), { c.setAdvanced(Adv.SPEAKERS, it) }) { PassiveFilterPanel(c, s) }
     }
 }
 

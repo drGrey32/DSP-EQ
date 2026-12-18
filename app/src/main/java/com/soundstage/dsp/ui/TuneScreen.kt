@@ -277,6 +277,8 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, compact:
 private fun GraphWell(c: Controller, s: UiState, modifier: Modifier, bands: List<Band>, chipBells: Pair<List<com.soundstage.dsp.dsp.ChipBell>, Double?>?,
                       showDashed: Boolean, editing: Boolean, dragOk: Boolean, ptop: androidx.compose.ui.unit.Dp, pbot: androidx.compose.ui.unit.Dp,
                       onDrag: (Boolean) -> Unit, overlay: (@Composable () -> Unit)?) {
+    // road noise (DESIGN.md 10.35): the low shelf that the GPS speed adds now, while it is sent and the EQ is not bypassed
+    val road = roadLine(s)
     val p = LocalPal.current
     val k = fsk()
     BoxWithConstraints(modifier.fillMaxWidth().padding(start = TUNE_GUTTER * k)) {
@@ -337,14 +339,16 @@ private fun GraphWell(c: Controller, s: UiState, modifier: Modifier, bands: List
                 if (s.spectrumPaused == null) SpectrumLayer(c, bands, chipBells)
                 // the live well has no inset highlight: a moving spectrum shows that it is live (SURF-31, DESIGN.md 10.29.10)
                 // the curve is named with its content and range, band by band (A11Y-18, DATA-32)
-                Canvas(Modifier.fillMaxSize().semantics { contentDescription = curveSummary(bands) }) {
+                Canvas(Modifier.fillMaxSize().semantics { contentDescription = curveSummary(bands) + roadSummary(road, s.fx.speedKmh) }) {
                     if (editing) bands.forEachIndexed { i, b -> if (b.on) bandFill(b, p.bands[i % 8]) }
                     if (editing) bands.forEachIndexed { i, b -> if (b.on) bandLine(b, p.bands[i % 8]) }
                     if (showDashed) chipBells?.let { (bells, lc) -> chipCurve(bells, lc, p.muted) }
+                    road?.let { roadCurve(it, p.text2) }
                     curve(bands, p.text1)
                 }
                 // direct labels at the right end of the Total and the sound chip curves, kept 26 dp apart (DATA-22, DATA-29)
                 DirectLabels(bands, if (showDashed) chipBells else null, hPx)
+                road?.let { RoadLabel(it, hPx) }
                 // band points: drawn above the curve; touches go to the handler above (no pointer input here)
                 if (editing) bands.forEachIndexed { i, b -> Handle(c, s, i, b, wPx, hPx, ptop, dragOk) }
             }
@@ -620,6 +624,37 @@ private fun DrawScope.chipCurve(bells: List<com.soundstage.dsp.dsp.ChipBell>, lo
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
     // solid, thinner than Total, in text 3, with its direct label (DATA-29; design .l-chip 1.5 dp)
     drawPath(path, color, style = Stroke(1.5.dp.toPx()))
+}
+
+/** The road-noise shelf to draw on the EQ graph, or null: road noise adds 0.5 dB or more, it is on the chip, no bypass (10.35). */
+fun roadLine(s: UiState): Band? = if (s.ab == Ab.BYPASS || s.dynamicDropped) null else s.fx.roadBand()
+
+/** The road-noise shelf in words for the graph's summary (A11Y-18): " Road noise adds +4.0 dB below 120 Hz at 62 km/h." */
+fun roadSummary(b: Band?, kmh: Double?): String = if (b == null) "" else " Road noise adds ${sgn(b.gain)}\u00A0dB below 120\u00A0Hz" + (kmh?.let { " at ${it.roundToInt()}\u00A0km/h" } ?: "") + "."
+
+/** The road-noise label: the gain and the range, in the words of the design ("Road noise +4.0 dB below 120 Hz"). */
+fun roadLabel(b: Band) = "Road noise ${sgn(b.gain)}\u00A0dB below 120\u00A0Hz"
+
+/** The road-noise shelf from 0 dB, a fine dashed line (1.5 dp, dashes 3 and 3) where it adds 0.1 dB or more (10.35). */
+private fun DrawScope.roadCurve(b: Band, color: Color) {
+    val path = Path(); var started = false
+    PTS.forEach { f -> val g = Eq.bandDb(b, f); if (g < 0.1) return@forEach
+        val x = xOf(f) * size.width; val y = yOf(g).coerceIn(-0.2f, 1.2f) * size.height
+        if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y) }
+    drawPath(path, color, style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
+}
+
+/** The road-noise label under the +12 dB line at the left, with a short dashed sample; not spoken (the curve summary says it). */
+@Composable
+private fun RoadLabel(b: Band, hPx: Float) {
+    val p = LocalPal.current; val d = LocalDensity.current
+    val y = (yOf(12.0) * hPx + with(d) { 4.dp.toPx() }).roundToInt()
+    Row(Modifier.offset { IntOffset(with(d) { S.related.roundToPx() }, y) }.clip(RoundedCornerShape(Rad.r1)).background(p.well).padding(horizontal = S.tight).clearAndSetSemantics {},
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+        Canvas(Modifier.size(24.dp, 8.dp)) { drawLine(p.text2, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), 1.5.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))) }
+        Txt(roadLabel(b), T.cap.num(), p.text2, maxLines = 1)
+    }
 }
 
 private fun DrawScope.grid(p: Pal) {

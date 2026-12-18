@@ -7,10 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -236,14 +233,17 @@ fun SideOrStack(modifier: Modifier, label: @Composable () -> Unit, control: @Com
 fun ControlRow(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = S.rowOne).padding(horizontal = S.group, vertical = S.tight),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset), content = content)
 
-/** A row action in the accent (an iOS action row: "Load", "Read again"); [destructive] in `--danger` ("Delete preset"). */
+/**
+ * A row action in the accent (an iOS action row: "Load", "Read again"); [destructive] in `--danger` ("Delete preset"). On: the
+ * colour at weight 560; off: `--text-3` at 450, so on and off differ in grayscale too (DESIGN.md 10.35, TELL-84).
+ */
 @Composable
 fun ActionRow(label: String, enabled: Boolean = true, destructive: Boolean = false, name: String? = null, onClick: () -> Unit) {
     val p = LocalPal.current
     val on = live(enabled)
     Box(Modifier.fillMaxWidth().heightIn(min = S.rowOne).focusRingInside(Rad.r1).semantics(mergeDescendants = true) { role = Role.Button; if (name != null) contentDescription = name; if (!on) disabled() }
         .tap(on, ground = Ground.LAYER, onClick = onClick).padding(horizontal = S.group, vertical = S.tight), contentAlignment = Alignment.CenterStart) {
-        Txt(label, T.label, if (!on) p.muted else if (destructive) p.danger else p.accent)
+        Txt(label, if (on) T.labelMedium else T.label, if (!on) p.muted else if (destructive) p.danger else p.accent)
     }
 }
 
@@ -286,8 +286,8 @@ private fun RowScope.StepHalf(icon: androidx.compose.ui.graphics.vector.ImageVec
 }
 
 /**
- * The Advanced row (DESIGN.md 10.29.4): the last row of a section, "Advanced" with a chevron that turns 90° on [Motion.snap];
- * the less-used rows open under it in place (expand and fade on [Motion.smooth]). Emits the row and the rows under it.
+ * The Advanced row (DESIGN.md 10.29.4, 10.35): the last row of a section, "Advanced" with a chevron that turns 90° on
+ * [Motion.snap]; the less-used rows take their place under it at once and fade in ([Reveal]). Emits the row and the rows under it.
  */
 @Composable
 fun Advanced(section: String, open: Boolean, onToggle: (Boolean) -> Unit, content: @Composable () -> Unit) {
@@ -304,20 +304,18 @@ fun Advanced(section: String, open: Boolean, onToggle: (Boolean) -> Unit, conten
 }
 
 /**
- * Rows that show only while [visible] (a dependent row under its switch, the Advanced rows): they open and close on
- * [Motion.smooth] (expand and fade, MOT-48); with reduced motion at once or with a 150 ms fade, with Motion "Off" at once
- * (DESIGN.md 10.29.6).
+ * Rows that show only while [visible] (a dependent row under its switch, the Advanced rows). No height animation, so no row
+ * slides under the finger (MOT-17, DESIGN.md 10.35): the layout changes at once, then the new rows fade in on opacity only
+ * ([Motion.fade], 200 ms, MOT-48); they go at once. With reduced motion a 150 ms fade (or at once with [instantWhenReduced]),
+ * with Motion "Off" at once (DESIGN.md 10.29.6).
  */
 @Composable
 fun Reveal(visible: Boolean, instantWhenReduced: Boolean = true, content: @Composable () -> Unit) {
     val reduced = LocalReduced.current; val off = LocalMotionOff.current
     val enter: EnterTransition = when { off || (reduced && instantWhenReduced) -> EnterTransition.None
         reduced -> fadeIn(tween(Motion.reducedFade, easing = Motion.easeOut))
-        else -> expandVertically(Motion.smooth(), Alignment.Top) + fadeIn(Motion.smooth()) }
-    val exit: ExitTransition = when { off || (reduced && instantWhenReduced) -> ExitTransition.None
-        reduced -> fadeOut(tween(Motion.reducedFade, easing = Motion.easeInOut))
-        else -> shrinkVertically(Motion.smooth(), Alignment.Top) + fadeOut(Motion.smooth()) }
-    AnimatedVisibility(visible, enter = enter, exit = exit) { content() }
+        else -> fadeIn(tween(Motion.fade, easing = Motion.easeOut)) }
+    AnimatedVisibility(visible, enter = enter, exit = ExitTransition.None) { content() }
 }
 
 /**
@@ -352,7 +350,7 @@ fun GlassMenu(open: Boolean, close: () -> Unit, name: String, minWidth: Dp = 240
     val shape = RoundedCornerShape(Rad.r3)
     Popup(popupPositionProvider = MenuPosition(gapPx), onDismissRequest = { if (open) close() },
         properties = PopupProperties(focusable = open, dismissOnBackPress = true, dismissOnClickOutside = true)) {
-        Column(Modifier.graphicsLayer { val v = k.value; alpha = v.coerceIn(0f, 1f); val sc = if (reduced) 1f else 0.92f + 0.08f * v
+        Column(Modifier.graphicsLayer { val v = k.value; alpha = v.coerceIn(0f, 1f); val sc = if (reduced) 1f else 0.94f + 0.06f * v
                 scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, 0f) }
             .widthIn(min = minWidth * fsk(), max = maxWidth * fsk()).heightIn(max = 480.dp).shadow(6.dp, shape, clip = false).background(p.float, shape).border(1.dp, p.ring, shape)
             .onPreviewKeyEvent { e -> if (e.key == androidx.compose.ui.input.key.Key.Escape) { close(); true } else false }

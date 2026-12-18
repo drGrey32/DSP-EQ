@@ -77,6 +77,21 @@ class ChipAccess(private val path: String = "/dev/i2c-4", private val addr7: Int
         IntArray(256) { k -> I2cNative.read(fd, page * 256 + k, 1)?.get(0)?.toInt()?.and(0xFF) ?: -1 }
     }
 
+    /** The 5 master volume registers 0x0900–0x0904 (C32107_DSP §2.1; a higher value is quieter), or null. */
+    fun readVolume(): IntArray? = call(null) {
+        if (fd < 0 || quiet()) return@call null
+        val out = IntArray(5)
+        for (k in 0 until 5) out[k] = I2cNative.read(fd, 0x0900 + k, 1)?.get(0)?.toInt()?.and(0xFF) ?: return@call null
+        out
+    }
+
+    /** Writes the 5 master volume registers together (as the head-unit service does); nothing is saved (MUTE_FADE.md §2). */
+    fun writeVolume(v: IntArray): Boolean = call(false) {
+        if (fd < 0 || quiet()) return@call false
+        for (k in 0 until 5) if (I2cNative.write(fd, 0x0900 + k, byteArrayOf(v[k].coerceIn(0, 255).toByte())) != 0) return@call false
+        true
+    }
+
     fun close() { call(Unit) { if (fd >= 0) I2cNative.close(fd); fd = -1 }; bus.shutdown() }
 
     private fun <T> call(fallback: T, timeoutMs: Long = 500, block: () -> T): T = try {

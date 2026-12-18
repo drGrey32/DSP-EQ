@@ -583,7 +583,7 @@ class RuleLogic17 {
 
     @Test fun `CALM-19 the notification has an in-app row and the quietest channel`() {
         val sys = ui("PresetsSystemScreens.kt")
-        assertTrue("Settings row", sys.contains("GroupRow(\"Notification\"") && sys.contains("host.openNotificationSettings()"))
+        assertTrue("Settings row", sys.contains("GroupRow(\"Notifications\"") && sys.contains("host.openNotificationSettings()"))
         val svc = File("src/main/java/com/soundstage/dsp/service/DspService.kt").readText()
         assertTrue("one channel, minimum importance, no urgent level", svc.contains("IMPORTANCE_MIN") && !svc.contains("IMPORTANCE_HIGH") && !svc.contains("IMPORTANCE_MAX"))
         assertTrue("one notification kind", Regex("""\bNotificationChannel\(""").findAll(svc).count() == 1)

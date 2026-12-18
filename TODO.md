@@ -4,7 +4,7 @@ Open work for Soundstage DSP, newest first. Each item says what, why, and what i
 
 ## Mute button: fade out and pause, press again to resume with fade in
 
-**Asked by the owner, 2026-12-17. Research done: `docs/MUTE_FADE.md` (spec, evidence in `docs/evidence/mute-fade/`). Code not started.** Needs the owner's OK before an APK is built (CLAUDE.md).
+**Asked by the owner, 2026-12-17. Built in app 0.3.5 (DESIGN.md 10.35): Sound, Volume, "Mute button fades and pauses" with Fade time 0–1 s; `KeyEntryActivity` is the launcher entry; the service toggles. Not yet tested on the head unit: see `docs/MUTE_FADE.md` §4 and §5.** The owner must still learn the Mute button as Custom in the stock mapper (step 4 below).
 
 **Wanted:** the steering-wheel Mute button pauses audio from any source with a quick fade out; pressing it again
 resumes with a quick fade in.

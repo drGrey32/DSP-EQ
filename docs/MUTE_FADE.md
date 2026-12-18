@@ -52,3 +52,20 @@ Pause at ~520 ms (ms gate). Cold start (process killed) is much slower; the fore
 - Volume bar does not appear; chip ramp is click-free at 10 steps / 300 ms.
 - cmd 92 off restores exactly; ms rewrites 0x0900 on resume (volume change) — the fade-in must win or follow it.
 - Pressing Mute while the Soundstage UI is on top switches apps (ms behaviour): document or accept.
+
+## 5. Build status (app 0.3.5, 2026-12-17)
+
+Built as §2, with these choices [I, V]:
+- Setting: Sound, Volume, "Mute button fades and pauses"; Fade time 0.0–1.0 s in 0.1 s steps (default 0.3 s; 0 s = an
+  instant cut with cmd 92 only). Turning it on sends main cmd 185 = `com.soundstage.dsp`; turning it off sends back the
+  value that main update 185 reported before (if any).
+- `KeyEntryActivity` is the LAUNCHER activity (translucent, `noHistory`, own `taskAffinity`). Referrer `com.syu.ms` and the
+  setting on: it starts `DspService` with `MUTE_TOGGLE` and the press time; otherwise it opens `MainActivity`.
+- Fade out: read 0x0900–0x0904, step to 0xFF (`MuteFade.SILENT`, the quietest register value; not checked live) every 20 ms,
+  then cmd 92 `[1, 0x5353]`, then at 520 ms after the press main cmd 133 `[127]`.
+- Fade in: at 520 ms main cmd 133 `[126]`; write 0xFF to the 5 registers, cmd 92 `[0, 0x5353]`, then step back to the saved
+  values. If the service rewrites the registers on the cmd 92 release, the fade-in may jump: check this first (§4).
+- Nothing during a call (source 2) or the reverse camera (main update 12). Standby, ACC off, the setting off and the app
+  stop write the saved values back and release cmd 92.
+- No chip access: cmd 92 and cmd 133 only (no fade).
+

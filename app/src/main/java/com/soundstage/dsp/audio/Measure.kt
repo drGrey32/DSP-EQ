@@ -337,3 +337,42 @@ fun leftRightOffsetMs(x: FloatArray, period: Int, rate: Int = 48_000): Double? {
     val rl = if (gap < period / 2) gap else period - gap                // right minus left arrival, in samples
     return (period / 3 - rl).toDouble() / rate * 1000
 }
+
+/**
+ * Road-noise measurement (DESIGN.md 10.35): the cabin noise in the bass (20–200 Hz, where the road-noise boost acts) at 5 steady
+ * speeds, compared with 30 km/h. A speed records when the GPS speed stays within [TOL] of it for [HOLD_S] one-second parts.
+ * The fit is the rise per doubling of speed (least squares through 0 at 30 km/h); the boost amount puts back half of it.
+ */
+object RoadMeasure {
+    val SPEEDS = listOf(30, 50, 70, 90, 110)
+    const val TOL = 3.0
+    const val HOLD_S = 10
+    const val LO_HZ = 20.0
+    const val HI_HZ = 200.0
+    /** dB per doubling of speed that an amount of 100 % gives (20·log10 2). */
+    private val PER_DOUBLING = 20 * log10(2.0)
+
+    /** The index of the speed within [TOL] of [kmh], or -1. */
+    fun target(kmh: Double): Int = SPEEDS.indexOfFirst { abs(kmh - it) <= TOL }
+
+    /** The power sum of the bins from [LO_HZ] to [HI_HZ], in dB, from dB bins of an FFT of [n] points at [rate]. */
+    fun bassDb(binsDb: DoubleArray, rate: Int = VolumeMeasure.RATE, n: Int = VolumeMeasure.N): Double {
+        var acc = 0.0
+        for (i in binsDb.indices) { val f = i.toDouble() * rate / n; if (f in LO_HZ..HI_HZ) acc += 10.0.pow(binsDb[i] / 10) }
+        return 10 * log10(acc + 1e-30)
+    }
+
+    /** The rise over 30 km/h for each speed, or null (not recorded, or 30 km/h not recorded). */
+    fun rises(levels: List<Double?>): List<Double?> { val ref = levels.firstOrNull() ?: return levels.map { null }; return levels.map { it?.minus(ref) } }
+
+    /** The rise per doubling of speed, or null with fewer than 3 speeds recorded (30 km/h among them). */
+    fun slope(levels: List<Double?>): Double? {
+        val r = rises(levels); if (r.firstOrNull() == null) return null
+        var sxy = 0.0; var sxx = 0.0; var n = 0
+        for (i in 1 until r.size) { val y = r[i] ?: continue; val x = ln(SPEEDS[i] / 30.0) / ln(2.0); sxy += x * y; sxx += x * x; n++ }
+        return if (n < 2 || sxx == 0.0) null else sxy / sxx
+    }
+
+    /** The boost amount (0–100 %, steps of 10) that puts back half of [slope] (0.5 dB per dB, ACOUSTICS.md section 7). */
+    fun amount(slope: Double): Int = (Math.round(0.5 * slope / PER_DOUBLING * 10).toInt() * 10).coerceIn(0, 100)
+}

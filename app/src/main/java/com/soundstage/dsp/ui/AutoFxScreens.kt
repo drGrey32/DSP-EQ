@@ -73,6 +73,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.liveRegion
 import kotlin.math.log10
+import kotlin.math.roundToInt
 
 /**
  * Auto-tune in its page sheet (DESIGN.md 10.29.2, 10.29.4): the 4 steps under the sheet's bar; the step's primary is in the
@@ -412,8 +413,8 @@ fun Modifier.changeHighlight(value: Any?): Modifier = this.composed {
 }
 
 /**
- * Sound (DESIGN.md 10.29.5): two columns of inset grouped sections that scroll as one. Column 1: Volume and Tone. Column 2:
- * Loudness, Bass enhance, Road noise and Media effects. Dependent rows show only while their switch or mode is on.
+ * Sound (DESIGN.md 10.29.5, 10.35): two columns of inset grouped sections that scroll as one. Column 1: Volume, Tone and Bass
+ * enhance. Column 2: Loudness, Road noise and Media effects. Dependent rows show only while their switch or mode is on.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -421,10 +422,11 @@ fun ColumnScope.SoundScreen(c: Controller, s: UiState, host: Host) {
     val two = !large()
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.soundScroll)) {
         if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { VolumeSection(c, s, host); ToneSection(c, s) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { LoudnessSection(c, s); BassSection(c, s); RoadSection(c, s, host); MediaSection(c, s) }
+            // Bass enhance beside Tone: the Road noise rows stay in the first view at font size 1.25 (DESIGN.md 10.35, LAYOUT-05)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { VolumeSection(c, s, host); ToneSection(c, s); BassSection(c, s) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { LoudnessSection(c, s); RoadSection(c, s, host); MediaSection(c, s) }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-            VolumeSection(c, s, host); ToneSection(c, s); LoudnessSection(c, s); BassSection(c, s); RoadSection(c, s, host); MediaSection(c, s)
+            VolumeSection(c, s, host); ToneSection(c, s); BassSection(c, s); LoudnessSection(c, s); RoadSection(c, s, host); MediaSection(c, s)
         }
     }
 }
@@ -450,7 +452,10 @@ private fun VolumeSection(c: Controller, s: UiState, host: Host) {
     val p = LocalPal.current
     val (mv, mmax) = s.volume.media
     CountShown(c, "W26", mv in 0 until mmax)
-    Section("Volume", footer = if (mv in 0 until mmax) ({ Status(Mark.CAUTION, "All app sound is quieter: the media stream is not at maximum.") }) else null) {
+    Section("Volume", footer = if (mv in 0 until mmax || s.muteFade) ({ Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
+        if (mv in 0 until mmax) Status(Mark.CAUTION, "All app sound is quieter: the media stream is not at maximum.")
+        // a step that the app cannot do (DESIGN.md 10.35)
+        if (s.muteFade) Txt(MUTE_LEARN, T.cap, p.text2) } }) else null) {
         if (s.amp == "hk" && s.hk.present) HkRow(c, s, com.soundstage.dsp.ipc.Syu.HK_ITEM_VOL, "Amp volume", if (s.hk.vol < 0) "Not read" else "${s.hk.vol}")
         // the head unit keeps the offset in Android's sound settings: the row opens them (COPY-30); the value changes with the
         // head unit: a neutral cue on each change (DATA-55)
@@ -458,6 +463,12 @@ private fun VolumeSection(c: Controller, s: UiState, host: Host) {
         GroupRow("Volume offset", chevron = true, name = "Volume offset $off. Open sound settings", onClick = { host.openSoundSettings() }) {
             Txt(off, T.label.num(), if (off == "Not read" || LocalHold.current != null) p.muted else p.text2, cut = false, modifier = Modifier.changeHighlight(off)) }
         GroupRow("Volume check", value = volumeCheckState(s.vcheck), chevron = true, name = "Volume check: ${volumeCheckState(s.vcheck)}", onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK) })
+        // the steering-wheel Mute button fades out and pauses; a second press plays and fades in (DESIGN.md 10.35)
+        SwitchRow("Mute button fades and pauses", s.muteFade) { c.setMuteFade(it) }
+        Reveal(s.muteFade) { Rows {
+            StepperRow("Fade time", com.soundstage.dsp.dsp.MuteFade.label(s.muteFadeT), name = "Fade time", onDec = { c.setMuteFadeTime(s.muteFadeT - 1) }, onInc = { c.setMuteFadeTime(s.muteFadeT + 1) },
+                canDec = s.muteFadeT > 0, canInc = s.muteFadeT < 10)
+        } }
         Advanced("Volume", s.advOpen(Adv.VOLUME), { c.setAdvanced(Adv.VOLUME, it) }) {
             val media = if (mv < 0) "Not read" else "$mv of $mmax"
             val hu = if (s.volume.huVol >= 0) "${s.volume.huVol} of 36" else "Not read"
@@ -475,7 +486,7 @@ private fun ToneSection(c: Controller, s: UiState) {
     fun tone(v: Int) = if (v < 1) "Not read" else if (v == 10) "0" else sgn((v - 10).toDouble(), 0)
     val items = listOf(com.soundstage.dsp.ipc.Syu.HK_ITEM_BASS, com.soundstage.dsp.ipc.Syu.HK_ITEM_MID, com.soundstage.dsp.ipc.Syu.HK_ITEM_TREBLE)
     Section("Tone", action = { TextBtn("Reset", enabled = hk.present && items.any { hk.itemKnown(it) && hk.item(it) != 10 }, modifier = Modifier.semantics { contentDescription = "Reset tone" }) { c.resetTone() } }) {
-        if (!hk.present) GroupRow("No factory Harman Kardon (HK) amp found", sub = "Settings, then Car, then Amplifier", chevron = true, name = "Open Settings", onClick = { c.go(Screen.SETTINGS) })
+        if (!hk.present) GroupRow("No factory Harman Kardon (HK) amp found", chevron = true, name = "Open Settings", onClick = { c.go(Screen.SETTINGS) })
         else {
             HkRow(c, s, com.soundstage.dsp.ipc.Syu.HK_ITEM_BASS, "Bass", tone(hk.bass))
             HkRow(c, s, com.soundstage.dsp.ipc.Syu.HK_ITEM_MID, "Mid", tone(hk.mid))
@@ -556,8 +567,10 @@ private fun RoadSection(c: Controller, s: UiState, host: Host) {
             sub = if (located || s.locRefusals > 0) null else ({ Txt("Android asks for the location. Only the speed is used.", T.cap, p.text2) }),
             extra = if (located) null else ({ if (s.locRefusals >= 2) Pill("Open app settings") { host.openAppSettings() } else Pill("Allow location") { host.askLocationPermission { c.setRoad(on = true) } } })) { c.setRoad(on = it) }
         Reveal(fx.roadOn) { Rows {
-            StepperRow("Boost amount", pct(fx.roadAmt), onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
+            StepperRow("Boost amount", pct(fx.roadAmt), sub = if (s.roadMeasAt > 0) "Measured ${com.soundstage.dsp.state.dayMonth(s.roadMeasAt)}" else null, onDec = { c.setRoad(amount = fx.roadAmt - 10) }, onInc = { c.setRoad(amount = fx.roadAmt + 10) })
             StepperRow("Maximum boost", com.soundstage.dsp.state.fmtDb(fx.roadMax), onDec = { c.setRoad(max = fx.roadMax - 1) }, onInc = { c.setRoad(max = fx.roadMax + 1) })
+            // the measurement opens as a sheet, as the volume check does (DESIGN.md 10.35)
+            GroupRow("Measure road noise", value = roadMeasState(s), chevron = true, name = "Measure road noise: ${roadMeasState(s)}", onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.ROAD_NOISE) })
         } }
         Advanced("Road noise", s.advOpen(Adv.ROAD), { c.setAdvanced(Adv.ROAD, it) }) {
             // the head unit's own speed volume sits here, next to the caution about it (design; audit P14)
@@ -613,13 +626,13 @@ fun ColumnScope.VolumeCheckSheet(c: Controller, s: UiState, host: Host, live: Bo
         v.error?.let { Status(Mark.CAUTION, it) }
         // a normal result is plain text; only a caution has its mark (CALM-31)
         Section("Distortion", footer = if (v.done) ({ Txt(volumeResult(v), T.body, p.text1) }) else null) {
-            (v.rows.ifEmpty { Controller.VOLS.map { com.soundstage.dsp.state.CheckRow("Volume $it", "Not measured", Mark.NONE) } }).forEachIndexed { i, r ->
+            (v.rows.ifEmpty { Controller.VOLS.map { com.soundstage.dsp.state.CheckRow("Volume $it", "", Mark.OK) } }).forEachIndexed { i, r ->
                 LabelRow(r.label, i == 0, style = T.label) { StateText(r.mark, r.value) } }
         }
         if (v.done) {
             if (v.sending || v.restoring) Status(Mark.WAIT, "Sending the offset")
             CountShown(c, "W27", v.sendFailed)
-            if (v.sendFailed) { Status(Mark.CAUTION, "The head unit did not confirm the offset. Look in Settings, then Sound, then Volume.")
+            if (v.sendFailed) { Status(Mark.CAUTION, "The head unit did not confirm the offset. Set it in the Android sound settings.")
                 Pill("Open sound settings") { host.openSoundSettings() } }
             // the check heard the whole chain: each stage has its own fix line and action (J7)
             Section("Stages to lower") {
@@ -884,3 +897,63 @@ private fun CalCurve(freqs: DoubleArray, curve: DoubleArray, lo: Int, hi: Int, n
 
 /** Road noise with the location allowed only while the app is open (DESIGN.md 10.33). */
 const val BG_LOCATION_NOTE = "Road noise stops when the app closes: the location is allowed only while the app is open."
+
+/** The step that the app cannot do for the Mute button fade (DESIGN.md 10.35). */
+const val MUTE_LEARN = "In the steering-wheel settings, learn the Mute button again as Custom."
+
+/** The state of the road-noise measurement for its row on Sound (DESIGN.md 10.35). */
+fun roadMeasState(s: UiState): String = when {
+    s.roadMeas.running -> "Measuring"
+    s.roadMeas.slope != null && s.roadMeasAt > 0 -> "Measured ${com.soundstage.dsp.state.dayMonth(s.roadMeasAt)}"
+    s.roadMeas.slope != null -> "Measured"
+    s.roadMeas.count > 0 -> "Not finished"
+    else -> "Not measured"
+}
+
+/** The value of one speed row: "Reference", "+5.5 dB", "Recorded" (30 km/h not yet), "Recording, 6 s left", or empty. */
+fun roadRowText(m: com.soundstage.dsp.state.RoadMeas, i: Int): Pair<Mark, String> {
+    val rise = com.soundstage.dsp.audio.RoadMeasure.rises(m.levels)[i]
+    return when {
+        m.levels[i] != null && i == 0 -> Mark.OK to "Reference"
+        rise != null -> Mark.OK to "+${num(rise, 1)}\u00A0dB"
+        m.levels[i] != null -> Mark.OK to "Recorded"
+        m.running && m.recording == i -> Mark.WAIT to "Recording, ${m.secsLeft}\u00A0s left"
+        !m.running && m.count > 0 -> Mark.NONE to "Not measured"
+        else -> Mark.OK to ""
+    }
+}
+
+/** The fit in words: the rise per doubling of speed and the amount that puts back half of it. */
+fun roadResult(slope: Double): String =
+    "The bass noise rises ${num(slope, 1)}\u00A0dB each time the speed doubles. A boost amount of ${com.soundstage.dsp.audio.RoadMeasure.amount(slope)}% puts back half of that rise."
+
+/**
+ * Measure road noise (DESIGN.md 10.35): the bass noise at 5 steady speeds, recorded by itself while the car drives; the fit sets
+ * the boost amount, with Undo. The measurement goes on when the sheet closes.
+ */
+@Composable
+fun ColumnScope.RoadMeasureSheet(c: Controller, s: UiState, @Suppress("UNUSED_PARAMETER") host: Host, live: Boolean) {
+    val p = LocalPal.current
+    val m = s.roadMeas; val slope = m.slope
+    val sug = slope?.let { com.soundstage.dsp.audio.RoadMeasure.amount(it) }
+    val canApply = !m.running && sug != null && sug != s.fx.roadAmt
+    SheetBar(c, s, "Measure road noise", { if (live) c.closeSheet() }, when {
+        m.running -> ({ Pill("Stop", alt = "Start measuring", enabled = live) { c.stopRoadMeasure() } })
+        canApply -> ({ Pill("Set boost to $sug%", primary = true, enabled = live) { c.applyRoadMeasure() } })
+        else -> ({ Pill("Start measuring", primary = slope == null, enabled = live) { c.startRoadMeasure() } })
+    })
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
+        if (!m.running && m.count == 0) Note(ROAD_MEAS_INTRO)
+        m.error?.let { Status(Mark.CAUTION, it) }
+        Section("Bass noise, compared with 30\u00A0km/h", footer = if (slope != null && !m.running) ({ Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
+            Txt(roadResult(slope), T.body, p.text1); Txt("Measured on one road. A rougher road is louder.", T.cap, p.text2) } }) else null) {
+            if (m.running) GroupRow("Speed now", value = s.fx.speedKmh?.let { "${it.roundToInt()}\u00A0km/h" } ?: "Waiting for the GPS speed")
+            com.soundstage.dsp.audio.RoadMeasure.SPEEDS.forEachIndexed { i, v ->
+                val (mk, t) = roadRowText(m, i)
+                LabelRow("$v\u00A0km/h", i == 0 && !m.running, style = T.label) { StateText(mk, t) } }
+        }
+        if (canApply) Pill("Measure again", enabled = live) { c.startRoadMeasure() }
+    }
+}
+
+const val ROAD_MEAS_INTRO = "Needs the USB microphone and the GPS speed. Hold each speed below steady for 10\u00A0s: the app records by itself and plays nothing. Put the microphone at your head. Close the windows and turn the fan off."

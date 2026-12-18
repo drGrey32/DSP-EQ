@@ -140,16 +140,16 @@ object Ic {
     /** A read-only preset (DESIGN.md 10.29.7: a lock, not the word); the body has 2 unit corners (ICON-02). */
     val lock = icon("lock", "M8 11h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3")
     /**
-     * The sidebar icons (DESIGN.md 10.29.3): drawn at 22 dp beside the 18 sp label with a 1.75 dp stroke (ICON-03): 1.91 units
-     * of the 24 unit box (1.5 units at 28 dp, DESIGN.md 10.29.11). Use them only at [SIDE_ICON].
+     * The sidebar icons (DESIGN.md 10.29.11, 10.35): drawn at 32 dp with a 1.75 dp stroke (ICON-03): 1.3125 units of the 24 unit
+     * box. Use them only at [SIDE_ICON].
      */
-    object Side { private const val w = 1.5f
+    object Side { private const val w = 1.3125f
         val eq = icon("side-eq", *pTune, stroke = w); val presets = icon("side-presets", *pPresets, stroke = w)
         val sound = icon("side-sound", *pFx, stroke = w); val speaker = icon("side-speaker", *pSpeaker, stroke = w)
         val settings = icon("side-settings", *pGear, stroke = w) }
 }
-/** The sidebar icon size (DESIGN.md 10.29.3, ICON-03). */
-val SIDE_ICON = 28.dp
+/** The sidebar icon size (DESIGN.md 10.29.11, 10.35; the owner's size between 24 and 40, ICON-06 deviation). */
+val SIDE_ICON = 32.dp
 
 @Composable
 fun Icon(v: ImageVector, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) =
@@ -350,7 +350,10 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
         .tap(on, primary = primary && on, ground = if (plain) Ground.PAGE else Ground.CONTROL, scale = true, onClick = onClick)
         .padding(horizontal = if (plain) S.inset else S.section, vertical = S.tight), contentAlignment = Alignment.Center) {
         // the primary's emphasis is the strong style of the pair, not an ad hoc weight (TYPE-40)
-        val st = (if (primary || strong) T.bodyStrong else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        // a plain text action off: `--text-3` at 450, so on and off differ in grayscale too (DESIGN.md 10.35, TELL-84)
+        val st = (if (primary || strong) T.bodyStrong else if (plain && !on) T.body else T.bodyMedium).trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        // the plain button keeps the width of its on label (weight 560) when it turns off (COMP-41)
+        if (plain && !on && !strong && !primary) Txt(label, T.bodyMedium.trim().copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), Color.Transparent, maxLines = 2, modifier = Modifier.clearAndSetSemantics {})
         // the reserved width is the other label in the strong style, so the button keeps one width when it turns primary and
         // back (owner 2026-12-13)
         val reserve = listOfNotNull(alt) + alts
@@ -364,7 +367,10 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
     }
 }
 
-/** A plain text button (DESIGN.md 10.29.4): `--accent` text, no fill ("Reset" in a section header). */
+/**
+ * A plain text button (DESIGN.md 10.29.4): `--accent` text at weight 560, no fill ("Reset" in a section header); off in
+ * `--text-3` at 450 (TELL-84).
+ */
 @Composable
 fun TextBtn(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) = Pill(label, enabled = enabled, plain = true, modifier = modifier, onClick = onClick)
 

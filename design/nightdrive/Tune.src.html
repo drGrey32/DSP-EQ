@@ -73,12 +73,14 @@
             <sc-if value="{{specOn}}" hint-placeholder-val="{{true}}"><g class="{{specCls}}"><path class="spec" d="{{specPath}}"></path><path class="spec-line" d="{{specLine}}" vector-effect="non-scaling-stroke"></path></g></sc-if>
             <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><path class="f-band" d="{{n.bfill}}" style="{{n.fcol}}"></path><path class="l-band" d="{{n.bpath}}" style="{{n.scol}}" vector-effect="non-scaling-stroke"></path></sc-for>
             <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}"><path class="l-chip" d="{{chipPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
+            <!-- road noise (10.35): the live low shelf that the GPS speed adds, a fine dashed line from 0 dB; the Total curve does not move -->
+            <sc-if value="{{roadLine}}" hint-placeholder-val="{{false}}"><path class="l-road" d="{{roadPath}}" vector-effect="non-scaling-stroke"></path></sc-if>
             <path class="l-eq" d="{{eqPath}}" vector-effect="non-scaling-stroke"></path>
           </svg>
         </div></div>
         <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="{{g.xcls}}" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
         <div class="pbox pn">
-          <div class="dl" style="top:{{dlTot}}" aria-hidden="true">Total</div><sc-if value="{{showChip}}" hint-placeholder-val="{{false}}"><div class="dl sec" style="top:{{dlChip}}" aria-hidden="true">Sound chip</div></sc-if>
+          <div class="dl" style="top:{{dlTot}}" aria-hidden="true">Total</div><sc-if value="{{roadLine}}" hint-placeholder-val="{{false}}"><div class="dl sec road num" style="top:{{dlRoadY}}" aria-hidden="true"><svg class="rkey" viewBox="0 0 24 8"><path class="l-road" d="M0 4H24"></path></svg>{{roadLabel}}</div></sc-if><sc-if value="{{showChip}}" hint-placeholder-val="{{false}}"><div class="dl sec" style="top:{{dlChip}}" aria-hidden="true">Sound chip</div></sc-if>
           <div class="ax y yu" style="top:10%" aria-hidden="true">dB</div>
           <sc-for list="{{ylabels}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
           <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">

@@ -215,8 +215,9 @@ fun AppRoot(c: Controller, s: UiState, host: Host,
 fun sectionIcon(sc: Screen) = when (sc) { Screen.EQ -> Ic.Side.eq; Screen.PRESETS -> Ic.Side.presets; Screen.SOUND -> Ic.Side.sound; Screen.SPEAKERS -> Ic.Side.speaker; Screen.SETTINGS -> Ic.Side.settings }
 
 /**
- * The sidebar (DESIGN.md 10.29.10): icons only, a floating glass column 72 dp wide, 8 dp from the app area's edges, radius 28,
- * `--s1` fill, the 1 px ring and `--shadow-1`; one 56 dp tile for each section with a 24 dp icon; the current tile filled,
+ * The sidebar (DESIGN.md 10.29.11, 10.35): icons only, a floating glass column 80 dp wide, 8 dp from the app area's edges,
+ * radius 28, `--s1` fill, the 1 px ring and `--shadow-1`; one 64 dp tile for each section with a 32 dp icon, the tiles 24 dp
+ * apart; the current tile filled,
  * its icon in the accent. The toolbar title names the section; each tile keeps its name for TalkBack and as a tooltip on a
  * long press or on hover (ICON-27 deviation, owner 2026-12-16).
  */
@@ -225,15 +226,15 @@ private fun Sidebar(c: Controller, s: UiState) {
     val p = LocalPal.current
     val shape = RoundedCornerShape(Rad.r4)
     Column(Modifier.padding(S.related).width(SIDEBAR_W).fillMaxHeight().shadow(6.dp, shape, clip = false).clip(shape).background(p.layer).border(1.dp, p.ring, shape)
-        .verticalScroll(rememberScrollState()).padding(S.related).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.inset)) {
+        .verticalScroll(rememberScrollState()).padding(S.related).selectableGroup(), verticalArrangement = Arrangement.spacedBy(S.section)) {
         Screen.entries.forEach { sc -> SideTile(sc.title, sectionIcon(sc), s.screen == sc) { c.go(sc) } }
     }
 }
 
-/** The sidebar width: a 64 dp tile and 8 dp inside at each side; the tiles 12 dp apart (DESIGN.md 10.29.11). */
+/** The sidebar width: a 64 dp tile and 8 dp inside at each side; the tiles 24 dp apart (DESIGN.md 10.29.11, 10.35). */
 val SIDEBAR_W = 80.dp
 
-/** A sidebar tile: 64 dp, radius 18, the 28 dp icon; its name is spoken and shown as a tooltip (long press, hover). */
+/** A sidebar tile: 64 dp, radius 18, the 32 dp icon; its name is spoken and shown as a tooltip (long press, hover). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun SideTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, current: Boolean, onClick: () -> Unit) {
@@ -423,6 +424,7 @@ private fun SheetHost(c: Controller, s: UiState, host: Host) {
                 com.soundstage.dsp.state.Sheet.AUTO -> AutoSheet(c, s, host, live)
                 com.soundstage.dsp.state.Sheet.SYSTEM_CHECK -> SystemCheckSheet(c, s, host, live)
                 com.soundstage.dsp.state.Sheet.VOLUME_CHECK -> VolumeCheckSheet(c, s, host, live)
+                com.soundstage.dsp.state.Sheet.ROAD_NOISE -> RoadMeasureSheet(c, s, host, live)
             } }
         }
     }

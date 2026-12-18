@@ -19,7 +19,7 @@ enum class Screen(val title: String) { EQ("EQ"), PRESETS("Presets"), SOUND("Soun
     }
 }
 /** The iPadOS page sheets (DESIGN.md 10.29.4): Auto-tune on EQ, the system check in Settings, the volume check in Sound. */
-enum class Sheet(val title: String) { AUTO("Auto-tune"), SYSTEM_CHECK("System check"), VOLUME_CHECK("Volume check") }
+enum class Sheet(val title: String) { AUTO("Auto-tune"), SYSTEM_CHECK("System check"), VOLUME_CHECK("Volume check"), ROAD_NOISE("Measure road noise") }
 /** The sections with an "Advanced" row (DESIGN.md 10.29.4): the open state of each is kept. */
 object Adv { const val VOLUME = "volume"; const val LOUDNESS = "loudness"; const val ROAD = "road"; const val MEDIA = "media"
     const val TIME = "time"; const val SPEAKERS = "speakers"; const val HEAD_UNIT = "headunit" }
@@ -83,6 +83,9 @@ data class FxState(val chipLoudness: Boolean? = null, val loudMode: String = "ch
     /** Bass boost below about 120 Hz for the road noise at this speed (+6 dB per doubling of speed above 30 km/h, scaled). */
     fun roadBoost(): Double { val v = speedKmh ?: return 0.0; if (!roadOn || v <= 30) return 0.0
         return minOf(roadMax.toDouble(), 20 * kotlin.math.log10(v / 30) * roadAmt / 100.0) }
+    /** The low shelf that road noise adds now (120 Hz, Q 0.7, gain in 0.5 dB steps), or null below 0.5 dB (DESIGN.md 10.35). */
+    fun roadBand(): com.soundstage.dsp.dsp.Band? { val g = roadBoost(); if (g < 0.5) return null
+        return com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.LOW_SHELF, 120.0, Math.round(g * 2) / 2.0, 0.7) }
 }
 
 /** [media]: the Android media stream (value to maximum), read when Processing opens; −1 until then. */
@@ -114,6 +117,17 @@ data class Progress(val step: Int, val of: Int, val startedAt: Long, val expectS
 data class WarnCount(val shown: Int = 0, val accepted: Int = 0, val overridden: Int = 0)
 
 /** [progress]: "Step n of 8" and the time left while the check runs (STATE-05). */
+/**
+ * Road-noise measurement (DESIGN.md 10.35): the bass level in dB (20–200 Hz) at each speed of [com.soundstage.dsp.audio.RoadMeasure.SPEEDS],
+ * null when not recorded; the speed that records now and its seconds left; an error in words.
+ */
+data class RoadMeas(val running: Boolean = false, val levels: List<Double?> = List(5) { null }, val recording: Int? = null, val secsLeft: Int = 0,
+                    val error: String? = null) {
+    val count get() = levels.count { it != null }
+    /** Rise per doubling of speed, or null with fewer than 3 speeds (30 km/h among them). */
+    val slope get() = com.soundstage.dsp.audio.RoadMeasure.slope(levels)
+}
+
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false, val progress: Progress? = null,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
                        val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null,
@@ -326,6 +340,11 @@ data class UiState(
     val volume: VolumeState = VolumeState(),
     val fx: FxState = FxState(),
     val vcheck: VolumeCheck = VolumeCheck(),
+    val roadMeas: RoadMeas = RoadMeas(),
+    /** When the boost amount was set from a road-noise measurement (ms), 0 = never (the age of a held value, DESIGN.md 10.35). */
+    val roadMeasAt: Long = 0L,
+    /** Mute button: fade out and pause, press again to play and fade in (DESIGN.md 10.35); the fade time in tenths of a second. */
+    val muteFade: Boolean = false, val muteFadeT: Int = 3,
     val auto: AutoTune = AutoTune(),
     /** The page pushed inside the Auto-tune sheet (DESIGN.md 10.30): "check" or "calibration"; null: the steps. */
     val autoPage: String? = null,

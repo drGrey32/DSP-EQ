@@ -252,7 +252,8 @@ class ViewsTest {
 
     @Test fun `NAV-43 on Presets the first button holds its place for the preset in use`() {
         start { it.copy(screen = Screen.PRESETS) }
-        assertTrue(shows("Revert to saved"))
+        // the preset in use has no Load row: "In use" says it, Revert is in the EQ title menu (DESIGN.md 10.35)
+        assertFalse(shows("Revert to saved")); assertTrue(rule.onAllNodesWithText("Load", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         val r = box("Rename…")
         edit()
         assertEquals(r, box("Rename…"))

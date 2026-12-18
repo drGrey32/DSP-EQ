@@ -194,6 +194,13 @@ class Settings(context: Context) {
     var roadOn: Boolean get() = p.getBoolean("roadOn", false); set(v) = p.edit().putBoolean("roadOn", v).apply()
     var roadAmt: Int get() = p.getInt("roadAmt", 50); set(v) = p.edit().putInt("roadAmt", v).apply()
     var roadMax: Int get() = p.getInt("roadMax", 6); set(v) = p.edit().putInt("roadMax", v).apply()
+    /** DESIGN.md 10.35: when the boost amount was set from a road-noise measurement (ms, 0 = never). */
+    var roadMeasAt: Long get() = p.getLong("roadMeasAt", 0L); set(v) = p.edit().putLong("roadMeasAt", v).apply()
+    /** DESIGN.md 10.35: the Mute button fades and pauses; the fade time in tenths of a second (0–10). */
+    var muteFade: Boolean get() = p.getBoolean("muteFade", false); set(v) = p.edit().putBoolean("muteFade", v).apply()
+    var muteFadeT: Int get() = p.getInt("muteFadeT", 3); set(v) = p.edit().putInt("muteFadeT", v).apply()
+    /** The head unit's custom application before the app set itself (main cmd 185), put back when the fade is turned off. */
+    var muteCustomPrev: String? get() = p.getString("muteCustomPrev", null); set(v) = p.edit().putString("muteCustomPrev", v).apply()
     /** The amplifier as the logic uses it: the owner's choice, else HK (the linked EQ is the safe case). */
     @Deprecated("Use ampChoice: null means not chosen (COMP-30)") val amp: String get() = ampChoice ?: "hk"
     /** The amplifier the owner chose in This car; null until a choice (never a default in the radio group, COMP-30). */

@@ -32,7 +32,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   --ease-spring:linear(0,.041,.133,.246,.363,.472,.570,.654,.725,.784,.832,.871,.902,.927,.946,.962,.974,.983,.990,.996,1);
   --dur-snap:250ms;--dur-smooth:350ms;--dur-page:200ms;--dur-xfade:150ms;
   --spring-snap:var(--dur-snap) var(--ease-spring);--spring-smooth:var(--dur-smooth) var(--ease-spring);
-  --press-scale:.97;--menu-from:.92;--alert-from:1.08;
+  --press-scale:.97;--menu-from:.94;--alert-from:1.08;
   /* dialog out 150 ms; the 400 ms signature reveal (MOT-51); curves are tokens (MOT-04) */
   --dur-dialog:200ms;--dur-dialog-out:150ms;--dur-sig:400ms;--dur-fade:200ms;--ease-out:cubic-bezier(.2,0,0,1);--ease-io:cubic-bezier(.4,0,.2,1);
   --r-field:4px;
@@ -48,7 +48,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   /* role space tokens (SPACE-02): on the 4, 8, 12, 16, 24, 32 scale */
   --sp-tight:4px;--sp-related:8px;--sp-control-inset:12px;--sp-group:16px;--sp-panel:24px;--sp-section:24px;--sp-wide:32px;
   /* control heights (SPACE-07): 48 control and one-line row, 64 two-line row; switch 52 x 32, knob 28; stepper 104 x 48 */
-  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:28px;--w-rail:80px;--tile:64px}
+  --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:32px;--w-rail:80px;--tile:64px}
 /* ---- colour, Night (unchanged token values, 10.2) */
 .app[data-theme=night]{color-scheme:dark;
   --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s1-solid:oklch(.215 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
@@ -112,10 +112,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @layer components{
 /* ======== shell: sidebar (a floating glass panel, 10.29.3) ======== */
-/* icons only (10.29.10, 10.29.11): a floating glass column 80 dp wide, 8 dp from the edges; one 64 dp tile a section, 12 dp apart, a 28 dp icon; the name is the
+/* icons only (10.29.10, 10.29.11): a floating glass column 80 dp wide, 8 dp from the edges; one 64 dp tile a section, 24 dp apart, a 32 dp icon (owner 2026-12-17: slightly bigger, more apart); the name is the
    tile's accessible name and shows as a tooltip on hover (pointer) and on a long press (touch) */
 .side{position:sticky;top:var(--sp-related);align-self:stretch;flex-shrink:0;margin:var(--sp-related);width:var(--w-rail);
-  display:flex;flex-direction:column;align-items:center;gap:var(--sp-control-inset);padding:var(--sp-related);border-radius:var(--r-4);background:var(--s1);
+  display:flex;flex-direction:column;align-items:center;gap:var(--sp-panel);padding:var(--sp-related);border-radius:var(--r-4);background:var(--s1);
   box-shadow:0 0 0 1px var(--dlg-ring),var(--shadow-1);z-index:6}
 /* the translucent fill turns solid with Reduce transparency or more contrast (no blur: no content passes under the sidebar) */
 @media (prefers-contrast: more),(prefers-reduced-transparency: reduce),(forced-colors: active){.side{background:var(--s1-solid)}}
@@ -165,7 +165,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .btn.pri{background:var(--accent-fill);color:var(--on-accent);font-weight:var(--fw-strong)}
 .btn.dst{color:var(--danger)}
 .btn.pl{background:transparent;color:var(--accent);padding:0 var(--sp-control-inset)}
-.app[data-theme=day] :is(.btn.pl:not([disabled]),.lnk,.li.act:not(.dst):not([disabled]),.mitem.mb:not([disabled]),.toast button:not(.q)){color:var(--a-hv)}
+.app[data-theme=day] :is(.btn.pl:not([disabled]),.bchip.add,.lnk,.li.act:not(.dst):not([disabled]),.mitem.mb:not([disabled]),.toast button:not(.q)){color:var(--a-hv)}
 .btn.tog[aria-pressed=true]{background:var(--sel-fill);box-shadow:inset 0 0 0 2px var(--accent)}
 .btn[disabled],.btn.pri[disabled]{background:var(--s2);color:var(--text-3)}
 .btn.pl[disabled]{background:transparent}
@@ -243,14 +243,18 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .li.act{color:var(--accent)}
 .li.act.dst{color:var(--danger)}
 .li[disabled],.li.act[disabled]{color:var(--text-3)}
+/* on and off text actions differ by colour and weight, so they differ in grayscale too (audit TELL-84) */
+.li.act:not([disabled]) .lt,.btn.pl:not([disabled]){font-weight:var(--fw-medium)}
+.li.act[disabled] .lt,.btn.pl[disabled]{font-weight:var(--fw-normal)}
 .li.stack{flex-direction:column;align-items:stretch;gap:var(--sp-related);padding-block:var(--sp-control-inset)}
 .li>.seg.full{flex:1}
 .sub{position:relative;padding:var(--sp-control-inset) var(--sp-group);display:flex;flex-direction:column;gap:var(--sp-related)}
-/* Advanced: the chevron turns 90 degrees; the rows open in place (grid rows 0fr to 1fr on the smooth spring) */
+/* Advanced: the chevron turns 90 degrees; the rows take their place at once and fade in (no height animation: rows under the finger
+   do not slide; audit MOT-17, 2026-12-17) */
 .adv .chev{transition:transform var(--spring-snap)}
 .adv[aria-expanded=true] .chev{transform:rotate(90deg)}
-.advb{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--spring-smooth),visibility 0s linear var(--dur-smooth)}
-.advb.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--spring-smooth),visibility 0s}
+.advb{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0}
+.advb.open{grid-template-rows:1fr;visibility:visible;opacity:1;transition:opacity var(--dur-fade) var(--ease-out)}
 .advi{overflow:hidden;min-height:0;display:flex;flex-direction:column}
 .advb.open>.advi{overflow:visible}
 .swrow{cursor:default}
@@ -386,6 +390,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .l-chip,.l-dot{fill:none;stroke:var(--text-3);stroke-width:1.5}
 .l-meas{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:2 4}
 .l-tgt{fill:none;stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6}
+/* road noise (10.35): fine dashes in the secondary text colour, under the Total line; no band colour (those name bands) */
+.l-road{fill:none;stroke:var(--text-2);stroke-width:1.5;stroke-dasharray:3 3}
 .l-2{fill:none;stroke:var(--text-3);stroke-width:2}
 .sig-after{opacity:0;transition:opacity var(--dur-sig) var(--ease-out)}
 .sig-done .sig-after{opacity:1}
@@ -397,6 +403,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .node .nbadge{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:20px;height:20px;fill:var(--well);stroke:var(--caution);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 var(--sp-tight)}
 .dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
+/* the road-noise label sits under the +12 dB line, where the curves seldom go; a short dashed sample ties it to its line */
+.dl.road{left:8px;right:auto;transform:none;display:inline-flex;align-items:center;gap:var(--sp-related)}
+.dl.road .rkey{width:24px;height:8px;flex-shrink:0}
 .lg{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);color:var(--text-2)}
 .lg i{display:block;width:20px;border-top:3px solid var(--text-1)}
 .lg i.meas{border-top:2px dotted var(--text-3)}.lg i.tgt{border-top:2px dashed var(--text-3)}.lg i.drv{border-top:2px solid var(--text-3)}.lg i.dot{border-top:1.5px solid var(--text-3)}
@@ -515,7 +524,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .abline>.t-head{flex:1;font-weight:var(--fw-strong)}
 
 /* ======== Presets ======== */
-.prow{display:grid;grid-template-columns:minmax(0,1fr) calc(120px*var(--fsk)) auto;align-items:center;column-gap:var(--sp-group)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) calc(120px*var(--fsk)) minmax(calc(64px*var(--fsk)),max-content);align-items:center;column-gap:var(--sp-group)}
 .prow.sel{background:var(--sel-fill)}
 .prow .pname{display:flex;align-items:center;gap:var(--sp-related);min-width:0}
 .prow .pname .ic{width:18px;height:18px;color:var(--text-2)}
