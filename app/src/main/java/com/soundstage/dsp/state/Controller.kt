@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -2020,9 +2021,23 @@ class Controller(private val ctx: Context) {
     val needsProjection get() = projection == null
     /** The screen shows the spectrum (Tune in front): a call stops the source, and the end of the call starts it again. */
     @Volatile private var spectrumWanted = false
+    /**
+     * The spectrum source opens and closes its recorder on this one worker, in call order: a recorder start or stop can take
+     * 100–300 ms on the head unit, and the main thread must draw the new page at once (PLAT-51, STATE-02).
+     */
+    private val spectrumIo = Dispatchers.IO.limitedParallelism(1)
+    /** Counts the source starts and stops: a frame of a stopped source is not drawn. */
+    @Volatile private var spectrumGen = 0
+    /** Tests only: the spectrum worker has done every start and stop that was asked. */
+    @androidx.annotation.VisibleForTesting internal fun spectrumSettled() = runBlocking { withContext(spectrumIo) {} }
+
     fun restartSpectrum() {
         spectrumWanted = true
-        stopSource()
+        scope.launch(spectrumIo) { restartSpectrumNow() }
+    }
+    private fun restartSpectrumNow() {
+        if (!spectrumWanted) return
+        stopSourceNow()
         val k = _state.value.spectrum
         // during a call the Mic and Media spectrum stay off (the call audio is never analysed)
         val paused = _state.value.inCall && (k == SpectrumKind.MIC || k == SpectrumKind.MEDIA)
@@ -2037,7 +2052,8 @@ class Controller(private val ctx: Context) {
             SpectrumKind.MIC -> if (!_state.value.auto.usbPresent) { set { it.copy(spectrumNote = Msg.MIC_NO_USB) }; null } else { Mic.configure(ctx, true); MicSource(cal(), onSilent = { q -> set { s -> s.copy(spectrumNote = if (q) Msg.MIC_SILENT else if (s.spectrumNote == Msg.MIC_SILENT) null else s.spectrumNote) } }) }
             SpectrumKind.CHIP -> ChipSpectrumSource(chip)
         }
-        if (src != null && !src.start { f -> onFrame(f) }) {
+        val gen = spectrumGen
+        if (src != null && !src.start { f -> if (gen == spectrumGen) onFrame(f) }) {
             // plain words and what to do (second review T12)
             set { it.copy(spectrumNote = when (k) { SpectrumKind.CHIP -> Msg.CHIP_NO_DATA
                 SpectrumKind.MIC -> "No microphone. Connect one, or allow the microphone for the app."; else -> "Capture refused. Tap Media to ask again." }) }
@@ -2084,7 +2100,11 @@ class Controller(private val ctx: Context) {
     }
     /** The screen no longer shows the spectrum (another screen, the app in the background). */
     fun stopSpectrum() { spectrumWanted = false; stopSource() }
-    private fun stopSource() { idleJob?.cancel(); idleJob = null; spectrumSource?.stop(); spectrumSource = null; _frame.value = null
+    /** The trace clears at once; the recorder closes on the spectrum worker. */
+    private fun stopSource() { spectrumGen++; idleJob?.cancel(); idleJob = null; _frame.value = null
+        scope.launch(spectrumIo) { stopSourceNow() }
+        if (_state.value.spectrumIdle) set { it.copy(spectrumIdle = false) } }
+    private fun stopSourceNow() { spectrumGen++; idleJob?.cancel(); idleJob = null; spectrumSource?.stop(); spectrumSource = null; _frame.value = null
         if (_state.value.spectrumIdle) set { it.copy(spectrumIdle = false) } }
 
     // ================= this car
@@ -2253,7 +2273,8 @@ class Controller(private val ctx: Context) {
         settings.screen = s.name
         set { it.copy(screen = s, sheet = if (it.screen != s) null else it.sheet, autoPage = if (it.screen != s) null else it.autoPage, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
         if (s == Screen.SETTINGS) runSystemCheck()
-        if (s == Screen.SOUND) { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }      // read here, not while drawing (P2-7)
+        // read here, not while drawing (P2-7), and off the main thread: the page shows first (PLAT-51)
+        if (s == Screen.SOUND) scope.launch(Dispatchers.IO) { val mv = mediaVolume(); set { it.copy(volume = it.volume.copy(media = mv)) }; refreshMics() }
     }
     /** A run that a section change or the sheet's Close stopped says so on return, with the positions kept (J4). */
     private fun stopForLeave() {

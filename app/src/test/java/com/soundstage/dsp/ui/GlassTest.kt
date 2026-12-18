@@ -267,6 +267,6 @@ class GlassTest {
         val snap = Motion.snap<Float>(); val smooth = Motion.smooth<Float>()
         assertEquals(1f, snap.dampingRatio); assertEquals(632f, snap.stiffness)
         assertEquals(1f, smooth.dampingRatio); assertEquals(322f, smooth.stiffness)
-        assertEquals(200, Motion.page)
+        assertEquals("a section change is instant (MOT-03)", 0, Motion.page)
     }
 }

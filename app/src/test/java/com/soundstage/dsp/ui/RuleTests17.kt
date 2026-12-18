@@ -132,11 +132,11 @@ class RuleTests17 {
 
     @Test fun `CALL-PAUSE a call stops the Mic spectrum and a running volume check, and puts the volume back`() {
         start { it.copy(spectrum = SpectrumKind.MIC) }
-        c.restartSpectrum(); rule.waitForIdle()
+        c.restartSpectrum(); c.spectrumSettled(); rule.waitForIdle()
         assertTrue("the Mic spectrum runs", spectrumSource() != null && s.spectrumPaused == null)
         c.startVolumeCheck(); Thread.sleep(200)
         assertTrue("the check runs", s.vcheck.running && c.running)
-        c.sourceForTest(2); rule.waitForIdle()
+        c.sourceForTest(2); c.spectrumSettled(); rule.waitForIdle()
         assertTrue("in a call", s.inCall)
         assertTrue("the spectrum source is stopped, the choice kept", spectrumSource() == null && c.frame.value == null && s.spectrum == SpectrumKind.MIC)
         assertTrue("said at the spectrum", s.spectrumPaused == Msg.CALL_PAUSED && shows(Msg.CALL_PAUSED))
@@ -155,11 +155,11 @@ class RuleTests17 {
 
     @Test fun `CALL-PAUSE the end of the call starts the spectrum again, not the check`() {
         start { it.copy(spectrum = SpectrumKind.MIC) }
-        c.restartSpectrum(); rule.waitForIdle()
+        c.restartSpectrum(); c.spectrumSettled(); rule.waitForIdle()
         c.startVolumeCheck(); Thread.sleep(200)
         c.sourceForTest(2); Thread.sleep(1500); rule.waitForIdle()
         assertTrue(spectrumSource() == null && !c.running)
-        c.sourceForTest(1); rule.waitForIdle()
+        c.sourceForTest(1); c.spectrumSettled(); rule.waitForIdle()
         assertTrue("not in a call", !s.inCall)
         assertTrue("the spectrum starts again", spectrumSource() != null && s.spectrumPaused == null && !shows(Msg.CALL_PAUSED))
         Thread.sleep(500)
@@ -169,7 +169,7 @@ class RuleTests17 {
         c.startVolumeCheck(); rule.waitForIdle()
         assertTrue("refused in a call", !c.running && s.vcheck.error == Msg.CALL)
         // a spectrum the screen no longer wants stays off after the call
-        c.stopSpectrum(); c.sourceForTest(1); rule.waitForIdle()
+        c.stopSpectrum(); c.sourceForTest(1); c.spectrumSettled(); rule.waitForIdle()
         assertTrue("not restarted when not wanted", spectrumSource() == null)
     }
 

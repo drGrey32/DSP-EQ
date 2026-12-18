@@ -96,7 +96,7 @@ driver must see at a glance.
 - Depth: the cabin ambient light follows the music loudness (slow attack 0.08, release 0.02; still with reduced motion
   and with no music). Gradients only on the page light and the spectrum fill.
 - Motion: springs with no overshoot: `snap` 0.25 s (segmented thumb, switch knob, press scale 0.97, chevrons), `smooth`
-  0.35 s (sheets, menus, Advanced, alerts), page change 200 ms crossfade. The result shows in the first frame; graph drags
+  0.35 s (sheets, menus, Advanced, alerts), page change instant (no crossfade). The result shows in the first frame; graph drags
   are 1:1 with no animation. Reduced motion: 150 ms crossfade; Motion Off: none.
 - Text: no line that repeats what the screen shows or the user knows (10.29.7): no keys, no range lines, no "Used with"
   lines, no reasons under off buttons. Cautions, errors, guesses and the age of held values stay.

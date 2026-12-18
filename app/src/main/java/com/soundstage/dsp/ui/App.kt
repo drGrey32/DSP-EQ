@@ -177,11 +177,11 @@ fun AppRoot(c: Controller, s: UiState, host: Host,
                             Column(Modifier.weight(1f).padding(top = S.related, bottom = S.group, end = S.section, start = if (s.driverRight) S.section else S.related),
                                 verticalArrangement = Arrangement.spacedBy(S.group)) {
                                 Toolbar(c, s, host)
-                                // a section change crossfades in 200 ms; none with reduced motion (DESIGN.md 10.29.6, MOT-45)
-                                androidx.compose.animation.Crossfade(s.screen, Modifier.weight(1f).fillMaxWidth(),
-                                    animationSpec = if (s.reducedMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(Motion.page, easing = Motion.easeInOut), label = "section") { sc ->
-                                    Column(Modifier.fillMaxSize()) {
-                                        when (sc) {
+                                // a section change is instant: the new page shows in the first frame, as the iPadOS sidebar
+                                // (DESIGN.md 10.29.6; MOT-03, MOT-25). key: each section keeps its own state slots
+                                androidx.compose.runtime.key(s.screen) {
+                                    Column(Modifier.weight(1f).fillMaxWidth()) {
+                                        when (s.screen) {
                                             Screen.EQ -> TuneScreen(c, s, host)
                                             Screen.PRESETS -> PresetsScreen(c, s, host)
                                             Screen.SOUND -> SoundScreen(c, s, host)

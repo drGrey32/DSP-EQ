@@ -223,8 +223,8 @@ object Motion { const val dialog = 200; const val dialogOut = 150; const val sig
      */
     fun <T> snap(): androidx.compose.animation.core.SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 632f)
     fun <T> smooth(): androidx.compose.animation.core.SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 322f)
-    /** The crossfade of a section change, on [easeInOut] (`--dur-page`, MOT-45). */
-    const val page = 200
+    /** A section change: 0 ms, the new page shows in the first frame, as the iPadOS sidebar (`--dur-page`; MOT-03, MOT-25). */
+    const val page = 0
     /** Reduce motion: a spring becomes this crossfade (DESIGN.md 10.29.6). */
     const val reducedFade = 150 }
 

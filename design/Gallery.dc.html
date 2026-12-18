@@ -43,7 +43,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   /* 10.29.6: springs with no overshoot (damping ratio 1), named by intent (MOT-06, MOT-46). The curve is the critically damped step
      response 1 - (1 + wt) e^(-wt), w = 2 pi / response, sampled 20 times over the response and set to reach 1 at its end */
   --ease-spring:linear(0,.041,.133,.246,.363,.472,.570,.654,.725,.784,.832,.871,.902,.927,.946,.962,.974,.983,.990,.996,1);
-  --dur-snap:250ms;--dur-smooth:350ms;--dur-page:200ms;--dur-xfade:150ms;
+  --dur-snap:250ms;--dur-smooth:350ms;--dur-page:0ms;--dur-xfade:150ms;
   --spring-snap:var(--dur-snap) var(--ease-spring);--spring-smooth:var(--dur-smooth) var(--ease-spring);
   --press-scale:.97;--menu-from:.94;--alert-from:1.08;
   /* dialog out 150 ms; the 400 ms signature reveal (MOT-51); curves are tokens (MOT-04) */
@@ -166,10 +166,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .tmenu .ic{width:20px;height:20px;color:var(--text-2)}
 .tmenu[aria-expanded=true]{background:var(--sel-fill)}
 .ttl{font-size:var(--fs-head);font-weight:var(--fw-strong);letter-spacing:calc(var(--tr-head) + var(--tr-add));line-height:var(--lh-value);white-space:nowrap}
-.page{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-group);overflow-y:auto;padding:var(--sp-tight);margin:calc(0px - var(--sp-tight));padding-bottom:var(--sp-group);
-  animation:pagein var(--dur-page) var(--ease-io)}
-@keyframes pagein{from{opacity:0}to{opacity:1}}
-.main>.gcard,.main>.bcard{animation:pagein var(--dur-page) var(--ease-io)}
+.page{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-group);overflow-y:auto;padding:var(--sp-tight);margin:calc(0px - var(--sp-tight));padding-bottom:var(--sp-group)}
+/* a section change is instant, as the iPadOS sidebar: the new page shows in the first frame (10.29.6, MOT-03, MOT-25) */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-panel);align-items:start}
 .colc{display:flex;flex-direction:column;gap:var(--sp-panel);min-width:0}
 
