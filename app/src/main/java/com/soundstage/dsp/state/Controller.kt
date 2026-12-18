@@ -90,7 +90,7 @@ class Controller(private val ctx: Context) {
     private val _state = MutableStateFlow(UiState(
         presets = store.load(), activeId = settings.activeId ?: "rec3", bId = settings.bId, theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
         driverRight = settings.driverRight, exact = settings.exact,
-        vcheck = settings.volBefore?.split('|')?.let { p -> VolumeCheck(done = true, applied = true, before = (p[0].toIntOrNull() ?: -1) to -1, beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: VolumeCheck(), motionSetting = settings.motion, reducedMotion = settings.motion != "system" || runCatching { !android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(false),
+        vcheck = settings.volBefore?.split('|')?.let { p -> VolumeCheck(done = true, applied = true, before = (p[0].toIntOrNull() ?: -1) to -1, beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: settings.hkBefore?.split('|')?.let { p -> VolumeCheck(done = true, hkApplied = true, before = -1 to (p[0].toIntOrNull() ?: -1), beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: VolumeCheck(), motionSetting = settings.motion, reducedMotion = settings.motion != "system" || runCatching { !android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(false),
         spectrum = runCatching { SpectrumKind.valueOf(settings.spectrum.uppercase()) }.getOrDefault(SpectrumKind.MEDIA),
         speakers = SpeakerState(seatDriver = settings.seatDriver, distL = settings.distL, distR = settings.distR, distEntered = settings.distEntered,
             hpfFront = settings.hpfFront, hpfRear = settings.hpfRear),
@@ -809,9 +809,9 @@ class Controller(private val ctx: Context) {
         syu.releaseMute()
     }
 
-    // ---------- road-noise measurement (DESIGN.md 10.35): the bass noise at 5 steady speeds; the fit sets the boost amount
+    // ---------- road-noise measurement (DESIGN.md 10.35, 10.37): the bass noise in 5 speed ranges; the fit sets the boost amount
     private var roadJob: Job? = null
-    /** Starts the measurement; it records each speed by itself while the GPS speed holds it, and goes on when the sheet closes. */
+    /** Starts the measurement; it records each steady second by itself while the car drives, and goes on when the sheet closes. */
     fun startRoadMeasure() {
         if (roadJob?.isActive == true) return
         val s0 = _state.value
@@ -827,23 +827,24 @@ class Controller(private val ctx: Context) {
         set { it.copy(roadMeas = RoadMeas(running = true)) }
         roadJob = scope.launch(Dispatchers.IO) {
             try {
-                val levels = MutableList<Double?>(RoadMeasure.SPEEDS.size) { null }
+                // each second at a steady speed adds to its range; a range is full after FILL_S seconds, in any order (DESIGN.md 10.37)
+                val nR = RoadMeasure.RANGES.size
+                val acc = List(nR) { DoubleArray(VolumeMeasure.N / 2 + 1) }; val secs = IntArray(nR); val kmh = DoubleArray(nR)
+                val levels = MutableList<Double?>(nR) { null }
                 while (isActive && levels.any { it == null }) {
-                    val i = _state.value.fx.speedKmh?.let { RoadMeasure.target(it) } ?: -1
-                    if (i < 0 || levels[i] != null) { set { it.copy(roadMeas = it.roadMeas.copy(recording = null)) }; delay(1000); continue }
-                    // 10 one-second parts while the speed stays at the target; a part off the speed starts that speed again
-                    val acc = DoubleArray(VolumeMeasure.N / 2 + 1); var parts = 0
-                    for (k in 0 until RoadMeasure.HOLD_S) {
-                        set { it.copy(roadMeas = it.roadMeas.copy(recording = i, secsLeft = RoadMeasure.HOLD_S - k)) }
-                        val pcm = Mic.record(VolumeMeasure.N * VolumeMeasure.FRAMES) ?: throw IllegalStateException("mic")
-                        val sp = _state.value.fx.speedKmh
-                        if (sp == null || abs(sp - RoadMeasure.SPEEDS[i]) > RoadMeasure.TOL) break
-                        val db = VolumeMeasure.avgDb(pcm); for (b in acc.indices) acc[b] += 10.0.pow(db[b] / 10); parts++
-                    }
-                    if (parts == RoadMeasure.HOLD_S) {
-                        levels[i] = RoadMeasure.bassDb(DoubleArray(acc.size) { 10 * kotlin.math.log10(acc[it] / parts + 1e-30) })
-                        val l = levels.toList(); set { it.copy(roadMeas = it.roadMeas.copy(levels = l, recording = null)) }
-                    }
+                    val a = _state.value.fx.speedKmh
+                    val now = a?.let { RoadMeasure.range(it) }?.takeIf { it >= 0 && levels[it] == null }
+                    if (now == null) { set { it.copy(roadMeas = it.roadMeas.copy(recording = null)) }; delay(1000); continue }
+                    set { it.copy(roadMeas = it.roadMeas.copy(recording = now)) }
+                    val pcm = Mic.record(VolumeMeasure.N * VolumeMeasure.FRAMES) ?: throw IllegalStateException("mic")
+                    val b = _state.value.fx.speedKmh
+                    val i = RoadMeasure.steadyRange(a, b)
+                    if (i < 0 || levels[i] != null) continue
+                    val db = VolumeMeasure.avgDb(pcm); for (k in acc[i].indices) acc[i][k] += 10.0.pow(db[k] / 10)
+                    secs[i]++; kmh[i] += (a + b!!) / 2
+                    if (secs[i] >= RoadMeasure.FILL_S) levels[i] = RoadMeasure.bassDb(DoubleArray(acc[i].size) { 10 * kotlin.math.log10(acc[i][it] / secs[i] + 1e-30) })
+                    val l = levels.toList(); val sc = secs.toList(); val sp = List(nR) { if (secs[it] > 0) kmh[it] / secs[it] else null }
+                    set { it.copy(roadMeas = it.roadMeas.copy(levels = l, secs = sc, speeds = sp)) }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { set { it.copy(roadMeas = it.roadMeas.copy(error = "No sound from the microphone. Connect the USB microphone.")) }
@@ -1523,28 +1524,34 @@ class Controller(private val ctx: Context) {
             progress = Progress(1, VOLS.size, t0, List(VOLS.size) { 5 }), tone2 = tone2, tone2Eq = tone2Eq)) }
         startRun {
             val origVol = s0.volume.huVol
+            val origHk = s0.hk.vol; var hkMoved = false
             val n = VolumeMeasure.N * VolumeMeasure.FRAMES
             var prev: Double? = null; var measuredTo: Int? = null; var clip: Int? = null; var micOver: Int? = null; var slow = false
             val noisy = mutableListOf<Int>()
             try {
                 // the background noise first, with no tone: it is taken off each harmonic (DESIGN.md 10.34)
                 val noise = VolumeMeasure.avgDb(Mic.record(n) ?: throw IllegalStateException("mic"))
-                for ((i, v) in VOLS.withIndex()) {
-                    mark(i, "Measuring", Mark.WAIT)
-                    set { it.copy(vcheck = it.vcheck.copy(progress = it.vcheck.progress?.copy(step = i + 1))) }
+                /** The 2 tones at head-unit volume [v]: the larger distortion and its tone; null: too noisy; thd < 0: the microphone overloads. */
+                suspend fun measureAt(v: Int): Pair<Double, Double>? {
                     syu.cmd(Syu.SOUND, Syu.CMD_VOLUME, v); delay(700)
-                    // the larger distortion of the 2 tones; the tone that gave it names the row
-                    var worst: Pair<Double, Double>? = null; var over = false
+                    var worst: Pair<Double, Double>? = null
                     for (f in tones) {
                         if (!signal.start(VolumeMeasure.LEVEL_DBFS, f)) throw IllegalStateException("player")
                         delay(800)
                         val pcm = Mic.record(n) ?: throw IllegalStateException("mic")
                         signal.stop()
                         val r = VolumeMeasure.reading(pcm, f, noise)
-                        if (r.overload) { over = true; break }
+                        if (r.overload) return -1.0 to f
                         r.thd?.let { t -> if (worst == null || t > worst!!.first) worst = t to f }
                     }
-                    val w = worst
+                    return worst
+                }
+                for ((i, v) in VOLS.withIndex()) {
+                    mark(i, "Measuring", Mark.WAIT)
+                    set { it.copy(vcheck = it.vcheck.copy(progress = it.vcheck.progress?.copy(step = i + 1))) }
+                    // the larger distortion of the 2 tones; the tone that gave it names the row
+                    val w = measureAt(v)
+                    val over = w != null && w.first < 0
                     when {
                         over -> { micOver = v; mark(i, "Microphone overloads", Mark.CAUTION) }
                         w == null -> { noisy += v; mark(i, "Too noisy to measure", Mark.NONE) }
@@ -1558,8 +1565,44 @@ class Controller(private val ctx: Context) {
                     }
                     if (over || clip != null) break                         // never go louder than the first clipping step
                 }
-                val (sug, err) = suggestOffset(s0.volume.offsetUi, clip, measuredTo)
-                set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) measuredTo ?: 0 else null, sugOffset = sug, sugHk = null,
+                // the stage that clips (DESIGN.md 10.37): with the HK amp, the clipping volume again with the amp 6 steps lower
+                var stage: ClipStage? = null; var sugHk: Int? = null
+                val c0 = clip
+                if (c0 != null && measuredTo != null && micOver == null && s0.hk.known && origHk >= HK_TEST_DROP) {
+                    val low = origHk - HK_TEST_DROP
+                    val rowA = "Amp volume $low, volume $c0"
+                    set { it.copy(vcheck = it.vcheck.copy(hkLow = low, stageRows = listOf(CheckRow(rowA, "Measuring", Mark.WAIT)),
+                        progress = it.vcheck.progress?.let { p -> p.copy(step = VOLS.size + 1, of = VOLS.size + 2, expectS = p.expectS + listOf(5, 20)) })) }
+                    hkMoved = true; hkVolume(low)
+                    val a = measureAt(c0)
+                    val aRow = when { a == null -> CheckRow(rowA, "Too noisy to measure", Mark.NONE); a.first < 0 -> CheckRow(rowA, "Microphone overloads", Mark.CAUTION)
+                        else -> volumeStep(a.first, a.second).let { (t, m) -> CheckRow(rowA, t, m) } }
+                    set { it.copy(vcheck = it.vcheck.copy(stageRows = listOf(aRow))) }
+                    if (a != null && a.first >= 0) {
+                        stage = if (a.first <= 3) ClipStage.AMP else ClipStage.HU
+                        if (stage == ClipStage.AMP) {
+                            set { it.copy(vcheck = it.vcheck.copy(progress = it.vcheck.progress?.copy(step = VOLS.size + 2))) }
+                            // volume 36 at amp volumes 6, 8, 10 … steps lower; the first clean one is the suggestion (measured)
+                            var hk = low
+                            for (t in 0 until HK_SEARCH_TRIES) {
+                                if (hk < 0) break
+                                val rowB = "Amp volume $hk, volume 36"
+                                set { it.copy(vcheck = it.vcheck.copy(stageRows = listOf(aRow, CheckRow(rowB, "Measuring", Mark.WAIT)))) }
+                                if (hk != low) hkVolume(hk)
+                                val b = measureAt(36)
+                                val bRow = when { b == null -> CheckRow(rowB, "Too noisy to measure", Mark.NONE); b.first < 0 -> CheckRow(rowB, "Microphone overloads", Mark.CAUTION)
+                                    else -> volumeStep(b.first, b.second).let { (tx, m) -> CheckRow(rowB, tx, m) } }
+                                set { it.copy(vcheck = it.vcheck.copy(stageRows = listOf(aRow, bRow))) }
+                                if (b == null || b.first < 0) break
+                                if (b.first <= 3) { sugHk = hk; break }
+                                hk -= 2
+                            }
+                        }
+                    }
+                }
+                // with the amp side found and an amp volume measured, the offset is not suggested (it lowers the head-unit signal too)
+                val (sug, err) = if (stage == ClipStage.AMP && sugHk != null) null to null else suggestOffset(s0.volume.offsetUi, clip, measuredTo)
+                set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) measuredTo ?: 0 else null, sugOffset = sug, sugHk = sugHk, stage = stage,
                     before = s0.volume.offsetUi to s0.hk.vol, error = err, measuredTo = measuredTo, noisy = noisy.toList(), micOverAt = micOver, slow = slow,
                     rows = it.vcheck.rows.map { r -> if (r.value.isEmpty()) r.copy(value = "Not played", mark = Mark.NONE) else r })) }
             } catch (e: Exception) {
@@ -1568,12 +1611,18 @@ class Controller(private val ctx: Context) {
             } finally {
                 withContext(NonCancellable) {
                     signal.stop()
+                    // the amp volume back first, then the head-unit volume (DESIGN.md 10.37)
+                    if (hkMoved) hkVolume(origHk)
                     val ok = setVolumeConfirmed(origVol)
-                    set { it.copy(vcheck = it.vcheck.copy(running = false, progress = null, error = if (ok) it.vcheck.error else "The head unit did not confirm volume $origVol. Set the volume to $origVol.")) }
+                    set { it.copy(vcheck = it.vcheck.copy(running = false, progress = null, stageRows = it.vcheck.stageRows.map { r -> if (r.mark == Mark.WAIT) r.copy(value = "Not played", mark = Mark.NONE) else r },
+                        error = if (ok) it.vcheck.error else "The head unit did not confirm volume $origVol. Set the volume to $origVol.")) }
                 }
             }
         }
     }
+
+    /** Sends an amp volume for the stage test and waits for the amp (CAN) to take it; the shown amp value is not changed. */
+    private suspend fun hkVolume(v: Int) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, v.coerceIn(0, 63)); delay(800) }
 
     /**
      * New volume offset (UI %) so the highest volume (36) is as loud as [lastClean] is now. The register is
@@ -1607,6 +1656,22 @@ class Controller(private val ctx: Context) {
         syu.cmd(Syu.SOUND, Syu.CMD_VOL_OFFSET, b.first)
         set { it.copy(vcheck = it.vcheck.copy(restoring = true, sendFailed = false)) }
         scope.launch { delay(3000); set { s -> if (s.vcheck.restoring) s.copy(vcheck = s.vcheck.copy(restoring = false, sendFailed = true)) else s } }
+    }
+
+    /** Sets the amp volume that the stage test measured (DESIGN.md 10.37); Restore sets the one from before. */
+    fun applyHkSuggestion() {
+        val v = _state.value.vcheck; val h = v.sugHk ?: return
+        val was = v.before?.second ?: _state.value.hk.vol
+        if (was < 0) return
+        val at = System.currentTimeMillis()
+        setHk(Syu.HK_ITEM_VOL, h); settings.hkBefore = "$was|$at"
+        set { it.copy(vcheck = it.vcheck.copy(hkApplied = true, before = (it.vcheck.before?.first ?: -1) to was, beforeAt = at)) }
+    }
+    fun restoreHk() {
+        val b = _state.value.vcheck.before?.second ?: return
+        if (b < 0) return
+        setHk(Syu.HK_ITEM_VOL, b); settings.hkBefore = null
+        set { it.copy(vcheck = it.vcheck.copy(hkApplied = false)) }
     }
 
     // ================= auto-tune (J4)
@@ -2411,7 +2476,10 @@ class Controller(private val ctx: Context) {
          * tell and what it cannot.
          */
         fun volumeChainRow(v: VolumeCheck): String = when {
+            v.done && v.clipAbove != null && v.hkApplied && v.sugHk != null -> "No clipping up to volume 36 (measured)."
             v.done && v.clipAbove != null && v.applied && v.sugOffset != null -> "No clipping up to volume 36 (calculated)."
+            v.done && v.clipAbove != null && v.stage == ClipStage.AMP -> "The amp or the speakers distort above volume ${v.clipAbove}."
+            v.done && v.clipAbove != null && v.stage == ClipStage.HU -> "The head unit clips above volume ${v.clipAbove}."
             v.done && v.clipAbove != null && v.slow -> "Distortion passes 3% above volume ${v.clipAbove}."
             v.done && v.clipAbove != null -> "The whole chain clips above volume ${v.clipAbove}."
             v.done && v.micOverAt != null -> "Measured up to volume ${v.measuredTo ?: 0}: the microphone overloads above."
@@ -2457,6 +2525,9 @@ class Controller(private val ctx: Context) {
             if (thd > 3) "${if (slow) "Distorts" else "Clips"}${toneHz?.let { " at " + hz(it) } ?: ""}: ${pct(thd, 0)} distortion" to Mark.CAUTION
             else "${pct(thd, 1)} distortion" to Mark.OK
         /** Volume register per head-unit step (C32107_DSP §2.1); lower = louder. */
+        /** The stage test (DESIGN.md 10.37): the amp volume goes this many steps lower; then at most this many tries, 2 steps apart. */
+        const val HK_TEST_DROP = 6
+        const val HK_SEARCH_TRIES = 8
         val MAIN_VOL_TOB = intArrayOf(0, 180, 168, 158, 150, 143, 137, 131, 126, 122, 118, 114, 112, 110, 108, 106, 104, 102, 100, 98, 96, 94, 92, 90, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70, 68, 66, 64)
     }
 }

@@ -9,6 +9,8 @@ import com.soundstage.dsp.ui.noisyText
 import com.soundstage.dsp.ui.volumeCheckIntro
 import com.soundstage.dsp.ui.volumeCheckState
 import com.soundstage.dsp.ui.volumeResult
+import com.soundstage.dsp.ui.stageFix
+import com.soundstage.dsp.state.UiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -100,5 +102,26 @@ class VolumeCheckTest {
         assertTrue(t, t.contains("63\u00A0Hz and 250\u00A0Hz (the largest EQ boost)"))
         assertTrue(t.contains("back to 14.")); assertTrue(t.contains("away from the speakers"))
         assertFalse(volumeCheckIntro(1000.0, false, -1).contains("EQ boost"))
+    }
+
+    @Test fun `10_37 TELL-67 the stage test names the stage that clips and what it measured`() {
+        val amp = VolumeCheck(done = true, clipAbove = 32, measuredTo = 32, stage = com.soundstage.dsp.state.ClipStage.AMP, sugHk = 30, before = 78 to 38)
+        assertEquals(34, amp.clipAt())
+        assertEquals("The amp or the speakers distort first: with the amp volume 6 steps lower, volume 34 has no clipping. At amp volume 30, volume 36 has no clipping (measured).", volumeResult(amp))
+        assertEquals("Apply 30: volume 36 plays with no clipping (measured).", stageFix(3, amp, UiState()))
+        assertEquals(null, stageFix(2, amp, UiState()))                                   // no offset suggestion with the amp volume measured
+        assertEquals("Applied: the amp volume is 30. No clipping up to volume 36 (measured).", volumeResult(amp.copy(hkApplied = true)))
+        assertEquals("Amp volume set", volumeCheckState(amp.copy(hkApplied = true)))
+        assertEquals("Volume 36 clips at every amp volume tried. Apply the offset.", volumeResult(amp.copy(sugHk = null, sugOffset = 64)).substringAfter("no clipping. "))
+        val hu = VolumeCheck(done = true, clipAbove = 32, measuredTo = 32, stage = com.soundstage.dsp.state.ClipStage.HU, sugOffset = 64)
+        assertEquals("The head unit clips first, above volume 32: with the amp volume 6 steps lower, volume 34 still clips. Apply the offset.", volumeResult(hu))
+        assertEquals("A lower amp volume does not stop this clipping.", stageFix(3, hu, UiState()))
+        assertEquals("The head unit clips above volume 32.", Controller.volumeChainRow(hu))
+        assertEquals(6, Controller.HK_TEST_DROP); assertEquals(8, Controller.HK_SEARCH_TRIES)
+    }
+
+    @Test fun `10_37 the text before the run says the amp volume comes back`() {
+        assertTrue(volumeCheckIntro(250.0, true, 14, 38).contains("then sets the amp volume back to 38."))
+        assertFalse(volumeCheckIntro(250.0, true, 14).contains("amp volume"))
     }
 }

@@ -121,11 +121,15 @@ data class WarnCount(val shown: Int = 0, val accepted: Int = 0, val overridden: 
  * Road-noise measurement (DESIGN.md 10.35): the bass level in dB (20–200 Hz) at each speed of [com.soundstage.dsp.audio.RoadMeasure.SPEEDS],
  * null when not recorded; the speed that records now and its seconds left; an error in words.
  */
-data class RoadMeas(val running: Boolean = false, val levels: List<Double?> = List(5) { null }, val recording: Int? = null, val secsLeft: Int = 0,
-                    val error: String? = null) {
+/**
+ * Road-noise measurement (DESIGN.md 10.37): per speed range the bass level once full ([levels]), the steady seconds so far
+ * ([secs]) and their mean speed ([speeds]); [recording]: the range of the speed now while it adds seconds.
+ */
+data class RoadMeas(val running: Boolean = false, val levels: List<Double?> = List(5) { null }, val secs: List<Int> = List(5) { 0 },
+                    val speeds: List<Double?> = List(5) { null }, val recording: Int? = null, val error: String? = null) {
     val count get() = levels.count { it != null }
-    /** Rise per doubling of speed, or null with fewer than 3 speeds (30 km/h among them). */
-    val slope get() = com.soundstage.dsp.audio.RoadMeasure.slope(levels)
+    /** Rise per doubling of speed, or null with fewer than 3 full ranges. */
+    val slope get() = com.soundstage.dsp.audio.RoadMeasure.slope(levels, speeds)
 }
 
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false, val progress: Progress? = null,
@@ -133,7 +137,18 @@ data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = 
                        val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null,
                        /** DESIGN.md 10.34: the highest volume measured without clipping; the volumes too noisy to measure; the volume at which the microphone overloads; the distortion rose slowly (guessed: speakers or microphone); the second tone and whether it is the largest EQ boost. */
                        val measuredTo: Int? = null, val noisy: List<Int> = emptyList(), val micOverAt: Int? = null, val slow: Boolean = false,
-                       val tone2: Double? = null, val tone2Eq: Boolean = false)
+                       val tone2: Double? = null, val tone2Eq: Boolean = false,
+                       /**
+                        * DESIGN.md 10.37, the stage that clips (HK amp only): [stage] AMP or HU after the test; [stageRows] its rows; [hkLow] the
+                        * amp volume of the first test; [sugHk] the amp volume that played volume 36 clean (measured); [hkApplied] after Apply.
+                        */
+                       val stage: ClipStage? = null, val stageRows: List<CheckRow> = emptyList(), val hkLow: Int? = null, val hkApplied: Boolean = false) {
+    /** The first volume that clipped (the step after [clipAbove]), or null. */
+    fun clipAt(): Int? = clipAbove?.let { a -> com.soundstage.dsp.state.Controller.VOLS.firstOrNull { it > a } }
+}
+
+/** The stage that clips first (DESIGN.md 10.37). */
+enum class ClipStage { AMP, HU }
 
 /**
  * Auto-tune. Step 1 is the microphone only; the target curve and the calibration file are chosen on the Review step (A11Y-32):

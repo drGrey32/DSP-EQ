@@ -217,6 +217,8 @@ class Settings(context: Context) {
     /** Editing is off while the car moves (PLAT-30); on by default. */
     /** The volume offset before "Apply" and when ("78|1765300000000"), so Restore stays after a restart (STATE-51). */
     var volBefore: String? get() = p.getString("volBefore", null); set(v) = p.edit().apply { if (v == null) remove("volBefore") else putString("volBefore", v) }.apply()
+    /** The amp volume before the volume check set one, and when (DESIGN.md 10.37): "38|time". */
+    var hkBefore: String? get() = p.getString("hkBefore", null); set(v) = p.edit().apply { if (v == null) remove("hkBefore") else putString("hkBefore", v) }.apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     // what was on screen, kept over a restart (STATE-24)
     var screen: String get() = p.getString("screen", "EQ")!!; set(v) = p.edit().putString("screen", v).apply()

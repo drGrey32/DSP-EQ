@@ -434,6 +434,7 @@ fun ColumnScope.SoundScreen(c: Controller, s: UiState, host: Host) {
 /** The state of the volume check in a few words, for its row. */
 fun volumeCheckState(v: com.soundstage.dsp.state.VolumeCheck): String = when {
     v.running -> "Running"
+    v.done && v.hkApplied -> "Amp volume set"
     v.done && v.applied -> "Offset applied"
     v.done && v.clipAbove != null && v.slow -> "Distorts above ${v.clipAbove}"
     v.done && v.clipAbove != null -> "Clips above ${v.clipAbove}"
@@ -617,7 +618,7 @@ fun ColumnScope.VolumeCheckSheet(c: Controller, s: UiState, host: Host, live: Bo
         // the USB microphone need first, before any dialog (J7, STATE-43)
         if (!v.done && !v.running) {
             val (t2, eq) = com.soundstage.dsp.audio.VolumeMeasure.secondTone(s.shownBands)
-            Note(volumeCheckIntro(t2, eq, s.volume.huVol))
+            Note(volumeCheckIntro(t2, eq, s.volume.huVol, if (s.hk.known) s.hk.vol else -1))
         }
         // without the question, the caution stays at the button (CALM-10)
         if (!v.running && !v.done && s.skipVolumeWarning) Status(Mark.CAUTION, "Sound source does not come back", label = true)
@@ -629,6 +630,10 @@ fun ColumnScope.VolumeCheckSheet(c: Controller, s: UiState, host: Host, live: Bo
             (v.rows.ifEmpty { Controller.VOLS.map { com.soundstage.dsp.state.CheckRow("Volume $it", "", Mark.OK) } }).forEachIndexed { i, r ->
                 LabelRow(r.label, i == 0, style = T.label) { StateText(r.mark, r.value) } }
         }
+        // the stage that clips (DESIGN.md 10.37): only with the HK amp, after a clip
+        if (v.stageRows.isNotEmpty()) Section("Stage that clips") {
+            v.stageRows.forEachIndexed { i, r -> LabelRow(r.label, i == 0, style = T.label) { StateText(r.mark, r.value) } }
+        }
         if (v.done) {
             if (v.sending || v.restoring) Status(Mark.WAIT, "Sending the offset")
             CountShown(c, "W27", v.sendFailed)
@@ -639,8 +644,10 @@ fun ColumnScope.VolumeCheckSheet(c: Controller, s: UiState, host: Host, live: Bo
                 listOf(1 to "Head-unit volume", 2 to "Volume offset", 3 to "Harman Kardon (HK) amp volume").forEach { (i, l) ->
                     val fix = stageFix(i, v, s)
                     GroupRow(l, sub = fix) {
-                        if (i == 2) ApplyOffset(c, v)
-                        if (i == 3 && clips) Pill("Open Sound") { c.closeSheet() }
+                        // with the amp volume measured, the offset has no suggestion (DESIGN.md 10.37)
+                        if (i == 2 && (v.sugHk == null || v.applied)) ApplyOffset(c, v)
+                        if (i == 3 && v.sugHk != null && clips) ApplyHk(c, v)
+                        else if (i == 3 && clips) Pill("Open Sound") { c.closeSheet() }
                     }
                 }
             }
@@ -692,11 +699,15 @@ fun MicRefused(c: Controller, s: UiState, host: Host) {
  * which stage, the stages to lower; after Apply, the new state (calculated).
  */
 fun volumeResult(v: com.soundstage.dsp.state.VolumeCheck): String = when {
+    v.hkApplied && v.sugHk != null -> "Applied: the amp volume is ${v.sugHk}. No clipping up to volume 36 (measured)."
     v.applied && v.sugOffset != null -> "Applied: the offset is ${pct(v.sugOffset)}. No clipping up to volume 36 (calculated)."
     v.micOverAt != null -> if (v.measuredTo != null) "The microphone overloads above volume ${v.measuredTo}, so the louder volumes are not measured. Move the microphone away from the speakers, then check again."
         else "The microphone overloads already at volume ${v.micOverAt}. Move the microphone away from the speakers, then check again."
     v.clipAbove == null && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy to measure. Stop the engine and close the doors, then check again."
     v.clipAbove == null -> "No clipping up to volume ${v.measuredTo ?: 36}." + noisyText(v.noisy)
+    v.stage == com.soundstage.dsp.state.ClipStage.AMP -> "The amp or the speakers distort first: with the amp volume ${com.soundstage.dsp.state.Controller.HK_TEST_DROP} steps lower, volume ${v.clipAt()} has no clipping. " +
+        (v.sugHk?.let { "At amp volume $it, volume 36 has no clipping (measured)." } ?: "Volume 36 clips at every amp volume tried. Apply the offset.")
+    v.stage == com.soundstage.dsp.state.ClipStage.HU -> "The head unit clips first, above volume ${v.clipAbove}: with the amp volume ${com.soundstage.dsp.state.Controller.HK_TEST_DROP} steps lower, volume ${v.clipAt()} still clips. Apply the offset."
     v.slow -> "Distortion passes 3% above volume ${v.clipAbove}. It rose slowly, so the cause is probably the speakers or the microphone, not clipping (guessed)."
     else -> "The whole chain clips above volume ${v.clipAbove}. The check cannot tell which stage. Lower one of the stages 2 to 4."
 }
@@ -709,22 +720,30 @@ fun noisyText(vols: List<Int>): String = when (vols.size) {
 }
 
 /** The text before the run (DESIGN.md 10.34): the microphone, the 2 tones, the 8 volumes, the time, the volume after, and where the microphone goes. */
-fun volumeCheckIntro(tone2: Double, fromEq: Boolean, huVol: Int): String =
+fun volumeCheckIntro(tone2: Double, fromEq: Boolean, huVol: Int, hkVol: Int = -1): String =
     "Needs the USB microphone. Plays 2 loud tones, 63\u00A0Hz and ${com.soundstage.dsp.state.hz(tone2)}${if (fromEq) " (the largest EQ boost)" else ""}, at the 8 volumes below for about 1\u00A0minute, " +
-        "then sets the volume back to ${if (huVol >= 0) "$huVol" else "where it was"}. Put the microphone at your head, away from the speakers, and keep the car quiet."
+        "then sets the volume back to ${if (huVol >= 0) "$huVol" else "where it was"}." +
+        (if (hkVol >= 0) " After a clip, it plays again with the amp volume lower to find the stage that clips, then sets the amp volume back to $hkVol." else "") +
+        " Put the microphone at your head, away from the speakers, and keep the car quiet."
 
 /** The fix line of volume stage [i] (2 head-unit volume, 3 volume offset, 4 HK amp volume) after the check (J7). */
 fun stageFix(i: Int, v: com.soundstage.dsp.state.VolumeCheck, s: UiState): String? {
     val clips = v.done && v.clipAbove != null
     return when (i) {
-        1 -> if (clips) "Keep it at ${v.clipAbove} or less." else null
+        1 -> if (clips && !v.applied && !v.hkApplied) "Keep it at ${v.clipAbove} or less." else null
         2 -> when {
             v.applied && v.sugOffset != null -> "Applied: no clipping up to volume 36 (calculated)."
             clips && v.sugOffset != null -> "Apply ${pct(v.sugOffset)}: volume 36 becomes as loud as volume ${v.clipAbove} was."
             !v.done -> "Run the volume check first."
             else -> null
         }
-        3 -> if (clips) "Lower the amp volume in Sound, Volume." else null
+        3 -> when {
+            v.hkApplied && v.sugHk != null -> "Applied: no clipping up to volume 36 (measured)."
+            clips && v.sugHk != null -> "Apply ${v.sugHk}: volume 36 plays with no clipping (measured)."
+            clips && v.stage == com.soundstage.dsp.state.ClipStage.HU -> "A lower amp volume does not stop this clipping."
+            clips -> "Lower the amp volume in Sound, Volume."
+            else -> null
+        }
         else -> null
     }
 }
@@ -742,9 +761,25 @@ private fun ApplyOffset(c: Controller, v: com.soundstage.dsp.state.VolumeCheck) 
     val alts = listOfNotNull("Apply this offset", "Apply offset ${pct(o ?: 100)}?", restore)
     when {
         v.applied && restore != null -> Pill(restore, alts = alts, enabled = !v.restoring) { c.restoreVolume() }
-        o != null && v.done && v.clipAbove != null && !v.applied -> Pill(if (armed) "Apply offset ${pct(o)}?" else "Apply this offset", alts = alts, primary = true, enabled = !v.sending) {
+        o != null && v.done && v.clipAbove != null && !v.applied && !v.hkApplied -> Pill(if (armed) "Apply offset ${pct(o)}?" else "Apply this offset", alts = alts, primary = true, enabled = !v.sending) {
             if (armed) { c.warningOverridden("W04"); c.applyVolumeSuggestion() } else armed = true }
         else -> Pill("Apply this offset", alts = alts, enabled = false) {}
+    }
+}
+
+/** Apply the amp volume that the stage test measured (DESIGN.md 10.37): 2 taps as the offset, then Restore with the date. */
+@Composable
+private fun ApplyHk(c: Controller, v: com.soundstage.dsp.state.VolumeCheck) {
+    val h = v.sugHk ?: return
+    var armed by remember(h) { mutableStateOf(false) }
+    LaunchedEffect(armed) { if (armed) { c.warningShown("W04"); kotlinx.coroutines.delay(5000); armed = false } }
+    val restore = v.before?.second?.takeIf { it >= 0 }?.let { b -> "Restore $b" + if (v.beforeAt > 0) " from " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(v.beforeAt)) else "" }
+    val alts = listOfNotNull("Apply this amp volume", "Set amp volume $h?", restore)
+    when {
+        v.hkApplied && restore != null -> Pill(restore, alts = alts) { c.restoreHk() }
+        !v.applied -> Pill(if (armed) "Set amp volume $h?" else "Apply this amp volume", alts = alts, primary = true) {
+            if (armed) { c.warningOverridden("W04"); c.applyHkSuggestion() } else armed = true }
+        else -> Pill("Apply this amp volume", alts = alts, enabled = false) {}
     }
 }
 
@@ -910,14 +945,15 @@ fun roadMeasState(s: UiState): String = when {
     else -> "Not measured"
 }
 
-/** The value of one speed row: "Reference", "+5.5 dB", "Recorded" (30 km/h not yet), "Recording, 6 s left", or empty. */
+/** The value of one speed-range row: "Reference", "+5.5 dB", "4 of 10 s" (the wait mark on the range of the speed now), or empty (10.37). */
 fun roadRowText(m: com.soundstage.dsp.state.RoadMeas, i: Int): Pair<Mark, String> {
     val rise = com.soundstage.dsp.audio.RoadMeasure.rises(m.levels)[i]
+    val secs = m.secs.getOrElse(i) { 0 }
     return when {
-        m.levels[i] != null && i == 0 -> Mark.OK to "Reference"
+        m.levels[i] != null && m.levels.indexOfFirst { it != null } == i -> Mark.OK to "Reference"
         rise != null -> Mark.OK to "+${num(rise, 1)}\u00A0dB"
-        m.levels[i] != null -> Mark.OK to "Recorded"
-        m.running && m.recording == i -> Mark.WAIT to "Recording, ${m.secsLeft}\u00A0s left"
+        m.running && m.recording == i -> Mark.WAIT to "$secs of ${com.soundstage.dsp.audio.RoadMeasure.FILL_S}\u00A0s"
+        secs > 0 -> Mark.NONE to "$secs of ${com.soundstage.dsp.audio.RoadMeasure.FILL_S}\u00A0s"
         !m.running && m.count > 0 -> Mark.NONE to "Not measured"
         else -> Mark.OK to ""
     }
@@ -928,7 +964,7 @@ fun roadResult(slope: Double): String =
     "The bass noise rises ${num(slope, 1)}\u00A0dB each time the speed doubles. A boost amount of ${com.soundstage.dsp.audio.RoadMeasure.amount(slope)}% puts back half of that rise."
 
 /**
- * Measure road noise (DESIGN.md 10.35): the bass noise at 5 steady speeds, recorded by itself while the car drives; the fit sets
+ * Measure road noise (DESIGN.md 10.35, 10.37): the bass noise in 5 speed ranges, recorded by itself while the car drives as usual; the fit sets
  * the boost amount, with Undo. The measurement goes on when the sheet closes.
  */
 @Composable
@@ -945,15 +981,15 @@ fun ColumnScope.RoadMeasureSheet(c: Controller, s: UiState, @Suppress("UNUSED_PA
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
         if (!m.running && m.count == 0) Note(ROAD_MEAS_INTRO)
         m.error?.let { Status(Mark.CAUTION, it) }
-        Section("Bass noise, compared with 30\u00A0km/h", footer = if (slope != null && !m.running) ({ Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
+        Section("Bass noise, compared with the slowest range", footer = if (slope != null && !m.running) ({ Column(verticalArrangement = Arrangement.spacedBy(S.tight)) {
             Txt(roadResult(slope), T.body, p.text1); Txt("Measured on one road. A rougher road is louder.", T.cap, p.text2) } }) else null) {
             if (m.running) GroupRow("Speed now", value = s.fx.speedKmh?.let { "${it.roundToInt()}\u00A0km/h" } ?: "Waiting for the GPS speed")
-            com.soundstage.dsp.audio.RoadMeasure.SPEEDS.forEachIndexed { i, v ->
+            com.soundstage.dsp.audio.RoadMeasure.RANGES.forEachIndexed { i, (lo, hi) ->
                 val (mk, t) = roadRowText(m, i)
-                LabelRow("$v\u00A0km/h", i == 0 && !m.running, style = T.label) { StateText(mk, t) } }
+                LabelRow("$lo–$hi\u00A0km/h", i == 0 && !m.running, style = T.label) { StateText(mk, t) } }
         }
         if (canApply) Pill("Measure again", enabled = live) { c.startRoadMeasure() }
     }
 }
 
-const val ROAD_MEAS_INTRO = "Needs the USB microphone and the GPS speed. Hold each speed below steady for 10\u00A0s: the app records by itself and plays nothing. Put the microphone at your head. Close the windows and turn the fan off."
+const val ROAD_MEAS_INTRO = "Needs the USB microphone and the GPS speed. Drive as usual: the app records each second at a steady speed, 10\u00A0s in each speed range below, in any order. It plays nothing. Put the microphone at your head. Close the windows and turn the fan off."

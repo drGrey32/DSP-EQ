@@ -2258,6 +2258,39 @@ Owner: "show on the app the version number. Subtle". The version shows as "v0.3.
 section: caption size (15), `--text-3`, tabular figures, centred, no target and no tooltip; spoken as "Version 0.3.6". The
 tiles keep their places at the top. Settings, About keeps the Version row (the place where people look for it).
 
+### 10.37 The stage that clips; road noise at any speed (2026-12-18)
+
+Owner: "Yes add that" (a Volume check step that finds the stage that clips and suggests an HK amp volume) and "Its going
+to be hard hitting and maintaining those speeds when measuring road noise".
+
+- **Stage that clips** (Volume check, only with the HK amp, after a clip, when the amp volume is read and the clip is not
+  at the first volume). The check sets the amp volume 6 steps lower and plays the clipping volume again (2 tones).
+  - Clean (3 % or less): the amp or the speakers distort first. The check then plays volume 36 at amp volumes 6, 8,
+    10 … steps lower (at most 8 tries, never below 0) and stops at the first that is clean. The result: "The amp or the
+    speakers distort first: with the amp volume 6 steps lower, volume 34 has no clipping. At amp volume 30, volume 36
+    has no clipping (measured)." The Amp volume row of the volume chain gets "Apply this amp volume" (2 taps, as the
+    offset; then "Restore 38 from 18 Dec"); the offset row has no suggestion (a lower offset also lowers the head-unit
+    signal; the amp volume keeps it high). When no try is clean, the offset suggestion stays.
+  - Still clips: the head unit clips first. "The head unit clips first, above volume 32: with the amp volume 6 steps
+    lower, volume 34 still clips. Apply the offset." The Amp volume row says "A lower amp volume does not stop this
+    clipping."
+  - The section "Stage that clips" under the volume rows has the rows "Amp volume 32, volume 34" and "Amp volume 30,
+    volume 36" with their distortion, as the volume rows. At the end the check sets the amp volume and the head-unit
+    volume back (also on Stop and on an error). The text before the run says so. Progress counts 10 steps with the HK
+    amp. The row on Sound says "Amp volume set" after the amp volume is applied.
+  - Why 6 steps: the clip is at most 2 volumes (4 register units) above the last clean volume; 6 amp steps are
+    probably more than that (guessed: the dB size of one amp step is not published, PROTOCOL.md §6).
+  - The prototype fault "Volume: head unit clips" shows the second result.
+- **Road noise at any speed.** The driver does not hold a speed. The app sorts each second into 5 speed ranges:
+  25–40, 40–60, 60–80, 80–100 and 100–125 km/h. A second counts when the GPS speed at its start and at its end is in
+  the same range and at most 3 km/h apart (no hard acceleration: the engine is louder then). 10 s fill a range, in any
+  order and not in a row. Each row shows "4 of 10 s" while it fills (the wait mark on the range of the speed now), then
+  the rise over the slowest full range ("Reference"). The section is "Bass noise, compared with the slowest range". The
+  fit uses the mean speed of each range (least squares on log2 of speed, with a free offset), 3 full ranges or more;
+  the amount rule is unchanged (10.35). Text before the run: "Drive as usual: the app records each second at a steady
+  speed, 10 s in each speed range below, in any order."
+- App 0.3.8.
+
 ## 11. Design record
 
 
@@ -2458,3 +2491,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-17 | Road-noise measurement sheet (5 speeds, fit of the boost amount, Undo); the road-noise shelf as a fine dashed line on the EQ graph; Mute button fade and pause with Fade time 0–1 s; sidebar icons 32 dp, 24 dp apart (ICON-06 deviation); page check of Presets, Sound, Speakers, Settings with 16 changes (10.35). App 0.3.5 | ICON-06, NAV-58, LAYOUT-05, MOT-17, TELL-48, TELL-84, STATE-07, CALM-01, COPY-30, DATA-08, DATA-10, TYPE-11, PLAT-33 | Owner: "Build it there. When road noise is active, I want to see its live eq curve change on the eq page [...] implement the mute fade with adjustable fade time (0s-1s). Check all pages except EQ page [...] Make the sidebar icons slightly bigger and more spaced apart" |
 | 2026-12-18 | The version at the foot of the sidebar, caption size in text 3, on every section (10.36). App 0.3.6 | DATA-59, LAYOUT-11 | Owner: "show on the app the version number. Subtle" |
 | 2026-12-18 | Faster response: a section change is instant (no 200 ms crossfade, as the iPadOS sidebar); the spectrum starts and stops off the main thread; the APK is a release build (R8, not debuggable) signed with the same key, so it installs over 0.3.6 with the settings kept (10.29.6). App 0.3.7 | MOT-03, MOT-25, PLAT-51, STATE-02 | Owner: "theres about a second delay from tapping an icon to the app changing to that page. Tapping on other ui buttons, switches, dropdowns are faster but can be better" |
+| 2026-12-18 | Volume check: with the HK amp, after a clip, the amp volume 6 steps lower tells the stage that clips; an amp volume that plays volume 36 clean is measured and applied with Restore. Road-noise measurement at any speed: 5 speed ranges filled by steady seconds in any order (10.37). App 0.3.8 | TELL-67, DATA-13, PSY-56, STATE-51, STATE-39 | Owner: "Yes add that" and "Its going to be hard hitting and maintaining those speeds when measuring road noise" |

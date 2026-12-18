@@ -339,21 +339,29 @@ fun leftRightOffsetMs(x: FloatArray, period: Int, rate: Int = 48_000): Double? {
 }
 
 /**
- * Road-noise measurement (DESIGN.md 10.35): the cabin noise in the bass (20–200 Hz, where the road-noise boost acts) at 5 steady
- * speeds, compared with 30 km/h. A speed records when the GPS speed stays within [TOL] of it for [HOLD_S] one-second parts.
- * The fit is the rise per doubling of speed (least squares through 0 at 30 km/h); the boost amount puts back half of it.
+ * Road-noise measurement (DESIGN.md 10.35, 10.37): the cabin noise in the bass (20–200 Hz, where the road-noise boost acts) in 5
+ * speed ranges. The driver drives as usual: a one-second part counts for a range when the GPS speed at its start and at its end
+ * is in that range and at most [TOL] apart; [FILL_S] parts fill a range, in any order. The fit is the rise per doubling of
+ * speed (least squares on log2 of the mean speed of each range, with a free offset); the boost amount puts back half of it.
  */
 object RoadMeasure {
-    val SPEEDS = listOf(30, 50, 70, 90, 110)
+    /** The speed ranges, km/h: [from, to). */
+    val RANGES = listOf(25 to 40, 40 to 60, 60 to 80, 80 to 100, 100 to 125)
     const val TOL = 3.0
-    const val HOLD_S = 10
+    const val FILL_S = 10
     const val LO_HZ = 20.0
     const val HI_HZ = 200.0
     /** dB per doubling of speed that an amount of 100 % gives (20·log10 2). */
     private val PER_DOUBLING = 20 * log10(2.0)
 
-    /** The index of the speed within [TOL] of [kmh], or -1. */
-    fun target(kmh: Double): Int = SPEEDS.indexOfFirst { abs(kmh - it) <= TOL }
+    /** The index of the range that holds [kmh], or -1. */
+    fun range(kmh: Double): Int = RANGES.indexOfFirst { kmh >= it.first && kmh < it.second }
+
+    /** The range of a part that starts at [a] and ends at [b] km/h, or -1 when the speed is not steady or not in one range. */
+    fun steadyRange(a: Double?, b: Double?): Int {
+        if (a == null || b == null || abs(a - b) > TOL) return -1
+        val r = range(a); return if (r >= 0 && r == range(b)) r else -1
+    }
 
     /** The power sum of the bins from [LO_HZ] to [HI_HZ], in dB, from dB bins of an FFT of [n] points at [rate]. */
     fun bassDb(binsDb: DoubleArray, rate: Int = VolumeMeasure.RATE, n: Int = VolumeMeasure.N): Double {
@@ -362,15 +370,16 @@ object RoadMeasure {
         return 10 * log10(acc + 1e-30)
     }
 
-    /** The rise over 30 km/h for each speed, or null (not recorded, or 30 km/h not recorded). */
-    fun rises(levels: List<Double?>): List<Double?> { val ref = levels.firstOrNull() ?: return levels.map { null }; return levels.map { it?.minus(ref) } }
+    /** The rise over the slowest full range for each range, or null (not full). */
+    fun rises(levels: List<Double?>): List<Double?> { val ref = levels.firstOrNull { it != null } ?: return levels.map { null }; return levels.map { it?.minus(ref) } }
 
-    /** The rise per doubling of speed, or null with fewer than 3 speeds recorded (30 km/h among them). */
-    fun slope(levels: List<Double?>): Double? {
-        val r = rises(levels); if (r.firstOrNull() == null) return null
-        var sxy = 0.0; var sxx = 0.0; var n = 0
-        for (i in 1 until r.size) { val y = r[i] ?: continue; val x = ln(SPEEDS[i] / 30.0) / ln(2.0); sxy += x * y; sxx += x * x; n++ }
-        return if (n < 2 || sxx == 0.0) null else sxy / sxx
+    /** The rise per doubling of speed, or null with fewer than 3 full ranges. [speeds]: the mean speed of each range. */
+    fun slope(levels: List<Double?>, speeds: List<Double?>): Double? {
+        val pts = levels.indices.mapNotNull { i -> val y = levels[i]; val v = speeds.getOrNull(i); if (y != null && v != null && v > 0) ln(v) / ln(2.0) to y else null }
+        if (pts.size < 3) return null
+        val mx = pts.sumOf { it.first } / pts.size; val my = pts.sumOf { it.second } / pts.size
+        val sxx = pts.sumOf { (it.first - mx).pow(2) }; if (sxx == 0.0) return null
+        return pts.sumOf { (it.first - mx) * (it.second - my) } / sxx
     }
 
     /** The boost amount (0–100 %, steps of 10) that puts back half of [slope] (0.5 dB per dB, ACOUSTICS.md section 7). */

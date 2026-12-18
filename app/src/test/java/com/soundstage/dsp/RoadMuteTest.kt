@@ -9,6 +9,7 @@ import com.soundstage.dsp.state.FxState
 import com.soundstage.dsp.state.Mark
 import com.soundstage.dsp.state.RoadMeas
 import com.soundstage.dsp.state.UiState
+import com.soundstage.dsp.ui.ROAD_MEAS_INTRO
 import com.soundstage.dsp.ui.roadLabel
 import com.soundstage.dsp.ui.roadLine
 import com.soundstage.dsp.ui.roadMeasState
@@ -27,22 +28,29 @@ import kotlin.math.ln
 class RoadMuteTest {
     private fun lv(vararg rise: Double?) = rise.map { it?.let { r -> -40.0 + r } }
 
-    @Test fun roadMeasure_targetWithin3Kmh() {
-        assertEquals(1, RoadMeasure.target(52.9)); assertEquals(1, RoadMeasure.target(47.0))
-        assertEquals(-1, RoadMeasure.target(53.5)); assertEquals(4, RoadMeasure.target(110.0)); assertEquals(-1, RoadMeasure.target(10.0))
+    private val mid = listOf(32.0, 50.0, 70.0, 90.0, 110.0)
+
+    @Test fun `10_37 a second counts only at a steady speed inside one range`() {
+        assertEquals(1, RoadMeasure.range(52.9)); assertEquals(0, RoadMeasure.range(25.0)); assertEquals(-1, RoadMeasure.range(24.9)); assertEquals(-1, RoadMeasure.range(125.0))
+        assertEquals(1, RoadMeasure.steadyRange(50.0, 52.5))
+        assertEquals(-1, RoadMeasure.steadyRange(50.0, 53.5))     // more than 3 km/h in 1 s: accelerating
+        assertEquals(-1, RoadMeasure.steadyRange(58.5, 61.0))     // across 2 ranges
+        assertEquals(-1, RoadMeasure.steadyRange(null, 50.0)); assertEquals(-1, RoadMeasure.steadyRange(20.0, 21.0))
     }
 
-    @Test fun roadMeasure_slopeIsTheRisePerDoubling() {
+    @Test fun `10_37 the slope is the rise per doubling with a free offset`() {
         val k = 7.4
-        val levels = lv(*RoadMeasure.SPEEDS.map { k * ln(it / 30.0) / ln(2.0) }.toTypedArray())
-        assertEquals(k, RoadMeasure.slope(levels)!!, 1e-9)
+        val levels = mid.map { -40.0 + k * ln(it) / ln(2.0) }
+        assertEquals(k, RoadMeasure.slope(levels, mid)!!, 1e-9)
         assertEquals(60, RoadMeasure.amount(k))          // 0.5 × 7.4 ÷ 6.02 = 61 % → 60 %
+        // any 3 full ranges, the slowest not among them
+        val three = levels.mapIndexed { i, v -> if (i in listOf(1, 3, 4)) v else null }
+        assertEquals(k, RoadMeasure.slope(three, mid)!!, 1e-9)
     }
 
-    @Test fun roadMeasure_needs30AndTwoMore() {
-        assertNull(RoadMeasure.slope(lv(null, 5.0, 9.0, 11.0, 13.0)))     // no reference at 30 km/h
-        assertNull(RoadMeasure.slope(lv(0.0, 5.0, null, null, null)))     // only 2 speeds
-        assertNotNull(RoadMeasure.slope(lv(0.0, 5.0, null, 11.0, null)))
+    @Test fun `10_37 the fit needs 3 full ranges`() {
+        assertNull(RoadMeasure.slope(lv(0.0, 5.0, null, null, null), mid))
+        assertNotNull(RoadMeasure.slope(lv(null, 5.0, null, 11.0, 13.0), mid))
     }
 
     @Test fun roadMeasure_amountLimits() {
@@ -58,17 +66,19 @@ class RoadMuteTest {
         assertEquals(-10.0, RoadMeasure.bassDb(bins), 0.01)
     }
 
-    @Test fun roadMeasure_rowsAndState() {
-        val m = RoadMeas(running = true, levels = lv(0.0, 5.5, null, null, null), recording = 2, secsLeft = 6)
-        assertEquals(Mark.OK to "Reference", roadRowText(m, 0))
-        assertEquals(Mark.OK to "+5.5\u00A0dB", roadRowText(m, 1))
-        assertEquals(Mark.WAIT to "Recording, 6\u00A0s left", roadRowText(m, 2))
-        assertEquals(Mark.OK to "", roadRowText(m, 3))                                   // no value before it records (TELL-48)
-        assertEquals(Mark.NONE to "Not measured", roadRowText(m.copy(running = false, recording = null), 3))
+    @Test fun `10_37 rows show the seconds, then the rise over the slowest full range`() {
+        val m = RoadMeas(running = true, levels = lv(null, 0.0, 5.5, null, null), secs = listOf(4, 10, 10, 7, 0), recording = 3)
+        assertEquals(Mark.NONE to "4 of 10\u00A0s", roadRowText(m, 0))
+        assertEquals(Mark.OK to "Reference", roadRowText(m, 1))
+        assertEquals(Mark.OK to "+5.5\u00A0dB", roadRowText(m, 2))
+        assertEquals(Mark.WAIT to "7 of 10\u00A0s", roadRowText(m, 3))
+        assertEquals(Mark.OK to "", roadRowText(m, 4))                                   // no value before it records (TELL-48)
+        assertEquals(Mark.NONE to "Not measured", roadRowText(m.copy(running = false, recording = null), 4))
         assertEquals("Measuring", roadMeasState(UiState(roadMeas = m)))
         assertEquals("Not measured", roadMeasState(UiState()))
         assertEquals("Not finished", roadMeasState(UiState(roadMeas = m.copy(running = false))))
         assertTrue(roadResult(7.4).startsWith("The bass noise rises 7.4\u00A0dB each time the speed doubles. A boost amount of 60%"))
+        assertTrue(ROAD_MEAS_INTRO.contains("Drive as usual"))
     }
 
     @Test fun roadLine_shownOnlyWhileSentAndNotBypassed() {
