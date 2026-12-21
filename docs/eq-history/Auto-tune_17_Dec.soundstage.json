@@ -1,0 +1,76 @@
+{
+  "format": "soundstage-preset",
+  "version": 1,
+  "chip": "C32107",
+  "id": "p1797536897502",
+  "name": "Auto-tune 17 Dec",
+  "kind": "USER",
+  "bands": [
+    {
+      "type": "BELL",
+      "hz": 44.94921230630053,
+      "db": 4.5,
+      "q": 0.9,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 247.21806615651158,
+      "db": -4.5,
+      "q": 4.3,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 605.6218615203512,
+      "db": 3,
+      "q": 4.3,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 1211.8720630148841,
+      "db": -3.5,
+      "q": 4.3,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 2223.5919866581253,
+      "db": -3,
+      "q": 6,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 3430.3593642808755,
+      "db": -2.2,
+      "q": 6,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 4322.729193957809,
+      "db": -6.6,
+      "q": 1.1,
+      "on": true
+    },
+    {
+      "type": "BELL",
+      "hz": 8164.106412403813,
+      "db": -2.3,
+      "q": 6,
+      "on": true
+    }
+  ],
+  "car": {
+    "amp": "hk",
+    "chip": "C32107",
+    "speakers": {
+      "front": "JL Audio C1-650x",
+      "dash": "Kicker KSC270",
+      "rear": "JL Audio C1-650x",
+      "sub": "Harman Kardon, factory"
+    }
+  }
+}

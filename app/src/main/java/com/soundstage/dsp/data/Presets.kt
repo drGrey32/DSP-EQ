@@ -165,15 +165,19 @@ class PresetStore(context: Context) {
             Preset("rec3", "Recommended v3, WRX HK", PresetKind.USER, listOf(
                 Band(BandType.BELL, 55.0, 4.5, 0.9), Band(BandType.BELL, 140.0, -3.5, 1.2), Band(BandType.BELL, 900.0, -2.5, 0.9),
                 Band(BandType.BELL, 3500.0, -2.0, 1.4), Band(BandType.BELL, 7000.0, -3.0, 2.5), Band(BandType.HIGH_SHELF, 10_000.0, -2.5, 0.7))),
-            FLAT, DEC17)
-        /** Id of the preset in use at the first start, and when the stored one is gone (owner 2026-12-21, DESIGN.md 10.40). */
-        const val DEFAULT_ID = "dec17"
+            FLAT, AUTOTUNE_17_DEC)
+        /** Id of the preset on A at the first start, and when the stored one is gone (owner 2026-12-21, DESIGN.md 10.40). */
+        const val DEFAULT_ID = "p1797536897502"
         /**
-         * "17 Dec": the curve the stock equalizer app showed on 17 Dec 2026, 05:24 (docs/evidence/surround-map/logcat-cmd_20261217-0523.txt,
-         * updates 18, 9 and 20), as it was. The two 0 dB bells and the 8 unused bands are left out: they change nothing.
+         * "Auto-tune 17 Dec": the owner's own auto-tune result, as the app exported it on the head unit
+         * (docs/eq-history/Auto-tune_17_Dec.soundstage.json), with its own id. When the head unit holds it already, that copy
+         * stays as it is (with any later edit) and no second copy is made; it is added only where it is missing, once.
          */
-        val DEC17 = Preset(DEFAULT_ID, "17 Dec", PresetKind.USER, StockBackup.chipBands(listOf(Triple(37, 17, 6), Triple(140, 9, 4),
-            Triple(900, 10, 2), Triple(3500, 10, 6), Triple(7000, 9, 15), Triple(10000, 10, 1))))
+        val AUTOTUNE_17_DEC = Preset(DEFAULT_ID, "Auto-tune 17 Dec", PresetKind.USER, listOf(
+            Band(BandType.BELL, 44.94921230630053, 4.5, 0.9), Band(BandType.BELL, 247.21806615651158, -4.5, 4.3),
+            Band(BandType.BELL, 605.6218615203512, 3.0, 4.3), Band(BandType.BELL, 1211.8720630148841, -3.5, 4.3),
+            Band(BandType.BELL, 2223.5919866581253, -3.0, 6.0), Band(BandType.BELL, 3430.3593642808755, -2.2, 6.0),
+            Band(BandType.BELL, 4322.729193957809, -6.6, 1.1), Band(BandType.BELL, 8164.106412403813, -2.3, 6.0)))
         /** Read-only, so it always means flat (review 2026-12-13: it could be saved over and keep the name "Flat"). */
         val FLAT = Preset("flat", "Flat", PresetKind.STOCK, emptyList())
     }
@@ -279,7 +283,7 @@ class Settings(context: Context) {
     /** The read-only stock preset (DESIGN.md 10.39): the head-unit equalizer before the app wrote to it, as [StockBackup] JSON. */
     /** The unsaved bands shown on the stock preset (the kept head-unit equalizer), apart from [draft], so neither replaces the other. */
     var stockDraft: String? get() = p.getString("stockDraft", null); set(v) { p.edit().apply { if (v == null) remove("stockDraft") else putString("stockDraft", v) }.commit() }
-    /** "17 Dec" was put in use once, at the first start of 0.3.11 (10.40). */
+    /** "Auto-tune 17 Dec" was put on A once, at the first start after the update (10.40). */
     var dec17Started: Boolean get() = p.getBoolean("dec17Started", false); set(v) { p.edit().putBoolean("dec17Started", v).commit() }
     var stockBackup: String? get() = p.getString("stockBackup", null); set(v) { p.edit().apply { if (v == null) remove("stockBackup") else putString("stockBackup", v) }.commit() }
 }

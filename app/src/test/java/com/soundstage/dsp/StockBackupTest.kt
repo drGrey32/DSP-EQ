@@ -39,15 +39,17 @@ class StockBackupTest {
         assertEquals(split, StockBackup.fromJson(split.toJson()))
     }
 
-    @Test fun dec17IsTheRedCurveAndTheStartDefault() {
-        val d = PresetStore.DEC17
-        assertEquals("dec17", d.id); assertEquals("17 Dec", d.name); assertEquals(PresetKind.USER, d.kind)
-        // the 17 Dec log: 37 Hz +5, 140 Hz −3, 900 Hz −2, 3.5 kHz −2, 7 kHz −3, 10 kHz −2
-        assertEquals(listOf(37.0, 140.0, 900.0, 3500.0, 7000.0, 10000.0), d.bands.map { it.freq })
-        assertEquals(listOf(5.0, -3.0, -2.0, -2.0, -3.0, -2.0), d.bands.map { it.gain })
+    @Test fun autoTune17DecIsTheOwnersPresetAndTheStartDefault() {
+        val d = PresetStore.AUTOTUNE_17_DEC
+        // the owner's export: the same id, so the head unit's own copy is kept and not doubled
+        assertEquals("p1797536897502", d.id); assertEquals("Auto-tune 17 Dec", d.name); assertEquals(PresetKind.USER, d.kind)
+        assertEquals(listOf(4.5, -4.5, 3.0, -3.5, -3.0, -2.2, -6.6, -2.3), d.bands.map { it.gain })
+        assertEquals(PresetStore.DEFAULT_ID, d.id)
         assertTrue(PresetStore.defaults().any { it.id == PresetStore.DEFAULT_ID })
         val script = listOf(File("design/nightdrive/_script.part"), File("../design/nightdrive/_script.part")).first { it.exists() }.readText()
-        assertTrue(script.contains("activeId:'dec17'") && script.contains("name:'17 Dec'"))
+        assertTrue(script.contains("activeId:'dec17'") && script.contains("name:'Auto-tune 17 Dec'"))
+        val src = listOf(File("src/main/java/com/soundstage/dsp/state/Controller.kt"), File("app/src/main/java/com/soundstage/dsp/state/Controller.kt")).first { it.exists() }.readText()
+        assertTrue("the one-time switch never risks unsaved changes or the preset on B", src.contains("!unsaved && settings.bId != PresetStore.DEFAULT_ID"))
     }
 
     @Test fun aAndBNeverHoldTheSamePreset() {

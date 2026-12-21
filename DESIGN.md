@@ -2339,13 +2339,19 @@ up. the default on start up should be the last one active before shut down. A an
 
 - The read-only preset of 10.39 is named "Custom 1" (the 5 Dec curve of the stock equalizer app). The owner chose the
   name, so the day is not in it; the day stays in this record and in `docs/HEADUNIT_AUDIO.md` 8.2.
-- "17 Dec" is a new preset that the owner can edit: the curve that the stock equalizer app showed on 17 Dec 2026, 05:24
-  (`docs/evidence/surround-map/logcat-cmd_20261217-0523.txt`), as it was: 37 Hz +5 dB, 140 Hz −3, 900 Hz −2,
-  3.5 kHz −2, 7 kHz −3, 10 kHz −2. The 0 dB bells are left out. It comes once, like any new default preset, and does
-  not come back after a delete.
+- "Auto-tune 17 Dec" (owner 2026-12-21, App 0.3.13: "Rename 17 dec as Auto-tune 17 dec. Attached is the actual eq
+  curve. Make sure doing any updates preserves all settings and presets"): the owner's own auto-tune result, exported from
+  the head unit (`docs/eq-history/Auto-tune_17_Dec.soundstage.json`), with its own id (`p1797536897502`). It replaces the
+  0.3.11 "17 Dec" curve that was taken from the 17 Dec log. When the head unit holds the preset already, that copy stays
+  as it is, with any later edit, and no second copy is made. It is added only where it is missing, once, and does not
+  come back after a delete.
 - Start: the app loads the preset that was in use before the shut-down (stored at each load, with commit()). At the
-  first start of 0.3.11 it loads "17 Dec" one time. When the stored preset is gone, it loads "17 Dec", or the first
-  preset when "17 Dec" is deleted too.
+  first start after the update it puts "Auto-tune 17 Dec" on A one time, but not when the preset in use has unsaved
+  changes and not when "Auto-tune 17 Dec" is on B: then A stays as it was. When the stored preset is gone, A gets
+  "Auto-tune 17 Dec", or the first other preset.
+- An update keeps every preset and every setting: the presets file and the settings are only added to, never cleared
+  (test `UpgradeKeepsDataTest` with the data as 0.3.8 stores it). The APK is signed with the same key, so it installs
+  over the old one with the data kept.
 - A and B never hold the same preset. The preset on A has no Load to B: the menu shows its check only, and Presets shows
   "On A", off.
 - B keeps its preset (owner 2026-12-21, App 0.3.12: "the default should be loaded to A. Anything loaded to B should stay
@@ -2561,3 +2567,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-21 | The read-only preset is "Stock equalizer, 5 Dec", the stock equalizer app's curve, stored once and never replaced by a later read (10.39). App 0.3.10 | DATA-18, STATE-07, TELL-67 | Owner: "the read only tune should be the one from the last one from the stock eq app i told you to save before as a backup" |
 | 2026-12-21 | The read-only preset is "Custom 1" (5 Dec); "17 Dec" is a new preset and the start preset once; a start loads the last preset in use; A and B never hold the same preset; Flat stays after the read (10.40). App 0.3.11 | STATE-24 | Owner: "blue dec 5 as the read only and rename is custom 1 … A and B should not contain the same tune" |
 | 2026-12-21 | B keeps its preset: the preset on B cannot be loaded to A, a load never empties B, and the start preset goes to A (10.40). App 0.3.12 | STATE-24 | Owner: "the default should be loaded to A. Anything loaded to B should stay in B so i don't have to keep loading presets to B all the time" |
+| 2026-12-21 | "17 Dec" is replaced by the owner's own "Auto-tune 17 Dec" (same id as on the head unit, so it is kept, not copied); the one-time start switch never risks unsaved changes or the preset on B; an update keeps all presets and settings, with a test (10.40). App 0.3.13 | STATE-24, STATE-07 | Owner: "Rename 17 dec as Auto-tune 17 dec. Attached is the actual eq curve. Make sure doing any updates preserves all settings and presets" |

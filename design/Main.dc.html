@@ -672,7 +672,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); also in Settings, About -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.3.12</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.3.13</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -1054,7 +1054,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.12</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.13</span></div>
           </div></div>
         </div>
       </div></div>
@@ -1326,14 +1326,15 @@ class Component extends DCLogic {
     this.PTS = []; for (let i = 0; i <= 140; i++) this.PTS.push(20 * Math.pow(1000, i / 140));
     // v3 (docs/TUNING.md §3): chest bass, clean low mids, clear vocals, less harshness and "s", soft highs
     const rec = [{ t:'pk', f:55, g:4.5, q:0.9, on:true }, { t:'pk', f:140, g:-3.5, q:1.2, on:true }, { t:'pk', f:900, g:-2.5, q:0.9, on:true }, { t:'pk', f:3500, g:-2, q:1.4, on:true }, { t:'pk', f:7000, g:-3, q:2.5, on:true }, { t:'hs', f:10000, g:-2.5, q:0.7, on:true }];
-    const dec17 = [{t:'pk',f:37,g:5,q:1.2,on:true},{t:'pk',f:140,g:-3,q:1,on:true},{t:'pk',f:900,g:-2,q:.8,on:true},{t:'pk',f:3500,g:-2,q:1.2,on:true},{t:'pk',f:7000,g:-3,q:2.1,on:true},{t:'pk',f:10000,g:-2,q:.7,on:true}];
+    // "Auto-tune 17 Dec": the owner's own preset as the app exported it (docs/eq-history/Auto-tune_17_Dec.soundstage.json)
+    const dec17 = [{t:'pk',f:44.9,g:4.5,q:0.9,on:true},{t:'pk',f:247,g:-4.5,q:4.3,on:true},{t:'pk',f:606,g:3,q:4.3,on:true},{t:'pk',f:1212,g:-3.5,q:4.3,on:true},{t:'pk',f:2224,g:-3,q:6,on:true},{t:'pk',f:3430,g:-2.2,q:6,on:true},{t:'pk',f:4323,g:-6.6,q:1.1,on:true},{t:'pk',f:8164,g:-2.3,q:6,on:true}];
     this.state = {
       screen:'tune', ab:'A', sel:0, activeId:'dec17', preSel:'dec17', dlg:null, nextId:5, undo:null,
       presets:[
         { id:'rec', name:'Recommended v3, WRX HK', meta:'6 bands, both seats', kind:'user', bands:rec },
         { id:'stock', name:'Custom 1', meta:'Saved from the stock equalizer app on 5 Dec: 16 bands, all cut 1 to 4\u00a0dB', kind:'stock', bands:[30,50,80,125,200,320,500,800,1000,1250,2000,3000,5000,8000,12000,16000].map((f, i) => ({ t:'pk', f, g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3][i], q:[2,2,2,2,2,2,4,2,2,2,2,2,1.5,2,2,2][i], on:true })) },
-        // 17 Dec (owner 2026-12-21): the curve the stock equalizer app showed on 17 Dec, as it was; the preset in use at the first start
-        { id:'dec17', name:'17 Dec', meta:'The curve the stock equalizer app showed on 17 Dec', kind:'user', bands:dec17 },
+        // Auto-tune 17 Dec (owner 2026-12-21): the owner's auto-tune result, as exported; the preset on A at the first start
+        { id:'dec17', name:'Auto-tune 17 Dec', meta:'Measured on 17 Dec', kind:'user', bands:dec17 },
         { id:'p3', name:'Auto-tune 5 Dec', meta:'Measured at 5 microphone positions, ±1.3\u00a0dB', kind:'user', bands:[{t:'ls',f:60,g:2,q:.7,on:true},{t:'pk',f:250,g:4,q:2,on:true},{t:'pk',f:1200,g:-4,q:1.5,on:true},{t:'pk',f:6000,g:-3,q:3,on:true}] },
         { id:'flat', name:'Flat', meta:'All bands at 0\u00a0dB', kind:'stock', bands:[] },
         { id:'night', name:'Night drive, wider and deeper stage 3', meta:'4 bands, driver seat', kind:'user', bands:[{t:'pk',f:80,g:2,q:1,on:true},{t:'pk',f:400,g:-2,q:1.4,on:true},{t:'pk',f:2500,g:1,q:1,on:true},{t:'hs',f:9000,g:-2,q:0.7,on:true}] } ],

@@ -350,9 +350,13 @@ class Controller(private val ctx: Context) {
             ?: (if (!settings.firstRunDone) StockBackup(System.currentTimeMillis(), live.first, live.second) else snapshotBackup())
                 .also { settings.stockBackup = it.toJson() }
         val stock = backup.preset()
-        // once, after the update to 0.3.11: "17 Dec" is in use at this start; from then on the last preset in use (owner 2026-12-21, 10.40)
+        // once, after the update: "Auto-tune 17 Dec" goes on A at this start; from then on the last preset in use (owner
+        // 2026-12-21, 10.40). Nothing is put at risk for it: not when the preset in use has unsaved changes (they stay with
+        // their preset), and not when "Auto-tune 17 Dec" is on B (B keeps its preset)
         if (!settings.dec17Started) { settings.dec17Started = true
-            if (settings.firstRunDone && _state.value.presets.any { it.id == PresetStore.DEFAULT_ID }) { settings.activeId = PresetStore.DEFAULT_ID } }
+            val unsaved = settings.activeId?.let { readDraft(it) } != null
+            if (settings.firstRunDone && !unsaved && settings.bId != PresetStore.DEFAULT_ID && _state.value.presets.any { it.id == PresetStore.DEFAULT_ID })
+                settings.activeId = PresetStore.DEFAULT_ID }
         val fp = firmware()
         val old = settings.firmware
         // every preset but the old stock entry stays, the read-only "Flat" too (it was dropped here before 0.3.11)

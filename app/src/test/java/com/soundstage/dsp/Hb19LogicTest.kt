@@ -140,7 +140,7 @@ class Hb19LogicTest {
         val mine = presets + Preset("p1", "Night drive", PresetKind.USER, presets[0].bands)
         val json = PresetJson.toJsonAll(mine, CarInfo("hk", emptyMap())).toString()
         val back = PresetJson.importAll(json) { "n$it" }!!
-        assertEquals(listOf("Recommended v3, WRX HK", "17 Dec", "Night drive"), back.map { it.name })
+        assertEquals(listOf("Recommended v3, WRX HK", "Auto-tune 17 Dec", "Night drive"), back.map { it.name })
         assertNull("a single preset file is not a backup", PresetJson.importAll(PresetJson.toJson(presets[0]).toString()) { "x" })
     }
 
