@@ -139,7 +139,8 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
             Section {
                 // the preset in use has no Load row: "In use" says it, and Revert is in the EQ title menu (DESIGN.md 10.35, NAV-07)
                 if (!inUse) ActionRow("Load") { c.requestLoad(sel.id) }
-                ActionRow(if (s.bId == sel.id) "On B" else "Load to B", enabled = s.bId != sel.id) { c.loadToB(sel.id) }
+                // the preset on A cannot go to B: A and B never hold the same preset (10.40)
+                ActionRow(if (s.bId == sel.id) "On B" else if (inUse) "On A" else "Load to B", enabled = s.bId != sel.id && !inUse) { c.loadToB(sel.id) }
                 ActionRow("Rename…", enabled = !sel.readOnly, name = "Rename preset") { c.dialog(Dialog.Rename(sel.id, sel.name)) }
                 ActionRow("Share") { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it, changed = sel.id == s.activeId && s.dirty)) } }
                 ActionRow("Save a copy…", name = "Save a copy of “${sel.name.ifBlank { "this preset" }}”") { c.dialog(Dialog.SaveAs(c.copyName(sel.name), srcId = sel.id)) }

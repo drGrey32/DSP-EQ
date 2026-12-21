@@ -1,6 +1,7 @@
 package com.soundstage.dsp
 
 import com.soundstage.dsp.data.PresetKind
+import com.soundstage.dsp.data.PresetStore
 import com.soundstage.dsp.data.StockBackup
 import com.soundstage.dsp.dsp.Band
 import com.soundstage.dsp.dsp.BandType
@@ -19,10 +20,10 @@ class StockBackupTest {
         // docs/HEADUNIT_AUDIO.md 8.2: the centres and the gains in dB (raw 12 = 0 dB)
         assertEquals(listOf(30, 50, 80, 125, 200, 320, 500, 800, 1000, 1250, 2000, 3000, 5000, 8000, 12000, 16000), raw.map { it.first })
         assertEquals(listOf(-4, -3, -2, -1, -2, -2, -1, -2, -3, -3, -2, -2, -3, -2, -4, -3), raw.map { ChipBell(it.first, it.second, it.third).gainDb })
-        assertEquals("Stock equalizer, 5 Dec", StockBackup.name(StockBackup.SNAPSHOT_AT))
+        assertEquals("Custom 1", StockBackup.name(StockBackup.SNAPSHOT_AT))
         // the design shows the same curve (design/nightdrive/_script.part)
         val script = listOf(File("design/nightdrive/_script.part"), File("../design/nightdrive/_script.part")).first { it.exists() }.readText()
-        assertTrue(script.contains("name:'Stock equalizer, 5 Dec'"))
+        assertTrue(script.contains("name:'Custom 1'"))
         assertTrue(script.contains("g:[-4,-3,-2,-1,-2,-2,-1,-2,-3,-3,-2,-2,-3,-2,-4,-3]"))
     }
 
@@ -36,6 +37,25 @@ class StockBackupTest {
         assertEquals(bands, p.bands); assertNull(p.rear)
         val split = StockBackup(1L, bands, bands.map { it.copy(gain = 0.0) })
         assertEquals(split, StockBackup.fromJson(split.toJson()))
+    }
+
+    @Test fun dec17IsTheRedCurveAndTheStartDefault() {
+        val d = PresetStore.DEC17
+        assertEquals("dec17", d.id); assertEquals("17 Dec", d.name); assertEquals(PresetKind.USER, d.kind)
+        // the 17 Dec log: 37 Hz +5, 140 Hz −3, 900 Hz −2, 3.5 kHz −2, 7 kHz −3, 10 kHz −2
+        assertEquals(listOf(37.0, 140.0, 900.0, 3500.0, 7000.0, 10000.0), d.bands.map { it.freq })
+        assertEquals(listOf(5.0, -3.0, -2.0, -2.0, -3.0, -2.0), d.bands.map { it.gain })
+        assertTrue(PresetStore.defaults().any { it.id == PresetStore.DEFAULT_ID })
+        val script = listOf(File("design/nightdrive/_script.part"), File("../design/nightdrive/_script.part")).first { it.exists() }.readText()
+        assertTrue(script.contains("activeId:'dec17'") && script.contains("name:'17 Dec'"))
+    }
+
+    @Test fun aAndBNeverHoldTheSamePreset() {
+        val src = listOf(File("src/main/java/com/soundstage/dsp/state/Controller.kt"), File("app/src/main/java/com/soundstage/dsp/state/Controller.kt")).first { it.exists() }.readText()
+        assertTrue("Load to B refuses the preset on A", src.contains("fun loadToB(id: String) { if (id == _state.value.activeId) return;"))
+        assertTrue("the B preset loaded to A empties B", src.contains("if (_state.value.bId == id) clearB()") && src.contains("if (_state.value.bId == p.id) clearB()"))
+        assertTrue("the last preset in use comes back at a start", src.contains("enterReady(settings.activeId ?: PresetStore.DEFAULT_ID)"))
+        assertTrue("Flat stays after the read", src.contains("s.presets.filter { it.id != StockBackup.ID }"))
     }
 
     @Test fun damagedOrEmptyBackupIsNotUsed() {

@@ -389,7 +389,8 @@ private fun PresetMenuItems(c: Controller, s: UiState, live: Boolean, close: () 
         val on = pr.id == s.activeId; val onB = pr.id == s.bId
         val meta = listOfNotNull(if (on && s.dirty) "Edited" else null, if (onB) "On B" else null).joinToString(", ").ifEmpty { null }
         MenuItem(pr.name.ifBlank { "this preset" }, on, live, enabled = !s.linkLost, sub = meta, trailing = {
-            if (!onB) LinkBtn("Load to B", enabled = live, lineHeight = S.h48, modifier = Modifier.padding(end = S.tight).semantics { contentDescription = "Load “${pr.name.ifBlank { "this preset" }}” to B" }) {
+            // the preset on A has its check and no Load to B: A and B never hold the same preset (10.40)
+            if (!onB && !on) LinkBtn("Load to B", enabled = live, lineHeight = S.h48, modifier = Modifier.padding(end = S.tight).semantics { contentDescription = "Load “${pr.name.ifBlank { "this preset" }}” to B" }) {
                 close(); c.loadToB(pr.id); refocus() } }) { close(); c.requestLoad(pr.id) }
     }
     Box(Modifier.padding(horizontal = S.inset, vertical = S.tight).fillMaxWidth().height(1.dp).background(p.sep))

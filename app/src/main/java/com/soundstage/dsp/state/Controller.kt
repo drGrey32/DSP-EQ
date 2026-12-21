@@ -88,7 +88,7 @@ class Controller(private val ctx: Context) {
     private val settings = Settings(ctx)
 
     private val _state = MutableStateFlow(UiState(
-        presets = store.load(), activeId = settings.activeId ?: "rec3", bId = settings.bId, theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
+        presets = store.load(), activeId = settings.activeId ?: PresetStore.DEFAULT_ID, bId = settings.bId, theme = runCatching { ThemeMode.valueOf(settings.theme.uppercase()) }.getOrDefault(ThemeMode.AUTO),
         driverRight = settings.driverRight, exact = settings.exact,
         vcheck = settings.volBefore?.split('|')?.let { p -> VolumeCheck(done = true, applied = true, before = (p[0].toIntOrNull() ?: -1) to -1, beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: settings.hkBefore?.split('|')?.let { p -> VolumeCheck(done = true, hkApplied = true, before = -1 to (p[0].toIntOrNull() ?: -1), beforeAt = p.getOrNull(1)?.toLongOrNull() ?: 0L) } ?: VolumeCheck(), motionSetting = settings.motion, reducedMotion = settings.motion != "system" || runCatching { !android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(false),
         spectrum = runCatching { SpectrumKind.valueOf(settings.spectrum.uppercase()) }.getOrDefault(SpectrumKind.MEDIA),
@@ -331,10 +331,9 @@ class Controller(private val ctx: Context) {
 
     private fun readCount(n: Int) = (0 until n).count { chipFreq[it] > 0 && chipGain[it] >= 0 && chipQ[it] > 0 }
 
-    private fun chipBand(f: Int, g: Int, q: Int) = ChipBell(f, g, q).let { b ->
-        Band(BandType.BELL, b.freq.toDouble(), b.gainDb.toDouble(), (Math.round(b.stdQ * 100) / 100.0).coerceIn(0.7, 100.0)) }
+    private fun chipBand(f: Int, g: Int, q: Int) = StockBackup.chipBands(listOf(Triple(f, g, q)))[0]
     /** The stock equalizer app's curve of 5 Dec (docs/HEADUNIT_AUDIO.md 8.2), "All" mode: one curve, no rear bank. */
-    private fun snapshotBackup() = StockBackup(StockBackup.SNAPSHOT_AT, StockBackup.SNAPSHOT_RAW.map { (f, g, q) -> chipBand(f, g, q) }, null)
+    private fun snapshotBackup() = StockBackup(StockBackup.SNAPSHOT_AT, StockBackup.chipBands(StockBackup.SNAPSHOT_RAW), null)
     /** The bands the service holds, in standard RBJ terms (the service's Q is converted, see [Eq.SERVICE_ALPHA_SCALED]). */
     private fun bankBands(base: Int) = (base until base + 16).map { chipBand(chipFreq[it], chipGain[it], chipQ[it]) }
 
@@ -351,9 +350,13 @@ class Controller(private val ctx: Context) {
             ?: (if (!settings.firstRunDone) StockBackup(System.currentTimeMillis(), live.first, live.second) else snapshotBackup())
                 .also { settings.stockBackup = it.toJson() }
         val stock = backup.preset()
+        // once, after the update to 0.3.11: "17 Dec" is in use at this start; from then on the last preset in use (owner 2026-12-21, 10.40)
+        if (!settings.dec17Started) { settings.dec17Started = true
+            if (settings.firstRunDone && _state.value.presets.any { it.id == PresetStore.DEFAULT_ID }) { settings.activeId = PresetStore.DEFAULT_ID } }
         val fp = firmware()
         val old = settings.firmware
-        set { s -> s.copy(presets = listOf(stock) + s.presets.filter { it.kind == PresetKind.USER }, linked = !split) }
+        // every preset but the old stock entry stays, the read-only "Flat" too (it was dropped here before 0.3.11)
+        set { s -> s.copy(presets = listOf(stock) + s.presets.filter { it.id != StockBackup.ID }, linked = !split) }
         when {
             !settings.firstRunDone -> set { it.copy(start = Start.Read(if (split) 32 else 16), activeId = "stock", bands = stock.bands, bandsRear = stock.rear ?: stock.bands, savedBands = stock.bands) }
             old != null && old != fp -> {
@@ -362,7 +365,7 @@ class Controller(private val ctx: Context) {
                     set { it.copy(start = Start.Updated(from, to, tune.name)) } }
                 else enterReady("stock")
             }
-            else -> enterReady(settings.activeId ?: "stock")
+            else -> enterReady(settings.activeId ?: PresetStore.DEFAULT_ID)
         }
         // the software and the day it changed stay readable in Car setup, Head unit (J9, STATE-20)
         if (old != null && old != fp) settings.firmwareChangedAt = System.currentTimeMillis()
@@ -387,8 +390,11 @@ class Controller(private val ctx: Context) {
     /** Leaves the start view with a preset in use. */
     private fun enterReady(presetId: String, keepDraft: Boolean = true, read: Pair<List<Band>, List<Band>?>? = null) {
         settings.firstRunDone = true; autoTries = 0
-        val p = _state.value.presets.firstOrNull { it.id == presetId } ?: _state.value.presets.first()
+        val ps = _state.value.presets
+        val p = ps.firstOrNull { it.id == presetId } ?: ps.firstOrNull { it.id == PresetStore.DEFAULT_ID } ?: ps.first()
         settings.activeId = p.id
+        // A and B never hold the same preset (owner 2026-12-21, 10.40)
+        if (_state.value.bId == p.id) clearB()
         // unsaved edits of this preset from before a restart come back, shown as ", changed" (audit T2); [read]: the
         // head-unit equalizer on top of the stock preset, so a difference from the stock preset shows as ", changed" (10.39)
         val d = read?.takeIf { p.id == StockBackup.ID } ?: if (keepDraft) readDraft(p.id) else null
@@ -1074,6 +1080,7 @@ class Controller(private val ctx: Context) {
         val p = _state.value.presets.firstOrNull { it.id == id } ?: return
         if (_state.value.dialog is Dialog.Unsaved) warningOverridden("W01")          // "Discard" (STATE-50)
         settings.activeId = id
+        if (_state.value.bId == id) clearB()
         val d = if (restoreDraft) readDraft(id) else null
         set { it.copy(activeId = id, bands = d?.first ?: p.bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands, sel = 0, dialog = null, ab = Ab.A,
             linked = if (p.rear != null || d?.second != null) false else it.linked, toast = null, unconfirmed = emptySet(), undoCount = undoCountFor(id), bgNote = false) }
@@ -1098,7 +1105,9 @@ class Controller(private val ctx: Context) {
         save(); load(id)
     }
 
-    fun loadToB(id: String) { settings.bId = id; set { it.copy(bId = id, bHint = false) }; if (_state.value.ab == Ab.B) schedulePush() }
+    /** B is emptied: the preset on it is now on A (A and B never hold the same preset, owner 2026-12-21, 10.40). */
+    private fun clearB() { settings.bId = null; set { it.copy(bId = null, ab = if (it.ab == Ab.B) Ab.A else it.ab) } }
+    fun loadToB(id: String) { if (id == _state.value.activeId) return; settings.bId = id; set { it.copy(bId = id, bHint = false) }; if (_state.value.ab == Ab.B) schedulePush() }
 
     /**
      * Saves a new preset named [name]: the auto-tune result ([bands]), a copy of preset [srcId] ("Save a copy", COPY-26), or

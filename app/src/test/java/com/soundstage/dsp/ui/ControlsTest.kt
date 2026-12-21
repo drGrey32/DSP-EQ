@@ -223,6 +223,7 @@ class ControlsTest {
     /** Owner 2026-12-15: the preset on B and the preset in use stay after a restart (ACC off and on). */
     @Test fun bAndActiveSurviveRestart() {
         start()
+        c.load(s.activeId); rule.waitForIdle()                 // a load stores the preset in use, as at each change of preset
         val pick = s.presets.firstOrNull { it.id != s.activeId && !it.readOnly } ?: s.presets.first { it.id != s.activeId }
         val other = pick.id
         c.loadToB(other); rule.waitForIdle()
@@ -234,6 +235,20 @@ class ControlsTest {
             c.delete(other); rule.waitForIdle()
             assertEquals("B is clear after its preset is deleted", null, Controller(ApplicationProvider.getApplicationContext()).state.value.bId)
         }
+    }
+
+    /** Owner 2026-12-21 (DESIGN.md 10.40): A and B never hold the same preset. */
+    @Test fun aAndBNeverHoldTheSamePreset() {
+        start()
+        val a = s.activeId
+        c.loadToB(a); rule.waitForIdle()
+        assertEquals("the preset on A cannot go to B", null, s.bId)
+        val other = s.presets.first { it.id != a && !it.readOnly }.id
+        c.loadToB(other); rule.waitForIdle(); assertEquals(other, s.bId)
+        c.load(other); rule.waitForIdle()
+        assertEquals("the B preset loaded to A", other, s.activeId)
+        assertEquals("B is empty, so A and B differ", null, s.bId)
+        assertEquals("B stays empty after a restart", null, Controller(ApplicationProvider.getApplicationContext()).state.value.bId)
     }
 
     /** Owner 2026-12-15: the app starts again by itself after a boot, a quick boot and an app update. */

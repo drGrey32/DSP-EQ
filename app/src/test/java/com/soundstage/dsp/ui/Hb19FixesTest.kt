@@ -321,8 +321,8 @@ class Hb19FixesTest {
         start { it.copy(screen = Screen.PRESETS) }
         tapDesc("Export all presets"); val (name, json) = exportedAll!!
         assertTrue(name.startsWith("Soundstage presets ") && name.endsWith(".soundstage.json"))
-        c.exported(name); rule.waitForIdle(); assertTrue(shows("Exported 2 presets to"))
-        val n = s.presets.size; c.importJson(json); rule.waitForIdle(); assertEquals(n + 2, s.presets.size)
+        c.exported(name); rule.waitForIdle(); assertTrue(shows("Exported 3 presets to"))
+        val n = s.presets.size; c.importJson(json); rule.waitForIdle(); assertEquals(n + 3, s.presets.size)
     }
     @Test fun `J3 the presets list marks the preset on B`() { start { it.copy(screen = Screen.PRESETS, bId = "p9") }; assertTrue(shows("On B")) }
 

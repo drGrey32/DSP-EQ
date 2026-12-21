@@ -165,7 +165,15 @@ class PresetStore(context: Context) {
             Preset("rec3", "Recommended v3, WRX HK", PresetKind.USER, listOf(
                 Band(BandType.BELL, 55.0, 4.5, 0.9), Band(BandType.BELL, 140.0, -3.5, 1.2), Band(BandType.BELL, 900.0, -2.5, 0.9),
                 Band(BandType.BELL, 3500.0, -2.0, 1.4), Band(BandType.BELL, 7000.0, -3.0, 2.5), Band(BandType.HIGH_SHELF, 10_000.0, -2.5, 0.7))),
-            FLAT)
+            FLAT, DEC17)
+        /** Id of the preset in use at the first start, and when the stored one is gone (owner 2026-12-21, DESIGN.md 10.40). */
+        const val DEFAULT_ID = "dec17"
+        /**
+         * "17 Dec": the curve the stock equalizer app showed on 17 Dec 2026, 05:24 (docs/evidence/surround-map/logcat-cmd_20261217-0523.txt,
+         * updates 18, 9 and 20), as it was. The two 0 dB bells and the 8 unused bands are left out: they change nothing.
+         */
+        val DEC17 = Preset(DEFAULT_ID, "17 Dec", PresetKind.USER, StockBackup.chipBands(listOf(Triple(37, 17, 6), Triple(140, 9, 4),
+            Triple(900, 10, 2), Triple(3500, 10, 6), Triple(7000, 9, 15), Triple(10000, 10, 1))))
         /** Read-only, so it always means flat (review 2026-12-13: it could be saved over and keep the name "Flat"). */
         val FLAT = Preset("flat", "Flat", PresetKind.STOCK, emptyList())
     }
@@ -271,11 +279,13 @@ class Settings(context: Context) {
     /** The read-only stock preset (DESIGN.md 10.39): the head-unit equalizer before the app wrote to it, as [StockBackup] JSON. */
     /** The unsaved bands shown on the stock preset (the kept head-unit equalizer), apart from [draft], so neither replaces the other. */
     var stockDraft: String? get() = p.getString("stockDraft", null); set(v) { p.edit().apply { if (v == null) remove("stockDraft") else putString("stockDraft", v) }.commit() }
+    /** "17 Dec" was put in use once, at the first start of 0.3.11 (10.40). */
+    var dec17Started: Boolean get() = p.getBoolean("dec17Started", false); set(v) { p.edit().putBoolean("dec17Started", v).commit() }
     var stockBackup: String? get() = p.getString("stockBackup", null); set(v) { p.edit().apply { if (v == null) remove("stockBackup") else putString("stockBackup", v) }.commit() }
 }
 
 /**
- * The read-only preset "Stock equalizer, <day>" (DESIGN.md 10.39). It holds the head-unit equalizer as the stock equalizer
+ * The read-only preset "Custom 1" (DESIGN.md 10.39, 10.40). It holds the head-unit equalizer as the stock equalizer
  * app left it, so the owner can always go back to it. The app stores it once, at the first read, before it writes to the
  * head unit; later reads only show what the app wrote last, so they never replace it.
  */
@@ -286,7 +296,11 @@ data class StockBackup(val at: Long, val bands: List<Band>, val rear: List<Band>
 
     companion object {
         const val ID = "stock"
-        fun name(at: Long) = "Stock equalizer, " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(at))
+        /** The owner's name for it (2026-12-21): "Custom 1", as the stock equalizer app calls its own curve. */
+        @Suppress("UNUSED_PARAMETER") fun name(at: Long) = "Custom 1"
+        /** Bells from raw service values (centre Hz, gain raw, Q raw), as the app reads the head-unit equalizer. */
+        fun chipBands(raw: List<Triple<Int, Int, Int>>) = raw.map { (f, g, q) -> com.soundstage.dsp.dsp.ChipBell(f, g, q).let { b ->
+            Band(BandType.BELL, b.freq.toDouble(), b.gainDb.toDouble(), (Math.round(b.stdQ * 100) / 100.0).coerceIn(0.7, 100.0)) } }
         fun fromJson(s: String?): StockBackup? = runCatching {
             val o = JSONObject(s ?: return null)
             fun arr(k: String) = o.optJSONArray(k)?.let { a -> List(a.length()) { PresetJson.bandFromJson(a.getJSONObject(it)) } }

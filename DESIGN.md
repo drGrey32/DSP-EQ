@@ -2331,6 +2331,27 @@ backup".
 - The start view says where the backup is: "The app keeps it as the read-only preset “Stock equalizer, 5 Dec”."
 - App 0.3.10.
 
+### 10.40 Custom 1, 17 Dec, the start preset and A/B (2026-12-21)
+
+Owner: "blue dec 5 as the read only and rename is custom 1. leave red dec 17 as it is but make it the default on start
+up. the default on start up should be the last one active before shut down. A and B should not contain the same tune."
+(The colours are those of `docs/eq-history/eq-curves.png`.)
+
+- The read-only preset of 10.39 is named "Custom 1" (the 5 Dec curve of the stock equalizer app). The owner chose the
+  name, so the day is not in it; the day stays in this record and in `docs/HEADUNIT_AUDIO.md` 8.2.
+- "17 Dec" is a new preset that the owner can edit: the curve that the stock equalizer app showed on 17 Dec 2026, 05:24
+  (`docs/evidence/surround-map/logcat-cmd_20261217-0523.txt`), as it was: 37 Hz +5 dB, 140 Hz −3, 900 Hz −2,
+  3.5 kHz −2, 7 kHz −3, 10 kHz −2. The 0 dB bells are left out. It comes once, like any new default preset, and does
+  not come back after a delete.
+- Start: the app loads the preset that was in use before the shut-down (stored at each load, with commit()). At the
+  first start of 0.3.11 it loads "17 Dec" one time. When the stored preset is gone, it loads "17 Dec", or the first
+  preset when "17 Dec" is deleted too.
+- A and B never hold the same preset. The preset on A has no Load to B: the menu shows its check only, and Presets shows
+  "On A", off. When the preset on B is loaded to A, B becomes empty and A plays. A start that finds the same preset on
+  both empties B.
+- Fault fixed on the way: after the head unit was read, the read-only "Flat" preset fell out of the list.
+- App 0.3.11.
+
 ## 11. Design record
 
 
@@ -2534,3 +2555,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-18 | Volume check: with the HK amp, after a clip, the amp volume 6 steps lower tells the stage that clips; an amp volume that plays volume 36 clean is measured and applied with Restore. Road-noise measurement at any speed: 5 speed ranges filled by steady seconds in any order (10.37). App 0.3.8 | TELL-67, DATA-13, PSY-56, STATE-51, STATE-39 | Owner: "Yes add that" and "Its going to be hard hitting and maintaining those speeds when measuring road noise" |
 | 2026-12-18 | The Mute button fade is removed: the head unit's Custom key flashes the screen over CarPlay and switches apps when Soundstage is on top; the app cannot change either (10.38). App 0.3.9 | ETHIC-01, CALM-15, STATE-51 | Owner: "If mute fade cannot be implemented as stock without any issues then we remove the feature" |
 | 2026-12-21 | The read-only preset is "Stock equalizer, 5 Dec", the stock equalizer app's curve, stored once and never replaced by a later read (10.39). App 0.3.10 | DATA-18, STATE-07, TELL-67 | Owner: "the read only tune should be the one from the last one from the stock eq app i told you to save before as a backup" |
+| 2026-12-21 | The read-only preset is "Custom 1" (5 Dec); "17 Dec" is a new preset and the start preset once; a start loads the last preset in use; A and B never hold the same preset; Flat stays after the read (10.40). App 0.3.11 | STATE-24 | Owner: "blue dec 5 as the read only and rename is custom 1 … A and B should not contain the same tune" |
