@@ -281,7 +281,7 @@ class Hb19LogicTest {
     }
     @Test fun `A11Y-36 a low-capacity session finds the journeys where it left them`() {
         val c = File("src/main/java/com/soundstage/dsp/state/Controller.kt").readText()
-        assertTrue("the draft comes back with Keep (J9)", c.contains("fun keepHeadUnitSettings() = enterReady(\"stock\", keepDraft = true)"))
+        assertTrue("the draft comes back with Keep (J9)", c.contains("fun keepHeadUnitSettings() = enterReady(\"stock\", keepDraft = true") && c.contains("settings.stockDraft = v else settings.draft = v"))
         assertTrue("auto-tune progress kept", c.contains("writeAutoProgress()"))
         assertTrue("the screen and tab come back", c.contains("settings.screen = s.name"))
     }

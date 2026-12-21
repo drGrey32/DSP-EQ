@@ -30,6 +30,7 @@ import com.soundstage.dsp.data.Preset
 import com.soundstage.dsp.data.PresetJson
 import com.soundstage.dsp.data.PresetKind
 import com.soundstage.dsp.data.PresetStore
+import com.soundstage.dsp.data.StockBackup
 import com.soundstage.dsp.data.Settings
 import com.soundstage.dsp.dsp.Band
 import com.soundstage.dsp.dsp.BandType
@@ -330,13 +331,26 @@ class Controller(private val ctx: Context) {
 
     private fun readCount(n: Int) = (0 until n).count { chipFreq[it] > 0 && chipGain[it] >= 0 && chipQ[it] > 0 }
 
-    /** The bands the service holds, in standard RBJ terms (the service's Q is converted, see [Eq.SERVICE_ALPHA_SCALED]). */
-    private fun bankBands(base: Int) = (base until base + 16).map { val b = ChipBell(chipFreq[it], chipGain[it], chipQ[it])
+    private fun chipBand(f: Int, g: Int, q: Int) = ChipBell(f, g, q).let { b ->
         Band(BandType.BELL, b.freq.toDouble(), b.gainDb.toDouble(), (Math.round(b.stdQ * 100) / 100.0).coerceIn(0.7, 100.0)) }
+    /** The stock equalizer app's curve of 5 Dec (docs/HEADUNIT_AUDIO.md 8.2), "All" mode: one curve, no rear bank. */
+    private fun snapshotBackup() = StockBackup(StockBackup.SNAPSHOT_AT, StockBackup.SNAPSHOT_RAW.map { (f, g, q) -> chipBand(f, g, q) }, null)
+    /** The bands the service holds, in standard RBJ terms (the service's Q is converted, see [Eq.SERVICE_ALPHA_SCALED]). */
+    private fun bankBands(base: Int) = (base until base + 16).map { chipBand(chipFreq[it], chipGain[it], chipQ[it]) }
+
+    /** The head-unit equalizer as the last read found it: front, rear (null when linked). "Show" and "Keep" load it. */
+    @Volatile private var headUnitRead: Pair<List<Band>, List<Band>?>? = null
 
     private fun onSettingsRead() {
         val split = chipMode == 1
-        val stock = Preset("stock", "Head-unit equalizer", PresetKind.STOCK, bankBands(0), if (split) bankBands(16) else null)
+        val live = bankBands(0) to (if (split) bankBands(16) else null)
+        headUnitRead = live
+        // the read-only preset is the stock equalizer before the app wrote to it (DESIGN.md 10.39): stored at the first read;
+        // an install from before 0.3.10 gets the 5 Dec read of the stock equalizer app, because its later reads show the app's own curve
+        val backup = StockBackup.fromJson(settings.stockBackup)
+            ?: (if (!settings.firstRunDone) StockBackup(System.currentTimeMillis(), live.first, live.second) else snapshotBackup())
+                .also { settings.stockBackup = it.toJson() }
+        val stock = backup.preset()
         val fp = firmware()
         val old = settings.firmware
         set { s -> s.copy(presets = listOf(stock) + s.presets.filter { it.kind == PresetKind.USER }, linked = !split) }
@@ -371,22 +385,25 @@ class Controller(private val ctx: Context) {
     }
 
     /** Leaves the start view with a preset in use. */
-    private fun enterReady(presetId: String, keepDraft: Boolean = true) {
+    private fun enterReady(presetId: String, keepDraft: Boolean = true, read: Pair<List<Band>, List<Band>?>? = null) {
         settings.firstRunDone = true; autoTries = 0
         val p = _state.value.presets.firstOrNull { it.id == presetId } ?: _state.value.presets.first()
         settings.activeId = p.id
-        // unsaved edits of this preset from before a restart come back, shown as ", changed" (audit T2)
-        val d = if (keepDraft) readDraft(p.id) else null
+        // unsaved edits of this preset from before a restart come back, shown as ", changed" (audit T2); [read]: the
+        // head-unit equalizer on top of the stock preset, so a difference from the stock preset shows as ", changed" (10.39)
+        val d = read?.takeIf { p.id == StockBackup.ID } ?: if (keepDraft) readDraft(p.id) else null
         if (!keepDraft) settings.draft = null
         // the selected band comes back after a restart (STATE-24)
         val bands = d?.first ?: p.bands
         set { it.copy(start = Start.Ready, activeId = p.id, bands = bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands,
             linked = if (p.rear != null || d?.second != null) false else it.linked, sel = settings.sel.coerceIn(0, (bands.size - 1).coerceAtLeast(0))) }
+        if (read != null && p.id == StockBackup.ID) writeDraft()        // kept over a restart (10.39)
         schedulePush()
         runSystemCheck()
     }
 
-    fun showCurrentEq() = enterReady("stock", keepDraft = false)
+    /** "Show the head-unit equalizer": the stock preset with the head unit's bands of the last read; a difference shows as ", changed". */
+    fun showCurrentEq() = enterReady("stock", keepDraft = false, read = headUnitRead)
     /**
      * "Show the head-unit details" on a failed start (J9): Car setup, Head unit, read only. Nothing is written to the head unit
      * ([peek]); when the service connects, the app reads the head-unit equalizer first, as at a start.
@@ -401,7 +418,7 @@ class Controller(private val ctx: Context) {
      * "Keep the head-unit equalizer" after an update (J9): the head-unit equalizer stays in use, and the unsaved changes of
      * the owner's preset stay stored: they come back when that preset is loaded (STATE-21, STATE-07).
      */
-    fun keepHeadUnitSettings() = enterReady("stock", keepDraft = true)
+    fun keepHeadUnitSettings() = enterReady("stock", keepDraft = true, read = headUnitRead)
 
     private fun readModels(): Map<String, String> = runCatching { val o = JSONObject(settings.speakerModels ?: return DEFAULT_MODELS)
         DEFAULT_MODELS.mapValues { (k, v) -> o.optString(k, v).ifBlank { v } } }.getOrDefault(DEFAULT_MODELS)
@@ -458,7 +475,7 @@ class Controller(private val ctx: Context) {
 
     /** The unsaved bands of preset [id] from before a restart: front, rear (null when linked). */
     private fun readDraft(id: String): Pair<List<Band>, List<Band>?>? = runCatching {
-        val o = JSONObject(settings.draft ?: return null)
+        val o = JSONObject((if (id == StockBackup.ID) settings.stockDraft else settings.draft) ?: return null)
         if (o.getString("id") != id) return null
         fun arr(k: String) = o.optJSONArray(k)?.let { a -> List(a.length()) { PresetJson.bandFromJson(a.getJSONObject(it)) } }
         (arr("bands") ?: return null) to arr("rear")
@@ -468,9 +485,11 @@ class Controller(private val ctx: Context) {
     private fun writeDraft() {
         val s = _state.value
         if (s.start !is Start.Ready) return
-        settings.draft = if (!s.dirty) null else JSONObject().put("id", s.activeId)
+        val v = if (!s.dirty) null else JSONObject().put("id", s.activeId)
             .put("bands", org.json.JSONArray(s.bands.map(PresetJson::bandToJson)))
             .apply { if (!s.linked) put("rear", org.json.JSONArray(s.bandsRear.map(PresetJson::bandToJson))) }.toString()
+        // the stock preset has its own slot: the kept head-unit equalizer never replaces the changes of the owner's preset (10.39)
+        if (s.activeId == StockBackup.ID) settings.stockDraft = v else settings.draft = v
     }
     fun applyTuneAfterUpdate() = enterReady(settings.activeId ?: "stock")
 
@@ -1059,6 +1078,7 @@ class Controller(private val ctx: Context) {
         set { it.copy(activeId = id, bands = d?.first ?: p.bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands, sel = 0, dialog = null, ab = Ab.A,
             linked = if (p.rear != null || d?.second != null) false else it.linked, toast = null, unconfirmed = emptySet(), undoCount = undoCountFor(id), bgNote = false) }
         if (d == null) settings.draft = null
+        if (d == null || id != StockBackup.ID) settings.stockDraft = null
         set { it.copy(saveError = null, saveErrCount = 0) }                    // a loaded preset has nothing unsaved (second review T2-2)
         schedulePush()
     }

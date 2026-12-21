@@ -268,4 +268,36 @@ class Settings(context: Context) {
     /** When the app last started by itself (boot, quick boot, app update), 0 = never. */
     var autoStartAt: Long get() = p.getLong("autoStartAt", 0L); set(v) { p.edit().putLong("autoStartAt", v).commit() }
     var draft: String? get() = p.getString("draft", null); set(v) { p.edit().apply { if (v == null) remove("draft") else putString("draft", v) }.commit() }
+    /** The read-only stock preset (DESIGN.md 10.39): the head-unit equalizer before the app wrote to it, as [StockBackup] JSON. */
+    /** The unsaved bands shown on the stock preset (the kept head-unit equalizer), apart from [draft], so neither replaces the other. */
+    var stockDraft: String? get() = p.getString("stockDraft", null); set(v) { p.edit().apply { if (v == null) remove("stockDraft") else putString("stockDraft", v) }.commit() }
+    var stockBackup: String? get() = p.getString("stockBackup", null); set(v) { p.edit().apply { if (v == null) remove("stockBackup") else putString("stockBackup", v) }.commit() }
+}
+
+/**
+ * The read-only preset "Stock equalizer, <day>" (DESIGN.md 10.39). It holds the head-unit equalizer as the stock equalizer
+ * app left it, so the owner can always go back to it. The app stores it once, at the first read, before it writes to the
+ * head unit; later reads only show what the app wrote last, so they never replace it.
+ */
+data class StockBackup(val at: Long, val bands: List<Band>, val rear: List<Band>?) {
+    fun preset() = Preset(ID, name(at), PresetKind.STOCK, bands, rear)
+    fun toJson(): String = JSONObject().put("at", at).put("bands", JSONArray(bands.map(PresetJson::bandToJson)))
+        .apply { rear?.let { put("rear", JSONArray(it.map(PresetJson::bandToJson))) } }.toString()
+
+    companion object {
+        const val ID = "stock"
+        fun name(at: Long) = "Stock equalizer, " + java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(at))
+        fun fromJson(s: String?): StockBackup? = runCatching {
+            val o = JSONObject(s ?: return null)
+            fun arr(k: String) = o.optJSONArray(k)?.let { a -> List(a.length()) { PresetJson.bandFromJson(a.getJSONObject(it)) } }
+            StockBackup(o.getLong("at"), arr("bands")!!.also { require(it.isNotEmpty()) }, arr("rear"))
+        }.getOrNull()
+
+        /** 5 Dec 2026, 15:40 (−05:00): the read of the stock equalizer app over ADB, docs/HEADUNIT_AUDIO.md 8.2. */
+        const val SNAPSHOT_AT = 1796503200000L
+        /** Centre Hz, gain raw (12 = 0 dB), Q raw ((raw + 6) / 10 on the service), docs/HEADUNIT_AUDIO.md 8.2. */
+        val SNAPSHOT_RAW = listOf(30 to 8, 50 to 9, 80 to 10, 125 to 11, 200 to 10, 320 to 10, 500 to 11, 800 to 10, 1000 to 9,
+            1250 to 9, 2000 to 10, 3000 to 10, 5000 to 9, 8000 to 10, 12000 to 8, 16000 to 9)
+            .zip(listOf(14, 14, 14, 14, 14, 14, 34, 14, 14, 14, 14, 14, 9, 14, 14, 14)) { (f, g), q -> Triple(f, g, q) }
+    }
 }

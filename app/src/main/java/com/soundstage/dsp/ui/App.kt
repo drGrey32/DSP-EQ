@@ -550,7 +550,7 @@ private fun StartView(c: Controller, s: UiState, closeApp: () -> Unit) {
                 "Head-unit equalizer" to (if (st.chip) Mark.WAIT to "Reading: ${st.bands} of ${st.of} bands" else none to "Not read yet"),
                 if (st.service) probe else "Direct chip access" to (none to "Not checked yet")), emptyList())
         // no button while reading (audit N21); one name for the chip's EQ: "head-unit equalizer" (audit N12); the real count (DATA-15)
-        is Start.Read -> V("Head-unit equalizer read", "Nothing was changed. EQ shows the head-unit equalizer as it is now.",
+        is Start.Read -> V("Head-unit equalizer read", "Nothing was changed. EQ shows the head-unit equalizer as it is now. The app keeps it as the read-only preset “${s.presets.firstOrNull { it.id == "stock" }?.name ?: "Stock equalizer"}”.",
             listOf(svc, chip6, "Head-unit equalizer" to (ok to "${st.bands} bands"), probe), listOf(Triple("Show the head-unit equalizer", true) { c.showCurrentEq() }))
         // titles start with the subject, not "The" (COPY-51); at most 3 sentences (COPY-28)
         Start.NoService -> V("Head-unit service missing", "Without the FYT service, the app cannot read or change the sound chip. Nothing was changed. " +

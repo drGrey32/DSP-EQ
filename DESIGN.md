@@ -2312,6 +2312,25 @@ fade works. If mute fade cannot be implemented as stock without any issues then 
   ramp and volume bar).
 - App 0.3.9.
 
+### 10.39 The read-only preset is the stock equalizer backup (2026-12-21)
+
+Owner: "the read only tune should be the one from the last one from the stock eq app i told you to save before as a
+backup".
+
+- Fault: the read-only preset "Head-unit equalizer" was read again at each start. The app writes its own preset into the
+  same 16 bands, and the head unit keeps them, so after the first apply the read-only preset was a copy of the owner's
+  preset (for example Auto-tune), not a backup.
+- Now the read-only preset is "Stock equalizer, <day>". The app stores it once, at the first read, before it writes to the
+  head unit, and a later read never replaces it. For an install from before 0.3.10 the first read is lost, so the preset
+  is the read of the stock equalizer app on 5 Dec 2026 (`docs/HEADUNIT_AUDIO.md` 8.2: 16 bells, all cut 1 to 4 dB, "All"
+  mode). The day in the name is the age of the held value (DATA-18).
+- "Show the head-unit equalizer" (first start) and "Keep the head-unit equalizer" (after a software update) still load
+  the head-unit equalizer as the last read found it. It shows on top of the stock preset: when it differs, the title says
+  ", changed", and Save makes a copy. These changes have their own store, so they never replace the unsaved changes of
+  the owner's preset.
+- The start view says where the backup is: "The app keeps it as the read-only preset “Stock equalizer, 5 Dec”."
+- App 0.3.10.
+
 ## 11. Design record
 
 
@@ -2514,3 +2533,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-18 | Faster response: a section change is instant (no 200 ms crossfade, as the iPadOS sidebar); the spectrum starts and stops off the main thread; the APK is a release build (R8, not debuggable) signed with the same key, so it installs over 0.3.6 with the settings kept (10.29.6). App 0.3.7 | MOT-03, MOT-25, PLAT-51, STATE-02 | Owner: "theres about a second delay from tapping an icon to the app changing to that page. Tapping on other ui buttons, switches, dropdowns are faster but can be better" |
 | 2026-12-18 | Volume check: with the HK amp, after a clip, the amp volume 6 steps lower tells the stage that clips; an amp volume that plays volume 36 clean is measured and applied with Restore. Road-noise measurement at any speed: 5 speed ranges filled by steady seconds in any order (10.37). App 0.3.8 | TELL-67, DATA-13, PSY-56, STATE-51, STATE-39 | Owner: "Yes add that" and "Its going to be hard hitting and maintaining those speeds when measuring road noise" |
 | 2026-12-18 | The Mute button fade is removed: the head unit's Custom key flashes the screen over CarPlay and switches apps when Soundstage is on top; the app cannot change either (10.38). App 0.3.9 | ETHIC-01, CALM-15, STATE-51 | Owner: "If mute fade cannot be implemented as stock without any issues then we remove the feature" |
+| 2026-12-21 | The read-only preset is "Stock equalizer, 5 Dec", the stock equalizer app's curve, stored once and never replaced by a later read (10.39). App 0.3.10 | DATA-18, STATE-07, TELL-67 | Owner: "the read only tune should be the one from the last one from the stock eq app i told you to save before as a backup" |
