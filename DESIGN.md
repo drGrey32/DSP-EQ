@@ -2347,8 +2347,12 @@ up. the default on start up should be the last one active before shut down. A an
   first start of 0.3.11 it loads "17 Dec" one time. When the stored preset is gone, it loads "17 Dec", or the first
   preset when "17 Dec" is deleted too.
 - A and B never hold the same preset. The preset on A has no Load to B: the menu shows its check only, and Presets shows
-  "On A", off. When the preset on B is loaded to A, B becomes empty and A plays. A start that finds the same preset on
-  both empties B.
+  "On A", off.
+- B keeps its preset (owner 2026-12-21, App 0.3.12: "the default should be loaded to A. Anything loaded to B should stay
+  in B so i don't have to keep loading presets to B all the time"). B changes only by Load to B or when its preset is
+  deleted; it stays over a shut-down. So the preset on B cannot be loaded to A: in the menu its row is off with "On B",
+  and in Presets its Load row is off. The start preset always goes to A; when it is the preset on B, A gets "17 Dec", or
+  the first other preset. (0.3.11 emptied B instead; that is withdrawn.)
 - Fault fixed on the way: after the head unit was read, the read-only "Flat" preset fell out of the list.
 - App 0.3.11.
 
@@ -2556,3 +2560,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-18 | The Mute button fade is removed: the head unit's Custom key flashes the screen over CarPlay and switches apps when Soundstage is on top; the app cannot change either (10.38). App 0.3.9 | ETHIC-01, CALM-15, STATE-51 | Owner: "If mute fade cannot be implemented as stock without any issues then we remove the feature" |
 | 2026-12-21 | The read-only preset is "Stock equalizer, 5 Dec", the stock equalizer app's curve, stored once and never replaced by a later read (10.39). App 0.3.10 | DATA-18, STATE-07, TELL-67 | Owner: "the read only tune should be the one from the last one from the stock eq app i told you to save before as a backup" |
 | 2026-12-21 | The read-only preset is "Custom 1" (5 Dec); "17 Dec" is a new preset and the start preset once; a start loads the last preset in use; A and B never hold the same preset; Flat stays after the read (10.40). App 0.3.11 | STATE-24 | Owner: "blue dec 5 as the read only and rename is custom 1 … A and B should not contain the same tune" |
+| 2026-12-21 | B keeps its preset: the preset on B cannot be loaded to A, a load never empties B, and the start preset goes to A (10.40). App 0.3.12 | STATE-24 | Owner: "the default should be loaded to A. Anything loaded to B should stay in B so i don't have to keep loading presets to B all the time" |

@@ -1168,8 +1168,8 @@ class Component extends DCLogic {
     const J = x => JSON.stringify(x), splitNow = s.eqMode === 'split';
     const dirty = J(s.bands) !== J(cp(act.bands)) || splitNow !== !!act.rear || (splitNow && J(s.bandsR) !== J(cp(act.rear)));
     const fromP = t => ({ bands:cp(t.bands), bandsR:cp(t.rear || t.bands), eqMode: t.rear && s.amp !== 'hk' ? 'split' : 'linked', bank:'front' });
-    // A and B never hold the same preset (owner 2026-12-21): the B preset loaded to A leaves B empty
-    const loadP = id => { const t = s.presets.find(x => x.id === id); this.setState(Object.assign(fromP(t), { activeId:id, preSel:id, sel:0, dlg:null }, id === s.bId ? { bId:null, ab:'A' } : {})); };
+    // A and B never hold the same preset, and B keeps its preset (owner 2026-12-21): the preset on B cannot be loaded to A
+    const loadP = id => { if (id === s.bId) return; const t = s.presets.find(x => x.id === id); this.setState(Object.assign(fromP(t), { activeId:id, preSel:id, sel:0, dlg:null })); };
     const writeActive = () => this.setState(st => ({ presets:st.presets.map(x => x.id === st.activeId ? Object.assign({}, x, { bands:cp(st.bands), rear: st.eqMode === 'split' ? cp(st.bandsR) : null }) : x) }));
     // load: true uses the new preset; with unsaved changes it asks first (review 2026-12-13); 'B' puts it on B; rear: the rear bank when split
     const newPreset = (name, bands, meta, load, rear) => { const id = 'p' + s.nextId, ask = load === true && dirty && !rear && bands !== s.bands, use = load === true && !ask;
@@ -1178,13 +1178,13 @@ class Component extends DCLogic {
     // Revert to saved: one step back to the saved curve of the preset in use, with Undo in the header (owner 2026-12-13: no Undo presses one by one)
     const revert = () => { if (!dirty) return; this.setState(Object.assign(fromP(act), { activeId:act.id, sel:Math.min(s.sel, Math.max(0, act.bands.length - 1)), dlg:null, menu:null }, this.flash('Reverted to saved', { kind:'revert', bands:s.bands, bandsR:s.bandsR, eqMode:s.eqMode, bank:s.bank, sel:s.sel }))); };
     // the preset in use with changes: a pick reverts it (Undo, no dialog, STATE-07); another preset asks first when there are changes
-    const askLoad = id => { if (id === s.activeId) { revert(); return; } if (dirty) this.setState({ dlg:{ kind:'unsaved', target:id } }); else loadP(id); };
+    const askLoad = id => { if (id === s.bId) return; if (id === s.activeId) { revert(); return; } if (dirty) this.setState({ dlg:{ kind:'unsaved', target:id } }); else loadP(id); };
     // preset dropdown (2026-12-12, owner): the header chooser opens a menu of presets in place; a pick loads through askLoad (the unsaved-changes dialog stays); "Manage presets" opens the Presets screen
     // the toolbar title opens the preset menu (the document-title menu of iPadOS 26): presets with a check on the one in use, Load to B, Revert, Manage
     const pM = mk('preset', '', Math.max(0, s.presets.findIndex(x => x.id === s.activeId)));
     const menuVals = { menuOpen:pM.open, menuExp:pM.exp, menuGo:pM.go, menuBtnKey:pM.btnKey, menuKey:pM.key,
       // Full: each row has "Load to B", so B is filled in 2 taps (J3); the row on B says "On B"
-      menuItems: s.presets.map(p => ({ name:nm(p), meta:[p.id === s.activeId ? (dirty ? 'In use, edited' : 'In use') : '', p.id === s.bId ? 'On B' : ''].filter(Boolean).join(', '), on:pr(p.id === s.activeId), dis: linkLost, go:() => { if (linkLost) return; this.setState({ menu:null }); askLoad(p.id); },
+      menuItems: s.presets.map(p => ({ name:nm(p), meta:[p.id === s.activeId ? (dirty ? 'In use, edited' : 'In use') : '', p.id === s.bId ? 'On B' : ''].filter(Boolean).join(', '), on:pr(p.id === s.activeId), dis: linkLost || p.id === s.bId, go:() => { if (linkLost || p.id === s.bId) return; this.setState({ menu:null }); askLoad(p.id); },
         bOn: full, bLabel: p.id === s.bId ? 'On B' : p.id === s.activeId ? 'On A' : 'Load to B', bDis: linkLost || p.id === s.bId || p.id === s.activeId, bAria: p.id === s.bId ? '“' + nm(p) + '” is on B' : p.id === s.activeId ? '“' + nm(p) + '” is on A' : 'Load “' + nm(p) + '” to B', toB:() => { if (linkLost || p.id === s.bId || p.id === s.activeId) return; this.setState({ menu:null, bId:p.id, bHint:false }); } })), menuLink: linkLost, menuCls: pM.cls,
       menuManage:() => this.setState({ menu:null, screen:'pre', preSel:s.activeId }) };
     // J8: more than 8 presets: a search field above the list; the count says the part shown and the total (DATA-44); no "No results" alone (STATE-44)
@@ -1196,7 +1196,7 @@ class Component extends DCLogic {
     const P0 = s.presets.find(x => x.id === s.preSel) || act, pOn = P0.id === s.activeId, nb = P0.bands.length;
     const pd = { name:nm(P0),
       info:(pOn && dirty ? 'Changes not saved. ' : '') + cnt(nb, 'band.', 'bands.') + ' Uses ' + this.chipCount(P0.bands) + ' of 16 sound chip bands. ' + P0.meta + '.',
-      loadLabel:'Load', loadDis:false, loadOn: !pOn, loadCls: pOn && !dirty ? 'btn' : 'btn pri', delLabel:'Delete preset', delAria:'Delete “' + nm(P0) + '”',
+      loadLabel:'Load', loadDis: P0.id === s.bId, loadOn: !pOn, loadCls: pOn && !dirty ? 'btn' : 'btn pri', delLabel:'Delete preset', delAria:'Delete “' + nm(P0) + '”',
       load:() => pOn ? revert() : askLoad(P0.id),
       toB:() => { if (pOn) return; this.setState({ bId:P0.id, bHint:false }); }, toBLabel: s.bId === P0.id ? 'On B' : pOn ? 'On A' : 'Load to B', toBDis: s.bId === P0.id || pOn,
       rename:() => this.setState({ dlg:{ kind:'rename', id:P0.id, value:nm(P0) === 'this preset' ? '' : P0.name } }), stock: P0.kind === 'stock',

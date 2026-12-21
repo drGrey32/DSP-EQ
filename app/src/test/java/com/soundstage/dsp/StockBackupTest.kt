@@ -53,7 +53,8 @@ class StockBackupTest {
     @Test fun aAndBNeverHoldTheSamePreset() {
         val src = listOf(File("src/main/java/com/soundstage/dsp/state/Controller.kt"), File("app/src/main/java/com/soundstage/dsp/state/Controller.kt")).first { it.exists() }.readText()
         assertTrue("Load to B refuses the preset on A", src.contains("fun loadToB(id: String) { if (id == _state.value.activeId) return;"))
-        assertTrue("the B preset loaded to A empties B", src.contains("if (_state.value.bId == id) clearB()") && src.contains("if (_state.value.bId == p.id) clearB()"))
+        assertTrue("the preset on B cannot go to A, and B is never emptied by a load", src.contains("if (id == _state.value.bId) return") && !src.contains("clearB()"))
+        assertTrue("a start never puts the B preset on A", src.contains("_state.value.presets.filter { it.id != _state.value.bId }"))
         assertTrue("the last preset in use comes back at a start", src.contains("enterReady(settings.activeId ?: PresetStore.DEFAULT_ID)"))
         assertTrue("Flat stays after the read", src.contains("s.presets.filter { it.id != StockBackup.ID }"))
     }

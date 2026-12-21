@@ -237,7 +237,7 @@ class ControlsTest {
         }
     }
 
-    /** Owner 2026-12-21 (DESIGN.md 10.40): A and B never hold the same preset. */
+    /** Owner 2026-12-21 (DESIGN.md 10.40): A and B never hold the same preset, and B keeps its preset. */
     @Test fun aAndBNeverHoldTheSamePreset() {
         start()
         val a = s.activeId
@@ -246,9 +246,13 @@ class ControlsTest {
         val other = s.presets.first { it.id != a && !it.readOnly }.id
         c.loadToB(other); rule.waitForIdle(); assertEquals(other, s.bId)
         c.load(other); rule.waitForIdle()
-        assertEquals("the B preset loaded to A", other, s.activeId)
-        assertEquals("B is empty, so A and B differ", null, s.bId)
-        assertEquals("B stays empty after a restart", null, Controller(ApplicationProvider.getApplicationContext()).state.value.bId)
+        assertEquals("the preset on B cannot go to A", a, s.activeId)
+        assertEquals("B keeps its preset", other, s.bId)
+        val third = s.presets.first { it.id != a && it.id != other && !it.readOnly }.id
+        c.load(third); rule.waitForIdle()
+        assertEquals("another preset loads to A", third, s.activeId)
+        assertEquals("B keeps its preset after A changes", other, s.bId)
+        assertEquals("B keeps its preset after a restart", other, Controller(ApplicationProvider.getApplicationContext()).state.value.bId)
     }
 
     /** Owner 2026-12-15: the app starts again by itself after a boot, a quick boot and an app update. */

@@ -390,11 +390,10 @@ class Controller(private val ctx: Context) {
     /** Leaves the start view with a preset in use. */
     private fun enterReady(presetId: String, keepDraft: Boolean = true, read: Pair<List<Band>, List<Band>?>? = null) {
         settings.firstRunDone = true; autoTries = 0
-        val ps = _state.value.presets
+        // A gets the start preset; B keeps its preset, and A and B never hold the same one (owner 2026-12-21, 10.40)
+        val ps = _state.value.presets.filter { it.id != _state.value.bId }.ifEmpty { _state.value.presets }
         val p = ps.firstOrNull { it.id == presetId } ?: ps.firstOrNull { it.id == PresetStore.DEFAULT_ID } ?: ps.first()
         settings.activeId = p.id
-        // A and B never hold the same preset (owner 2026-12-21, 10.40)
-        if (_state.value.bId == p.id) clearB()
         // unsaved edits of this preset from before a restart come back, shown as ", changed" (audit T2); [read]: the
         // head-unit equalizer on top of the stock preset, so a difference from the stock preset shows as ", changed" (10.39)
         val d = read?.takeIf { p.id == StockBackup.ID } ?: if (keepDraft) readDraft(p.id) else null
@@ -1067,6 +1066,7 @@ class Controller(private val ctx: Context) {
 
     fun requestLoad(id: String) {
         val s = _state.value
+        if (id == s.bId) return                                   // B keeps its preset (10.40)
         // the preset in use with changes: a pick reverts it with Undo, no dialog (STATE-07, owner 2026-12-13)
         if (id == s.activeId) { if (s.dirty) revert(); return }
         if (s.dirty) { warningShown("W01"); set { it.copy(dialog = Dialog.Unsaved(id)) } } else load(id)
@@ -1077,10 +1077,11 @@ class Controller(private val ctx: Context) {
      * STATE-21); [restoreDraft] false for Revert, which drops them.
      */
     fun load(id: String, restoreDraft: Boolean = true) {
+        // the preset on B stays on B and cannot go to A: A and B never hold the same preset (owner 2026-12-21, 10.40)
+        if (id == _state.value.bId) return
         val p = _state.value.presets.firstOrNull { it.id == id } ?: return
         if (_state.value.dialog is Dialog.Unsaved) warningOverridden("W01")          // "Discard" (STATE-50)
         settings.activeId = id
-        if (_state.value.bId == id) clearB()
         val d = if (restoreDraft) readDraft(id) else null
         set { it.copy(activeId = id, bands = d?.first ?: p.bands, bandsRear = d?.second ?: p.rear ?: p.bands, savedBands = p.bands, sel = 0, dialog = null, ab = Ab.A,
             linked = if (p.rear != null || d?.second != null) false else it.linked, toast = null, unconfirmed = emptySet(), undoCount = undoCountFor(id), bgNote = false) }
@@ -1105,8 +1106,6 @@ class Controller(private val ctx: Context) {
         save(); load(id)
     }
 
-    /** B is emptied: the preset on it is now on A (A and B never hold the same preset, owner 2026-12-21, 10.40). */
-    private fun clearB() { settings.bId = null; set { it.copy(bId = null, ab = if (it.ab == Ab.B) Ab.A else it.ab) } }
     fun loadToB(id: String) { if (id == _state.value.activeId) return; settings.bId = id; set { it.copy(bId = id, bHint = false) }; if (_state.value.ab == Ab.B) schedulePush() }
 
     /**
