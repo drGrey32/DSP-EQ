@@ -683,7 +683,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); only here (10.43) -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.2</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.3</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -1349,7 +1349,7 @@ class Component extends DCLogic {
       eqMode:'linked', bank:'front', bands:dec17.map(b => Object.assign({}, b)), bandsR:dec17.map(b => Object.assign({}, b)),
       spkTab:'align', seat:'both', distL:95, distR:136, pin:null,
       hpf:{ front:25, rear:250 }, sub:{ on:false, level:0, lpf:11, hpf:2 },
-      hk:{ vol:38, fade:13, bal:10, bass:10, mid:10, treb:10 },
+      hk:{ vol:50, fade:13, bal:10, bass:10, mid:10, treb:10 },
       fxTab:'loud', loudMode:'chip', loudAmt:60, refVol:30, vol:14, p2b:{ on:true, gf:0, gr:0, freq:4 },
       spd:true, spdAmt:50, spdMax:6, speedVol:0, fx:{ exact:true, comp:false, lim:true, eff:false },
       // 10.41: the room effect (Android reverb on the media output); Off at the first start; Amount and Size under Advanced
@@ -2344,10 +2344,10 @@ class Component extends DCLogic {
       applyHkGo:() => s.vHkApplied ? this.setState(st => ({ vHkApplied:false, hk:Object.assign({}, st.hk, { vol:vHkWas }) })) : applyHkNow(), openHkAmp:() => this.setState({ sheet:null, screen:'fx' }),
       // Apply asks a second time in the button for 5 s; the before values are kept with the date, so Restore stays (STATE-51)
       applyVLabel: s.vApplied ? 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec') : (s.vConfirm ? 'Apply offset ' + vSug + '%?' : 'Apply this offset'), applyVGhost:'Apply offset ' + vSug + '%?',
-      applyVGo:() => s.vApplied ? this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })) : applyVNow(),
+      applyVGo:() => s.vApplied ? this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 50 }) })) : applyVNow(),
       applyV:() => applyVNow(),
       restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
-      restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })),
+      restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 50 }) })),
       presets, pd, presetCount: (pqN ? pShown.length + ' of ' + cnt(n, 'preset', 'presets') : cnt(n, 'preset', 'presets')) + ', in the order added',
       // J8: a same-name import is named "name (2)"; this example file was made in a car with other speakers and the built-in amplifier
       importF:() => { const base = 'Recommended v3, WRX HK'; let k = 2; while (s.presets.some(p => p.name === base + ' (' + k + ')')) k++; const nmI = base + ' (' + k + ')', id = 'p' + s.nextId;

@@ -355,7 +355,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
         // the image between the front doors (x 240) and the rear doors (x 360), the left (y 243) and the right side (y 57),
         // by the level difference that fade and balance make (1.5 dB a step)
         val ix = imageAt(240f, 360f, fadeR * 1.5); val iy = imageAt(243f, 57f, balR * 1.5)
-        val volK = 0.6f + (if (hk.vol >= 0) hk.vol else 38) / 63f * 0.8f
+        val volK = 0.6f + (if (hk.vol >= 0) hk.vol else com.soundstage.dsp.state.Controller.HK_VOL_DEFAULT) / 63f * 0.8f
         if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.text1.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(sw)) }
         // the listener: the driver's seat (left for left-hand drive, right for right-hand drive) or the middle for both seats
         drawCircle(p.text1, 5f, Offset(350f, if (!s.speakers.seatDriver) 150f else if (s.driverRight) 108f else 192f))

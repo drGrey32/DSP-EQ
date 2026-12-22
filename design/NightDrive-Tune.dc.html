@@ -793,7 +793,7 @@ class Component extends DCLogic {
       eqMode:'linked', bank:'front', bands:dec17.map(b => Object.assign({}, b)), bandsR:dec17.map(b => Object.assign({}, b)),
       spkTab:'align', seat:'both', distL:95, distR:136, pin:null,
       hpf:{ front:25, rear:250 }, sub:{ on:false, level:0, lpf:11, hpf:2 },
-      hk:{ vol:38, fade:13, bal:10, bass:10, mid:10, treb:10 },
+      hk:{ vol:50, fade:13, bal:10, bass:10, mid:10, treb:10 },
       fxTab:'loud', loudMode:'chip', loudAmt:60, refVol:30, vol:14, p2b:{ on:true, gf:0, gr:0, freq:4 },
       spd:true, spdAmt:50, spdMax:6, speedVol:0, fx:{ exact:true, comp:false, lim:true, eff:false },
       // 10.41: the room effect (Android reverb on the media output); Off at the first start; Amount and Size under Advanced
@@ -1788,10 +1788,10 @@ class Component extends DCLogic {
       applyHkGo:() => s.vHkApplied ? this.setState(st => ({ vHkApplied:false, hk:Object.assign({}, st.hk, { vol:vHkWas }) })) : applyHkNow(), openHkAmp:() => this.setState({ sheet:null, screen:'fx' }),
       // Apply asks a second time in the button for 5 s; the before values are kept with the date, so Restore stays (STATE-51)
       applyVLabel: s.vApplied ? 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec') : (s.vConfirm ? 'Apply offset ' + vSug + '%?' : 'Apply this offset'), applyVGhost:'Apply offset ' + vSug + '%?',
-      applyVGo:() => s.vApplied ? this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })) : applyVNow(),
+      applyVGo:() => s.vApplied ? this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 50 }) })) : applyVNow(),
       applyV:() => applyVNow(),
       restoreLabel: 'Restore ' + (s.vBefore ? s.vBefore.off : 78) + '% from ' + (s.vBefore ? s.vBefore.date : '9 Dec'),
-      restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 38 }) })),
+      restoreV:() => this.setState(st => ({ vApplied:false, offUi:st.vBefore ? st.vBefore.off : 78, hk:Object.assign({}, st.hk, { vol:st.vBefore ? st.vBefore.hkVol : 50 }) })),
       presets, pd, presetCount: (pqN ? pShown.length + ' of ' + cnt(n, 'preset', 'presets') : cnt(n, 'preset', 'presets')) + ', in the order added',
       // J8: a same-name import is named "name (2)"; this example file was made in a car with other speakers and the built-in amplifier
       importF:() => { const base = 'Recommended v3, WRX HK'; let k = 2; while (s.presets.some(p => p.name === base + ' (' + k + ')')) k++; const nmI = base + ' (' + k + ')', id = 'p' + s.nextId;

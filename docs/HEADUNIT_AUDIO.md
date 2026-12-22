@@ -248,7 +248,7 @@ The delay raw → ms mapping on C32107 does not match the AK7738 0.08 ms/step (2
 | Per-source levels (`com.syu.ms` log) | BT 7, player 25, nav 7, voice assistant 7, FM 0, notify 7 |
 | Boot volume `ro.fyt.defvol_boot` | 18 |
 | Nav duck `sys.lsec.volume_duck` | 0 |
-| HK amp | volume 38, fade R3, balance/bass/mid/treble 0 (§8.2c) |
+| HK amp | volume 38 (app default since 0.4.3: 50, set one time), fade R3, balance/bass/mid/treble 0 (§8.2c) |
 
 ### 8.4 Android audio
 | Stream | Volume / max |

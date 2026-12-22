@@ -237,6 +237,8 @@ class Settings(context: Context) {
     var volBefore: String? get() = p.getString("volBefore", null); set(v) = p.edit().apply { if (v == null) remove("volBefore") else putString("volBefore", v) }.apply()
     /** The amp volume before the volume check set one, and when (DESIGN.md 10.37): "38|time". */
     var hkBefore: String? get() = p.getString("hkBefore", null); set(v) = p.edit().apply { if (v == null) remove("hkBefore") else putString("hkBefore", v) }.apply()
+    /** The default amp volume (DESIGN.md 10.44) is set, or the owner chose another one: the app does not set it again. */
+    var hkDefaultSet: Boolean get() = p.getBoolean("hkDefaultSet", false); set(v) = p.edit().putBoolean("hkDefaultSet", v).apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     // what was on screen, kept over a restart (STATE-24)
     var screen: String get() = p.getString("screen", "EQ")!!; set(v) = p.edit().putString("screen", v).apply()

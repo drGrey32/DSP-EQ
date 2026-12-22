@@ -630,6 +630,9 @@ class Controller(private val ctx: Context) {
     /** Tests only: the head unit reports source [src] (2 = a phone call). */
     @androidx.annotation.VisibleForTesting internal fun sourceForTest(src: Int) = onMain(SyuUpdate(Syu.MAIN, Syu.UP_SOURCE, intArrayOf(src), null, null))
 
+    /** Tests only: the head unit reports a value of the HK amp. */
+    @androidx.annotation.VisibleForTesting internal fun canForTest(code: Int, v: Int) = onCan(SyuUpdate(Syu.CANBUS, code, intArrayOf(v), null, null))
+
     private fun onCan(u: SyuUpdate) {
         val v = u.int(0)
         // the amp read a written value back: "Sent, not confirmed" goes (J6)
@@ -649,6 +652,20 @@ class Controller(private val ctx: Context) {
                 else -> s
             }
         }
+        if (u.code == Syu.UP_HK_VOL || u.code == Syu.UP_HK_PRESENT) hkDefault()
+    }
+
+    private var hkDefaultSent = false
+    /**
+     * Sets the amp volume to [HK_VOL_DEFAULT] one time, when the amp has reported its own value (DESIGN.md 10.44). It is done
+     * when the amp reads the value back, or when the owner sets a volume; after that the amp's value is never changed by
+     * itself. A write that is lost is sent again at the next start. Not during a check, which moves this volume.
+     */
+    private fun hkDefault() {
+        val s = _state.value
+        if (settings.hkDefaultSet || !s.hk.present || s.hk.vol < 0 || settings.amp != "hk" || s.vcheck.running || s.acousticRunning) return
+        if (s.hk.vol == HK_VOL_DEFAULT) settings.hkDefaultSet = true
+        else if (!hkDefaultSent) { hkDefaultSent = true; syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, HK_VOL_DEFAULT) }
     }
 
     // ================= EQ: service (layer A) and exact slots (layer C)
@@ -1385,6 +1402,7 @@ class Controller(private val ctx: Context) {
     fun setHk(item: Int, value: Int) {
         if (!_state.value.hk.itemKnown(item)) return
         val v = if (item == Syu.HK_ITEM_VOL) value.coerceIn(0, 63) else value.coerceIn(1, 19)
+        if (item == Syu.HK_ITEM_VOL) settings.hkDefaultSet = true
         syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, v)
         // the value shows "Sent, not confirmed" until the amp reads it back, as Tune marks a band (J6, STATE-11)
         set { s -> s.copy(hkSent = s.hkSent + item, hk = when (item) { Syu.HK_ITEM_VOL -> s.hk.copy(vol = v); Syu.HK_ITEM_FADE -> s.hk.copy(fade = v); Syu.HK_ITEM_BAL -> s.hk.copy(bal = v)
@@ -2822,6 +2840,8 @@ class Controller(private val ctx: Context) {
             if (thd > 3) "${if (slow) "Distorts" else "Clips"}${toneHz?.let { " at " + hz(it) } ?: ""}: ${pct(thd, 0)}" to Mark.CAUTION
             else pct(thd, 1) to Mark.OK
         /** Volume register per head-unit step (C32107_DSP §2.1); lower = louder. */
+        /** The default volume of the HK amp, 0 to 63 (owner 2026-12-22, DESIGN.md 10.44). */
+        const val HK_VOL_DEFAULT = 50
         /** The stage test (DESIGN.md 10.37): the amp volume goes this many steps lower; then at most this many tries, 2 steps apart. */
         const val HK_TEST_DROP = 6
         const val HK_SEARCH_TRIES = 8

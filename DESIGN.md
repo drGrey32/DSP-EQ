@@ -2548,6 +2548,13 @@ The preset search takes no typing errors (COMP-64): it shows only from 8 presets
 **Not checked:** the head unit, TalkBack, a keyboard, motion at 0.25× speed, tests with people (TELL-96, NAV-52).
 App 0.4.2.
 
+### 10.44 The default amp volume is 50 (2026-12-22)
+
+Owner: "Set default hk amp volume to 50". Until 0.4.2 the app had no default: it showed the amp's own value (38). Now the app sets
+the volume of the HK amp to 50 (of 63) one time, when the amp has reported its value. After that the amp's value is the owner's:
+a tap on the stepper, "Apply this amp volume" or the car itself; the app does not set 50 again. A write that the amp does not read
+back is sent again at the next start. No text on the screen. App 0.4.3.
+
 ## 11. Design record
 
 
@@ -2758,3 +2765,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | The microphone check keeps one result for each microphone; Auto-tune checks a new microphone by itself at position 1; positions of two microphones are not mixed (10.42). App 0.4.1 | TELL-67, STATE-05, PLAT-57 | Owner: "Add those and do the corrections" |
 | 2026-12-22 | Auto-tune measures with sweeps, left and right apart, with the app's own effects off; the microphone check gets level steps, frequency limits and distortion, and its verdict is the trusted range; only that range is corrected; the result is measured with the EQ on; a phone recording can be the reference; the measured delay can be set (10.42). App 0.4.0 | DATA-41, PSY-44, PSY-56, TELL-67, STATE-07, STATE-39 | Owner: "do room fix. do all stages" … "to have alot better result in auto tuning" |
 | 2026-12-22 | Every control of a section in one view with no "Advanced" row; messages of EQ in the graph's top row; the filter type with the band's values; volume offset as a stepper; results before measured rows in the sheets; repeated words removed; Night `--s1` L 0.225 (10.43). App 0.4.2 | 10.29.2, 10.29.5, 10.35, NAV-09, NAV-13, TELL-48, TELL-55, LAYOUT-15, SURF-08 | Owner: "I don't want to be clicking or scrolling too much to find something" and "Do not add irrelevant, obvious, redundant, unnecessary info/text" |
+| 2026-12-22 | The HK amp volume is set to 50 one time; later changes stay (10.44). App 0.4.3 | STATE-51 | Owner: "Set default hk amp volume to 50" |
