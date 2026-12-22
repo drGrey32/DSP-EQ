@@ -6,13 +6,12 @@ import com.soundstage.dsp.data.Settings
 import com.soundstage.dsp.ipc.Syu
 import com.soundstage.dsp.state.Controller
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The default volume of the HK amp (DESIGN.md 10.44): 50, set one time, and never over a value that the owner set. */
+/** The default volume of the HK amp (DESIGN.md 10.44, 10.47): 50 or the last value of the owner, held at each start. */
 @RunWith(RobolectricTestRunner::class)
 class HkDefaultTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
@@ -25,21 +24,28 @@ class HkDefaultTest {
     }
     private fun amp(c: Controller, vol: Int) { c.canForTest(Syu.UP_HK_PRESENT, 1); c.canForTest(Syu.UP_HK_VOL, vol) }
 
-    @Test fun `10_44 the amp volume is set to 50 one time, and a later value stays`() {
-        val c = Controller(ctx); assertEquals("nothing before the amp reports", emptyList<Int>(), sent(c))
-        amp(c, 38); amp(c, 38)
-        assertEquals("one command", listOf(50), sent(c)); assertFalse("not confirmed yet", Settings(ctx).hkDefaultSet)
-        c.canForTest(Syu.UP_HK_VOL, 50); assertTrue(Settings(ctx).hkDefaultSet)
-        // the owner lowers it; the next start does not set 50 again
-        c.setHk(Syu.HK_ITEM_VOL, 44); assertEquals(listOf(50, 44), sent(c))
-        val d = Controller(ctx); amp(d, 44); assertEquals(emptyList<Int>(), sent(d)); assertEquals(44, d.state.value.hk.vol)
+    private fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 10_000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(10) } }
+    private fun start() = Controller(ctx).also { it.hkRetryMs = 60 }
+
+    @Test fun `10_47 the amp volume goes to 50 at each start, until the amp reads it back`() {
+        val c = start(); assertEquals("nothing before the amp reports", emptyList<Int>(), sent(c))
+        amp(c, 38); wait("written again while the amp still says 38") { sent(c).size >= 3 }; assertTrue(sent(c).all { it == 50 })
+        c.canForTest(Syu.UP_HK_VOL, 50); Thread.sleep(200); val n = sent(c).size; Thread.sleep(300); assertEquals("then it stops", n, sent(c).size)
+        // the car sets it back to 38 while it is off
+        val d = start(); amp(d, 38); wait("50 again") { sent(d).isNotEmpty() }; assertEquals(50, sent(d)[0])
+        // an amp that never takes it: not without end
+        wait("the last try") { sent(d).size == Controller.HK_HOLD_TRIES }; Thread.sleep(400); assertEquals(Controller.HK_HOLD_TRIES, sent(d).size)
     }
 
-    @Test fun `10_44 a lost write is sent again at the next start, a value of the owner ends it`() {
-        amp(Controller(ctx), 38)
-        val d = Controller(ctx); amp(d, 38); assertEquals(listOf(50), sent(d))
-        d.setHk(Syu.HK_ITEM_VOL, 40)
-        val e = Controller(ctx); amp(e, 40); assertEquals(emptyList<Int>(), sent(e))
+    @Test fun `10_47 the last value of the owner is held, not 50`() {
+        val c = start(); amp(c, 50); c.setHk(Syu.HK_ITEM_VOL, 44)
+        val d = start(); amp(d, 44); Thread.sleep(200); assertEquals("nothing to do", emptyList<Int>(), sent(d))
+        val e = start(); amp(e, 38); wait("44") { sent(e).isNotEmpty() }; assertEquals(44, sent(e)[0])
+    }
+
+    @Test fun `10_47 a later change in another app is the owner's and stays`() {
+        val c = start(); amp(c, 50); Controller::class.java.getDeclaredField("hkHoldUntil").apply { isAccessible = true }.set(c, 1L)
+        c.canForTest(Syu.UP_HK_VOL, 41); Thread.sleep(200); assertEquals(emptyList<Int>(), sent(c)); assertEquals(41, Settings(ctx).hkVol)
     }
 
     @Test fun `10_44 no amp, no command`() {

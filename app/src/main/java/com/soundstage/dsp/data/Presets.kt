@@ -205,7 +205,7 @@ class Settings(context: Context) {
     var exactMedia: Boolean get() = p.getBoolean("exactMedia", true); set(v) = p.edit().putBoolean("exactMedia", v).apply()
     /** DESIGN.md 10.41: the room effect (a [com.soundstage.dsp.dsp.Room] key), its amount and its size in %. */
     var room: String get() = p.getString("room", "off")!!; set(v) = p.edit().putString("room", v).apply()
-    var roomAmt: Int get() = p.getInt("roomAmt", 50); set(v) = p.edit().putInt("roomAmt", v).apply()
+    var roomAmt: Int get() = p.getInt("roomAmt", 100); set(v) = p.edit().putInt("roomAmt", v).apply()
     var roomSize: Int get() = p.getInt("roomSize", 100); set(v) = p.edit().putInt("roomSize", v).apply()
     var roadOn: Boolean get() = p.getBoolean("roadOn", false); set(v) = p.edit().putBoolean("roadOn", v).apply()
     var roadAmt: Int get() = p.getInt("roadAmt", 50); set(v) = p.edit().putInt("roadAmt", v).apply()
@@ -240,8 +240,8 @@ class Settings(context: Context) {
     /** The last rattle check (DESIGN.md 10.45): "volume|time|48.2,91.7"; and the test volume (−1: not set yet). */
     var rattle: String? get() = p.getString("rattle", null); set(v) = p.edit().putString("rattle", v).apply()
     var rattleVol: Int get() = p.getInt("rattleVol", -1); set(v) = p.edit().putInt("rattleVol", v).apply()
-    /** The default amp volume (DESIGN.md 10.44) is set, or the owner chose another one: the app does not set it again. */
-    var hkDefaultSet: Boolean get() = p.getBoolean("hkDefaultSet", false); set(v) = p.edit().putBoolean("hkDefaultSet", v).apply()
+    /** The volume of the HK amp that the app holds at each start (DESIGN.md 10.47): 50, or the last one that the owner set. */
+    var hkVol: Int get() = p.getInt("hkVol", com.soundstage.dsp.state.Controller.HK_VOL_DEFAULT); set(v) = p.edit().putInt("hkVol", v).apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     // what was on screen, kept over a restart (STATE-24)
     var screen: String get() = p.getString("screen", "EQ")!!; set(v) = p.edit().putString("screen", v).apply()

@@ -26,7 +26,7 @@ class Component extends DCLogic {
       fxTab:'loud', loudMode:'chip', loudAmt:60, refVol:30, vol:14, p2b:{ on:true, gf:0, gr:0, freq:4 },
       spd:true, spdAmt:50, spdMax:6, speedVol:0, fx:{ exact:true, comp:false, lim:true, eff:false },
       // 10.41: the room effect (Android reverb on the media output); Off at the first start; Amount and Size under Advanced
-      room:'off', roomAmt:50, roomSize:100, roomNo:false,
+      room:'off', roomAmt:100, roomSize:100, roomNo:false,
       sysTab:'car', chk:0, chkModel:null, theme:'auto', side:'left',
       spk:{ front:'JL Audio C1-650x', dash:'Kicker KSC270', rear:'JL Audio C1-650x', sub:'Harman Kardon, factory' },
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
@@ -633,7 +633,7 @@ class Component extends DCLogic {
     const fxOnNames = FXD.filter(f => s.fx[f[0]]).map(f => f[0] === 'lim' ? 'Limiter' : f[1]);
     // 10.41: the room effect. One pop-up (6 options, COMP-66); a short sound description under each name in the menu.
     // hd: the dB that the app lowers the music at Amount 100 %, so the echo does not clip
-    const ROOMS = [['off','Off','',0],['studio','Studio','Dry and exact, as a control room',1],['home','Home theatre','A living room, a little wider and softer',2],
+    const ROOMS = [['off','Off','',0],['studio','Studio','Dry and exact, as a control room',1],['home','Home theatre','A living room with deep bass, soft',2],
       ['club','Club','A small live venue, warm and thick',3],['hall','Concert hall','A large hall with a long, smooth tail',4],['stadium','Stadium','A live show from the centre seats',5]];
     const roomI = Math.max(0, ROOMS.findIndex(r => r[0] === s.room)), roomOn = roomI > 0;
     const roomOpts = ROOMS.map(r => ({ label:r[1], meta:r[2], on:pr(s.room === r[0]), go:() => this.setState({ room:r[0], menu:null }) }));

@@ -597,7 +597,7 @@ class Controller(private val ctx: Context) {
             Syu.UP_STANDBY -> if (u.int(0) == 1) stopRun()
             Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 1) {
                 wakeSeen = 0; quiet(15_000)                      // until the setup echoes arrive (wakeEcho), at most 15 s
-                readHkAgain()
+                holdHkVolume(); readHkAgain()
                 // a start that failed while the head unit slept reads again after the service setup, with no tap
                 if (_state.value.start.let { it is Start.NoReply || it is Start.NoConnect }) scope.launch { delay(WAKE_READ_MS); autoRetry(0) }
             }
@@ -654,20 +654,33 @@ class Controller(private val ctx: Context) {
                 else -> s
             }
         }
-        if (u.code == Syu.UP_HK_VOL || u.code == Syu.UP_HK_PRESENT) hkDefault()
+        if (u.code == Syu.UP_HK_VOL || u.code == Syu.UP_HK_PRESENT) keepHkVolume()
     }
 
-    private var hkDefaultSent = false
+    private var hkHoldUntil = 0L; private var hkHoldJob: Job? = null; private var hkSentAt = 0L
+    /** Between two tries to set the amp volume; the tests make it short. */
+    @androidx.annotation.VisibleForTesting internal var hkRetryMs = 3000L
+    /** A start or a wake: for the next minute a different value from the amp is the amp's own, not the owner's. */
+    private fun holdHkVolume() { hkHoldUntil = System.currentTimeMillis() + HK_HOLD_MS; keepHkVolume() }
     /**
-     * Sets the amp volume to [HK_VOL_DEFAULT] one time, when the amp has reported its own value (DESIGN.md 10.44). It is done
-     * when the amp reads the value back, or when the owner sets a volume; after that the amp's value is never changed by
-     * itself. A write that is lost is sent again at the next start. Not during a check, which moves this volume.
+     * Holds the amp volume (DESIGN.md 10.47): 50, or the last value that the owner set. After each start and wake the app writes it
+     * until the amp reads it back, at most [HK_HOLD_TRIES] times: the amp can still sleep when the first write arrives. Later, a value that
+     * the app did not send is the owner's change in another app, and the app keeps that one. Not during a check, which moves it.
      */
-    private fun hkDefault() {
-        val s = _state.value
-        if (settings.hkDefaultSet || !s.hk.present || s.hk.vol < 0 || settings.amp != "hk" || s.vcheck.running || s.acousticRunning || s.rattle.running) return
-        if (s.hk.vol == HK_VOL_DEFAULT) settings.hkDefaultSet = true
-        else if (!hkDefaultSent) { hkDefaultSent = true; syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, HK_VOL_DEFAULT) }
+    private fun keepHkVolume() {
+        val s = _state.value; val now = System.currentTimeMillis()
+        if (!s.hk.present || s.hk.vol < 0 || settings.amp != "hk" || s.vcheck.running || s.acousticRunning || s.rattle.running) return
+        if (hkHoldUntil == 0L) hkHoldUntil = now + HK_HOLD_MS                      // the first report after the app started
+        if (s.hk.vol == settings.hkVol || hkHoldJob?.isActive == true) return
+        if (now > hkHoldUntil) { if (now - hkSentAt > 5000) settings.hkVol = s.hk.vol; return }
+        hkHoldJob = scope.launch {
+            repeat(HK_HOLD_TRIES) {
+                if (_state.value.hk.vol == settings.hkVol || _state.value.vcheck.running) return@launch
+                hkSentAt = System.currentTimeMillis()
+                syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, settings.hkVol)
+                delay(hkRetryMs); readHkAgain(); delay(hkRetryMs / 3)
+            }
+        }
     }
 
     // ================= EQ: service (layer A) and exact slots (layer C)
@@ -1404,7 +1417,7 @@ class Controller(private val ctx: Context) {
     fun setHk(item: Int, value: Int) {
         if (!_state.value.hk.itemKnown(item)) return
         val v = if (item == Syu.HK_ITEM_VOL) value.coerceIn(0, 63) else value.coerceIn(1, 19)
-        if (item == Syu.HK_ITEM_VOL) settings.hkDefaultSet = true
+        if (item == Syu.HK_ITEM_VOL) { settings.hkVol = v; hkSentAt = System.currentTimeMillis() }
         syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, v)
         // the value shows "Sent, not confirmed" until the amp reads it back, as Tune marks a band (J6, STATE-11)
         set { s -> s.copy(hkSent = s.hkSent + item, hk = when (item) { Syu.HK_ITEM_VOL -> s.hk.copy(vol = v); Syu.HK_ITEM_FADE -> s.hk.copy(fade = v); Syu.HK_ITEM_BAL -> s.hk.copy(bal = v)
@@ -1464,7 +1477,7 @@ class Controller(private val ctx: Context) {
         val roomPick = com.soundstage.dsp.dsp.Room.of(fx.room)
         val headroom = com.soundstage.dsp.dsp.RoomMath.headroomDb(roomPick, fx.roomAmt)
         // the dynamics first: an effect added later goes after it in the chain, so the room echo follows the lowered music
-        applyDynamics(headroom)
+        applyDynamics(headroom, roomPick, fx.roomAmt)
         applyRoom(com.soundstage.dsp.dsp.RoomMath.params(roomPick, fx.roomAmt, fx.roomSize))
     }
 
@@ -1493,12 +1506,12 @@ class Controller(private val ctx: Context) {
     }
 
     /** The DynamicsProcessing part of [applyEffects]; [headroomDb] lowers its input while the room effect is on. */
-    private fun applyDynamics(headroomDb: Double) {
+    private fun applyDynamics(headroomDb: Double, room: com.soundstage.dsp.dsp.Room, roomAmt: Int) {
         val s = _state.value; val fx = s.fx
         val residual = fx.exactMedia && !(s.exact && s.chipWritable) && s.start is Start.Ready
         var created: DynamicsProcessing? = null
         try {
-            if (!fx.limiter && !fx.compressor && !residual && headroomDb <= 0.0) { dynamics?.release(); dynamics = null; set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }; return }
+            if (!fx.limiter && !fx.compressor && !residual && room == com.soundstage.dsp.dsp.Room.OFF) { dynamics?.release(); dynamics = null; set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }; return }
             val dp = dynamics ?: DynamicsProcessing(0, 0, DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                 2, true, mediaEdges.size, true, 1, false, 0, true).build()).also { created = it }
             created?.setControlStatusListener { _, control -> if (!control) set { it.copy(fx = it.fx.copy(effectsAvailable = false)) } }
@@ -1507,9 +1520,10 @@ class Controller(private val ctx: Context) {
                 mediaEdges.forEachIndexed { k, edge ->
                     val fc = edge / Math.pow(1000.0, 0.5 / 24).toFloat()
                     val g = if (residual) (Eq.curveDb(bands, fc.toDouble()) - Eq.chipCurveDb(bells, lc, fc.toDouble())).toFloat().coerceIn(-6f, 6f) else 0f
-                    dp.setPreEqBandByChannelIndex(ch, k, DynamicsProcessing.EqBand(true, edge, g))
+                    val tone = com.soundstage.dsp.dsp.RoomMath.toneDb(room, roomAmt, fc.toDouble()).toFloat()          // the sound of the room (10.47)
+                    dp.setPreEqBandByChannelIndex(ch, k, DynamicsProcessing.EqBand(true, edge, g + tone))
                 }
-                dp.setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, fx.limiter, 0, 1f, 60f, 10f, -1f, 0f))
+                dp.setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, fx.limiter || room != com.soundstage.dsp.dsp.Room.OFF, 0, 1f, 60f, 10f, -1f, 0f))
                 dp.setMbcBandByChannelIndex(ch, 0, DynamicsProcessing.MbcBand(fx.compressor, 20_000f, 3f, 80f, 2f, -30f, 3f, -90f, 1f, 0f, 6f))
             }
             dp.setInputGainAllChannelsTo(-headroomDb.toFloat())
@@ -2966,6 +2980,9 @@ class Controller(private val ctx: Context) {
         const val RATTLE_TONE_MS = 60_000L
         /** The default volume of the HK amp, 0 to 63 (owner 2026-12-22, DESIGN.md 10.44). */
         const val HK_VOL_DEFAULT = 50
+        /** How long after a start or a wake the app holds the amp volume, and how many times it writes it (DESIGN.md 10.47). */
+        const val HK_HOLD_MS = 60_000L
+        const val HK_HOLD_TRIES = 8
         /** The stage test (DESIGN.md 10.37): the amp volume goes this many steps lower; then at most this many tries, 2 steps apart. */
         const val HK_TEST_DROP = 6
         const val HK_SEARCH_TRIES = 8

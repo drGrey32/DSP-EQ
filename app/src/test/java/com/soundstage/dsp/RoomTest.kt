@@ -38,16 +38,29 @@ class RoomTest {
             assertTrue(p.decayMs in 100..Room.MAX_DECAY_MS); assertTrue(p.reverbLevel in -9000..2000); assertTrue(p.density in 0..1000)
             assertTrue(p.reflectionsDelayMs in 0..300); assertTrue(p.reverbDelayMs in 0..100)
         }
-        // Amount 50 % is the echo 6 dB lower than at 100 %
-        assertEquals(-602, RoomMath.params(Room.HALL, 50, 100)!!.reverbLevel - RoomMath.params(Room.HALL, 100, 100)!!.reverbLevel)
+        // Amount 50 % is the echo 6 dB lower than at 100 %, by the reverb's own formula: the share L gives L / (1 + L)²
+        fun echo(mb: Short): Double { val l = Math.pow(10.0, (mb - 2000) / 2000.0); return 20 * Math.log10(l / ((1 + l) * (1 + l)) / 0.25) }
+        for (r in Room.entries.drop(1)) { assertEquals(r.echoDb, echo(RoomMath.params(r, 100, 100)!!.reverbLevel), 0.1); assertEquals(r.echoDb - 6.02, echo(RoomMath.params(r, 50, 100)!!.reverbLevel), 0.1) }
         // Size 150 % makes the decay 1.5 times as long
-        assertEquals(3300, RoomMath.params(Room.HALL, 100, 150)!!.decayMs)
+        assertEquals(3900, RoomMath.params(Room.HALL, 100, 150)!!.decayMs)
     }
 
     @Test fun theMusicIsLoweredInHalfDecibelSteps() {
-        assertEquals(2.5, RoomMath.headroomDb(Room.STADIUM, 50), 0.0)
-        assertEquals(5.0, RoomMath.headroomDb(Room.STADIUM, 100), 0.0)
-        assertEquals(0.5, RoomMath.headroomDb(Room.STUDIO, 50), 0.0)
+        for (r in Room.entries.drop(1)) for (a in listOf(10, 50, 100)) { val h = RoomMath.headroomDb(r, a); assertEquals(h, Math.round(h * 2) / 2.0, 0.0); assertTrue("$r $a: $h", h in 0.5..6.5) }
+    }
+
+    /** Owner 2026-12-22: "the room presets barely sound different". Each pair differs by 3 dB or more in some octave, also at Amount 50 %. */
+    @Test fun eachRoomHasItsOwnTone() {
+        val hz = listOf(60.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0)
+        val rooms = Room.entries
+        for (a in rooms.indices) for (b in a + 1 until rooms.size) {
+            // the ear hears the shape, not the level: the mean is taken off
+            fun shape(r: Room, amt: Int) = hz.map { RoomMath.toneDb(r, amt, it) }.let { l -> l.map { it - l.average() } }
+            fun apart(amt: Int) = shape(rooms[a], amt).zip(shape(rooms[b], amt)).maxOf { (x, y) -> Math.abs(x - y) }
+            assertTrue("${rooms[a]} and ${rooms[b]}: ${apart(100)} dB", apart(100) >= 3.0); assertTrue("at 50 %: ${apart(50)}", apart(50) >= 1.5)
+        }
+        assertEquals("half the tone at half the amount", RoomMath.toneDb(Room.CLUB, 100, 60.0) / 2, RoomMath.toneDb(Room.CLUB, 50, 60.0), 1e-9)
+        assertTrue("air takes the treble in a stadium", RoomMath.toneDb(Room.STADIUM, 100, 8000.0) < -5)
     }
 
     /** Session 0 with no named implementation gives the auxiliary reverb, which changes nothing: the insert one is named. */

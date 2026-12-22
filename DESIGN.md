@@ -2595,6 +2595,48 @@ Owner: "can the rattles be misinterpreted as clipping and/or distortion?", then 
 
 App 0.4.6.
 
+### 10.47 Rooms that differ, and an amp volume that stays (2026-12-22)
+
+Owner: "the room presets barely sound different? are effects including but not limited to reverb, echo, etc... being used properly? what
+about speaker delays? I already told you to default the hk amp volume to 50". This section replaces the values of 10.41 and the
+"one time" of 10.44.
+
+**Why the rooms were alike** (read in the AOSP source of the head unit's reverb, android-14.0.0_r1, `EffectReverb.cpp`,
+`LVREV_ApplyNewSettings.cpp`; calculated, not measured):
+
+- The reverb turns its level into a share L and gives the echo L / (1 + L)² (its own gain correction). At Amount 50 % Stadium was only 1.8 dB
+  under its loudest echo, and Studio only 6 dB under Stadium. Amount did almost nothing.
+- It has no pre-delay and no first echoes. The app sent both, without effect (known since 10.41).
+- So the rooms differed almost only in the length of a quiet tail, and music and road noise cover a quiet tail.
+- The echo of Stadium was cut above 1 kHz, so little of it could be heard.
+
+**Now each room has a tone and an echo.** The tone is in the equalizer of DynamicsProcessing on the media output; its gain is exact. Values at
+Amount 100 %; the echo is against the loudest that the reverb gives:
+
+| Room | Tone | Echo | Decay |
+|---|---|---|---|
+| Studio | −4 dB at 220 Hz (no boom), +3 dB above 5 kHz | −14 dB | 0.2 s |
+| Home theatre | +4.5 dB under 90 Hz, −1.5 dB at 1.5 kHz, −4 dB above 6 kHz | −7 dB | 0.5 s |
+| Club | +6 dB under 110 Hz, −6 dB at 700 Hz, −3 dB above 8 kHz | −4 dB | 1 s |
+| Concert hall | −4 dB under 90 Hz, +3 dB at 400 Hz, −4 dB above 4.5 kHz | −1 dB | 2.6 s |
+| Stadium | +4 dB at 85 Hz, −3 dB at 350 Hz, −8 dB above 3 kHz | 0 dB, separate echoes | 5 s |
+
+- Each pair, Off too, differs by 3 dB or more in some octave after the level is taken off (a test).
+- **Amount** scales the tone and the echo together, now in true decibels: 50 % is half the tone and 6 dB less echo. The default is 100 % (was 50 %);
+  a value that the owner set stays.
+- **Level:** the music goes down by the room for the echo and half of the largest boost; the limiter is on while a room is on and takes the rest.
+- **Speaker delays are not a room effect here.** The chip has a delay of 8 ms at most for the front left and right, for the time alignment
+  (Speakers, driver seat). A delay moves a sound; it does not repeat it. An echo of a stadium needs a repeat after 100 ms or more, and the
+  chip has none. Its rear delays reach no speaker (10.32).
+- **Not possible with Android's effects:** a separate first echo, sound from behind, and any room on the radio or Bluetooth music.
+- The values are for the owner's ear; nothing is measured in the car.
+
+**Amp volume.** The app holds the amp volume at 50, or at the last value that the owner set in the app. After each start and each wake it writes the value
+until the amp reads it back (at most 8 times in a minute): the amp can still sleep at the first write, or the car can put its own
+value back. After that minute, a change in another app counts as the owner's.
+
+App 0.4.7.
+
 ## 11. Design record
 
 
@@ -2808,3 +2850,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | The HK amp volume is set to 50 one time; later changes stay (10.44). App 0.4.3 | STATE-51 | Owner: "Set default hk amp volume to 50" |
 | 2026-12-22 | Rattle check in Speakers: 2 bass sweeps list the frequencies that shake the trim; a held tone finds the panel by hand (10.45). App 0.4.4 | PROC-32, STATE-43, STATE-07 | Owner: "Go" |
 | 2026-12-22 | The volume check and the rattle check tell a rattle from clipping by the sound between the multiples of a steady tone (10.46). App 0.4.6 | TELL-67, DATA-41, COPY-53 | Owner: "Go" |
+| 2026-12-22 | Each room has a tone as well as an echo, and the echo level follows the real formula of the reverb; the amp volume (50, or the owner's last value) is held at each start (10.47). App 0.4.7 | TELL-67, STATE-51 | Owner: "the room presets barely sound different?", "I already told you to default the hk amp volume to 50" |

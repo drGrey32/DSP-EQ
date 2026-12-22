@@ -1,33 +1,38 @@
 package com.soundstage.dsp.dsp
 
 import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
- * The room effect (DESIGN.md 10.41): presets for the Android insert environmental reverb on the media output. The head unit's
- * reverb is the NXP one in `libreverbwrapper.so` (`docs/evidence/state/dumpsys_audio_flinger.txt`). In its insert form it adds
- * the echo to the music at full level. It uses the room and reverb levels (one echo level), the room high-frequency level (a
- * low-pass on the echo), the decay time (at most 7 s), the decay high-frequency ratio, the diffusion and the density (the room
- * size). It does not use the reflections level, the reflections delay or the reverb delay: the app sends them for other
- * reverbs, and on this head unit no option has a separate first echo.
+ * The room effect (DESIGN.md 10.41, 10.47): for each room an echo from the Android insert environmental reverb and a tone from the
+ * equalizer of DynamicsProcessing, both on the media output. The echo alone cannot tell the rooms apart: the head unit's reverb (NXP,
+ * AOSP `EffectReverb.cpp` and `LVREV_ApplyNewSettings.cpp`) has no first echoes and no pre-delay, and it corrects its own level, so
+ * its loudest echo is only 4 times its echo at a tenth of the setting. The tone is what a room does to the sound on its way: air
+ * takes the treble in a large one, a small full one keeps the bass.
  *
- * [reverbMb] is the echo level at Amount 100 % (millibel; the reverb mixes room + reverb − 2000 mB, so 0 mB room and 1800 mB
- * reverb is 80 % echo level). [headroomDb] is how much the app lowers the music at Amount 100 %, so that the music and the echo
- * together do not clip (a first guess, DESIGN.md 10.41).
+ * [echoDb] is the echo at Amount 100 % against the loudest that the reverb gives; [tone] the bands at Amount 100 %; [headroomDb] how
+ * much the app lowers the music for the echo, so that both together do not clip (guessed).
  */
 enum class Room(val key: String, val label: String, val sound: String, val decayMs: Int, val decayHfRatio: Int, val roomHfMb: Int,
-                val reverbMb: Int, val diffusion: Int, val density: Int, val reflDelayMs: Int, val reverbDelayMs: Int, val headroomDb: Double) {
-    OFF("off", "Off", "", 0, 0, 0, 0, 0, 0, 0, 0, 0.0),
-    /** A treated control room: almost no echo, no early echoes, bright. */
-    STUDIO("studio", "Studio", "Dry and exact, as a control room", 250, 1000, -200, 800, 1000, 150, 0, 5, 1.0),
-    /** A living room with soft furniture: short, smooth, a little dark. */
-    HOME("home", "Home theatre", "A living room, a little wider and softer", 600, 700, -600, 1200, 1000, 400, 10, 15, 2.0),
-    /** A small live venue: dense, warm, the treble dies first. */
-    CLUB("club", "Club", "A small live venue, warm and thick", 1200, 500, -1000, 1400, 900, 550, 15, 25, 3.0),
-    /** A large hall: a long, smooth tail. */
-    HALL("hall", "Concert hall", "A large hall with a long, smooth tail", 2200, 800, -500, 1600, 1000, 900, 25, 40, 4.0),
-    /** An open stadium from the centre seats: the largest room, a dark tail, low diffusion for separate echoes. */
-    STADIUM("stadium", "Stadium", "A live show from the centre seats", 3000, 400, -1500, 1800, 300, 1000, 200, 100, 5.0);
+                val echoDb: Double, val diffusion: Int, val density: Int, val reflDelayMs: Int, val reverbDelayMs: Int, val headroomDb: Double, val tone: List<Band> = emptyList()) {
+    OFF("off", "Off", "", 0, 0, 0, 0.0, 0, 0, 0, 0, 0.0),
+    /** A treated control room: almost no echo; less of the low middle that makes a car boom, more detail. */
+    STUDIO("studio", "Studio", "Dry and exact, as a control room", 200, 1000, -100, -14.0, 1000, 100, 0, 5, 0.5,
+        listOf(Band(BandType.BELL, 220.0, -4.0, 0.7), Band(BandType.HIGH_SHELF, 5000.0, 3.0, 0.7))),
+    /** A living room with a subwoofer and soft furniture. */
+    HOME("home", "Home theatre", "A living room with deep bass, soft", 500, 700, -300, -7.0, 1000, 350, 10, 15, 1.5,
+        listOf(Band(BandType.LOW_SHELF, 90.0, 4.5, 0.7), Band(BandType.BELL, 1500.0, -1.5, 0.7), Band(BandType.HIGH_SHELF, 6000.0, -4.0, 0.7))),
+    /** A small live venue: the loud, thick bass of the stacks, the middle behind it. */
+    CLUB("club", "Club", "A small live venue, warm and thick", 1000, 500, -400, -4.0, 900, 550, 15, 25, 2.5,
+        listOf(Band(BandType.LOW_SHELF, 110.0, 6.0, 0.7), Band(BandType.BELL, 700.0, -6.0, 0.7), Band(BandType.HIGH_SHELF, 8000.0, -3.0, 0.7))),
+    /** A large hall: a long, smooth tail; no bass boost, warm in the middle. */
+    HALL("hall", "Concert hall", "A large hall with a long, smooth tail", 2600, 800, -200, -1.0, 1000, 900, 25, 40, 3.5,
+        listOf(Band(BandType.LOW_SHELF, 90.0, -4.0, 0.7), Band(BandType.BELL, 400.0, 3.0, 0.6), Band(BandType.HIGH_SHELF, 4500.0, -4.0, 0.7))),
+    /** An open stadium from the centre seats: the largest room with separate echoes, far away: big bass, the treble lost in the air. */
+    STADIUM("stadium", "Stadium", "A live show from the centre seats", 5000, 500, -600, 0.0, 100, 1000, 200, 100, 4.0,
+        listOf(Band(BandType.BELL, 85.0, 4.0, 0.7), Band(BandType.BELL, 350.0, -3.0, 0.8), Band(BandType.HIGH_SHELF, 3000.0, -8.0, 0.6)));
 
     companion object {
         fun of(key: String?): Room = entries.firstOrNull { it.key == key } ?: OFF
@@ -43,6 +48,20 @@ data class RoomParams(val roomLevel: Short, val roomHfLevel: Short, val decayMs:
 
 object RoomMath {
     /**
+     * The reverb level (millibel) that gives an echo [db] under the loudest one. The reverb turns the level into a share L of 0 to 1 and
+     * gives the echo L / (1 + L)², which is flat near 1: without this, Amount 50 % was only 2 dB under 100 % for Stadium.
+     */
+    fun levelMb(db: Double): Int {
+        val x = 0.25 * 10.0.pow(db.coerceAtMost(0.0) / 20)
+        val l = if (x >= 0.25) 1.0 else (1 - 2 * x - sqrt(1 - 4 * x)) / (2 * x)
+        return (2000 + 2000 * log10(l)).roundToInt().coerceIn(-2000, 2000)
+    }
+
+    /** The tone of [room] at [amount] % and [hz], dB. */
+    fun toneDb(room: Room, amount: Int, hz: Double): Double =
+        if (room == Room.OFF) 0.0 else Eq.curveDb(room.tone, hz) * amount.coerceIn(Room.AMOUNT_MIN, Room.AMOUNT_MAX) / 100.0
+
+    /**
      * The reverb values for [room] at [amount] % (10–100: the echo level, −6 dB at 50 %) and [size] % (50–150: the decay, the
      * room size and the delays together). Null for Off.
      */
@@ -50,7 +69,7 @@ object RoomMath {
         if (room == Room.OFF) return null
         val a = amount.coerceIn(Room.AMOUNT_MIN, Room.AMOUNT_MAX) / 100.0
         val k = size.coerceIn(Room.SIZE_MIN, Room.SIZE_MAX) / 100.0
-        val rev = (room.reverbMb + 2000 * log10(a)).roundToInt().coerceIn(-9000, 2000)
+        val rev = levelMb(room.echoDb + 20 * log10(a))
         return RoomParams(roomLevel = 0, roomHfLevel = room.roomHfMb.toShort(),
             decayMs = (room.decayMs * k).roundToInt().coerceIn(100, Room.MAX_DECAY_MS), decayHfRatio = room.decayHfRatio.toShort(),
             reflectionsLevel = 0, reflectionsDelayMs = (room.reflDelayMs * k).roundToInt().coerceIn(0, 300),
@@ -58,7 +77,12 @@ object RoomMath {
             diffusion = room.diffusion.toShort(), density = (room.density * k).roundToInt().coerceIn(0, 1000).toShort())
     }
 
-    /** How much the app lowers the music for [room] at [amount] %, in 0.5 dB steps (0 for Off). */
-    fun headroomDb(room: Room, amount: Int): Double =
-        Math.round(room.headroomDb * amount.coerceIn(Room.AMOUNT_MIN, Room.AMOUNT_MAX) / 100.0 * 2) / 2.0
+    /**
+     * How much the app lowers the music for [room] at [amount] %: the room for the echo and half of the largest boost
+     * of the tone, in 0.5 dB steps (0 for Off). The limiter, which is on while a room is on, takes the other half on the loudest peaks.
+     */
+    fun headroomDb(room: Room, amount: Int): Double { if (room == Room.OFF) return 0.0
+        val a = amount.coerceIn(Room.AMOUNT_MIN, Room.AMOUNT_MAX)
+        val boost = (0..60).maxOf { toneDb(room, a, 20 * 1000.0.pow(it / 60.0)) }.coerceAtLeast(0.0)
+        return Math.ceil((room.headroomDb * a / 100.0 + boost / 2) * 2) / 2.0 }
 }
