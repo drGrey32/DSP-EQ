@@ -60,6 +60,6 @@ class RoomTest {
         assertTrue("the music is lowered while a room is on", c.contains("setInputGainAllChannelsTo(-headroomDb"))
         val ui = src("ui/AutoFxScreens.kt")
         assertTrue(ui.contains("The room effect does nothing on this head unit: Android refused it on the output."))
-        assertTrue(ui.contains("Android apps and CarPlay only: not the radio or Bluetooth music."))
+        assertTrue(ui.contains("Only on Android apps and CarPlay, with navigation prompts and Siri."))
     }
 }

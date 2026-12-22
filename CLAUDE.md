@@ -72,19 +72,20 @@ a new screen or a new direction, ask the owner 3 questions: the one task of the 
 driver must see at a glance.
 
 - Sections, in this fixed order: EQ, Presets, Sound, Speakers, Settings. Each control is in exactly one place (10.29.2).
-  No tabs and no Basic/Full: less-used controls are under an "Advanced" row in their section. Auto-tune, System check and
+  No tabs, no Basic/Full and no "Advanced" row: at font size 1.25 each section shows all its controls in one view
+  (10.43); a row that opens rows is named after what is in them (Passive filter, Diagnostics). Auto-tune, System check and
   Volume check open as sheets.
 - Shell: a floating glass sidebar on the driver side, icons only (80 dp; radius 28, `--s1`, ring, `--shadow-1`; no app
   name; 64 dp tiles with 28 dp icons, 12 dp apart; the current tile in `--sel-fill` with the icon in the accent; the name as tooltip and for screen
-  readers). The version is in Settings, About. A 48 dp toolbar on each page: the title at the
-  left (on EQ the preset name as a title menu), the message in the free middle, the page's capsule controls at the right
-  (EQ: A | B | Bypass, Auto-tune, Save).
+  readers). The version is at the foot of the sidebar, only there. A 48 dp toolbar on each page: the title at the
+  left (on EQ the preset name as a title menu), the message in the free middle (on EQ in the top row of the graph, 10.43), the page's capsule controls at the right
+  (EQ: Undo, A | B | Bypass, Auto-tune, Save).
 - Content: inset grouped sections (`--s1`, radius 24, rows 48/64 with inset hairlines), at most two columns, one scroll a
   page; EQ does not scroll up to font size 1.3: graph well on top (as large as possible), the bands area below after one
   hairline. The car drawing has the front at the top.
 - Components: iOS stepper capsule (104 × 48), iOS switch (52 × 32), segmented control with a sliding thumb, capsule
   buttons (one primary per view), pop-up buttons, menus that grow from their button, page sheets, alerts.
-- Colour (OKLCH): page Night 0.15 0.004 265 / Day 0.94 0.004 265; surfaces Night 0.215 / 0.27 / 0.33 (C ≤ 0.010);
+- Colour (OKLCH): page Night 0.15 0.004 265 / Day 0.94 0.004 265; surfaces Night 0.225 / 0.27 / 0.33 (C ≤ 0.010);
   text Night 0.94 / 0.80 / 0.72; accent blue 0.70 0.15 252 for rings, lines, focus and the selected item, fill
   0.54 0.184 256 for the one primary button and switches that are on; band colours `--b1` to `--b8` identify bands only;
   caution and danger each only with a triangle or octagon and a word.
@@ -96,7 +97,7 @@ driver must see at a glance.
 - Depth: the cabin ambient light follows the music loudness (slow attack 0.08, release 0.02; still with reduced motion
   and with no music). Gradients only on the page light and the spectrum fill.
 - Motion: springs with no overshoot: `snap` 0.25 s (segmented thumb, switch knob, press scale 0.97, chevrons), `smooth`
-  0.35 s (sheets, menus, Advanced, alerts), page change instant (no crossfade). The result shows in the first frame; graph drags
+  0.35 s (sheets, menus, alerts), page change instant (no crossfade). The result shows in the first frame; graph drags
   are 1:1 with no animation. Reduced motion: 150 ms crossfade; Motion Off: none.
 - Text: no line that repeats what the screen shows or the user knows (10.29.7): no keys, no range lines, no "Used with"
   lines, no reasons under off buttons. Cautions, errors, guesses and the age of held values stay.

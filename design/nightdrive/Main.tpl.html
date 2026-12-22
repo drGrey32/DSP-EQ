@@ -44,8 +44,8 @@
     <button class="srow" aria-label="Sound" onClick="{{goFx}}" aria-current="{{cur.fx}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"></path></svg><span class="stip" aria-hidden="true">Sound</span></button>
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
-    <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); also in Settings, About -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.1</span>
+    <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); only here (10.43) -->
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.2</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -64,7 +64,8 @@
         <button class="{{saveCls}}" onClick="{{save}}" disabled="{{saveDis}}"><span class="stk"><span>{{saveLabel}}</span><span class="ghost" aria-hidden="true">Saving</span></span></button>
       </sc-if>
       <sc-if value="{{isPre}}" hint-placeholder-val="{{false}}">
-        <span class="menuw"><button class="pop" onClick="{{impMenu.go}}" aria-haspopup="menu" aria-expanded="{{impMenu.exp}}" aria-controls="m-imp" onKeyDown="{{impMenu.btnKey}}">Import@@chevd@@</button></span>
+        <!-- 10.43: one picker takes a preset file and a picture of a QR code -->
+        <button class="btn" onClick="{{importF}}">Import</button>
         <button class="btn" onClick="{{exportAll}}">Export all</button>
       </sc-if>
     </header>
@@ -104,16 +105,15 @@
         </div>
         <div class="colc">
           <div class="sect">
-            <div class="phd"><h2>{{pd.name}}</h2></div>
-            <sc-if value="{{pd.other}}" hint-placeholder-val="{{false}}"><div class="sf" style="padding-bottom:var(--sp-related)"><span class="st cau">@@cau@@{{pd.otherText}}</span></div></sc-if>
-            <div class="grp">
-              <!-- the preset in use has no Load row: "In use" says it, and Revert is in the EQ title menu (audit TELL-84, NAV-07) -->
-              <sc-if value="{{pd.loadOn}}" hint-placeholder-val="{{true}}"><button class="li act" onClick="{{pd.load}}" disabled="{{pd.loadDis}}"><span class="lt">{{pd.loadLabel}}</span></button></sc-if>
+            <div class="grp" role="group" aria-label="{{pd.name}}">
+              <!-- the rows keep their places for each preset, off when not possible; the list says "In use" and "On B" (10.43) -->
+              <button class="li act" onClick="{{pd.load}}" disabled="{{pd.loadDis}}"><span class="lt">{{pd.loadLabel}}</span></button>
               <button class="li act" onClick="{{pd.toB}}" disabled="{{pd.toBDis}}"><span class="lt">{{pd.toBLabel}}</span></button>
               <button class="li act" onClick="{{pd.rename}}" disabled="{{pd.renameDis}}"><span class="lt">Rename…</span></button>
               <button class="li act" onClick="{{pd.share}}"><span class="lt">Share</span></button>
               <button class="li act" onClick="{{saveAs}}"><span class="lt">Save a copy…</span></button>
             </div>
+            <sc-if value="{{pd.other}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@{{pd.otherText}}</span></div></sc-if>
           </div>
           <div class="grp"><button class="li act dst" onClick="{{pd.del}}" disabled="{{pd.delDis}}" aria-label="{{pd.delAria}}"><span class="lt">Delete preset</span></button></div>
         </div>
@@ -126,13 +126,10 @@
         <div class="colc">
           <div class="sect"><div class="sh"><h2>Volume</h2></div><div class="grp">
             <sc-for list="{{hkVolRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
-            <button class="li" onClick="{{openSndSettings}}"><span class="lt">Volume offset</span><span class="lv num">{{offVal}}</span>@@chevr@@</button>
+            <!-- 10.43: the offset is set here, not in Android's settings; the value is what the head unit confirms -->
+            <sc-for list="{{offRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
             <button class="li" onClick="{{openVolSheet}}"><span class="lt">Volume check</span><span class="lv">{{vState}}</span>@@chevr@@</button>
             <!-- 10.38: no Mute button fade (removed: the head unit switches apps on the key and the screen flashes) -->
-            @@adv:vol@@
-              <div class="li"><span class="lt">Android media stream</span><span class="lv num">25 of 25</span></div>
-              <div class="li"><span class="lt">Head-unit volume</span><span class="lv num">{{vol}} of 36</span></div>
-            @@/adv@@
           </div>
           </div>
           <div class="sect"><div class="sh"><h2>Tone</h2><button class="btn pl" onClick="{{resetTone}}" disabled="{{toneResetDis}}" aria-label="Reset tone">Reset</button></div><div class="grp">
@@ -150,9 +147,6 @@
           <div class="sect"><div class="sh"><h2>Loudness</h2></div><div class="grp">
             <div class="li"><div class="seg full" role="group" aria-label="Loudness"><span class="thumb" aria-hidden="true"></span><sc-for list="{{loudModes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}" disabled="{{wOff}}">{{o.label}}</button></sc-for></div></div>
             <sc-for list="{{loudRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
-            @@adv:loud@@
-              <sc-for list="{{loudAdvRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
-            @@/adv@@
           </div></div>
           <div class="sect"><div class="grp">
             <sc-if value="{{spdLocOk}}" hint-placeholder-val="{{true}}"><button class="li swrow" role="switch" aria-checked="{{spdS}}" onClick="{{toggleSpd}}" disabled="{{wOff}}"><span class="lt">Road noise</span>@@sw@@</button></sc-if>
@@ -160,26 +154,21 @@
             <sc-for list="{{spdRows}}" as="r" hint-placeholder-count="2">@@srow:r@@</sc-for>
             <!-- 10.35: the measurement opens as a sheet, as the volume check does -->
             <sc-if value="{{spdOnV}}" hint-placeholder-val="{{true}}"><button class="li" onClick="{{openRoadSheet}}"><span class="lt">Measure road noise</span><span class="lv">{{rnState}}</span>@@chevr@@</button></sc-if>
-            @@adv:road@@
-              <div class="li"><span class="lt">Stock speed volume</span><span class="lv v num">{{svVal}}</span><div class="stp" role="group" aria-label="Stock speed volume"><button onClick="{{svDec}}" aria-label="Less speed volume" disabled="{{svDecDis}}">@@minus@@</button><i></i><button onClick="{{svInc}}" aria-label="More speed volume" disabled="{{svIncDis}}">@@plus@@</button></div></div>
-              <!-- DATA-54: the live line has Hold; DATA-40: a changed value has a neutral cue -->
-              <div class="li"><span class="lt">Now<span class="ls num">{{roadSub}}</span></span><span class="lv v num"><span class="{{roadCue}}">{{roadNow}}</span></span><button class="btn tog" onClick="{{toggleRoadHold}}" aria-pressed="{{roadHoldS}}" disabled="{{spdOff}}">Hold</button></div>
-            @@/adv@@
+            <!-- 10.43: the head unit's own speed volume shows while road noise is off, or while both are on (the caution is about it) -->
+            <sc-for list="{{svRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
           </div>
             <!-- Android 14 gives a closed app no GPS speed unless the location is allowed all the time (10.33) -->
             <sc-if value="{{bgLocNo}}" hint-placeholder-val="{{false}}"><div class="sf"><div class="cact"><span class="st cau">@@cau@@Road noise stops when the app closes: the location is allowed only while the app is open.</span><button class="btn" onClick="{{allowBgLoc}}">Allow all the time</button></div></div></sc-if>
-            <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@The bass rises twice: the sound chip loudness is also on.</span></div></sc-if>
+            <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@The bass rises twice with speed: the stock speed volume is also on.</span></div></sc-if>
           </div>
           <div class="sect"><div class="sh"><h2>Media effects</h2></div><div class="grp">
-            <!-- 10.41: the room effect, a pop-up of 6 options; Amount and Size under Advanced while a room is on -->
+            <!-- 10.41: the room effect, a pop-up of 6 options; Amount and Size under it while a room is on (10.43) -->
             <div class="li"><span class="lt">Room</span><span class="menuw"><button class="pop" onClick="{{roomMenu.go}}" aria-haspopup="menu" aria-expanded="{{roomMenu.exp}}" aria-controls="m-room" onKeyDown="{{roomMenu.btnKey}}" aria-label="Room: {{roomName}}">{{roomName}}@@updn@@</button></span></div>
-            @@adv:media@@
               <sc-for list="{{roomRows}}" as="r" hint-placeholder-count="2">@@srow:r@@</sc-for>
               <sc-for list="{{fxList}}" as="f" hint-placeholder-count="3"><button class="li swrow" role="switch" aria-checked="{{f.onS}}" onClick="{{f.go}}"><span class="lt">{{f.name}}</span>@@sw@@</button></sc-for>
-            @@/adv@@
           </div>
             <sc-if value="{{roomNo}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@The room effect does nothing on this head unit: Android refused it on the output.</span></div></sc-if>
-            <sc-if value="{{roomOn}}" hint-placeholder-val="{{false}}"><div class="sf"><span>{{roomFoot}}</span><sc-if value="{{roomHdText}}" hint-placeholder-val="{{false}}"><span>{{roomHdText}}</span></sc-if></div></sc-if>
+            <sc-if value="{{roomOn}}" hint-placeholder-val="{{false}}"><div class="sf"><span>{{roomFoot}}</span></div></sc-if>
           </div>
         </div>
       </div></div>
@@ -238,13 +227,24 @@
                 <sc-for list="{{distRows}}" as="r" hint-placeholder-count="2">
                   <div class="li"><span class="lt">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><span class="ls">{{r.sub}}</span></sc-if></span><button class="btn pl num" onClick="{{r.edit}}" aria-label="{{r.valA}}" disabled="{{r.dis}}">{{r.val}}</button>@@stp:r@@</div>
                 </sc-for>
-                @@adv:dly@@
-                  <div class="li"><span class="lt">Left side delay<sc-if value="{{dLTOn}}" hint-placeholder-val="{{false}}"><span class="ls num">{{dLTarget}}</span></sc-if></span><span class="lv v num">{{dL}}</span></div>
-                  <div class="li"><span class="lt">Right side delay<sc-if value="{{dRTOn}}" hint-placeholder-val="{{false}}"><span class="ls num">{{dRTarget}}</span></sc-if></span><span class="lv v num">{{dR}}</span></div>
-                @@/adv@@
               </div>
+                <sc-if value="{{distEx}}" hint-placeholder-val="{{false}}"><div class="sf">Example distances: set yours.</div></sc-if>
                 <sc-if value="{{dlyCau}}" hint-placeholder-val="{{false}}"><div class="sf" role="status"><span class="st cau">@@cau@@{{dlyText}}</span><sc-if value="{{dlySend}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{resend}}">Send again</button></sc-if><sc-if value="{{dlyRead}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{goSys}}">Open Settings</button></sc-if></div></sc-if>
               </div>
+              <!-- 10.43: the controls of the sound in one column, the speaker models in the other -->
+              <div class="sect"><sc-if value="{{hpfHead}}" hint-placeholder-val="{{false}}"><div class="sh"><h2>High-pass</h2></div></sc-if><div class="grp">
+                <sc-for list="{{hpfRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
+              </div>
+                <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@The rear high-pass removes the bass below {{rearHpf}}&nbsp;Hz from the rear pair.</span></div></sc-if>
+                <sc-if value="{{subHpfWarn}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@Also removes the bass below {{frontHpf}}&nbsp;Hz from the sub.</span></div></sc-if>
+              </div>
+              <!-- the head-unit sub output does nothing with the HK amp (owner test 2026-12-06): this section only without it -->
+              <sc-if value="{{subOn}}" hint-placeholder-val="{{false}}">
+              <div class="sect"><div class="sh"><h2>Sub output</h2></div><div class="grp">
+                <button class="li swrow" role="switch" aria-checked="{{subS}}" onClick="{{toggleSub}}" disabled="{{wOff}}"><span class="lt">Head-unit sub output</span>@@sw@@</button>
+                <sc-for list="{{subRows}}" as="r" hint-placeholder-count="3">@@srow:r@@</sc-for>
+              </div></div>
+              </sc-if>
             </div>
             <div class="colc">
               <div class="sect"><div class="sh"><h2>Installed speakers</h2></div><div class="grp">
@@ -260,7 +260,7 @@
                         <path class="l-2" d="{{pfDrv}}" vector-effect="non-scaling-stroke"></path>
                         <path class="l-eq" d="{{pfOut}}" vector-effect="non-scaling-stroke"></path>
                       </svg>
-                      <sc-for list="{{pfLabels}}" as="l" hint-placeholder-count="3"><div class="{{l.cls}}" style="top:{{l.y}};left:{{l.x}};right:auto;transform:translate(-50%,-50%)" aria-hidden="true">{{l.t}}</div></sc-for>
+                      <sc-for list="{{pfLabels}}" as="l" hint-placeholder-count="3"><div class="{{l.cls}}" style="top:{{l.y}}" aria-hidden="true">{{l.t}}</div></sc-for>
                       <div class="ax y" style="top:25%">0&nbsp;dB</div><div class="ax y" style="top:85%">−30</div>
                       <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="{{g.xcls}}" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
                     </div>
@@ -271,19 +271,6 @@
               </div>
                 <sc-if value="{{spkExample}}" hint-placeholder-val="{{true}}"><div class="sf">{{spkFoot}}</div></sc-if>
               </div>
-              <div class="sect"><div class="sh"><h2>High-pass</h2></div><div class="grp">
-                <sc-for list="{{hpfRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
-              </div>
-                <sc-if value="{{rearHpfWarn}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@The rear high-pass removes the bass below {{rearHpf}}&nbsp;Hz from the rear pair.</span></div></sc-if>
-                <sc-if value="{{subHpfWarn}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@Also removes the bass below {{frontHpf}}&nbsp;Hz from the sub.</span></div></sc-if>
-              </div>
-              <!-- the head-unit sub output does nothing with the HK amp (owner test 2026-12-06): this section only without it -->
-              <sc-if value="{{subOn}}" hint-placeholder-val="{{false}}">
-              <div class="sect"><div class="sh"><h2>Sub output</h2></div><div class="grp">
-                <button class="li swrow" role="switch" aria-checked="{{subS}}" onClick="{{toggleSub}}" disabled="{{wOff}}"><span class="lt">Head-unit sub output</span>@@sw@@</button>
-                <sc-for list="{{subRows}}" as="r" hint-placeholder-count="3">@@srow:r@@</sc-for>
-              </div><div class="sf">The steps are not yet measured in Hz.</div></div>
-              </sc-if>
             </div>
           </div>
         </div>
@@ -296,14 +283,15 @@
         <div class="colc">
           <div class="sect"><div class="sh"><h2>Car</h2></div><div class="grp">
             <div class="li"><span class="lt">Amplifier<sc-if value="{{ampCapOn}}" hint-placeholder-val="{{true}}"><span class="ls">{{ampCaption}}</span></sc-if></span><span class="menuw"><button class="pop" onClick="{{ampMenu.go}}" aria-haspopup="menu" aria-expanded="{{ampMenu.exp}}" aria-controls="m-amp" onKeyDown="{{ampMenu.btnKey}}" aria-label="Amplifier: {{ampName}}">{{ampName}}@@updn@@</button></span></div>
+            <div class="li"><span class="lt">Driver side</span><div class="seg" role="group" aria-label="Driver side"><span class="thumb" aria-hidden="true"></span><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <button class="li" onClick="{{openChkSheet}}"><span class="lt">System check</span><span class="{{chkRowCls}}"><sc-if value="{{chkRowCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if>{{chkRowText}}</span>@@chevr@@</button>
           </div></div>
           <div class="sect"><div class="sh"><h2>Head unit</h2></div><div class="grp">
             <div class="li stack"><span class="lt">Start after ACC on</span><span class="st cau">@@cau@@Force stop by the head unit at 07:42, 16 Dec. The app starts again only when you open it.</span></div>
             <button class="li swrow" role="switch" aria-checked="{{exactS}}" onClick="{{toggleExact}}" disabled="{{exactSwDis}}"><span class="lt">Exact filters</span>@@sw@@</button>
             <!-- NAV-26, PLAT-26: the notification permission is asked from this row, with its reason -->
-            <div class="li"><span class="lt">Notifications<span class="ls">{{notifWhy}}</span></span><button class="btn" onClick="{{notifGo}}">{{notifLabel}}</button></div>
-            <!-- the readouts and diagnostics stay under Advanced (audit NAV-58: Settings keeps 13 rows) -->
+            <div class="li"><span class="lt">Notifications<sc-if value="{{notifWhyOn}}" hint-placeholder-val="{{true}}"><span class="ls">{{notifWhy}}</span></sc-if></span><button class="btn" onClick="{{notifGo}}">{{notifLabel}}</button></div>
+            <!-- the readouts and the chip registers (audit NAV-58); the row says what is inside (10.43) -->
             @@adv:hu@@
               <div class="li"><span class="lt">Connection</span><span class="lv">Connected</span></div>
               <div class="li"><span class="lt">Car protocol</span><span class="lv">Subaru, XinPu 439</span></div>
@@ -317,18 +305,13 @@
               </sc-for>
               <button class="li act" onClick="{{readRegs}}" disabled="{{regDis}}"><span class="lt"><span class="stk"><span>{{regLabel}}</span><span class="ghost" aria-hidden="true">Reading registers</span></span></span></button>
               <button class="li act" onClick="{{shareRegs}}" disabled="{{regShareDis}}"><span class="lt">Share registers</span></button>
-              <!-- STATE-50: how often each warning is shown and overridden; diagnostics, not a step of the system check (audit CALM-01) -->
-              <div class="wc" role="table" aria-label="Warning counts, example counts">
-                <div class="wr hd" role="row"><span role="columnheader">Warning</span><span role="columnheader">Shown</span><span role="columnheader">Accepted</span><span role="columnheader">Overridden</span></div>
-                <sc-for list="{{wcRows}}" as="w" hint-placeholder-count="3"><div class="wr" role="row"><span role="cell">{{w.name}}</span><span class="num" role="cell">{{w.shown}}</span><span class="num" role="cell">{{w.acc}}</span><span class="num" role="cell">{{w.ov}}</span></div></sc-for>
-              </div>
+              <!-- STATE-50: the warning counts are in the shared register file, not on the screen (10.43) -->
             @@/adv@@
           </div></div>
         </div>
         <div class="colc">
           <div class="sect"><div class="sh"><h2>Display</h2><button class="btn pl" onClick="{{resetDisp}}" disabled="{{dispResetDis}}" aria-label="Reset display settings">Reset</button></div><div class="grp">
             <div class="li"><span class="lt">Appearance</span><div class="seg" role="group" aria-label="Appearance"><span class="thumb" aria-hidden="true"></span><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-            <div class="li"><span class="lt">Driver side</span><div class="seg" role="group" aria-label="Driver side"><span class="thumb" aria-hidden="true"></span><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li"><span class="lt">Motion</span><div class="seg" role="group" aria-label="Motion"><span class="thumb" aria-hidden="true"></span><sc-for list="{{motions}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li"><span class="lt">Cabin light</span><div class="seg" role="group" aria-label="Cabin light"><span class="thumb" aria-hidden="true"></span><sc-for list="{{calms}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li"><span class="lt">Contrast</span><div class="seg" role="group" aria-label="Contrast"><span class="thumb" aria-hidden="true"></span><sc-for list="{{contrasts}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
@@ -348,9 +331,6 @@
             <div class="li stack"><span class="lt">Calibration reference</span><div class="seg wrap sm" role="group" aria-label="Calibration reference"><sc-for list="{{cfRefKinds}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
-          <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.4.1</span></div>
-          </div></div>
         </div>
       </div></div>
     </sc-if>
@@ -369,7 +349,7 @@
           <sc-if value="{{st0}}" hint-placeholder-val="{{true}}"><button class="{{shPri}}" onClick="{{next}}" disabled="{{nextDis}}">Set the level</button></sc-if>
           <sc-if value="{{st1}}" hint-placeholder-val="{{false}}"><button class="{{shPri}}" onClick="{{next}}" disabled="{{levNextDis}}">Measure</button></sc-if>
           <sc-if value="{{st2}}" hint-placeholder-val="{{false}}"><button class="{{measCls}}" onClick="{{measure}}" disabled="{{measDis}}"><span class="stk"><span>{{measLabel}}</span><span class="ghost" aria-hidden="true">{{measGhost}}</span></span></button></sc-if>
-          <sc-if value="{{st3}}" hint-placeholder-val="{{false}}"><sc-if value="{{autoNotSaved}}" hint-placeholder-val="{{true}}"><button class="{{shPri}}" onClick="{{applyA}}" disabled="{{applyADis}}">Save and load</button></sc-if></sc-if>
+          <sc-if value="{{st3}}" hint-placeholder-val="{{false}}"><sc-if value="{{autoNotSaved}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{applyB}}">Save to B</button><button class="{{shPri}}" onClick="{{applyA}}" disabled="{{applyADis}}">Save and load</button></sc-if></sc-if>
         </sc-if>
         <sc-if value="{{shChk}}" hint-placeholder-val="{{false}}"><button class="{{checkCls}}" onClick="{{runCheck}}" disabled="{{vDis}}"><span class="stk"><span>{{checkLabel}}</span><span class="ghost" aria-hidden="true">{{checkGhost}}</span></span></button></sc-if>
         <sc-if value="{{shRoad}}" hint-placeholder-val="{{false}}"><button class="{{rnBtnCls}}" onClick="{{rnGo}}" disabled="{{rnBtnDis}}"><span class="stk"><span>{{rnBtnLabel}}</span><span class="ghost" aria-hidden="true">{{rnBtnGhost}}</span></span></button></sc-if>
@@ -382,9 +362,10 @@
       <sc-if value="{{shMicChk}}" hint-placeholder-val="{{false}}">
         <div class="shbody">
           <sc-if value="{{mcDone}}" hint-placeholder-val="{{false}}"><div class="verdict" role="status"><span class="{{mcVCls}}"><sc-if value="{{mcVOk}}" hint-placeholder-val="{{false}}">@@check2@@</sc-if><sc-if value="{{mcVCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{mcVDan}}" hint-placeholder-val="{{false}}">@@dan@@</sc-if>{{mcVText}}</span><span class="why num">{{mcVAt}}</span></div></sc-if>
-          <p class="lead">Close the doors. Engine off. The check takes about 25&nbsp;seconds.</p>
-          <div class="sect"><div class="sh"><h2>Microphone</h2></div><div class="grp">@@mcrows:mcFacts@@</div></div>
-          <div class="sect"><div class="sh"><h2>Tests</h2></div><div class="grp">@@mcrows:mcTests@@</div><sc-if value="{{mcExample}}" hint-placeholder-val="{{false}}"><div class="sf">Example values</div></sc-if></div>
+          <!-- 10.43: before a run only what to do; the tests first, the facts last -->
+          <sc-if value="{{mcLead}}" hint-placeholder-val="{{true}}"><p class="lead">Close the doors, engine off. About 25&nbsp;seconds.</p></sc-if>
+          <sc-if value="{{mcRowsOn}}" hint-placeholder-val="{{false}}"><div class="sect"><div class="grp">@@mcrows:mcTests@@</div><sc-if value="{{mcExample}}" hint-placeholder-val="{{false}}"><div class="sf">Example values</div></sc-if></div></sc-if>
+          <div class="sect"><div class="grp">@@mcrows:mcFacts@@</div></div>
         </div>
       </sc-if>
       <sc-if value="{{shMicCal}}" hint-placeholder-val="{{false}}">
@@ -440,26 +421,23 @@
           <div class="seg full steps" role="group" aria-label="Auto-tune steps"><span class="thumb" aria-hidden="true"></span><sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><button onClick="{{s.go}}" aria-current="{{s.cur}}" disabled="{{s.off}}"><span class="ord"><sc-if value="{{s.done}}" hint-placeholder-val="{{false}}">@@check2@@</sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}">{{s.num}}</sc-if></span>{{s.label}}</button></sc-for></div>
           <sc-if value="{{st0}}" hint-placeholder-val="{{true}}">
             <p class="lead">{{autoLead}}</p>
-            <div class="sect"><div class="sh"><h2 id="mic-h">Microphone</h2></div>
-              <div class="grp" role="radiogroup" aria-labelledby="mic-h" onKeyDown="{{rove}}"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="li radio" role="radio" aria-checked="{{m.on}}" tabindex="{{m.ti}}" onClick="{{m.go}}"><span class="mk"></span><span class="lt">{{m.name}}<span class="ls">{{m.sub}}</span></span></button></sc-for>
-                <!-- J4: the calibration file can be loaded before the first measurement -->
-                <sc-if value="{{noCal}}" hint-placeholder-val="{{true}}"><button class="li act" onClick="{{loadCal}}"><span class="lt">Load calibration file</span></button></sc-if>
-                <sc-if value="{{hasCal}}" hint-placeholder-val="{{false}}"><div class="li"><span class="lt">Calibration<span class="ls">{{calName}}</span></span><button class="btn pl" onClick="{{removeCal}}">Remove</button></div></sc-if>
+            <div class="sect">
+              <div class="grp" role="radiogroup" aria-label="Microphone" onKeyDown="{{rove}}"><sc-for list="{{mics}}" as="m" hint-placeholder-count="2"><button class="li radio" role="radio" aria-checked="{{m.on}}" tabindex="{{m.ti}}" onClick="{{m.go}}"><span class="mk"></span><span class="lt">{{m.name}}<sc-if value="{{m.cau}}" hint-placeholder-val="{{false}}"><span class="ls st cau">@@cau@@{{m.sub}}</span></sc-if><sc-if value="{{m.plain}}" hint-placeholder-val="{{true}}"><span class="ls">{{m.sub}}</span></sc-if></span></button></sc-for>
               </div>
               <sc-if value="{{calErr}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@{{calErrText}}</span></div></sc-if>
               <div class="grp" style="margin-top:var(--sp-group)">
                 <button class="li" onClick="{{openMicChk}}"><span class="lt">Check microphone</span><span class="{{mcRowCls}}"><sc-if value="{{mcRowCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if>{{mcRowText}}</span>@@chevr@@</button>
-                <button class="li" onClick="{{openMicCal}}"><span class="lt">Make calibration file</span><span class="lv">{{calRowText}}</span>@@chevr@@</button>
+                <!-- 10.43: the calibration in one row: load a file, make one, or remove the one in use -->
+                <div class="li"><span class="lt">Calibration file</span><span class="lv">{{calRowText}}</span><sc-if value="{{noCal}}" hint-placeholder-val="{{true}}"><button class="btn pl" onClick="{{loadCal}}" aria-label="Load calibration file">Load</button><button class="btn pl" onClick="{{openMicCal}}" aria-label="Make calibration file">Make</button></sc-if><sc-if value="{{hasCal}}" hint-placeholder-val="{{false}}"><button class="btn pl" onClick="{{removeCal}}" aria-label="Remove calibration file">Remove</button></sc-if></div>
               </div>
-              <sc-if value="{{micWarn}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau">@@cau@@{{micWarnText}}</span><sc-if value="{{micTipOn}}" hint-placeholder-val="{{false}}"><span class="note">On 12 Dec, Android got only silence from this microphone, with every source and with the head-unit microphone switch in both positions.</span></sc-if></div></sc-if>
             </div>
           </sc-if>
           <sc-if value="{{st1}}" hint-placeholder-val="{{false}}">
-            <span class="st cau">@@cau@@The radio or Bluetooth source does not come back by itself. Start it again after the measurement.</span>
-            <p class="copy">Play pink noise, then turn the volume up until the bar is between the marks.</p>
+            <span class="st cau">@@cau@@The radio or Bluetooth source does not come back by itself.</span>
+            <p class="copy">Turn the volume until the bar is between the marks.</p>
             <div class="col" style="gap:var(--sp-tight)">
-              <div class="meter"><div class="bar bullet" role="meter" aria-label="Measurement level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{meter}}" aria-valuetext="{{meterVT}}"><div class="fill" style="width:{{meterPct}}"></div><div class="zone" style="left:55%;width:22%"></div></div><span class="num" aria-hidden="true">{{meterNum}}<span class="u">{{meterUnit}}</span></span></div>
-              <div class="hstack"><div class="marks grow" aria-hidden="true"><span style="left:55%">55%</span><span style="left:77%">77%</span></div><span class="live num"><sc-if value="{{meterLive}}" hint-placeholder-val="{{false}}"><i></i>Live</sc-if><sc-if value="{{levHeld}}" hint-placeholder-val="{{false}}">{{levHeldText}}</sc-if></span><sc-if value="{{meterOn}}" hint-placeholder-val="{{false}}"><span class="why">Simulated data</span></sc-if></div>
+              <div class="meter"><div class="mcol"><div class="bar bullet" role="meter" aria-label="Measurement level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{meter}}" aria-valuetext="{{meterVT}}"><div class="fill" style="width:{{meterPct}}"></div><div class="zone" style="left:55%;width:22%"></div></div><div class="marks" aria-hidden="true"><span style="left:55%">55%</span><span style="left:77%">77%</span></div></div><span class="num" aria-hidden="true">{{meterNum}}<span class="u">{{meterUnit}}</span></span></div>
+              <sc-if value="{{meterOn}}" hint-placeholder-val="{{false}}"><span class="why">Simulated data</span></sc-if>
             </div>
             <div class="sline" role="status">
               <sc-if value="{{meterWarn}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{meterWarnText}}</span></sc-if>
@@ -467,7 +445,7 @@
               <sc-if value="{{sndRefused}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{sndText}}</span></sc-if>
               <sc-if value="{{levWhyOn}}" hint-placeholder-val="{{false}}"><span class="why">{{levWhy}}</span></sc-if>
             </div>
-            <div class="hstack"><button class="btn" onClick="{{noise}}" disabled="{{wOff}}"><span class="stk"><span>{{noiseLabel}}</span><span class="ghost" aria-hidden="true">{{noiseGhost}}</span></span></button><button class="btn tog" onClick="{{toggleLevHold}}" aria-pressed="{{levHoldS}}" disabled="{{levHoldDis}}">Hold</button></div>
+            <div class="hstack"><button class="btn" onClick="{{noise}}" disabled="{{wOff}}"><span class="stk"><span>{{noiseLabel}}</span><span class="ghost" aria-hidden="true">{{noiseGhost}}</span></span></button></div>
           </sc-if>
           <sc-if value="{{st2}}" hint-placeholder-val="{{false}}">
             <div class="hstack" style="align-items:stretch;gap:var(--sp-panel);flex:1;min-height:0">
@@ -480,14 +458,12 @@
               </div>
               <div class="col" style="flex:1;gap:var(--sp-group)">
                 <sc-if value="{{mVerOff}}" hint-placeholder-val="{{true}}"><p class="copy">Hold the microphone at each place, at ear height.</p></sc-if>
-                <sc-if value="{{mMicOn}}" hint-placeholder-val="{{false}}"><p class="copy">Hold the microphone at position&nbsp;1, at ear height. The app checks a new microphone first.</p></sc-if>
+                <sc-if value="{{mMicOn}}" hint-placeholder-val="{{false}}"><p class="copy">Hold the microphone at position&nbsp;1, at ear height.</p></sc-if>
                 <sc-if value="{{mVerOn}}" hint-placeholder-val="{{false}}"><p class="copy">Keep the microphone at position&nbsp;5. The test sound plays again with the new EQ on.</p></sc-if>
                 <div class="t-head strong">{{measText}}</div>
-                <div class="bar" role="progressbar" aria-label="Positions measured" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{meas}}" aria-valuetext="{{measVT}}"><div class="fill" style="width:{{measPct}}"></div></div>
                 <div class="sline" role="status">
                   <sc-if value="{{mQualOn}}" hint-placeholder-val="{{false}}"><span class="{{mQualCls}}"><sc-if value="{{mQualCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{mQualDan}}" hint-placeholder-val="{{false}}">@@dan@@</sc-if><sc-if value="{{mQualWait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if><sc-if value="{{mQualOk}}" hint-placeholder-val="{{false}}">@@check2@@</sc-if>{{mQualText}}</span></sc-if>
                   <sc-if value="{{callOn}}" hint-placeholder-val="{{false}}"><span class="st none">@@none2@@{{callAutoText}}</span></sc-if>
-                  <sc-if value="{{micAsk}}" hint-placeholder-val="{{false}}"><p class="note">Measuring asks for the microphone.</p></sc-if>
                   <sc-if value="{{micNo}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@Microphone not allowed: nothing can be measured.</span></sc-if>
                   <sc-if value="{{measNoMic}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{measNoMicText}}</span></sc-if><sc-if value="{{mStopped}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{mStopText}}</span></sc-if><sc-if value="{{mLeftOn}}" hint-placeholder-val="{{false}}"><span class="st none">@@none2@@{{mLeftText}}</span></sc-if>
                 </div>
@@ -498,16 +474,14 @@
             <div class="hstack" style="align-items:stretch;gap:var(--sp-panel)">
               <div class="col" style="width:calc(300px*var(--fsk));flex-shrink:0;gap:var(--sp-group)">
                 <div class="hstack" style="gap:var(--sp-panel)"><div><div class="rsub">Error before</div><div class="big sv num">±6.8<span class="u">dB</span></div></div><div><div class="rsub">{{afterLab}}</div><div class="big sv num">±1.3<span class="u">dB</span></div></div></div>
-                <p class="note">{{afterNote}} {{autoLimits}}</p>
+                <p class="note">{{autoLimits}}</p>
                 <sc-if value="{{autoPredOn}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{reMeasure}}" disabled="{{reMeasureDis}}" style="align-self:flex-start">Measure the result</button></sc-if>
-                <div class="sect"><div class="sh"><h2 id="tgt-h">Target curve</h2></div>
-                  <div class="grp" role="radiogroup" aria-labelledby="tgt-h" onKeyDown="{{rove}}"><sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button class="li radio" role="radio" aria-checked="{{t.on}}" tabindex="{{t.ti}}" onClick="{{t.go}}"><span class="mk"></span><span class="lt">{{t.name}}</span></button></sc-for></div></div>
+                <div class="sect"><div class="sh"><h2>Target curve</h2></div><div class="seg full" role="group" aria-label="Target curve"><span class="thumb" aria-hidden="true"></span><sc-for list="{{targets}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.name}}</button></sc-for></div></div>
                 <!-- 10.42: left against right needs no calibration: the same microphone hears both sides -->
                 <div class="sect"><div class="sh"><h2>Left and right</h2></div>
                   <div class="grp"><div class="li"><span class="lt">Arrival<span class="ls">{{dlyText}}</span></span><sc-if value="{{dlyNot}}" hint-placeholder-val="{{true}}"><button class="btn pl" onClick="{{setDly}}" disabled="{{wOff}}">Set delay</button></sc-if><sc-if value="{{dlySet}}" hint-placeholder-val="{{false}}"><span class="st ok">@@check2@@</span></sc-if></div>
                   <div class="li"><span class="lt">Level</span><span class="lv num">{{lrText}}</span></div></div></div>
                 <sc-if value="{{calUsbOnly}}" hint-placeholder-val="{{false}}"><p class="note">The calibration file is used with the USB microphone only.</p></sc-if>
-                <sc-if value="{{autoNotSaved}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{applyB}}" style="align-self:flex-start">Save to B</button></sc-if>
                 <!-- J4: after saving, Review names the saved preset and does not offer to save the same result again -->
                 <sc-if value="{{autoIsSaved}}" hint-placeholder-val="{{false}}"><span class="st ok" role="status">@@check2@@{{autoSavedText}}</span></sc-if>
               </div>
@@ -520,7 +494,7 @@
                     <path class="l-tgt" d="{{targetPath}}" vector-effect="non-scaling-stroke"></path>
                     <path class="l-eq sig-after" d="{{afterPath}}" vector-effect="non-scaling-stroke"></path>
                   </svg>
-                  <div class="dl" style="top:{{dlBefore}}" aria-hidden="true">Before (example)</div><div class="dl" style="top:{{dlTarget}}" aria-hidden="true">Target</div>
+                  <div class="dl" style="top:{{dlBefore}}" aria-hidden="true">Before (example)</div><div class="dl" style="top:{{dlTarget}}" aria-hidden="true">Target</div><div class="dl" style="top:{{dlAfter.y}};left:{{dlAfter.x}};right:auto;transform:translate(-100%,0)" aria-hidden="true">After</div>
                   <sc-for list="{{hgrid}}" as="g" hint-placeholder-count="5"><div class="ax y" style="top:{{g.pct}}">{{g.t}}</div></sc-for>
                   <sc-for list="{{vgrid}}" as="g" hint-placeholder-count="10"><div class="{{g.xcls}}" style="left:{{g.pct}};{{g.al}}">{{g.t}}</div></sc-for>
                 </div>
@@ -558,29 +532,30 @@
           <sc-if value="{{sndRefused}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{sndText}}</span></sc-if>
           <sc-if value="{{vNoAsk}}" hint-placeholder-val="{{false}}"><button class="cchip" style="align-self:flex-start" onClick="{{vChip}}">@@cau@@Sound source does not come back</button></sc-if>
           <sc-if value="{{vpOn}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><div class="hstack"><span class="t-cap med num grow">{{vpStep}}</span><span class="t-cap sec num">{{vpLeft}}</span></div><div class="bar" role="progressbar" aria-label="{{vpName}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{vpNow}}" aria-valuetext="{{vpStep}}"><div class="fill" style="width:{{vpPct}}"></div></div></div></sc-if>
-          <div class="grp">
-            <sc-for list="{{vRows}}" as="r" hint-placeholder-count="4">
-              <div class="li"><span class="lt">{{r.k}}</span><span class="{{r.stCls}}"><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}">@@dan@@</sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}">@@none@@</sc-if>{{r.v}}</span></div>
+          <sc-if value="{{vDone}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><p class="copy">{{vResult}}</p><span class="why">Example result</span></div></sc-if>
+          <!-- 10.43: the result and what to lower first, the measured rows last; no rows before a run -->
+          <sc-if value="{{vDone}}" hint-placeholder-val="{{false}}"><div class="sect"><div class="sh"><h2>Stages</h2></div><div class="grp">
+            <sc-for list="{{volRows}}" as="r" hint-placeholder-count="4">
+              <div class="li stack"><div class="hstack"><span class="lt">{{r.label}}</span><span class="lv v num">{{r.val}}</span><sc-if value="{{r.hk}}" hint-placeholder-val="{{false}}">@@stp:r@@</sc-if></div>
+                <sc-if value="{{r.hasFix}}" hint-placeholder-val="{{false}}"><span class="note">{{r.fix}}</span></sc-if>
+                <sc-if value="{{r.hasAct}}" hint-placeholder-val="{{false}}"><div class="hstack" style="flex-wrap:wrap;gap:var(--sp-related)">
+                  <sc-if value="{{r.apply}}" hint-placeholder-val="{{false}}"><button class="{{applyVCls}}" onClick="{{applyVGo}}" disabled="{{applyVDis}}"><span class="stk"><span>{{applyVLabel}}</span><span class="ghost" aria-hidden="true">{{applyVGhost}}</span><span class="ghost" aria-hidden="true">{{restoreLabel}}</span></span></button></sc-if>
+                  
+                  <sc-if value="{{r.applyHk}}" hint-placeholder-val="{{false}}"><button class="{{applyHkCls}}" onClick="{{applyHkGo}}" disabled="{{applyHkDis}}"><span class="stk"><span>{{applyHkLabel}}</span><span class="ghost" aria-hidden="true">{{applyHkGhost}}</span><span class="ghost" aria-hidden="true">{{applyHkGhost2}}</span></span></button></sc-if></div></sc-if>
+              </div>
             </sc-for>
-          </div>
+          </div></div></sc-if>
           <!-- 10.37: with the HK amp, after a clip: the same volume with the amp volume lower tells the stage that clips -->
           <sc-if value="{{vStageOn}}" hint-placeholder-val="{{false}}"><div class="sect"><div class="sh"><h2>Stage that clips</h2></div><div class="grp">
             <sc-for list="{{vStageRows}}" as="r" hint-placeholder-count="2">
               <div class="li"><span class="lt num">{{r.k}}</span><span class="{{r.stCls}}"><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}">@@none@@</sc-if>{{r.v}}</span></div>
             </sc-for>
           </div></div></sc-if>
-          <sc-if value="{{vDone}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><p class="copy">{{vResult}}</p><span class="why">Example result</span></div></sc-if>
-          <div class="sect"><div class="sh"><h2>Volume chain</h2></div><div class="grp">
-            <sc-for list="{{volRows}}" as="r" hint-placeholder-count="4">
-              <div class="li stack"><div class="hstack"><span class="lt">{{r.label}}</span><span class="lv v num">{{r.val}}</span></div>
-                <sc-if value="{{r.hasFix}}" hint-placeholder-val="{{false}}"><span class="note">{{r.fix}}</span></sc-if>
-                <sc-if value="{{r.hasAct}}" hint-placeholder-val="{{false}}"><div class="hstack" style="flex-wrap:wrap;gap:var(--sp-related)">
-                  <sc-if value="{{r.apply}}" hint-placeholder-val="{{false}}"><button class="{{applyVCls}}" onClick="{{applyVGo}}" disabled="{{applyVDis}}"><span class="stk"><span>{{applyVLabel}}</span><span class="ghost" aria-hidden="true">{{applyVGhost}}</span><span class="ghost" aria-hidden="true">{{restoreLabel}}</span></span></button></sc-if>
-                  <sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><button class="btn pl" onClick="{{openSndSettings}}">Open sound settings</button></sc-if><sc-if value="{{r.hk}}" hint-placeholder-val="{{false}}"><button class="btn pl" onClick="{{openHkAmp}}">Open Sound</button></sc-if>
-                  <sc-if value="{{r.applyHk}}" hint-placeholder-val="{{false}}"><button class="{{applyHkCls}}" onClick="{{applyHkGo}}" disabled="{{applyHkDis}}"><span class="stk"><span>{{applyHkLabel}}</span><span class="ghost" aria-hidden="true">{{applyHkGhost}}</span><span class="ghost" aria-hidden="true">{{applyHkGhost2}}</span></span></button></sc-if></div></sc-if>
-              </div>
+          <sc-if value="{{vRowsOn}}" hint-placeholder-val="{{false}}"><div class="sect"><div class="sh"><h2>Distortion</h2></div><div class="grp">
+            <sc-for list="{{vRows}}" as="r" hint-placeholder-count="4">
+              <div class="li"><span class="lt">{{r.k}}</span><span class="{{r.stCls}}"><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}">@@dan@@</sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}">@@none@@</sc-if>{{r.v}}</span></div>
             </sc-for>
-          </div></div>
+          </div></div></sc-if>
         </div>
       </sc-if>
 
@@ -611,7 +586,7 @@
         <div class="dhd"><h2 class="t-head strong" id="dlg-title" tabindex="-1">{{dlg.title}}</h2>
         <sc-if value="{{dlg.hasText}}" hint-placeholder-val="{{true}}"><sc-if value="{{dlg.qr}}" hint-placeholder-val="{{false}}"><div class="hstack" style="align-items:flex-start;gap:var(--sp-group)"><div class="qr" role="img" aria-label="{{dlg.qrAria}}"><svg viewBox="0 0 29 29" shape-rendering="crispEdges"><sc-for list="{{qrCells}}" as="c" hint-placeholder-count="40"><rect x="{{c.x}}" y="{{c.y}}" width="1" height="1"></rect></sc-for></svg></div><p class="copy">{{dlg.text}}</p></div></sc-if><sc-if value="{{dlg.noQr}}" hint-placeholder-val="{{true}}"><p class="copy">{{dlg.text}}</p></sc-if></sc-if></div>
         <sc-if value="{{dlg.hasInput}}" hint-placeholder-val="{{true}}"><div class="col" style="gap:var(--sp-tight)"><label class="rsub" for="dlg-name">{{dlg.fieldLabel}}</label><input class="inp" id="dlg-name" type="text" value="{{dlg.value}}" onChange="{{dlg.onInput}}" onKeyDown="{{dlg.key}}" maxlength="40" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="{{dlg.invalid}}" aria-errormessage="dlg-msg">
-          <div class="fmsg" id="dlg-msg" aria-live="polite"><sc-if value="{{dlg.hasErr}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{dlg.errText}}</span></sc-if><sc-if value="{{dlg.hasCount}}" hint-placeholder-val="{{false}}"><span class="why num">{{dlg.countText}}</span></sc-if><sc-if value="{{dlg.hasReq}}" hint-placeholder-val="{{false}}"><span class="why">Required</span></sc-if></div></div></sc-if>
+          <div class="fmsg" id="dlg-msg" aria-live="polite"><sc-if value="{{dlg.hasErr}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{dlg.errText}}</span></sc-if><sc-if value="{{dlg.hasCount}}" hint-placeholder-val="{{false}}"><span class="why num">{{dlg.countText}}</span></sc-if></div></div></sc-if>
         <sc-if value="{{dlg.hasNum}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><label class="rsub" for="dlg-name">{{dlg.numLabel}}</label><span class="fhint" id="dlg-range">{{dlg.range}}</span><input class="inp num" id="dlg-name" type="text" inputmode="decimal" value="{{dlg.value}}" onChange="{{dlg.onInput}}" onKeyDown="{{dlg.key}}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="dlg-range" aria-invalid="{{dlg.invalid}}" aria-errormessage="dlg-msg">
           <div class="fmsg" id="dlg-msg" aria-live="polite"><sc-if value="{{dlg.hasErr}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@{{dlg.errText}}</span></sc-if></div></div></sc-if>
         <sc-if value="{{dlg.hasNoAsk}}" hint-placeholder-val="{{false}}"><div class="grp"><button class="li swrow" role="switch" aria-checked="{{dlg.noAskS}}" onClick="{{dlg.toggleNoAsk}}"><span class="lt">Do not ask again for this check</span>@@sw@@</button></div></sc-if>

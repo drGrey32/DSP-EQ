@@ -20,9 +20,8 @@ enum class Screen(val title: String) { EQ("EQ"), PRESETS("Presets"), SOUND("Soun
 }
 /** The iPadOS page sheets (DESIGN.md 10.29.4): Auto-tune on EQ, the system check in Settings, the volume check in Sound. */
 enum class Sheet(val title: String) { AUTO("Auto-tune"), SYSTEM_CHECK("System check"), VOLUME_CHECK("Volume check"), ROAD_NOISE("Measure road noise") }
-/** The sections with an "Advanced" row (DESIGN.md 10.29.4): the open state of each is kept. */
-object Adv { const val VOLUME = "volume"; const val LOUDNESS = "loudness"; const val ROAD = "road"; const val MEDIA = "media"
-    const val TIME = "time"; const val SPEAKERS = "speakers"; const val HEAD_UNIT = "headunit" }
+/** The rows that open more rows (DESIGN.md 10.43): the passive filter and the diagnostics; the open state of each is kept. */
+object Adv { const val SPEAKERS = "speakers"; const val HEAD_UNIT = "headunit" }
 enum class Ab { A, B, BYPASS }
 enum class ThemeMode { AUTO, NIGHT, DAY }
 
@@ -155,7 +154,7 @@ enum class ClipStage { AMP, HU }
 /**
  * Auto-tune. Step 1 is the microphone only; the target curve and the calibration file are chosen on the Review step (A11Y-32):
  * [setTarget] and the calibration functions solve the result again from [raw]. [measuredAt]: when the positions were
- * measured (0 = not known, a result from before 0.1.7; TELL-28). [levelHold]: the level bar is held at [levelHeldAt] (DATA-54).
+ * measured (0 = not known, a result from before 0.1.7; TELL-28).
  */
 data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresent: Boolean = false, val calibrationName: String? = null,
                     val target: String = "ref", val noise: Boolean = false, val levelPct: Int = -1, val positionsDone: Int = 0,
@@ -166,7 +165,7 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
                     val levelCaution: Int = 0,
                     /** The average measurement before the microphone calibration (dB per column of [freqs]). */
                     val raw: DoubleArray? = null,
-                    val measuredAt: Long = 0L, val levelHold: Boolean = false, val levelHeldAt: Long = 0L,
+                    val measuredAt: Long = 0L,
                     /** The 1 s level check of the head-unit microphone: null not checked; true silent (DESIGN.md 10.24). */
                     val intSilent: Boolean? = null, val intCheckedAt: Long = 0L,
                     /** The level has been inside 55–77 % once since the test sound started: Measure is on. */
@@ -317,8 +316,6 @@ data class UiState(
     val hkSent: Set<Int> = emptySet(),
     /** The notification permission (PLAT-26, NAV-26): "unasked", "allowed", "refused", "refused2". */
     val notif: String = "unasked",
-    /** Road noise held (DATA-54): the live line keeps its value; [roadHidden] changes came in since. */
-    val roadHold: Boolean = false, val roadHeldAt: Long = 0L, val roadHidden: Int = 0,
     /** "Exported 5 presets to “…”" (Presets status line). */
     val exported: String? = null,
     /** Per place of [SPEAKER_PLACES]: the owner entered the model; until then the model is an example (TELL-12, DATA-10). */
@@ -343,6 +340,8 @@ data class UiState(
     /** The speaker models of System, This car, as entered (DATA-10, TELL-12). */
     val speakerModels: Map<String, String> = DEFAULT_MODELS,
     val screen: Screen = Screen.EQ,
+    /** The section a row or a button left for this one ("Open Settings"): Back returns to it (NAV-29, DESIGN.md 10.43). */
+    val backTo: Screen? = null,
     val theme: ThemeMode = ThemeMode.AUTO,
     val lightsOn: Boolean = true,
     val driverRight: Boolean = false,
@@ -353,7 +352,7 @@ data class UiState(
     val bHint: Boolean = false,
     /** The page sheet open now (Auto-tune, System check, Volume check), or none. */
     val sheet: Sheet? = null,
-    /** The sections whose "Advanced" rows are open ([Adv]); kept over a restart. */
+    /** The rows that are open ([Adv]); kept over a restart. */
     val advanced: Set<String> = emptySet(),
     /** Dynamic bands (loudness, road noise) left out because the 16 chip bands are full. */
     val dynamicDropped: Boolean = false,
@@ -420,7 +419,7 @@ data class UiState(
     val skipSystemWarning: Boolean = false,
     val source: Int = -1,
 ) {
-    /** The "Advanced" rows of section [key] are open. */
+    /** The rows of [key] are open. */
     fun advOpen(key: String) = key in advanced
     /** The preset that plays: on B the B preset (J3). */
     val playing get() = if (ab == Ab.B && presetB != null) presetB else active

@@ -79,7 +79,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
 /*
- * Glass components (DESIGN.md 10.29.4, the iPadOS 26 model): the inset grouped section and its rows, the Advanced row, the
+ * Glass components (DESIGN.md 10.29.4, the iPadOS 26 model): the inset grouped section and its rows, the row that opens more rows, the
  * iOS stepper and switch, the pop-up button and its menu. The gallery (design/Gallery.dc.html) shows each one; the tokens
  * are the Night drive tokens (10.2), the motion the Glass springs (10.29.6).
  */
@@ -95,7 +95,7 @@ val LocalMotionOff = compositionLocalOf { false }
 fun <T> snapSpec(): AnimationSpec<T> = if (LocalReduced.current) androidx.compose.animation.core.snap() else Motion.snap()
 
 /**
- * The spring for what comes and goes (the sheet, the menu, Advanced): [Motion.smooth]; with reduced motion a 150 ms
+ * The spring for what comes and goes (the sheet, the menu): [Motion.smooth]; with reduced motion a 150 ms
  * crossfade, with Motion "Off" none (DESIGN.md 10.29.6).
  */
 @Composable
@@ -153,23 +153,35 @@ fun Rows(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
  */
 @Composable
 fun Section(header: String? = null, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, footer: (@Composable () -> Unit)? = null,
-            content: @Composable () -> Unit) {
+            /** The content is a control with its own track (a segmented control), so it has no box around it (TELL-24). */
+            bare: Boolean = false, content: @Composable () -> Unit) {
     val p = LocalPal.current
     Column(modifier.fillMaxWidth()) {
         // the header 8 dp above the box; a trailing text button (48 dp) sits on the header line: its centre is moved down to the
-        // centre of the header text, and its target hangs into the 8 dp under it, never above the section (A11Y-02)
+        // centre of the header text (A11Y-02)
         if (header != null || action != null) Row(Modifier.fillMaxWidth().padding(start = S.group), verticalAlignment = Alignment.Bottom) {
             Txt(header ?: "", T.capMedium, p.text2, modifier = Modifier.weight(1f).padding(bottom = S.related).semantics { heading() })
             if (action != null) Box(Modifier.layout { m, k -> val pl = m.measure(k.copy(minHeight = 0))
-                // the button's centre on the header text's centre: half the 48 dp less half a caption line and the 8 dp gap
-                val down = (pl.height / 2 - (T.capMedium.lineHeight.toPx() / 2 + S.related.toPx())).toInt().coerceAtLeast(0)
-                layout(pl.width, pl.height - down) { pl.place(0, 0) } }) { action() }
+                // the button's centre on the header text's centre; it adds no height, so the headers of two columns stand on
+                // one line (LAYOUT-17, 10.43): the target hangs over the room above the header and the 8 dp under it
+                val line = T.capMedium.lineHeight.toPx(); val h = (line + S.related.toPx()).toInt()
+                layout(pl.width, h) { pl.place(0, (line / 2 - pl.height / 2f).toInt()) } }) { action() }
         }
         val fill = LocalSectionFill.current.takeIf { it != Color.Unspecified } ?: p.layer
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad.r3)).background(fill)) { Rows(Modifier.fillMaxWidth()) { content() } }
+        if (bare) content() else Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad.r3)).background(fill)) { androidx.compose.runtime.CompositionLocalProvider(LocalOnControl provides (fill == p.control)) { Rows(Modifier.fillMaxWidth()) { content() } } }
         if (footer != null) Box(Modifier.fillMaxWidth().padding(start = S.group, end = S.group, top = S.related)) { footer() }
     }
 }
+
+/**
+ * The scroll area of a page of sections: it starts 16 dp higher, in the gap under the toolbar, and its content 16 dp lower, so
+ * nothing moves, and the 48 dp target of a "Reset" in the first header is whole (A11Y-02; DESIGN.md 10.43).
+ */
+@Composable
+fun PageScroll(state: androidx.compose.foundation.ScrollState, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Box(modifier.layout { m, k ->
+    val up = S.group.roundToPx(); val h = k.maxHeight
+    val pl = m.measure(k.copy(minHeight = h + up, maxHeight = h + up))
+    layout(pl.width, h) { pl.place(0, -up) } }) { Column(Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(state)) { Box(Modifier.height(S.group)); content() } }
 
 /** A caption under a section (a caution, an example note): `--text-2`. */
 @Composable
@@ -281,30 +293,30 @@ fun IosStepper(decName: String, incName: String, enabled: Boolean, canDec: Boole
 private fun RowScope.StepHalf(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, enabled: Boolean, shape: RoundedCornerShape, onClick: () -> Unit) {
     val p = LocalPal.current
     val on = live(enabled)
-    Box(Modifier.weight(1f).fillMaxHeight().focusRing(Rad.r1).clip(shape).background(p.control).semantics { contentDescription = name; if (!on) disabled() }
+    Box(Modifier.weight(1f).fillMaxHeight().focusRing(Rad.r1).clip(shape).background(onControlFill()).semantics { contentDescription = name; if (!on) disabled() }
         .tap(on, onClick = onClick), contentAlignment = Alignment.Center) { Icon(icon, if (on) p.text1 else p.muted, 20.dp) }
 }
 
 /**
- * The Advanced row (DESIGN.md 10.29.4, 10.35): the last row of a section, "Advanced" with a chevron that turns 90° on
- * [Motion.snap]; the less-used rows take their place under it at once and fade in ([Reveal]). Emits the row and the rows under it.
+ * A row that opens more rows in place, named after what is in them ("Passive filter", "Diagnostics"; DESIGN.md 10.43),
+ * never with a general word: a chevron that turns 90° on [Motion.snap]; the rows take their place under it at once and fade in ([Reveal]).
  */
 @Composable
-fun Advanced(section: String, open: Boolean, onToggle: (Boolean) -> Unit, content: @Composable () -> Unit) {
+fun MoreRows(label: String, open: Boolean, onToggle: (Boolean) -> Unit, content: @Composable () -> Unit) {
     val p = LocalPal.current
     val turn by animateFloatAsState(if (open) 90f else 0f, snapSpec(), label = "chevron")
     Row(Modifier.fillMaxWidth().heightIn(min = S.rowOne).focusRingInside(Rad.r1)
-        .semantics(mergeDescendants = true) { contentDescription = "$section, advanced"; stateDescription = if (open) "Expanded" else "Collapsed" }
+        .semantics(mergeDescendants = true) { contentDescription = label; stateDescription = if (open) "Expanded" else "Collapsed" }
         .tap(ground = Ground.LAYER) { onToggle(!open) }.padding(horizontal = S.group, vertical = S.tight), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(S.inset)) {
-        Txt("Advanced", T.label, p.text1, modifier = Modifier.weight(1f))
+        Txt(label, T.label, p.text1, modifier = Modifier.weight(1f))
         Icon(Ic.chevron, p.muted, 20.dp, Modifier.graphicsLayer { rotationZ = turn })
     }
     Reveal(open, instantWhenReduced = false) { Rows(Modifier.fillMaxWidth()) { content() } }
 }
 
 /**
- * Rows that show only while [visible] (a dependent row under its switch, the Advanced rows). No height animation, so no row
+ * Rows that show only while [visible] (a dependent row under its switch, the rows of [MoreRows]). No height animation, so no row
  * slides under the finger (MOT-17, DESIGN.md 10.35): the layout changes at once, then the new rows fade in on opacity only
  * ([Motion.fade], 200 ms, MOT-48); they go at once. With reduced motion a 150 ms fade (or at once with [instantWhenReduced]),
  * with Motion "Off" at once (DESIGN.md 10.29.6).
@@ -348,11 +360,14 @@ fun GlassMenu(open: Boolean, close: () -> Unit, name: String, minWidth: Dp = 240
     val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { gap.roundToPx() }
     val first = remember { FocusRequester() }
     val shape = RoundedCornerShape(Rad.r3)
-    Popup(popupPositionProvider = MenuPosition(gapPx), onDismissRequest = { if (open) close() },
+    // above its button, a menu grows from its lower edge (MOT-05)
+    var above by remember { mutableStateOf(false) }
+    Popup(popupPositionProvider = remember(gapPx) { MenuPosition(gapPx) { above = it } }, onDismissRequest = { if (open) close() },
         properties = PopupProperties(focusable = open, dismissOnBackPress = true, dismissOnClickOutside = true)) {
         Column(Modifier.graphicsLayer { val v = k.value; alpha = v.coerceIn(0f, 1f); val sc = if (reduced) 1f else 0.94f + 0.06f * v
-                scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, 0f) }
-            .widthIn(min = minWidth * fsk(), max = maxWidth * fsk()).heightIn(max = 480.dp).shadow(6.dp, shape, clip = false).background(p.float, shape).border(1.dp, p.ring, shape)
+                scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, if (above) 1f else 0f) }
+            // as wide as its longest item, never wider (LAYOUT-05, 10.43)
+            .widthIn(min = minWidth * fsk(), max = maxWidth * fsk()).width(androidx.compose.foundation.layout.IntrinsicSize.Max).heightIn(max = 480.dp).shadow(6.dp, shape, clip = false).background(p.float, shape).border(1.dp, p.ring, shape)
             .onPreviewKeyEvent { e -> if (e.key == androidx.compose.ui.input.key.Key.Escape) { close(); true } else false }
             .focusRequester(first).verticalScroll(rememberScrollState()).padding(S.tight).semantics { contentDescription = name }.selectableGroup()) { content(open) }
         LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
@@ -360,11 +375,12 @@ fun GlassMenu(open: Boolean, close: () -> Unit, name: String, minWidth: Dp = 240
 }
 
 /** The menu under its button, or above it when there is no room below; kept inside the window. */
-private class MenuPosition(val gap: Int) : PopupPositionProvider {
+private class MenuPosition(val gap: Int, val onSide: (above: Boolean) -> Unit) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val x = anchorBounds.left.coerceAtMost(windowSize.width - popupContentSize.width).coerceAtLeast(0)
         val below = anchorBounds.bottom + gap
-        val y = if (below + popupContentSize.height <= windowSize.height) below else (anchorBounds.top - gap - popupContentSize.height).coerceAtLeast(0)
+        val fits = below + popupContentSize.height <= windowSize.height; onSide(!fits)
+        val y = if (fits) below else (anchorBounds.top - gap - popupContentSize.height).coerceAtLeast(0)
         return IntOffset(x, y)
     }
 }
@@ -400,7 +416,7 @@ fun PopupButton(name: String, options: List<String>, selected: Int, onSelect: (I
     val value = options.getOrNull(selected) ?: ""
     val me = remember { FocusRequester() }
     Box {
-        Row(modifier.heightIn(min = S.h48).focusRequester(me).focusRing(S.h48 / 2).clip(Capsule).background(if (open) p.selFill else p.control)
+        Row(modifier.heightIn(min = S.h48).focusRequester(me).focusRing(S.h48 / 2).clip(Capsule).background(if (open) p.selFill else onControlFill())
             .semantics(mergeDescendants = true) { contentDescription = "$name: $value"; role = Role.DropdownList; stateDescription = if (open) "Expanded" else "Collapsed"; if (!on) disabled() }
             .tap(on, scale = true) { open = !open }.padding(start = S.group, end = S.inset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Txt(prefix + value, T.labelMedium.trim(), if (on) p.text1 else p.muted, maxLines = 2)
@@ -408,18 +424,6 @@ fun PopupButton(name: String, options: List<String>, selected: Int, onSelect: (I
         }
         GlassMenu(open, { open = false }, name, minWidth = 200.dp) { live ->
             options.forEachIndexed { i, o -> MenuItem(o, i == selected, live, enabled = i !in disabled, sub = subs[i]) { open = false; onSelect(i); runCatching { me.requestFocus() } } }
-        }
-    }
-}
-
-/** A plain menu of actions under a capsule button ("Import": File, QR image). */
-@Composable
-fun MenuButton(label: String, items: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        Pill(label, enabled = enabled, icon = Ic.chevronDown, iconEnd = true, modifier = Modifier.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }) { open = !open }
-        GlassMenu(open, { open = false }, label, minWidth = 200.dp) { live ->
-            items.forEach { (l, go) -> MenuItem(l, false, live, radio = false) { open = false; go() } }
         }
     }
 }
@@ -439,14 +443,19 @@ fun SheetBar(c: com.soundstage.dsp.state.Controller, s: com.soundstage.dsp.state
              /** "Back" on a page pushed inside the sheet (DESIGN.md 10.30, the iPadOS push). */
              closeLabel: String = "Close") {
     val msg = headerMessage(s, unconf = unconfCount(s)) != null
-    Row(Modifier.fillMaxWidth().heightIn(min = S.h48 + S.related), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-        Pill(closeLabel, plain = true, icon = if (closeLabel == "Back") Ic.back else null, onClick = close)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            // the title keeps its room, so nothing moves when a message comes (LAYOUT-14)
-            Txt(title, T.bodyStrong, if (msg) Color.Transparent else LocalPal.current.text1, modifier = if (msg) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }, maxLines = 1)
-            if (msg) MessageSlot(c, s, Modifier.fillMaxWidth())
-        }
-        if (primary != null) primary()
+    // the title in the middle of the sheet, whatever the buttons are, so it never moves (LAYOUT-14, 10.43); a message takes all
+    // the room between them, the title keeps its height
+    Layout({ Box { Pill(closeLabel, plain = true, icon = if (closeLabel == "Back") Ic.back else null, onClick = close) }
+        Box { if (msg) MessageSlot(c, s, Modifier.fillMaxWidth()) else Txt(title, T.bodyStrong, modifier = Modifier.semantics { heading() }, maxLines = 1) }
+        Row(horizontalArrangement = Arrangement.spacedBy(S.related), verticalAlignment = Alignment.CenterVertically) { primary?.invoke() } },
+        Modifier.fillMaxWidth().heightIn(min = S.h48 + S.related)) { ms, k ->
+        val gap = S.related.roundToPx(); val free = k.copy(minWidth = 0, minHeight = 0)
+        val r = ms[2].measure(free); val l = ms[0].measure(free.copy(maxWidth = (k.maxWidth - r.width).coerceAtLeast(0)))
+        val room = (k.maxWidth - l.width - r.width - 2 * gap).coerceAtLeast(0)
+        val mid = ms[1].measure(free.copy(minWidth = if (msg) room else 0, maxWidth = room))
+        val x = if (msg) l.width + gap else ((k.maxWidth - mid.width) / 2).coerceIn(l.width + gap, maxOf(l.width + gap, k.maxWidth - r.width - gap - mid.width))
+        val h = maxOf(k.minHeight, l.height, r.height)
+        layout(k.maxWidth, h) { l.place(0, (h - l.height) / 2); mid.place(x, (h - mid.height) / 2); r.place(k.maxWidth - r.width, (h - r.height) / 2) }
     }
 }
 

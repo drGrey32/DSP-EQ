@@ -91,12 +91,13 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
         // two columns of inset grouped sections that scroll as one (DESIGN.md 10.29.2, 10.35): each label stays near its value
         // and the speaker models show in the first view (LAYOUT-05); one column at a very large font size (A11Y-13)
         val two = !large()
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(LocalMemory.current.speakersScroll)) {
+        PageScroll(LocalMemory.current.speakersScroll, Modifier.weight(1f).fillMaxHeight()) {
             if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { BalanceFade(c, s); TimeAlignment(c, s) }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SpeakerModels(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { BalanceFade(c, s); TimeAlignment(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s) }
+                // set once, so after the controls of the sound (LAYOUT-15, SPACE-13; 10.43)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SpeakerModels(c, s) }
             } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-                BalanceFade(c, s); TimeAlignment(c, s); SpeakerModels(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s)
+                BalanceFade(c, s); TimeAlignment(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s); SpeakerModels(c, s)
             }
         }
     }
@@ -128,8 +129,10 @@ private fun CarDrawing(c: Controller, s: UiState, modifier: Modifier) {
                     // the point is taken within 32 dp; any other touch does nothing
                     if (dx * dx + dy * dy > (32.dp.toPx()) * (32.dp.toPx())) return@awaitEachGesture
                     down.consume()
+                    // the point moves only after the touch slop, so a tap never changes the balance (MOT-39, 10.43)
+                    var far = false
                     fun move(o: Offset) { val (b, f) = imageToBalFade(o.x / k - dx / k, o.y / k - dy / k); c.setBalanceFade(b, f) }
-                    drag(down.id) { ch -> ch.consume(); move(ch.position) }
+                    drag(down.id) { ch -> ch.consume(); if (!far) far = (ch.position - down.position).getDistance() > viewConfiguration.touchSlop; if (far) move(ch.position) }
                 }
             }) { car(s, p) }
     }
@@ -166,10 +169,10 @@ private fun BalanceFade(c: Controller, s: UiState) {
     val hk = s.hk
     when {
         // the row opens the place: no path in the text (COPY-30)
-        s.amp != "hk" -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp chosen", chevron = true, name = "No factory Harman Kardon (HK) amp chosen. Open Settings", onClick = { c.go(Screen.SETTINGS) }) }
+        s.amp != "hk" -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp chosen", chevron = true, name = "No factory Harman Kardon (HK) amp chosen. Open Settings", onClick = { c.goFrom(Screen.SETTINGS) }) }
         // the car protocol says the amp is there: a wait with its time, Read again and an end state (J6)
         !hk.present && s.carProtocol == 439 -> Section("Balance and fade") { Box(Modifier.padding(horizontal = S.group)) { HkWait(c, s) } }
-        !hk.present -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp found", chevron = true, name = "No factory Harman Kardon (HK) amp found. Open Settings", onClick = { c.go(Screen.SETTINGS) }) }
+        !hk.present -> Section("Balance and fade") { GroupRow("No factory Harman Kardon (HK) amp found", chevron = true, name = "No factory Harman Kardon (HK) amp found. Open Settings", onClick = { c.goFrom(Screen.SETTINGS) }) }
         else -> Section("Balance and fade", action = {
             TextBtn("Reset", enabled = (hk.itemKnown(Syu.HK_ITEM_FADE) && hk.fade != 10) || (hk.itemKnown(Syu.HK_ITEM_BAL) && hk.bal != 10),
                 modifier = Modifier.semantics { contentDescription = "Reset balance and fade" }) { c.centreBalanceFade() } }) {
@@ -191,8 +194,8 @@ fun HkRow(c: Controller, s: UiState, item: Int, label: String, text: String, dir
 }
 
 /**
- * Time alignment (DESIGN.md 10.29.5, 10.32): the listening seat, the distances (only for the driver seat, which uses them);
- * Advanced: the delays the chip reports, with the target. The app turns the chip's surround stage on and off with the seat.
+ * Time alignment (DESIGN.md 10.29.5, 10.32, 10.43): the listening seat, then (only for the driver seat, which uses them) the distances,
+ * each with the delay that the chip reports. The app turns the chip's surround stage on and off with the seat.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -207,37 +210,33 @@ private fun TimeAlignment(c: Controller, s: UiState) {
     Section("Time alignment", footer = when {
         // the cause and a button to the place of the next step (J5, COPY-07, COPY-30); "not read" is not "off" (COPY-10)
         idle -> ({ androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.tight)) {
-            Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, DELAY_NOT_READ) }; Pill("Open Settings") { c.go(Screen.SETTINGS) } } })
+            Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, DELAY_NOT_READ) }; Pill("Open Settings") { c.goFrom(Screen.SETTINGS) } } })
         late -> ({ androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.inset), verticalArrangement = Arrangement.spacedBy(S.tight)) {
             Box(Modifier.align(Alignment.CenterVertically)) { Status(Mark.CAUTION, DELAY_LATE) }; Pill("Send again") { c.resendDelays() } } })
+        // one line while the distances are examples (DATA-10, DATA-41)
+        sp.seatDriver && !sp.distEntered -> ({ FooterText(EXAMPLE_DISTANCES) })
         else -> null
     }) {
         GroupRow("Listening seat") { Seg(listOf("Driver", "Both"), if (sp.seatDriver) 0 else 1, { c.setSeat(it == 0) }, name = "Listening seat") }
-        // the distances set the delays only for the driver seat (audit P7): shown only then; "Example" until the owner changes
-        // one (DATA-10, DATA-41); − off at 30 cm, + off at 300 cm; a tap on the value enters it exactly (J5, COMP-27)
+        // the distances set the delays only for the driver seat (audit P7): shown only then, each with the delay that the chip
+        // reports (audit P2, not the calculation), and the target while they differ (10.43); − off at 30 cm, + off at 300 cm; a tap on the value enters it exactly (J5, COMP-27)
         Reveal(sp.seatDriver) { Rows {
-            StepperRow("Left distance", "${sp.distL}\u00A0cm", sub = if (sp.distEntered) null else "Example", valueWidth = 112.dp,
+            fun delay(ch: Int, target: Int): String { val now = sp.delays[ch]
+                return if (now == null) "Delay not read" else "Delay ${ms(now * 0.08)}" + if (now != target) ", target ${ms(target * 0.08)}" else "" }
+            StepperRow("Left distance", "${sp.distL}\u00A0cm", sub = delay(Syu.CH_FL, l), valueWidth = 112.dp,
                 canDec = sp.distL > 30, canInc = sp.distL < 300, editName = "Enter distance", onEdit = { c.dialog(com.soundstage.dsp.state.Dialog.Number('L', 0)) },
                 onDec = { c.setDistance(true, sp.distL - 5) }, onInc = { c.setDistance(true, sp.distL + 5) })
-            StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = if (sp.distEntered) null else "Example", valueWidth = 112.dp,
+            StepperRow("Right distance", "${sp.distR}\u00A0cm", sub = delay(Syu.CH_FR, r), valueWidth = 112.dp,
                 canDec = sp.distR > 30, canInc = sp.distR < 300, editName = "Enter distance", onEdit = { c.dialog(com.soundstage.dsp.state.Dialog.Number('R', 0)) },
                 onDec = { c.setDistance(false, sp.distR - 5) }, onInc = { c.setDistance(false, sp.distR + 5) })
         } }
-        Advanced("Time alignment", s.advOpen(Adv.TIME), { c.setAdvanced(Adv.TIME, it) }) {
-            // the delays shown are what the chip reports, not the calculation (audit P2); the target shows when they differ
-            @Composable fun delay(label: String, ch: Int, target: Int) {
-                val now = sp.delays[ch]
-                GroupRow(label, sub = if (now != null && now != target) "Target ${ms(target * 0.08)}" else if (now == null) NOT_READ_WHY else null,
-                    value = if (now == null) "Not read" else ms(now * 0.08))
-            }
-            // with the HK amp each head-unit output feeds the whole side (audit P10)
-            delay("Left side delay", Syu.CH_FL, l); delay("Right side delay", Syu.CH_FR, r)
-        }
     }
 }
 
+/** Under the distances while they are examples (10.43). */
+const val EXAMPLE_DISTANCES = "Example distances: set yours."
 const val DELAY_NOT_READ = "Not known if applied: the sound chip is not read yet."
-const val DELAY_LATE = "The sound chip has not confirmed the target delay. Tap Send again."
+const val DELAY_LATE = "The sound chip has not confirmed the delay."
 
 /** The head-unit high-pass (DESIGN.md 10.29.5); with the HK amp one output, else the front and the rear pair. */
 @Composable
@@ -253,9 +252,10 @@ private fun HighPass(c: Controller, s: UiState) {
         lc?.let { "A Low cut band in EQ raises it to ${hz(it.toDouble())}" },
         if (hk && sp.hpfFront > 30) "Also removes the bass below ${hz(sp.hpfFront.toDouble())} from the sub" else null,
         if (!hk && sp.hpfRear > 60) "The rear high-pass removes the bass below ${hz(sp.hpfRear.toDouble())} from the rear pair" else null)
-    Section("High-pass", footer = if (cautions.isEmpty()) null else ({ Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
-        cautions.forEach { Status(Mark.CAUTION, it) }; if (lc != null) Pill("Open EQ") { c.go(Screen.EQ) } } })) {
-        StepperRow(if (hk) "Head-unit output" else "Front pair", if (sp.hpfFront < 0) "Not read" else hz(sp.hpfFront.toDouble()), enabled = sp.hpfFront >= 0,
+    // with the HK amp one row, which names itself: no header over it (10.43)
+    Section(if (hk) null else "High-pass", footer = if (cautions.isEmpty()) null else ({ Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
+        cautions.forEach { Status(Mark.CAUTION, it) }; if (lc != null) Pill("Open EQ") { c.goFrom(Screen.EQ) } } })) {
+        StepperRow(if (hk) "High-pass" else "Front pair", if (sp.hpfFront < 0) "Not read" else hz(sp.hpfFront.toDouble()), enabled = sp.hpfFront >= 0,
             onDec = { c.setHpf(true, down(sp.hpfFront)) }, onInc = { c.setHpf(true, up(sp.hpfFront)) })
         // HK amp: the head-unit rear outputs are not connected; the amp makes every speaker and the sub from the front pair
         if (!hk) StepperRow("Rear pair", if (sp.hpfRear < 0) "Not read" else hz(sp.hpfRear.toDouble()), enabled = sp.hpfRear >= 0,
@@ -268,8 +268,8 @@ private fun HighPass(c: Controller, s: UiState) {
 private fun SubOutput(c: Controller, s: UiState) {
     val sp = s.speakers
     val on = sp.subOn == true
-    // the head unit gives steps, not Hz: shown as steps (audit P20)
-    Section("Sub output", footer = { FooterText("The steps are not yet measured in Hz.") }) {
+    // the head unit gives steps, not Hz: the rows say "step" (audit P20)
+    Section("Sub output") {
         if (sp.subOn == null) GroupRow("Head-unit sub output", sub = NOT_READ_WHY, value = "Not read")
         else SwitchRow("Head-unit sub output", sp.subOn) { c.setSub(on = it) }
         Reveal(on) { Rows {
@@ -282,7 +282,7 @@ private fun SubOutput(c: Controller, s: UiState) {
 
 /**
  * The installed speakers (DESIGN.md 10.29.5, 10.35): one row a place with its model and a chevron (a tap enters the model,
- * DATA-10, TELL-12); one footer while the models are the examples; Advanced: the passive filter. The header does not repeat
+ * DATA-10, TELL-12); one footer while the models are the examples; then the row that opens the passive filter (10.43). The header does not repeat
  * the page title.
  */
 @Composable
@@ -291,7 +291,7 @@ private fun SpeakerModels(c: Controller, s: UiState) {
     Section("Installed speakers", footer = if (examples) ({ FooterText(EXAMPLE_MODELS) }) else null) {
         com.soundstage.dsp.state.SPEAKER_PLACES.forEach { (k, place) -> val m = s.speakerModels[k] ?: ""
             GroupRow(place, value = m, chevron = true, name = "$place: $m. Change the speaker", onClick = { c.dialog(com.soundstage.dsp.state.Dialog.SpeakerModel(k, m)) }) }
-        Advanced("Installed speakers", s.advOpen(Adv.SPEAKERS), { c.setAdvanced(Adv.SPEAKERS, it) }) { PassiveFilterPanel(c, s) }
+        MoreRows("Passive filter", s.advOpen(Adv.SPEAKERS), { c.setAdvanced(Adv.SPEAKERS, it) }) { PassiveFilterPanel(c, s) }
     }
 }
 
@@ -325,7 +325,7 @@ private fun HkWait(c: Controller, s: UiState) {
             if (sec >= Controller.HK_READ_AGAIN_S) Pill("Read again") { c.readHkAgain() } }
     }
 }
-const val HK_NO_ANSWER = "No answer from the HK amp in 15\u00A0s. Check that the car is on. Then tap Read again."
+const val HK_NO_ANSWER = "No answer from the HK amp in 15\u00A0s. Check that the car is on."
 
 /** The car diagram follows the settings (DESIGN.md decision log, 2026-12-06). */
 private fun DrawScope.car(s: UiState, p: Pal) {
@@ -359,7 +359,7 @@ private fun DrawScope.car(s: UiState, p: Pal) {
         if (s.amp == "hk" && hk.known) listOf(14f to 0.9f, 30f to 0.5f, 48f to 0.25f).forEach { (r, a) -> drawCircle(p.text1.copy(alpha = a), r * volK, Offset(ix, iy), style = Stroke(sw)) }
         // the listener: the driver's seat (left for left-hand drive, right for right-hand drive) or the middle for both seats
         drawCircle(p.text1, 5f, Offset(350f, if (!s.speakers.seatDriver) 150f else if (s.driverRight) 108f else 192f))
-        // speakers: size by level (fade, balance, tone), delay rings
+        // speakers: size by level (fade, balance, tone; owner 2026-12-06), delay rings
         // the rings show what the chip reports, as the list does (second review P2-2)
         val dl = s.speakers.delays[Syu.CH_FL] ?: 0; val dr = s.speakers.delays[Syu.CH_FR] ?: 0
         SPK.forEach { sp ->

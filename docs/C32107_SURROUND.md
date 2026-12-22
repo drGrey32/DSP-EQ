@@ -16,7 +16,7 @@ from the chip's **FL/FR pair**. A chip-level "Surround" that writes RL/RR cannot
 
 - No `i2ctransfer` on the unit; toybox `i2cget/i2cdump/i2cset` (`/system/bin`, `/vendor/bin`) only do SMBus 8-bit
   register reads and cannot send the chip's read command. Reads came from Soundstage 0.3.1, Settings > Head unit >
-  Advanced > "Read registers", pulled with `run-as` (the build is debuggable).
+  Diagnostics > "Read registers", pulled with `run-as` (the build is debuggable).
 - Chip read protocol [C, used live]: write `D0 00 HH LL` (readback pointer 0xD000), STOP, read N bytes. This is the
   only bus write made, and it does not touch audio state.
 - Each pass reads 0x0000–0x0BFF twice; registers unsteady between the two are marked and ignored. Seen unsteady in

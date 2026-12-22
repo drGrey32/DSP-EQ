@@ -51,7 +51,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   --h-control:48px;--h-row:48px;--h-row2:64px;--sw-w:52px;--sw-h:32px;--knob:28px;--stp-w:104px;--ic-side:32px;--w-rail:80px;--tile:64px}
 /* ---- colour, Night (unchanged token values, 10.2) */
 .app[data-theme=night]{color-scheme:dark;
-  --bg:oklch(.15 .004 265);--s1:oklch(.215 .008 265 / .92);--s1-solid:oklch(.215 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
+  --bg:oklch(.15 .004 265);--s1:oklch(.225 .008 265 / .92);--s1-solid:oklch(.225 .008 265);--s2:oklch(.27 .009 265);--s3:oklch(.33 .010 265);--sel-fill:oklch(.33 .010 265);--float:oklch(.33 .010 265);--diag-part:oklch(.33 .010 265);--well:oklch(.20 .008 265);--trk:oklch(.40 .010 265);--knob-c:oklch(.96 .003 265);
   --sep:oklch(.96 .004 265 / .10);--edge:oklch(.56 .010 265);--scrim:oklch(.08 .01 265 / .50);--grid:oklch(.27 .010 265);--grid-zero:oklch(.38 .010 265);
   --text-1:oklch(.94 .003 265);--text-2:oklch(.845 .005 265);--text-3:oklch(.765 .006 265);
   --accent:oklch(.70 .15 252);--accent-fill:oklch(.54 .184 256);--on-accent:oklch(.99 .002 265);
@@ -223,7 +223,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .sect{display:flex;flex-direction:column;min-width:0}
 .sh{display:flex;align-items:flex-end;gap:var(--sp-related);min-height:calc(var(--lh-cap) + var(--sp-related));padding:0 var(--sp-group) var(--sp-related);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-2)}
 .sh>h2,.sh>span{flex:1;font-size:inherit;font-weight:inherit}
-.sh>.btn.pl{min-height:44px;margin-block:-12px -8px;padding:0 var(--sp-tight);font-size:var(--fs-cap)}
+.sh>.btn.pl{min-height:44px;margin-block:calc((var(--lh-cap) - 44px)/2);padding:0 var(--sp-tight);font-size:var(--fs-cap)}
 .grp{display:flex;flex-direction:column;border-radius:var(--r-3);background:var(--s1);min-width:0}
 .sheet .grp{background:var(--s2)}
 .app[data-theme=day] .sheet{background:var(--bg)}
@@ -401,9 +401,11 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .node.sel .dot{width:40px;height:40px;font-size:var(--fs-body);box-shadow:0 0 0 3px var(--well),0 0 0 6px var(--text-1)}
 .node.off .dot,.node[disabled] .dot{background:var(--bco);color:var(--text-1)}
 .node .nbadge{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:20px;height:20px;fill:var(--well);stroke:var(--caution);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-1);padding:0 var(--sp-tight)}
+.dl{position:absolute;right:8px;transform:translateY(-50%);font-size:var(--fs-cap);font-weight:var(--fw-medium);color:var(--text-1);background:var(--well);border-radius:var(--r-field);padding:0 var(--sp-tight)}
 .dl.sec{color:var(--text-2);font-weight:var(--fw-normal)}
 /* the road-noise label sits under the +12 dB line, where the curves seldom go; a short dashed sample ties it to its line */
+/* the passive filter (10.43): its labels stand in a gutter at the right, no label covers a line */
+.pfwell>.dl{left:calc(100% + var(--sp-related));right:auto;background:transparent;padding:0;white-space:nowrap}
 .dl.road{left:8px;right:auto;transform:none;display:inline-flex;align-items:center;gap:var(--sp-related)}
 .dl.road .rkey{width:24px;height:8px;flex-shrink:0}
 .lg{display:inline-flex;align-items:center;gap:var(--sp-related);font-size:var(--fs-cap);color:var(--text-2)}
@@ -413,14 +415,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .live i{display:block;width:8px;height:8px;border-radius:50%;background:var(--text-1)}
 .bchip{display:flex;align-items:center;gap:var(--sp-related);min-height:var(--h-control);padding:0 var(--sp-control-inset);border:0;border-radius:var(--r-3);background:var(--s2);font-size:var(--fs-body);color:var(--text-1);white-space:nowrap;overflow:hidden}
 .bchip .cd{width:calc(24px*var(--fsk));height:calc(24px*var(--fsk));border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-cap);font-weight:var(--fw-strong);color:var(--on-band);background:var(--bc)}
-.bchip .gv{margin-left:auto;color:var(--text-2)}
 .bchip.sel{background:var(--sel-fill);box-shadow:inset 0 0 0 2px var(--accent)}
 .bchip.off{color:var(--text-3)}
-.bchip.off .cd{background:var(--bco);color:var(--text-1)}
+.bchip.off .cd{background:transparent;box-shadow:inset 0 0 0 2px var(--bco);color:var(--text-1)}
 .bchip.add{background:transparent;box-shadow:inset 0 0 0 1px var(--edge);color:var(--accent);justify-content:center;font-weight:var(--fw-medium)}
 .bchip.add .ic{width:20px;height:20px}
-.bchip:has(.cw){position:relative}
-.bchip .cw{position:absolute;right:6px;bottom:2px;width:14px;height:14px;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
+.bchip .cw{flex-shrink:0;margin-inline:auto calc(-1*var(--sp-tight));width:16px;height:16px;fill:none;stroke:var(--caution);stroke-width:2;stroke-linejoin:round}
 /* value tile: the label and the large value (a button: the number entry) and the stepper capsule beside it */
 .vt{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0;min-height:calc(var(--h-control) + var(--sp-related));padding:var(--sp-tight) var(--sp-related) var(--sp-tight) var(--sp-group);border-radius:var(--r-3);background:var(--s1)}
 .vt .vc{flex:1;min-width:0;min-height:var(--h-control);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 var(--sp-tight);margin-left:calc(0px - var(--sp-tight));border:0;border-radius:var(--r-1);background:transparent;color:inherit;font:inherit;line-height:var(--lh-value)}
@@ -432,10 +432,14 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 /* ======== meter, steps, positions, pins (Auto-tune, Speakers) ======== */
 .bar{position:relative;height:20px;border-radius:var(--r-1);background:var(--s3);overflow:hidden}
 .bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-1);background:var(--text-2);z-index:1}
-.bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--trk)}
+.bar.bullet{background:var(--s2)}
+.bar.bullet .zone{position:absolute;top:0;bottom:0;background:var(--s3);box-shadow:inset 2px 0 0 var(--text-3),inset -2px 0 0 var(--text-3)}
 .bar.bullet .fill{top:7px;bottom:7px}
 .meter{display:flex;align-items:center;gap:var(--sp-group)}
 .meter .bar{flex:1}
+.meter:has(.mcol){align-items:flex-start}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-tight)}
+.mcol .bar{flex:none}
 .meter .num{min-width:64px;font-size:var(--fs-head);font-weight:var(--fw-strong);text-align:right}
 .marks{position:relative;height:20px;font-size:var(--fs-cap);color:var(--text-3)}
 .marks span{position:absolute;top:0;transform:translateX(-50%)}
@@ -498,7 +502,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .ax.y.yu{transform:translateY(-150%)}
 /* from font size 1.3 the page scrolls and the plot keeps 300 dp (A11Y-13) */
 .tscroll .gcard{flex:0 0 auto;height:calc(var(--ptop) + 300px + var(--pbot) + 2px)}
-.tscroll .brow{flex-wrap:wrap}
+.tscroll .brow,.tscroll .vrow{flex-wrap:wrap}
+.tscroll .vrow>.tiles{flex:1 1 100%}
 .tscroll .chipw{flex:1 1 100%}
 .tscroll .tiles{grid-template-columns:minmax(0,1fr)}
 /* from font size 1.5 the toolbar has 2 rows: the title, then the section's controls at the right (LAYOUT-06) */
@@ -508,18 +513,24 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .fsh .twell>.ax.x.minor{display:none}
 /* the bands area: one hairline, then the chips and the band's switches; then the 3 value tiles */
 .bcard{flex-shrink:0;display:flex;flex-direction:column;gap:var(--sp-related);padding-top:var(--sp-control-inset);border-top:1px solid var(--sep);
-  --chipw:calc(2*var(--sp-control-inset) + 24px*var(--fsk) + 2*var(--sp-related) + 6.1*var(--fs-body))}
+  --chipw:calc(2*var(--sp-control-inset) + 24px*var(--fsk) + var(--sp-related) + 3.4*var(--fs-body) + 16px)}
 .brow{display:flex;align-items:center;gap:var(--sp-group);min-width:0}
+/* the value row (10.43): the filter type, the 3 value tiles, Fine */
+.vrow{display:flex;align-items:center;gap:var(--sp-control-inset);min-width:0}
+.vrow>.tiles{flex:1 1 0;min-width:0}
 .chipw{flex:1 1 0;min-width:0}
 .chips{display:flex;flex-wrap:nowrap;gap:var(--sp-related);overflow-x:auto;overflow-y:hidden;height:calc(var(--h-control) + 2*var(--sp-tight));padding:var(--sp-tight);margin:calc(0px - var(--sp-tight))}
 /* whole chips only (10.28): the row is as wide as the chips that fit */
 @supports (width:round(down,100px,7px)){.chips{width:calc(round(down,100% + var(--sp-related),var(--chipw) + var(--sp-related)) - var(--sp-related) + 2*var(--sp-tight))}}
+/* a larger font size takes the inset and the gap of a chip down one step, so 6 chips fit (10.43) */
+.main.tvhead .bcard{--chipw:calc(2*var(--sp-related) + 24px*var(--fsk) + var(--sp-tight) + 2.9*var(--fs-body) + 20px)}
+.main.tvhead .chips>.bchip{padding:0 var(--sp-related);gap:var(--sp-tight)}
 .chips>.bchip{flex:0 0 var(--chipw);width:var(--chipw);min-height:0;height:var(--h-control)}
 .bsw{margin-left:var(--sp-related);display:inline-flex;align-items:center;gap:var(--sp-control-inset);white-space:nowrap;color:var(--text-1);font-size:var(--fs-body)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-control-inset)}
 .tvhead .vt .vnum{font-size:var(--fs-head);letter-spacing:calc(var(--tr-head) + var(--tr-add))}
 .tvhead .vt .u{font-size:var(--fs-cap)}
-.main.stale .vnum,.main.stale .lv,.main.stale .big,.main.stale .bchip .med,.main.stale .bchip .gv{color:var(--text-3)}
+.main.stale .vnum,.main.stale .lv,.main.stale .big,.main.stale .bchip .med{color:var(--text-3)}
 .abline{display:flex;align-items:center;gap:var(--sp-group);min-height:var(--h-control)}
 .abline>.t-head{flex:1;font-weight:var(--fw-strong)}
 
@@ -561,7 +572,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .img{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;display:flex;align-items:center;justify-content:center}
 .img i{display:block;width:16px;height:16px;border-radius:50%;background:var(--accent-fill);box-shadow:0 0 0 3px var(--well)}
 .pininfo{position:absolute;left:var(--sp-related);right:var(--sp-related);bottom:var(--sp-related);padding:var(--sp-related) var(--sp-control-inset);border-radius:var(--r-1);background:var(--float);font-size:var(--fs-cap);color:var(--text-1);box-shadow:0 0 0 1px var(--dlg-ring)}
-.pfwell{height:calc(120px*var(--fsk));margin:0 0 calc(28px*var(--fsk)) calc(56px*var(--fsk));width:auto;container-type:inline-size;font-size:var(--fs-cap)}
+.pfwell{height:calc(120px*var(--fsk));margin:0 calc(96px*var(--fsk)) calc(28px*var(--fsk)) calc(56px*var(--fsk));width:auto;container-type:inline-size;font-size:var(--fs-cap)}
 @container (width < 30em){.ax.minor{display:none}}
 .sheet .gcard .well{container-type:inline-size}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(160px*var(--fsk)),1fr));gap:var(--sp-related) var(--sp-group)}

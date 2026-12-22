@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * DESIGN.md 10.29, revision 12 "Glass" (owner 2026-12-16): the 5 sections in their order, no Basic/Full, Advanced rows that
+ * DESIGN.md 10.29, revision 12 "Glass" (owner 2026-12-16): the 5 sections in their order, no Basic/Full, rows that
  * open in place, the sheets, the car drawing with its front at the top, each control in exactly one section and the words
  * that went. Through the real controller at the head unit's app area.
  */
@@ -55,7 +55,7 @@ class GlassTest {
     private val s get() = c.state.value
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
     }
     private val presets = listOf(Preset("stock", "Head-unit equalizer", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) +
         PresetStore.defaults()
@@ -72,7 +72,7 @@ class GlassTest {
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun named(d: String) = rule.onAllNodes(hasContentDescription(d, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
     private fun tapDesc(d: String) { rule.onAllNodes(hasContentDescription(d, substring = true))[0].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle() }
-    private val allAdvanced = setOf(Adv.VOLUME, Adv.LOUDNESS, Adv.ROAD, Adv.MEDIA, Adv.TIME, Adv.SPEAKERS, Adv.HEAD_UNIT)
+    private val allAdvanced = setOf(Adv.SPEAKERS, Adv.HEAD_UNIT)
 
     // ---------- sections (10.29.2)
 
@@ -97,18 +97,48 @@ class GlassTest {
         listOf("\"Basic\"", "\"Full\"", "Show in Full view", "Basic hides").forEach { assertFalse(it, ui.contains(it)) }
     }
 
-    // ---------- Advanced (10.29.4)
+    // ---------- the rows that open more rows (10.43)
 
-    @Test fun `owner Advanced rows open in place, the rows above stay, and the state is kept`() {
-        start { it.copy(screen = Screen.SOUND) }
-        assertFalse(shows("Android media stream"))
-        val check = named("Volume check:")[0].boundsInRoot
-        tapDesc("Volume, advanced")
-        assertTrue("open in place", shows("Android media stream") && shows("Head-unit volume"))
-        assertEquals("the rows above do not move", check, named("Volume check:")[0].boundsInRoot)
-        assertTrue("Expanded", named("Volume, advanced")[0].config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription] == "Expanded")
-        assertTrue("kept", Controller(ApplicationProvider.getApplicationContext()).state.value.advOpen(Adv.VOLUME))
-        tapDesc("Volume, advanced"); assertFalse("closed again", shows("Android media stream"))
+    @Test fun `owner a row that opens more rows says what is in them, opens in place, and keeps its state`() {
+        start { it.copy(screen = Screen.SPEAKERS) }
+        assertFalse(shows("Capacitor"))
+        val sub = rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        tapDesc("Passive filter")
+        assertTrue("open in place", shows("Capacitor"))
+        assertEquals("the rows above do not move", sub, rule.onAllNodesWithText("Sub", useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot)
+        assertTrue("Expanded", named("Passive filter")[0].config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription] == "Expanded")
+        assertTrue("kept", Controller(ApplicationProvider.getApplicationContext()).state.value.advOpen(Adv.SPEAKERS))
+        tapDesc("Passive filter"); assertFalse("closed again", shows("Capacitor"))
+        val ui = File("src/main/java/com/soundstage/dsp/ui").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        assertFalse("no row is named Advanced", ui.contains("\"Advanced\""))
+    }
+
+    /** Owner 2026-12-22: "I don't want to be clicking or scrolling too much to find something" (DESIGN.md 10.43). */
+    @Test fun `owner Sound, Speakers and Settings show every control with no scroll at font size 1_25`() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.25f)
+        start { it.copy(amp = "hk", advanced = emptySet(), fx = KNOWN_FX.copy(p2bOn = false, roadOn = true, speedVol = 0), speakers = KNOWN_SPEAKERS.copy(seatDriver = true)) }
+        val h = 640f * rule.density.density
+        mapOf(Screen.SOUND to listOf("Bass enhance", "Limiter"), Screen.SPEAKERS to listOf("High-pass", "Passive filter"), Screen.SETTINGS to listOf("Diagnostics", "Text spacing")).forEach { (sc, last) ->
+            c.go(sc); rule.waitForIdle()
+            last.forEach { l -> val n = rule.onAllNodesWithText(l, useUnmergedTree = true).fetchSemanticsNodes().last()
+                assertTrue("${sc.title}: $l in view (${n.boundsInRoot.bottom} of $h)", n.boundsInRoot.height > 0 && n.boundsInRoot.bottom <= h - 16 * rule.density.density) } }
+    }
+
+    @Test fun `NAV-29 Back returns to the section that the owner left`() {
+        start { it.copy(screen = Screen.SPEAKERS) }
+        c.goFrom(Screen.SETTINGS); assertEquals(Screen.SETTINGS, s.screen); c.back(); assertEquals(Screen.SPEAKERS, s.screen)
+        c.back(); assertEquals("then EQ", Screen.EQ, s.screen)
+        c.go(Screen.SETTINGS); c.openSheet(Sheet.SYSTEM_CHECK); c.openSheet(Sheet.VOLUME_CHECK); assertEquals(Screen.SOUND, s.screen)
+        c.closeSheet(); assertEquals("Close returns to the section of the first sheet", Screen.SETTINGS, s.screen)
+        // a sheet opened in the section that a row opened: Close stays there, Back then returns
+        c.go(Screen.SPEAKERS); c.goFrom(Screen.SETTINGS); c.openSheet(Sheet.SYSTEM_CHECK); c.closeSheet(); assertEquals(Screen.SETTINGS, s.screen)
+        c.back(); assertEquals(Screen.SPEAKERS, s.screen)
+    }
+
+    @Test fun `LAYOUT-05 a menu is as wide as its longest item, not wider`() {
+        start(); tapDesc("Filter type of band")
+        val w = rule.onAllNodesWithText("High shelf", useUnmergedTree = true).fetchSemanticsNodes().last().root!!.semanticsOwner.unmergedRootSemanticsNode.boundsInRoot.width / rule.density.density
+        assertTrue("menu $w dp", w <= 280f)
     }
 
     @Test fun `owner dependent rows show only while their switch is on`() {
@@ -180,9 +210,9 @@ class GlassTest {
         assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Version $v")).fetchSemanticsNodes().isNotEmpty())
     }
 
-    @Test fun `DATA-59 Settings, About shows the app's version`() {
+    @Test fun `owner the version is in one place, the sidebar`() {
         start { it.copy(screen = Screen.SETTINGS) }
-        assertTrue(shows("About")); assertTrue(shows("Version")); assertTrue(shows(com.soundstage.dsp.BuildConfig.VERSION_NAME))
+        assertFalse(shows("About")); assertEquals(1, rule.onAllNodes(hasContentDescription("Version ${com.soundstage.dsp.BuildConfig.VERSION_NAME}")).fetchSemanticsNodes().size)
     }
 
     @Test fun `owner no Live and no Hold on the EQ graph`() {
@@ -232,15 +262,15 @@ class GlassTest {
     @Test fun `owner each control is in exactly one section`() {
         start { it.copy(advanced = allAdvanced, amp = "hk") }
         val controls = listOf("Compare A, B or bypass", "Spectrum:", "Fine steps", "Filter type of band", "Auto-tune", "Save preset",
-            "Export all presets", "Amp volume up", "Volume offset", "Volume check:", "Android media stream", "Bass up", "Mid up", "Treble up", "=Loudness",
-            "Loudness amount", "Flat at head-unit volume up", "Bass enhance", "Road-noise compensation", "Stock speed volume up", "Night compressor", "Limiter",
-            "Media gain correction", "Fade up", "Balance up", "Listening seat", "Head-unit output up", "Left side delay", "Capacitor up",
+            "Export all presets", "Amp volume up", "Volume offset up", "Volume check:", "Bass up", "Mid up", "Treble up", "=Loudness",
+            "Loudness amount", "Flat at head-unit volume up", "Bass enhance", "=Road noise", "Stock speed volume up", "Night compressor", "Limiter",
+            "Media gain correction", "Fade up", "Balance up", "Listening seat", "High-pass up", "Capacitor up",
             "Amplifier:", "Car protocol", "Exact filters", "Read again", "System check:", "Appearance", "Driver side", "=Motion", "Cabin light", "Contrast",
             "Text spacing", "Notifications", "Reset tone", "Reset balance and fade", "Reset display settings")
         fun found(n: String): Boolean = if (n.startsWith("=")) rule.onAllNodes(hasContentDescription(n.drop(1)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             else named(n).isNotEmpty() || rule.onAllNodesWithText(n, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         val where = controls.associateWith { ArrayList<Screen>() }
-        Screen.entries.forEach { sc -> c.go(sc); set { it.copy(advanced = allAdvanced, fx = KNOWN_FX.copy(loudMode = "app", p2bOn = true, roadOn = true)) }
+        Screen.entries.forEach { sc -> c.go(sc); set { it.copy(advanced = allAdvanced, exact = false, fx = KNOWN_FX.copy(loudMode = "app", p2bOn = true, roadOn = true, speedVol = 2)) }
             controls.forEach { n -> if (found(n)) where.getValue(n) += sc } }
         val wrong = where.filterValues { it.size != 1 }
         assertTrue("each control in exactly one section: $wrong", wrong.isEmpty())

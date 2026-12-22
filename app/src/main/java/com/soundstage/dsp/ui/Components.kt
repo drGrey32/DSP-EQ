@@ -114,6 +114,8 @@ object Ic {
     val plus = icon("plus", "M12 5v14M5 12h14")
     val minus = icon("minus", "M5 12h14")
     // the body's bottom corners round at 2 px (ICON-02)
+    /** Undo of a band edit (the design's toolbar icon, 10.43). */
+    val undo = icon("undo", "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
     val trash = icon("trash", "M5 7h14M10 7V4.5h4V7", "M7 7L7.85 18Q8 20 10 20H14Q16 20 16.15 18L17 7")
     val chevron = icon("chevron", "M10 7l5 5-5 5")
     /** Back on a page pushed inside a sheet (DESIGN.md 10.30). */
@@ -144,8 +146,9 @@ object Ic {
      * box. Use them only at [SIDE_ICON].
      */
     object Side { private const val w = 1.3125f
-        val eq = icon("side-eq", *pTune, stroke = w); val presets = icon("side-presets", *pPresets, stroke = w)
-        val sound = icon("side-sound", *pFx, stroke = w); val speaker = icon("side-speaker", *pSpeaker, stroke = w)
+        // EQ: equalizer sliders; Sound: a loudspeaker with waves, as the design (ICON-12, 10.43)
+        val eq = icon("side-eq", *pFx, stroke = w); val presets = icon("side-presets", *pPresets, stroke = w)
+        val sound = icon("side-sound", "M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10", stroke = w); val speaker = icon("side-speaker", *pSpeaker, stroke = w)
         val settings = icon("side-settings", *pGear, stroke = w) }
 }
 /** The sidebar icon size (DESIGN.md 10.29.11, 10.35; the owner's size between 24 and 40, ICON-06 deviation). */
@@ -327,6 +330,12 @@ fun Modifier.focusRing(radius: Dp = Rad.r1): Modifier = this.composed {
 }
 
 // ---------- buttons
+/** True on a ground with the control fill (`--s2`): a section inside a sheet, a dialog. */
+val LocalOnControl = androidx.compose.runtime.staticCompositionLocalOf { false }
+/** The fill of a control: `--s2`, or one step up on a ground that has that fill (COMP-43, 10.43). */
+@Composable
+fun onControlFill(): Color = LocalPal.current.let { if (LocalOnControl.current) it.selFill else it.control }
+
 /**
  * A capsule button (DESIGN.md 10.29.4), 48 dp. [primary]: `--accent-fill`, `--on-accent`, weight 700, at most one per view.
  * Secondary: `--s2` fill, `--text-1`. [destructive]: `--s2` fill, `--danger` text. [plain]: `--accent` text, no fill. Pressed:
@@ -345,7 +354,9 @@ fun Pill(label: String, primary: Boolean = false, enabled: Boolean = true, modif
     val p = LocalPal.current
     val on = live(enabled)
     Box(modifier.heightIn(min = S.h48).defaultMinSize(minWidth = if (plain) S.h48 else 120.dp).focusRing(S.h48 / 2).clip(Capsule)
-        .background(when { plain -> Color.Transparent; primary && on -> p.accentFill; else -> p.control })
+        // on a ground that has the control fill itself (a sheet's section, a dialog), one fill step up: the button keeps its shape
+        // (COMP-43, 10.43)
+        .background(when { plain -> Color.Transparent; primary && on -> p.accentFill; else -> onControlFill() })
         .semantics { if (!on) disabled() }
         .tap(on, primary = primary && on, ground = if (plain) Ground.PAGE else Ground.CONTROL, scale = true, onClick = onClick)
         .padding(horizontal = if (plain) S.inset else S.section, vertical = S.tight), contentAlignment = Alignment.Center) {
@@ -546,7 +557,9 @@ fun Status(mark: Mark, text: String, oneLine: Boolean = false, label: Boolean = 
         Mark.WAIT -> Ic.wait to p.text1; Mark.NONE -> Ic.ring to p.muted
     }
     val st = when { instruction -> if (oneLine) T.labelMedium else T.bodyMedium; oneLine || tight -> T.capMedium; else -> T.capCopyMedium }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+    // a caution or a danger that comes is said at once (STATE-28)
+    val say = if (mark == Mark.CAUTION || mark == Mark.DANGER) Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite } else Modifier
+    Row(say, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
         Icon(ic, tint, 20.dp)                                   // icons only at 20 and 24 dp (ICON-06)
         Txt(if (label) text else sentence(text), st.numIn(text), color = if (mark == Mark.NONE) p.muted else p.text1, maxLines = if (oneLine) 1 else Int.MAX_VALUE)
     }
@@ -713,22 +726,24 @@ fun Hairline(vertical: Boolean = false) {
 
 /** A choice row (iOS): the label, and a check in the accent at the right of the chosen item; the whole row is the target. */
 @Composable
-fun RadioRow(label: String, checked: Boolean, @Suppress("UNUSED_PARAMETER") first: Boolean, enabled: Boolean = true, sub: String? = null, onClick: () -> Unit) {
+fun RadioRow(label: String, checked: Boolean, @Suppress("UNUSED_PARAMETER") first: Boolean, enabled: Boolean = true, sub: String? = null,
+             /** The sub line is a caution: it has its triangle (COL-24). */
+             subCaution: Boolean = false, onClick: () -> Unit) {
     val p = LocalPal.current
     @Suppress("NAME_SHADOWING") val enabled = live(enabled)
     Row(Modifier.fillMaxWidth().heightIn(min = if (sub != null) S.rowTwo else S.rowOne).focusRingInside(Rad.r1).semantics(mergeDescendants = true) { selected = checked; role = Role.RadioButton; if (!enabled) disabled() }
         .tap(enabled, Role.RadioButton, ground = Ground.LAYER, onClick = onClick).padding(horizontal = S.group, vertical = S.tight), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(S.inset)) {
         // a sub line under the name: the result of a real check (TELL-67), e.g. "Connected"
-        Column(Modifier.weight(1f)) { Txt(label, T.label, if (enabled) p.text1 else p.muted); if (sub != null) Txt(sub, T.cap, p.text2) }
+        Column(Modifier.weight(1f)) { Txt(label, T.label, if (enabled) p.text1 else p.muted); if (sub != null) { if (subCaution) Status(Mark.CAUTION, sub, label = true) else Txt(sub, T.cap, p.text2) } }
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (checked) Icon(Ic.check, p.accent, 20.dp) }
     }
 }
 
 /** A group of choice rows in one section under its header; the group is named by the header (COMP-30); [lead] under the box. */
 @Composable
-fun RadioGroup(title: String, lead: String? = null, content: @Composable () -> Unit) {
-    Section(title, footer = lead?.let { l -> { FooterText(l) } }) {
+fun RadioGroup(title: String, lead: String? = null, header: Boolean = true, content: @Composable () -> Unit) {
+    Section(if (header) title else null, footer = lead?.let { l -> { FooterText(l) } }) {
         Rows(Modifier.fillMaxWidth().semantics { contentDescription = title }.selectableGroup()) { content() }
     }
 }
@@ -753,33 +768,14 @@ fun Bordered(selected: Boolean, modifier: Modifier = Modifier, fill: Boolean? = 
 }
 
 /**
- * A band chip (COMP-43, COMP-32): a 1 px [Pal.edge] border at radius 12 (r1: the radius set has no 8; recorded in DESIGN.md),
- * no fill at rest; the selected chip only has the fill and the 4 dp accent bar. The focus ring 2 dp outside (A11Y-03).
+ * A band chip (the gallery's, TELL-82): a filled capsule; the selected one has the selected fill and a 2 px accent ring inside
+ * its edge. The focus ring is 2 dp outside (A11Y-03).
  */
 @Composable
 fun Chip(selected: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val p = LocalPal.current; val sh = RoundedCornerShape(Rad.r1)
-    Box(Modifier.focusRing(Rad.r1).then(modifier).clip(sh).background(if (selected) p.selFill else Color.Transparent).border(1.dp, if (selected) p.text2 else p.edge, sh)
-        .then(if (selected) Modifier.drawWithContent { drawContent(); drawRect(p.accent, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) } else Modifier)) { content() }
-}
-
-/**
- * The add item at the end of a chip list (design .bchip.add): the band chip's shape with a dashed 1 px edge, a "+" and the
- * label in text 2, no fill (COMP-43). Off: the label in the muted step; the line under the list says why (COMP-06).
- */
-@Composable
-fun AddChip(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, offReason: String? = null, onClick: () -> Unit) {
-    val p = LocalPal.current; val sh = RoundedCornerShape(Rad.r1)
-    val on = live(enabled)
-    val fg = if (on) p.text2 else p.muted
-    Box(Modifier.focusRing(Rad.r1).then(modifier).clip(sh)
-        .drawBehind { val w = 1.dp.toPx(); drawRoundRect(p.edge, androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
-            CornerRadius(Rad.r1.toPx() - w / 2), style = Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))) }
-        .semantics(mergeDescendants = true) { contentDescription = if (!on && offReason != null) "$label: $offReason" else label; if (!on) disabled() }
-        .tap(on, ground = Ground.PAGE, onClick = onClick).padding(horizontal = S.inset), contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-            Icon(Ic.plus, fg, 20.dp); Txt(label, T.body.trim(), fg, maxLines = 1) }
-    }
+    val p = LocalPal.current
+    Box(Modifier.focusRing(S.h48 / 2).then(modifier).clip(Capsule).background(if (selected) p.selFill else p.control)
+        .then(if (selected) Modifier.border(2.dp, p.accent, Capsule) else Modifier)) { content() }
 }
 
 /**

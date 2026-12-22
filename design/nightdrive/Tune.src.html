@@ -92,30 +92,33 @@
 
     <section class="card bcard" aria-label="Bands">
       <sc-if value="{{abOther}}" hint-placeholder-val="{{false}}">
-        <div class="abline"><span class="t-head">{{abText}}</span><button class="btn" onClick="{{backToA}}">Back to A</button></div>
+        <div class="abline"><span class="t-head">{{abText}}</span></div>
       </sc-if>
-      <!-- 10.29.5: row 1 the band chips (one row that scrolls sideways, whole chips only) and the selected band's switches, type and Delete;
-           row 2 its 3 value tiles. No count line and no units line: the tiles and the axes carry the units -->
+      <!-- 10.43: row 1 which band: the chips (number and frequency; one row that scrolls sideways, whole chips only), Add band, Band on
+           and Delete, always in the same place; row 2 its values: the filter type, the 3 value tiles and Fine. The gain is on the graph and
+           in the Gain tile, not on the chip -->
       <sc-if value="{{abA}}" hint-placeholder-val="{{true}}">
       <div class="brow">
         <div class="chipw"><div class="chips" role="group" aria-label="Bands, from low to high frequency" onScroll="{{chipScroll}}">
         <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4">
-          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}" aria-pressed="{{n.selS}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><span class="med">{{n.freq}}</span><span class="gv">{{n.gain}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></sc-if></button>
+          <button class="{{n.bcls}}" onClick="{{n.pick}}" aria-label="{{n.aria}}" aria-pressed="{{n.selS}}"><span class="cd" style="{{n.col}}">{{n.num}}</span><span class="med">{{n.freq}}</span><sc-if value="{{n.warn}}" hint-placeholder-val="{{false}}"><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></sc-if></button>
         </sc-for>
-        <sc-if value="{{addOn}}" hint-placeholder-val="{{true}}"><button class="bchip add" onClick="{{addBand}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button></sc-if>
         </div></div>
+        <button class="ibtn" onClick="{{addBand}}" aria-label="Add band" disabled="{{addDis}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
         <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
           <span class="bsw">Band on<button class="sw" role="switch" aria-checked="{{sel.onS}}" aria-label="{{sel.onAria}}" onClick="{{toggleOn}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span></button></span>
-          <span class="menuw"><button class="pop" onClick="{{typeMenu.go}}" aria-haspopup="menu" aria-expanded="{{typeMenu.exp}}" aria-controls="m-type" aria-label="Filter type: {{typeName}}" onKeyDown="{{typeMenu.btnKey}}" disabled="{{wOff}}">{{typeName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span>
-          <span class="bsw">Fine<button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span></button></span>
           <button class="ibtn" onClick="{{delBand}}" aria-label="{{sel.delAria}}" disabled="{{wOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7L7.86 18.16Q8 20 9.85 20H14.15Q16 20 16.14 18.16L17 7"></path></svg></button>
         </sc-if>
       </div>
       <sc-if value="{{hasBand}}" hint-placeholder-val="{{true}}">
+        <div class="vrow">
+          <span class="menuw"><button class="pop" onClick="{{typeMenu.go}}" aria-haspopup="menu" aria-expanded="{{typeMenu.exp}}" aria-controls="m-type" aria-label="Filter type: {{typeName}}" onKeyDown="{{typeMenu.btnKey}}" disabled="{{wOff}}">{{typeName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span>
         <div class="tiles">
           <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
             <div class="vt"><button class="vc" onClick="{{p.edit}}" aria-label="{{p.valA}}" disabled="{{p.editOff}}"><span class="lab">{{p.label}}</span><span class="vnum">{{p.val}}<span class="u">{{p.unit}}</span></span></button><div class="stp" role="group" aria-label="{{p.label}}"><button onClick="{{p.dec}}" aria-label="{{p.decA}}" disabled="{{p.decOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button onClick="{{p.inc}}" aria-label="{{p.incA}}" disabled="{{p.incOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div>
           </sc-for>
+        </div>
+          <span class="bsw">Fine<button class="sw" role="switch" aria-checked="{{fineS}}" aria-label="Fine steps" onClick="{{toggleFine}}" disabled="{{wOff}}"><span class="trk"><span class="knb"></span></span></button></span>
         </div>
       </sc-if>
       <sc-if value="{{noBand}}" hint-placeholder-val="{{false}}"><div class="brow"><span class="copy grow">No bands.</span><button class="btn" onClick="{{addBand}}" disabled="{{addDis}}">Add band</button></div></sc-if>

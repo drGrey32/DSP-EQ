@@ -240,7 +240,7 @@ class Settings(context: Context) {
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     // what was on screen, kept over a restart (STATE-24)
     var screen: String get() = p.getString("screen", "EQ")!!; set(v) = p.edit().putString("screen", v).apply()
-    /** The sections whose "Advanced" rows are open (DESIGN.md 10.29.4). */
+    /** The rows that are open: the passive filter, the diagnostics (DESIGN.md 10.43). */
     var advanced: Set<String> get() = p.getStringSet("advanced", emptySet())!!.toSet(); set(v) = p.edit().putStringSet("advanced", v.toSet()).apply()
     /**
      * Revision 12 (Glass) has no Basic/Full and no tabs: the old keys go. Every control is available; the less-used ones are

@@ -68,7 +68,7 @@ class ControlsTest {
 
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
         override fun locationAllowed() = located
     }
     /** Android allows location (the Host answer). */
@@ -77,9 +77,6 @@ class ControlsTest {
     private fun check(what: String, ok: Boolean) { if (!ok) fails += what }
     private fun tap(text: String, n: Int = 0) = try { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push \"$text\": ${e.message?.lineSequence()?.first()}"; false }
-    /** Add band is the last chip of the band grid: bring it into view first (a lazy grid composes only what is in view). */
-    private fun showAdd() { val g = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex))
-        for (i in g.fetchSemanticsNodes().indices) if (runCatching { g[i].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(s.editBands.size) } }.isSuccess) break; rule.waitForIdle() }
     private fun tapDesc(d: String) = try { rule.onNodeWithContentDescription(d, substring = true, useUnmergedTree = true).also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle(); true }
         catch (e: Throwable) { fails += "cannot push [$d]: ${e.message?.lineSequence()?.first()}"; false }
     /** A sidebar tile, by its spoken name (icons only, DESIGN.md 10.29.10). */
@@ -106,10 +103,10 @@ class ControlsTest {
         start()
         // ---------- EQ
         val n0 = s.bands.size
-        showAdd(); tapDesc("Add band"); check("Add band adds a band", s.bands.size == n0 + 1)
+        tapDesc("Add band"); check("Add band adds a band", s.bands.size == n0 + 1)
         tapDesc("Delete band"); check("Delete band removes a band", s.bands.size == n0)
-        check("Delete band shows Undo", shows("Undo"))
-        tap("Undo"); check("Undo restores the band", s.bands.size == n0 + 1)
+        check("Delete band has one Undo, in the toolbar", s.undoCount > 0 && s.toast == null)
+        tapDesc("Undo band edit"); check("Undo restores the band", s.bands.size == n0 + 1)
         c.select(0); rule.waitForIdle()
         val g0 = s.bands[0].gain
         tapDesc("More gain"); check("Gain + raises gain", s.bands[0].gain > g0)
@@ -119,8 +116,8 @@ class ControlsTest {
         val q0 = s.bands[0].q
         tapDesc("Narrower"); check("Q + raises", s.bands[0].q > q0)
         tapDesc("Fine steps"); check("Fine switch", s.fine)
-        tapDesc("Band ${s.sel + 1} on"); check("Band on switch turns the band off", !s.editBands[s.sel].on)
-        tapDesc("Band ${s.sel + 1} on")
+        tapDesc("Switch band ${s.sel + 1}"); check("Band on switch turns the band off", !s.editBands[s.sel].on)
+        tapDesc("Switch band ${s.sel + 1}")
         // the filter type is a pop-up button with its menu (DESIGN.md 10.29.4)
         tapDesc("Filter type of band"); tap("Low shelf"); check("Type Low shelf", s.editBands[s.sel].type == BandType.LOW_SHELF)
         tapDesc("Filter type of band"); tap("Bell"); check("Type Bell", s.editBands[s.sel].type == BandType.BELL)
@@ -129,8 +126,8 @@ class ControlsTest {
         tap("Linked"); check("EQ Linked", s.linked)
         tapDesc("Spectrum:"); tap("Off"); check("Spectrum Off", s.spectrum.name == "OFF")
         tapDesc("Spectrum:"); tap("Media"); check("Spectrum Media", s.spectrum.name == "MEDIA")
-        tap("Bypass"); check("Bypass", s.ab == Ab.BYPASS); check("Bypass shows Back to A", shows("Back to A"))
-        tap("Back to A"); check("Back to A", s.ab == Ab.A)
+        tap("Bypass"); check("Bypass", s.ab == Ab.BYPASS); check("Bypass says that the equalizer is off", shows("Equalizer off"))
+        tap("A"); check("A is back", s.ab == Ab.A)
         tap("B"); check("Empty B says so in the toolbar", s.screen == Screen.EQ && s.bHint && shows("B is empty"))
         check("Save shows Save when changed", shows("Save"))
         tap("A")
@@ -138,9 +135,9 @@ class ControlsTest {
         tap("Auto-tune"); check("Auto-tune opens its sheet", s.sheet == com.soundstage.dsp.state.Sheet.AUTO && s.screen == Screen.EQ)
         tap("Head-unit microphone"); check("Head-unit microphone", !s.auto.usbMic)
         // the result of the level check under the choice; with no permission the check has not run (TELL-67)
-        check("Head-unit microphone shows its check result", shows("Not checked: the microphone is not allowed yet"))
+        check("Head-unit microphone shows its check result", shows("Not checked"))
         c.setStateForTest(s.copy(auto = s.auto.copy(intSilent = true))); rule.waitForIdle()
-        check("a silent head-unit microphone shows its caution and the fix", shows(com.soundstage.dsp.state.Msg.MIC_INT_DEAD) && shows("Details"))
+        check("a silent head-unit microphone shows its caution and the fix", shows(com.soundstage.dsp.state.Msg.MIC_INT_DEAD.trimEnd('.')))
         c.setStateForTest(s.copy(auto = s.auto.copy(intSilent = false))); rule.waitForIdle()
         tap("Set the level"); check("Set the level", s.auto.step == 1)
         // the Measure step opens once the level was right (J4, NAV-01); the step's primary is in the sheet's bar
@@ -154,7 +151,7 @@ class ControlsTest {
         tap("Close"); check("Close closes the sheet", s.sheet == null)
         // ---------- Presets
         nav("Presets"); check("Sidebar Presets", s.screen == Screen.PRESETS)
-        tap("Second tune"); tap("Load to B"); check("Load to B", s.bId == "p9"); check("Load to B becomes On B", shows("On B"))
+        tap("Second tune"); tap("Load to B"); check("Load to B", s.bId == "p9"); check("the list says On B", shows("On B"))
         nav("EQ"); tap("B"); check("B with a preset", s.ab == Ab.B); tap("A"); nav("Presets"); tap("Second tune")
         tap("Rename…"); check("Rename opens a dialog", s.dialog != null)
         try { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Renamed tune"); rule.waitForIdle() } catch (e: Throwable) { fails += "rename input: ${e.message?.lineSequence()?.first()}" }
@@ -164,7 +161,7 @@ class ControlsTest {
         tap("Discard changes"); check("Discard and load", s.activeId == "flat")
         tap("Save a copy…"); check("Save a copy opens a dialog", s.dialog != null); tap("Cancel"); check("Cancel closes the dialog", s.dialog == null)
         tap("Share"); check("Share shows the QR dialog", s.dialog != null); tap("Close")
-        tap("Import"); check("Import opens its menu", shows("QR image")); tap("File")
+        tap("Import")
         // ---------- Speakers
         nav("Speakers"); check("Sidebar Speakers", s.screen == Screen.SPEAKERS)
         tap("Driver"); check("Driver seat", s.speakers.seatDriver); check("Driver seat turns the surround stage on", s.speakers.surround == true)
@@ -172,7 +169,7 @@ class ControlsTest {
         val hf = s.speakers.hpfFront; tapDesc("Front pair up"); check("Front high-pass +", s.speakers.hpfFront > hf)
         tapDesc("Head-unit sub output"); check("Sub output switch", s.speakers.subOn == true)
         tapDesc("Level up"); check("Sub level +", s.speakers.subLevel == 1)
-        tapDesc("Installed speakers, advanced"); check("Speakers Advanced opens", s.advOpen(com.soundstage.dsp.state.Adv.SPEAKERS))
+        tapDesc("Passive filter"); check("Passive filter opens", s.advOpen(com.soundstage.dsp.state.Adv.SPEAKERS))
         tap("Front doors", rule.onAllNodesWithText("Front doors", useUnmergedTree = true).fetchSemanticsNodes().size - 1); check("Passive filter speaker", s.pfSel == "door")
         val cap = s.pf["door"]!!.cUf; tapDesc("Capacitor up"); check("Capacitor +", s.pf["door"]!!.cUf == cap + 1)
         // ---------- Sound
@@ -180,14 +177,14 @@ class ControlsTest {
         tap("App"); check("Loudness App", s.fx.loudMode == "app")
         val la = s.fx.loudAmt; tapDesc("Loudness amount up"); check("Loudness amount +", s.fx.loudAmt == la + 10)
         tapDesc("Bass enhance"); check("Bass enhance switch", s.fx.p2bOn == true)
-        tapDesc("Road noise, advanced"); tapDesc("Stock speed volume up"); check("Stock speed volume + (Road noise, Advanced)", s.fx.speedVol == 1)
+        tapDesc("Stock speed volume up"); check("Stock speed volume +", s.fx.speedVol == 1)
         org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
-        tapDesc("Road-noise compensation"); check("Road noise switch", s.fx.roadOn)
+        rule.onAllNodes(hasContentDescription("Road noise") and androidx.compose.ui.test.hasClickAction())[0].performClick(); rule.waitForIdle(); check("Road noise switch", s.fx.roadOn)
         tapDesc("Volume check:"); check("Volume check opens its sheet", s.sheet == com.soundstage.dsp.state.Sheet.VOLUME_CHECK && shows("Run volume check"))
         // the check needs the USB microphone: chosen here, so the warning dialog comes (J7: else the need is said first)
         c.setMic(true); c.refreshMics(); rule.waitForIdle()
         tap("Run volume check"); check("Volume check asks first", s.dialog != null); tap("Cancel"); tap("Close")
-        tapDesc("Media effects, advanced"); tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
+        tapDesc("Night compressor"); check("Night compressor switch", s.fx.compressor)
         // ---------- Settings
         nav("Settings"); check("Sidebar Settings", s.screen == Screen.SETTINGS)
         tapDesc("Amplifier:"); tap("Other"); check("Amplifier choice", s.amp == "ext")
@@ -199,7 +196,7 @@ class ControlsTest {
         tapDesc("Amplifier:"); tap("Harman Kardon"); check("Amplifier HK", s.amp == "hk" && s.linked)
         nav("EQ"); check("No EQ mode with the HK amp", !shows("Front") && !shows("Rear"))
         nav("Speakers"); check("No sub output with the HK amp", !shows("Head-unit sub output"))
-        val hu = s.speakers.hpfFront; tapDesc("Head-unit output up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
+        val hu = s.speakers.hpfFront; tapDesc("High-pass up"); check("Head-unit high-pass +", s.speakers.hpfFront > hu && !shows("Rear pair"))
         val fade = s.hk.fade; tapDesc("Fade up"); check("HK fade + moves to the front (owner 2026-12-16)", s.hk.fade == fade - 1)
         val fade2 = s.hk.fade; tapDesc("Fade down"); check("HK fade − moves to the rear", s.hk.fade == fade2 + 1)
         nav("Sound"); val vol = s.hk.vol; tapDesc("Amp volume down"); check("HK volume − (Sound, Volume)", s.hk.vol == vol - 1)
@@ -325,11 +322,11 @@ class ControlsTest {
 
     /** Audit P2: the delay shows the chip's value, and the target when it differs. */
     @Test fun delayTarget() {
-        start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, advanced = setOf(com.soundstage.dsp.state.Adv.TIME), speakers = KNOWN_SPEAKERS.copy(seatDriver = true, delays = mapOf(com.soundstage.dsp.ipc.Syu.CH_FL to 0, com.soundstage.dsp.ipc.Syu.CH_FR to 0))))
+        start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, speakers = KNOWN_SPEAKERS.copy(seatDriver = true, delays = mapOf(com.soundstage.dsp.ipc.Syu.CH_FL to 0, com.soundstage.dsp.ipc.Syu.CH_FR to 0))))
         rule.waitForIdle()
-        assertTrue("target shown", shows("Target"))
-        c.setStateForTest(s.copy(speakers = KNOWN_SPEAKERS.copy(delays = emptyMap()))); rule.waitForIdle()
-        assertTrue("Not read without a readback", shows("Not read"))
+        assertTrue("target shown", shows(", target "))
+        c.setStateForTest(s.copy(speakers = KNOWN_SPEAKERS.copy(seatDriver = true, delays = emptyMap()))); rule.waitForIdle()
+        assertTrue("Not read without a readback", shows("Delay not read"))
     }
 
     /** Audit P13: "Applied" only after the head unit echoes the offset. */
@@ -361,12 +358,12 @@ class ControlsTest {
     @Test fun `DATA-07 a lost link turns the chip controls off`() {
         start(); c.setStateForTest(s.copy(screen = Screen.SPEAKERS, linkLost = true, linkLostAt = System.currentTimeMillis())); rule.waitForIdle()
         assertTrue("says so", shows("Link lost"))
-        val hu = s.speakers.hpfFront; tap("High-pass"); tapDesc("Head-unit output up")
+        val hu = s.speakers.hpfFront; tapDesc("High-pass up")
         assertTrue("no change", s.speakers.hpfFront == hu)
     }
 
     @Test fun `A11Y-26 Undo has no timer and a deleted preset can come back`() {
-        start(); c.deleteBand(0); rule.waitForIdle(); Thread.sleep(1500)
+        start(); c.resetTone(); c.resetDisplay(); rule.waitForIdle(); Thread.sleep(1500)
         assertTrue("Undo still there", s.toast?.undo != null && shows("Undo"))
         tapDesc("Close"); assertTrue("closed", s.toast == null)
         c.delete("p9"); rule.waitForIdle()
@@ -534,10 +531,10 @@ class ControlsTest {
         assertTrue("shown at the end of the run", shows("6 of 8 pass, 2 need attention") && shows("Next: look at check 7"))
     }
 
-    @Test fun `STATE-24 the section, its open Advanced rows and the selected band come back after a restart`() {
-        start(); c.go(Screen.SPEAKERS); c.setAdvanced(com.soundstage.dsp.state.Adv.TIME, true); c.select(3)
+    @Test fun `STATE-24 the section, its open rows and the selected band come back after a restart`() {
+        start(); c.go(Screen.SPEAKERS); c.setAdvanced(com.soundstage.dsp.state.Adv.SPEAKERS, true); c.select(3)
         val c2 = Controller(ApplicationProvider.getApplicationContext())
-        assertTrue("section and Advanced", c2.state.value.screen == Screen.SPEAKERS && c2.state.value.advOpen(com.soundstage.dsp.state.Adv.TIME))
+        assertTrue("section and open rows", c2.state.value.screen == Screen.SPEAKERS && c2.state.value.advOpen(com.soundstage.dsp.state.Adv.SPEAKERS))
         c2.setStateForTest(c2.state.value.copy(presets = s.presets)); c2.enterReadyForTest("rec3")
         assertTrue("selected band", c2.state.value.sel == 3)
     }

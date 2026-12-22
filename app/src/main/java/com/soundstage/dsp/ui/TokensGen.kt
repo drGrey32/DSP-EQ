@@ -5,7 +5,7 @@ package com.soundstage.dsp.ui
 internal object Tok {
     object Night {
         const val bg: Long = 0xFF0A0B0CL
-        const val s1: Long = 0xEB18191DL
+        const val s1: Long = 0xEB1A1C1FL
         const val s2: Long = 0xFF24272BL
         const val s3: Long = 0xFF33353AL
         const val selFill: Long = 0xFF33353AL

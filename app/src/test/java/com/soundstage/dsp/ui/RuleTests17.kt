@@ -74,7 +74,7 @@ class RuleTests17 {
     private var notified = 0
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
         override fun openNotificationSettings() { notified++ }
     }
     private val presets = listOf(Preset("stock", "Head-unit equalizer", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) +
@@ -98,9 +98,6 @@ class RuleTests17 {
     private fun nodes(m: SemanticsMatcher, merged: Boolean = false) = rule.onAllNodes(m, useUnmergedTree = !merged).fetchSemanticsNodes()
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun textNodes(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
-    /** Add band is the last chip of the band grid: bring it into view first (a lazy grid composes only what is in view). */
-    private fun showAdd() { val g = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex))
-        for (i in g.fetchSemanticsNodes().indices) if (runCatching { g[i].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(s.editBands.size) } }.isSuccess) break; rule.waitForIdle() }
     private fun tap(text: String, n: Int = 0) { rule.onAllNodesWithText(text, useUnmergedTree = true)[n].also { runCatching { it.performScrollTo() } }.performClick(); rule.waitForIdle() }
     private fun dp(px: Float) = px / rule.density.density
     private fun Rect.dp() = Rect(dp(left), dp(top), dp(right), dp(bottom))
@@ -110,12 +107,11 @@ class RuleTests17 {
     private fun fontSp(n: SemanticsNode): Float? { val l = ArrayList<TextLayoutResult>(); n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l)
         return l.firstOrNull()?.layoutInput?.style?.fontSize?.value }
     private val clickable = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
-    /** Every section of the app with its Advanced rows closed and open, and every sheet, as the sidebar and the rows reach them. */
+    /** Every section of the app with the rows that open closed and open, and every sheet, as the sidebar and the rows reach them. */
     private fun everyView(each: (String) -> Unit) {
-        val all = setOf(com.soundstage.dsp.state.Adv.VOLUME, com.soundstage.dsp.state.Adv.LOUDNESS, com.soundstage.dsp.state.Adv.ROAD, com.soundstage.dsp.state.Adv.MEDIA,
-            com.soundstage.dsp.state.Adv.TIME, com.soundstage.dsp.state.Adv.SPEAKERS, com.soundstage.dsp.state.Adv.HEAD_UNIT)
+        val all = setOf(com.soundstage.dsp.state.Adv.SPEAKERS, com.soundstage.dsp.state.Adv.HEAD_UNIT)
         Screen.entries.forEach { sc -> c.go(sc); set { it.copy(advanced = emptySet()) }; each(sc.title)
-            set { it.copy(advanced = all) }; each("${sc.title}, Advanced open") }
+            set { it.copy(advanced = all) }; each("${sc.title}, rows open") }
         set { it.copy(advanced = emptySet()) }
         com.soundstage.dsp.state.Sheet.entries.forEach { sh -> c.openSheet(sh); rule.waitForIdle(); each("sheet ${sh.title}"); c.closeSheet(); rule.waitForIdle() }
     }
@@ -182,8 +178,8 @@ class RuleTests17 {
         assertTrue("no dialog layer", nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsDialog)).isEmpty())
         assertTrue("no Undo toast", !shows("Undo"))
         // a toast never covers an open dialog: opening a dialog closes the toast
-        c.deleteBand(0); rule.waitForIdle(); assertTrue(s.toast != null)
-        c.dialog(Dialog.Rename("p9", "Second tune")); rule.waitForIdle()
+        c.delete("p9"); rule.waitForIdle(); assertTrue(s.toast != null)
+        c.dialog(Dialog.Rename("rec3", "Recommended")); rule.waitForIdle()
         assertTrue("toast closed by the dialog", s.toast == null)
     }
 
@@ -195,10 +191,24 @@ class RuleTests17 {
         assertTrue("another screen: Back goes to Tune", d.hasEnabledCallbacks())
         rule.runOnUiThread { d.onBackPressed() }; rule.waitForIdle()
         assertTrue(s.screen == Screen.EQ && !d.hasEnabledCallbacks())
+        // a page in the Auto-tune sheet: Back goes back one page, then closes the sheet (NAV-27; DESIGN.md 10.43)
+        c.openSheet(com.soundstage.dsp.state.Sheet.AUTO); c.openAutoPage("check"); rule.waitForIdle()
+        rule.runOnUiThread { d.onBackPressed() }; rule.waitForIdle()
+        assertTrue("one page", s.autoPage == null && s.sheet == com.soundstage.dsp.state.Sheet.AUTO)
+        rule.runOnUiThread { d.onBackPressed() }; rule.waitForIdle(); assertTrue(s.sheet == null)
         c.dialog(Dialog.Qr("x", "{}")); rule.waitForIdle()
         assertTrue("a dialog has its own Back", d.hasEnabledCallbacks())
         rule.runOnUiThread { d.onBackPressed() }; rule.waitForIdle()
         assertTrue("Back closed it", s.dialog == null && !d.hasEnabledCallbacks())
+    }
+
+    @Test fun `10_43 the volume offset steps by 2 from the last value sent and shows only the echo`() {
+        start(); val n = queued().size
+        c.stepOffset(-2); c.stepOffset(-2); rule.waitForIdle()
+        val sent = queued().drop(n).filter { it.first == Syu.SOUND && it.second == Syu.CMD_VOL_OFFSET }.map { it.third[0] }
+        assertEquals(listOf(s.volume.offsetUi - 2, s.volume.offsetUi - 4), sent)
+        set { it.copy(volume = it.volume.copy(offsetUi = -1)) }; c.stepOffset(2)
+        assertEquals("nothing from a value not read", sent.size, queued().drop(n).count { it.second == Syu.CMD_VOL_OFFSET })
     }
 
     @Test fun `PLAT-52 a command before the link is ready is kept, not dropped`() {
@@ -246,14 +256,15 @@ class RuleTests17 {
         start(); c.go(Screen.SETTINGS); c.setAdvanced(com.soundstage.dsp.state.Adv.HEAD_UNIT, true); rule.waitForIdle()
         // positions unclipped: a row below the fold of the scrolling page counts too
         fun rows(labels: List<String>) = labels.map { l -> textNodes(l).filter { textOf(it) == l }.minBy { it.positionInRoot.x } }
-        // what the app found, under Head unit, Advanced: one label column, one style and one row height
+        // what the app found, under Head unit, Diagnostics: one label column, one style and one row height
         val checks = rows(KNOWN_CHECKS.map { it.label }.filter { it !in setOf("Head-unit service", "Car protocol") })
         assertTrue("one label column", checks.map { Math.round(dp(it.positionInRoot.x)) }.toSet().size == 1)
         assertTrue("one label style", checks.mapNotNull { fontSp(it) }.toSet().size == 1)
         val gaps = checks.map { dp(it.positionInRoot.y) }.sorted().zipWithNext { a, b -> Math.round(b - a) }
         assertTrue("one row height: $gaps", gaps.toSet().size == 1)
         // the volume check rows use the same row: same label style
-        c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK); rule.waitForIdle()
+        c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK)
+        set { it.copy(vcheck = com.soundstage.dsp.state.VolumeCheck(running = true, rows = Controller.VOLS.map { v -> com.soundstage.dsp.state.CheckRow("Volume $v", "0.4%", com.soundstage.dsp.state.Mark.OK) })) }
         val vol = rows(listOf("Volume 12", "Volume 20", "Volume 24"))
         assertEquals(checks.mapNotNull { fontSp(it) }.first(), vol.mapNotNull { fontSp(it) }.first())
         assertTrue(vol.map { dp(it.boundsInRoot.top) }.zipWithNext { a, b -> Math.round(b - a) }.toSet() == gaps.toSet())
@@ -266,7 +277,7 @@ class RuleTests17 {
         assertTrue("above", label.bottom <= field.top + 1f); assertTrue("left-aligned (the field's text sits 16 dp inside its edge)", label.left <= field.left + 1f && field.left - label.left <= dp(0f) + 17f * rule.density.density)
         c.dialog(null); c.dialog(Dialog.Number('f', 0)); rule.waitForIdle()
         val f2 = rule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
-        val l2 = textNodes("Frequency in Hz").first { textOf(it) == "Frequency in Hz" }.boundsInRoot
+        val l2 = textNodes("20\u00A0kHz").first().boundsInRoot
         assertTrue("number field: label above", l2.bottom <= f2.top + 1f)
         // the range is said before input, as the body above the field
         val range = textNodes("20 Hz to 20 kHz").first().boundsInRoot
@@ -295,7 +306,6 @@ class RuleTests17 {
         start { it.copy(dynamicDropped = true) }
         assertTrue("the bands left out and why", shows("Loudness or road-noise bands left out: 16 bands are in use"))
         set { it.copy(dynamicDropped = false, bands = List(16) { i -> Band(BandType.BELL, Controller.DEFAULT_FC[i].toDouble(), -1.0, 1.4) }) }
-        showAdd()
         assertTrue("the chip limit, said at the off Add band", rule.onAllNodes(hasContentDescription("Add band: the sound chip is full"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -331,7 +341,7 @@ class RuleTests17 {
         val scroll = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).filter { n ->
             val r = n.config[SemanticsProperties.VerticalScrollAxisRange]; r.maxValue() > 0f && n.boundsInRoot.dp().width > 400f }
         assertTrue("no page scroll on Tune: ${scroll.size}", scroll.isEmpty())
-        showAdd(); val add = rule.onNodeWithContentDescription("Add band", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.dp()
+        val add = rule.onNodeWithContentDescription("Add band", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.dp()
         assertTrue("the bands area inside the frame: ${add.bottom}", add.bottom <= frame.bottom)
     }
 
@@ -424,23 +434,23 @@ class RuleTests17 {
     }
 
     @Test fun `A11Y-20 a reconnect or live data does not change the view`() {
-        start(); c.go(Screen.SPEAKERS); c.setAdvanced(com.soundstage.dsp.state.Adv.TIME, true); rule.waitForIdle()
+        start(); c.go(Screen.SPEAKERS); c.setAdvanced(com.soundstage.dsp.state.Adv.SPEAKERS, true); rule.waitForIdle()
         set { it.copy(linkLost = true, linkLostAt = System.currentTimeMillis()) }; set { it.copy(linkLost = false) }
         c.frameForTest(SpectrumFrame(SpectrumKind.MEDIA, DoubleArray(10) { 20.0 * (it + 1) }, FloatArray(10) { -30f })); rule.waitForIdle()
         c.sourceForTest(2); c.sourceForTest(1); rule.waitForIdle()
-        assertTrue("same section and Advanced", s.screen == Screen.SPEAKERS && s.advOpen(com.soundstage.dsp.state.Adv.TIME) && s.dialog == null && s.sheet == null)
+        assertTrue("same section and Advanced", s.screen == Screen.SPEAKERS && s.advOpen(com.soundstage.dsp.state.Adv.SPEAKERS) && s.dialog == null && s.sheet == null)
     }
 
     @Test fun `A11Y-24 an action runs on release, not on press`() {
         start()
         val n0 = s.bands.size
-        showAdd(); val add = rule.onNodeWithContentDescription("Add band", useUnmergedTree = true)
+        val add = rule.onNodeWithContentDescription("Add band", useUnmergedTree = true)
         add.performTouchInput { down(center) }; rule.waitForIdle()
         assertEquals("nothing on press", n0, s.bands.size)
         add.performTouchInput { up() }; rule.waitForIdle()
         assertEquals("on release", n0 + 1, s.bands.size)
         // a press that slides off is cancelled (the new band scrolled into view: bring Add band back first)
-        showAdd(); add.performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, 600f)); up() }; rule.waitForIdle()
+        add.performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, 600f)); up() }; rule.waitForIdle()
         assertEquals("slid off: nothing", n0 + 1, s.bands.size)
     }
 
@@ -552,7 +562,7 @@ class RuleTests17 {
 
     @Test fun `LAYOUT-31 the Display rows come in labelled groups of 3 to 7`() {
         start { it.copy(screen = Screen.SETTINGS) }
-        val rows = listOf("Appearance", "Driver side", "Motion", "Contrast", "Text spacing", "Cabin light").filter { shows(it) }
+        val rows = listOf("Appearance", "Motion", "Contrast", "Text spacing", "Cabin light").filter { shows(it) }
         val headings = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).size
         assertTrue("${rows.size} rows, $headings group headings", rows.size <= 7 || headings >= 2)
     }
@@ -575,10 +585,11 @@ class RuleTests17 {
         start()
         val before = s.bands
         c.step(0, 'g', 1); Thread.sleep(1100); c.step(1, 'f', 1); rule.waitForIdle()
-        assertTrue("2 steps", s.undoCount >= 2 && shows("Undo"))
+        fun undoOn() = rule.onAllNodes(hasContentDescription("Undo band edit") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        assertTrue("2 steps", s.undoCount >= 2 && undoOn())
         repeat(s.undoCount) { c.undoBand() }; rule.waitForIdle()
         assertEquals("exact", before, s.bands)
-        assertTrue("no Undo with no history", s.undoCount == 0 && !shows("Undo"))
+        assertTrue("Undo off with no history, in its place", s.undoCount == 0 && !undoOn())
         // a deleted preset goes to Recently deleted and comes back
         c.delete("p9"); rule.waitForIdle(); assertTrue(s.trash.any { it.second.id == "p9" }); c.restore("p9"); assertTrue(s.presets.any { it.id == "p9" })
     }
@@ -598,11 +609,9 @@ class RuleTests17 {
         start { it.copy(saveError = "Not saved") }
         rule.mainClock.advanceTimeBy(30_000); rule.waitForIdle()
         assertTrue("no timer", shows("Not saved. Tap Save to try again."))
-        // in the toolbar with Save, its cause and its retry (DESIGN.md 10.29.3); from font size 1.5 Save is on the toolbar's
-        // second row, under the message
+        // in the row at the top of the graph, under the toolbar with Save, its cause and its retry (DESIGN.md 10.43)
         val err = textNodes("Not saved").first().boundsInRoot; val save = rule.onNode(hasContentDescription("Save preset") and hasClickAction()).fetchSemanticsNode().boundsInRoot
-        if (rule.density.fontScale >= 1.5f) assertTrue("over Save", err.bottom <= save.top + 1f)
-        else assertTrue("same row as Save", Math.abs(err.center.y - save.center.y) < 24f * rule.density.density)
+        assertTrue("under Save, near it", err.top >= save.bottom - 1f && err.top - save.bottom < 80f * rule.density.density)
         set { it.copy(saveError = null) }
         assertTrue("gone when fixed", !shows("Not saved"))
         // the number dialog keeps the entry with its problem
@@ -615,7 +624,7 @@ class RuleTests17 {
     @Test fun `STATE-19 without capture only the spectrum degrades`() {
         start { it.copy(captureAllowed = false) }
         assertTrue("one line with the way", shows("Allow capture"))
-        val n = s.bands.size; showAdd(); rule.onNodeWithContentDescription("Add band", useUnmergedTree = true).performClick(); rule.waitForIdle()
+        val n = s.bands.size; rule.onNodeWithContentDescription("Add band", useUnmergedTree = true).performClick(); rule.waitForIdle()
         assertEquals("the bands still work", n + 1, s.bands.size)
         set { it.copy(linkLost = true, linkLostAt = System.currentTimeMillis()) }
         c.go(Screen.PRESETS); rule.waitForIdle()
@@ -655,7 +664,7 @@ class RuleTests17 {
     @Test fun `STATE-26 DATA-40 a changed value gets a local cue that fades with age, in place`() {
         val auto = java.io.File("src/main/java/com/soundstage/dsp/ui/AutoFxScreens.kt").readText()
         assertTrue("held, then a fade with age", auto.contains("kotlinx.coroutines.delay(Motion.cueHold); a.animateTo(0f, tween(Motion.cueFade, easing = Motion.easeOut))"))
-        assertTrue("used on the live values", Regex("""\.changeHighlight\(""").findAll(auto).count() >= 2)
+        assertTrue("used on the live values", Regex("""\.changeHighlight\(""").findAll(auto).count() >= 1)
         // a live update repaints in place: the spectrum frames do not recompose the Tune screen
         val tune = java.io.File("src/main/java/com/soundstage/dsp/ui/TuneScreen.kt").readText()
         // only the spectrum layer reads the frames (the Held tag that also read them is gone, owner 2026-12-17)
@@ -666,7 +675,7 @@ class RuleTests17 {
 
     @Test fun `STATE-27 one toast at a time, the newest replaces it`() {
         start()
-        c.deleteBand(0); rule.waitForIdle(); c.delete("p9"); rule.waitForIdle()
+        c.resetDisplay(); rule.waitForIdle(); c.delete("p9"); rule.waitForIdle()
         assertTrue("the newest", s.toast?.text?.contains("Second tune") == true)
         assertEquals("one Undo on screen", 1, nodes(hasContentDescription("Undo") and clickable, merged = true).size)
         rule.mainClock.advanceTimeBy(20_000); rule.waitForIdle()
@@ -678,9 +687,9 @@ class RuleTests17 {
         assertTrue("says what goes here", shows("No bands. Add the first band"))
         assertTrue("no band chips and no count", nodes(hasContentDescription("Band 1", substring = true)).isEmpty() && !shows("bands, by frequency"))
         assertTrue("its action is not filled", rule.onAllNodes(hasText("Add band") and hasClickAction()).fetchSemanticsNodes().isNotEmpty())
-        // the warning table (Settings, Head unit, Advanced; DESIGN.md 10.35): no column headers with no rows
-        set { it.copy(screen = Screen.SETTINGS, warnings = emptyMap()) }; c.setAdvanced(com.soundstage.dsp.state.Adv.HEAD_UNIT, true); rule.waitForIdle()
-        assertTrue(shows("No warning shown yet") && !shows("Overridden"))
+        // the warning counts are in the shared register file, not on the screen (DESIGN.md 10.43)
+        assertEquals("", com.soundstage.dsp.state.warningsText(emptyMap()))
+        assertTrue(com.soundstage.dsp.state.warningsText(mapOf("W13" to com.soundstage.dsp.state.WarnCount(3, 2, 1))).contains("W13 Bands not confirmed: 3, 2, 1"))
     }
 
     @Test fun `STATE-36 unsent band edits have one counted status`() {

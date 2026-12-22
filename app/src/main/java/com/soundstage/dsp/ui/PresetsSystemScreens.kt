@@ -108,15 +108,15 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
                             .semantics(mergeDescendants = true) { selected = on }.tap(ground = if (on) Ground.RAISED else Ground.LAYER) { selId = pr.id }
                             .padding(horizontal = S.group, vertical = S.tight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) {
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
-                                // two lines at a very large font size, so the name is not cut (A11Y-13)
-                                Txt(pr.name, T.label, maxLines = if (large()) 2 else 1, modifier = Modifier.weight(1f, false))
+                                // two lines when it needs them: the list is the one place with the name (LAYOUT-06, 10.43)
+                                Txt(pr.name, T.label, maxLines = 2, modifier = Modifier.weight(1f, false))
                                 // a read-only preset has a lock, not a word (DESIGN.md 10.29.7)
                                 if (pr.readOnly) Box(Modifier.semantics { contentDescription = "Read-only" }) { Icon(Ic.lock, p.text2, 20.dp) }
                             }
                             // the state in a slot of a fixed minimum width, so the small curves line up in one column (DESIGN.md 10.35)
                             Box(Modifier.widthIn(min = PRESET_STATE_W * fsk()), contentAlignment = Alignment.CenterEnd) {
                                 presetRowState(pr, s).takeIf { it.isNotEmpty() }?.let { Txt(it, T.cap, p.text2, maxLines = 1) } }
-                            Canvas(Modifier.width(120.dp / fsk()).height(36.dp)) {
+                            Canvas(Modifier.width(120.dp / fsk()).height(36.dp).semantics { contentDescription = curveRange(pr.bands) }) {
                                 val path = Path()
                                 (0..90).forEach { k -> val f = 20 * 1000.0.pow(k / 90.0); val x = (log10(f / 20) / 3).toFloat() * size.width
                                     val y = (0.5f - (Eq.curveDb(pr.bands, f) * 1.6 / 30).toFloat()) * size.height; if (k == 0) path.moveTo(x, y) else path.lineTo(x, y) }
@@ -134,14 +134,14 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
         }
         Column(Modifier.width(W.pane * fsk().coerceAtMost(1.25f)).fillMaxHeight().verticalScroll(LocalMemory.current.presetScroll), verticalArrangement = Arrangement.spacedBy(S.section)) {
             val inUse = sel.id == s.activeId
-            // the name once, in the heading (LAYOUT-13); the full name for a screen reader (LAYOUT-06)
-            Txt(sel.name.ifBlank { "this preset" }, T.head, maxLines = 3, modifier = Modifier.padding(start = S.group).semantics { heading() })
+            // the name is in the list, on the selected row; the actions say it to a screen reader (LAYOUT-13, 10.43)
+            val nm = sel.name.ifBlank { "this preset" }
             Section {
-                // the preset in use has no Load row: "In use" says it, and Revert is in the EQ title menu (DESIGN.md 10.35, NAV-07)
-                // the preset on B stays on B: no Load to A for it (owner 2026-12-21, 10.40)
-                if (!inUse) ActionRow("Load", enabled = s.bId != sel.id) { c.requestLoad(sel.id) }
-                // the preset on A cannot go to B: A and B never hold the same preset (10.40)
-                ActionRow(if (s.bId == sel.id) "On B" else if (inUse) "On A" else "Load to B", enabled = s.bId != sel.id && !inUse) { c.loadToB(sel.id) }
+                // the rows keep their places for each preset, off when not possible (NAV-01, 10.43); the list says "In use" and
+                // "On B". A and B never hold the same preset (owner 2026-12-21, 10.40)
+                val free = s.bId != sel.id && !inUse
+                ActionRow("Load", enabled = free, name = "Load “$nm”") { c.requestLoad(sel.id) }
+                ActionRow("Load to B", enabled = free, name = "Load “$nm” to B") { c.loadToB(sel.id) }
                 ActionRow("Rename…", enabled = !sel.readOnly, name = "Rename preset") { c.dialog(Dialog.Rename(sel.id, sel.name)) }
                 ActionRow("Share") { c.exportJson(sel.id, compact = true)?.let { c.dialog(Dialog.Qr(sel.name, it, changed = sel.id == s.activeId && s.dirty)) } }
                 ActionRow("Save a copy…", name = "Save a copy of “${sel.name.ifBlank { "this preset" }}”") { c.dialog(Dialog.SaveAs(c.copyName(sel.name), srcId = sel.id)) }
@@ -155,6 +155,10 @@ fun ColumnScope.PresetsScreen(c: Controller, s: UiState, host: Host) {
     }
 }
 
+/** The small curve of a preset in words: "From −3.5 to +4.5 dB" (DATA-32). */
+fun curveRange(bands: List<com.soundstage.dsp.dsp.Band>): String { val v = (0..90).map { Eq.curveDb(bands, 20 * 1000.0.pow(it / 90.0)) }
+    return "Curve from ${com.soundstage.dsp.state.db(v.min())} to ${com.soundstage.dsp.state.db(v.max())}" }
+
 /** The minimum width of the state slot of a preset row ("In use", "On B"), times the font size (design `.prow`). */
 val PRESET_STATE_W = 64.dp
 /** From this many presets on, a search field is above the list (NAV-31). */
@@ -165,19 +169,19 @@ fun presetRowState(pr: com.soundstage.dsp.data.Preset, s: UiState): String = lis
     if (pr.id == s.bId) "On B" else null).joinToString(", ")
 
 /**
- * Settings (DESIGN.md 10.29.5, 10.35): two columns of sections that scroll as one, 13 rows with Advanced closed (NAV-58).
- * Column 1: Car (Amplifier, System check) and Head unit. Column 2: Display and About. The display settings change no sound:
+ * Settings (DESIGN.md 10.29.5, 10.35): two columns of sections that scroll as one, 12 rows with Diagnostics closed (NAV-58).
+ * Column 1: Car (Amplifier, Driver side, System check) and Head unit. Column 2: Display. The display settings change no sound:
  * on when the link is lost.
  */
 @Composable
 fun ColumnScope.SettingsScreen(c: Controller, s: UiState, host: Host) {
     val two = !large()
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.settingsScroll)) {
+    PageScroll(LocalMemory.current.settingsScroll, Modifier.weight(1f).fillMaxWidth()) {
         if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { CarSection(c, s); HeadUnitSection(c, s, host) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { DisplaySection(c, s); AboutSection() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { DisplaySection(c, s) }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-            CarSection(c, s); HeadUnitSection(c, s, host); DisplaySection(c, s); AboutSection()
+            CarSection(c, s); HeadUnitSection(c, s, host); DisplaySection(c, s)
         }
     }
 }
@@ -197,18 +201,22 @@ private fun CarSection(c: Controller, s: UiState) {
     Section("Car") {
         GroupRow("Amplifier", sub = if (s.ampShown == null) "Choose the amplifier" else null) {
             PopupButton("Amplifier", AMP_LABELS, AMP_KEYS.indexOf(s.ampShown), { c.setAmp(AMP_KEYS[it]) }, Modifier.width(popupWidth(AMP_LABELS))) }
+        // a fact of the car, not of the display (10.43); it writes nothing to the chip, so a lost link does not turn it off
+        CompositionLocalProvider(LocalHold provides null) {
+            GroupRow("Driver side") { Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
+        }
         // a result that needs attention has its mark and word (COL-24); any other state is plain (CALM-31)
         GroupRow("System check", value = if (attention) null else state, chevron = true, name = "System check: $state",
             onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.SYSTEM_CHECK) }) { if (attention) StateText(Mark.CAUTION, state) }
     }
 }
 
-/** The head-unit readouts under Advanced, in this order (DESIGN.md 10.35); the others follow them. */
+/** The head-unit readouts under Diagnostics, in this order (DESIGN.md 10.35); the others follow them. */
 private val HU_FIRST = listOf("Head-unit service", "Car protocol")
 
 /**
- * Head unit (DESIGN.md 10.29.5, 10.35): Start after ACC on, Exact filters and Notifications; Advanced: Connection, Car
- * protocol, Read again, the other readouts, the chip registers and the warning counts (STATE-50).
+ * Head unit (DESIGN.md 10.29.5, 10.35): Start after ACC on, Exact filters and Notifications; Diagnostics: Connection, Car
+ * protocol, Read again, the other readouts, the chip registers (DESIGN.md 10.43).
  */
 @Composable
 private fun HeadUnitSection(c: Controller, s: UiState, host: Host) {
@@ -221,15 +229,13 @@ private fun HeadUnitSection(c: Controller, s: UiState, host: Host) {
         s.checks.firstOrNull { it.label == Controller.ROW_ACC }?.let { row(it) }
         SwitchRow("Exact filters", s.exact && s.chipWritable, enabled = s.chipWritable) { c.setExact(it) }
         NotificationRow(s, host)
-        Advanced("Head unit", s.advOpen(Adv.HEAD_UNIT), { c.setAdvanced(Adv.HEAD_UNIT, it) }) {
+        MoreRows("Diagnostics", s.advOpen(Adv.HEAD_UNIT), { c.setAdvanced(Adv.HEAD_UNIT, it) }) {
             s.checks.firstOrNull { it.label == "Head-unit service" }?.let { row(it, "Connection") }
             s.checks.firstOrNull { it.label == "Car protocol" }?.let { row(it) } ?: GroupRow("Car protocol", value = "Not read")
             // "Read again": this section reads, direct chip access included (J9); the system check measures (audit N12)
             ActionRow("Read again") { c.readAgain() }
             s.checks.filter { it.label != Controller.ROW_ACC && it.label !in HU_FIRST }.forEach { row(it) }
             RegisterRows(c, s, host)
-            // how often each warning was shown, accepted and overridden: diagnostics, not a step of the system check (CALM-01, STATE-50)
-            WarningCounts(s.warnings)
         }
     }
 }
@@ -248,12 +254,11 @@ fun systemCheckState(s: UiState): String = when {
 @Composable
 private fun DisplaySection(c: Controller, s: UiState) = CompositionLocalProvider(LocalHold provides null) {
     val motions = listOf("system", "reduced", "off")
-    val changed = s.theme != ThemeMode.AUTO || s.driverRight || s.motionSetting != "system" || s.cabinStill || s.contrastMore || s.textSpacing != 0
+    val changed = s.theme != ThemeMode.AUTO || s.motionSetting != "system" || s.cabinStill || s.contrastMore || s.textSpacing != 0
     Section("Display", action = { TextBtn("Reset", enabled = changed, modifier = Modifier.semantics { contentDescription = "Reset display settings" }) {
-        // one Reset for the 6 values, with Undo (STATE-07)
+        // one Reset for the 5 values, with Undo (STATE-07)
         c.resetDisplay() } }) {
         GroupRow("Appearance") { Seg(listOf("Automatic", "Night", "Day"), s.theme.ordinal, { c.setTheme(ThemeMode.entries[it]) }, name = "Appearance") }
-        GroupRow("Driver side") { Seg(listOf("Left", "Right"), if (s.driverRight) 1 else 0, { c.setDriverRight(it == 1) }, name = "Driver side") }
         // reduced motion in the app, apart from Android's setting (MOT-08); Off stops every animation (MOT-09)
         GroupRow("Motion") { Seg(listOf("System", "Reduced", "Off"), motions.indexOf(s.motionSetting).coerceAtLeast(0), { c.setMotion(motions[it]) }, name = "Motion") }
         // the cabin light follows the music or stays still; the words say what it does (COPY-30, A11Y-34)
@@ -265,12 +270,8 @@ private fun DisplaySection(c: Controller, s: UiState) = CompositionLocalProvider
     }
 }
 
-/** The app's own version name, read from the build (DESIGN.md 10.29.10, DATA-59). */
+/** The app's own version name, read from the build (DATA-59): at the foot of the sidebar, only there (DESIGN.md 10.36, 10.43). */
 val APP_VERSION: String = com.soundstage.dsp.BuildConfig.VERSION_NAME
-
-/** About: the version of the app (DESIGN.md 10.29.10), the last section of Settings. */
-@Composable
-private fun AboutSection() = Section("About") { GroupRow("Version", value = APP_VERSION) }
 
 /** The text spacing steps (A11Y-35). */
 val TEXT_SPACING = listOf("Normal", "Wider", "Widest")
@@ -281,7 +282,8 @@ val TEXT_SPACING = listOf("Normal", "Wider", "Widest")
  */
 @Composable
 private fun NotificationRow(s: UiState, host: Host) = CompositionLocalProvider(LocalHold provides null) {
-    GroupRow("Notifications", sub = (if (s.notif.startsWith("refused")) "Refused. " else "") + "Shows that the app keeps your preset on the head unit.") {
+    GroupRow("Notifications", // the reason only while it is asked for (PLAT-26, 10.43)
+        sub = if (s.notif == "allowed") null else (if (s.notif.startsWith("refused")) "Refused. " else "") + "Shows that your preset stays on.") {
         when (s.notif) {
             "allowed" -> Pill("Open notification settings") { host.openNotificationSettings() }
             "refused" -> Pill("Ask again") { host.askNotificationPermission() }
@@ -299,7 +301,7 @@ fun checkRowValue(r: com.soundstage.dsp.state.CheckRow): String? = if (r.mark ==
 
 /**
  * The system check in its page sheet (DESIGN.md 10.29.4): the 8 checks and their results and the end of a run with one next
- * step (STATE-20). The run is the sheet's primary. The warning counts are in Settings, Head unit, Advanced (10.35).
+ * step (STATE-20). The run is the sheet's primary.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -330,12 +332,12 @@ fun ColumnScope.SystemCheckSheet(c: Controller, s: UiState, @Suppress("UNUSED_PA
         val rows = s.acoustic.ifEmpty { listOf("Left and right routing", if (s.amp == "hk") "Harman Kardon (HK) amp fade" else "Head-unit fade", "Head-unit sub output", "Step size of the HK amp", "Volume chain",
             "Effects on CarPlay and Android Auto", "Delay calibration", "Equalizer model check").map { com.soundstage.dsp.state.CheckRow(it, "", Mark.NONE) } }
         CountShown(c, "W30", rows.any { it.mark == Mark.CAUTION || it.mark == Mark.DANGER })
-        Section("Checks") {
+        Section {
             rows.forEachIndexed { i, r -> ListRow(minHeight = S.rowOne) {
                 Box(Modifier.width(28.dp)) { Txt("${i + 1}", T.capStrong, p.text2) }
                 Column(Modifier.weight(1f)) { Txt(r.label, T.label)
                     // the volume chain row opens the volume check when the chain clips (J7)
-                    if (r.value.endsWith("in Processing") || r.value.endsWith("in Loudness") || (r.label == "Volume chain" && r.mark == Mark.CAUTION))
+                    if (r.value == Controller.VOLUME_NOT_RUN || (r.label == "Volume chain" && r.mark == Mark.CAUTION))
                         Box(Modifier.padding(top = S.tight)) { Pill("Open volume check") { c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK) } } }
                 // a pass is plain text; only a result that needs attention has its mark (CALM-31); no value before it runs (TELL-48)
                 checkRowValue(r)?.let { StateText(r.mark, it) } } }
@@ -343,23 +345,23 @@ fun ColumnScope.SystemCheckSheet(c: Controller, s: UiState, @Suppress("UNUSED_PA
     }
 }
 
-/** The passive filter of a speaker (Speakers, Advanced): the plot, its values and the six driver values, as rows. */
+/** The passive filter of a speaker (Speakers, "Passive filter"): the plot, its values and the six driver values, as rows. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PassiveFilterPanel(c: Controller, s: UiState) {
     val p = LocalPal.current
     val m = s.pf[s.pfSel] ?: return
     // the speakers entered in Speakers, not fixed names (TELL-12, DATA-10)
-    GroupRow("Passive filter") { Seg(PF_SPEAKERS.map { pfSpeakerLabel(it, s.speakerModels).substringBefore(':') }, if (s.pfSel == "dash") 0 else 1, { c.setPfSel(PF_SPEAKERS[it]) }, name = "Speaker") }
+    GroupRow("Speaker") { Seg(PF_SPEAKERS.map { pfSpeakerLabel(it, s.speakerModels).substringBefore(':') }, PF_SPEAKERS.indexOf(s.pfSel), { c.setPfSel(PF_SPEAKERS[it]) }, name = "Speaker") }
     Column(Modifier.fillMaxWidth().padding(horizontal = S.group, vertical = S.inset), verticalArrangement = Arrangement.spacedBy(S.related)) {
         // the value labels sit in a gutter that grows with the font size, so "0 dB" is never cut (A11Y-13)
         val k = fsk(); val gutter = (S.loose + S.group) * k
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp + S.section * k).padding(start = gutter)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp + S.section * k).padding(start = gutter, end = PF_END * k)) {
             val wPx = constraints.maxWidth.toFloat(); val gh = with(androidx.compose.ui.platform.LocalDensity.current) { 88.dp.toPx() }
             val d = androidx.compose.ui.platform.LocalDensity.current
             listOf(0.0 to "0\u00A0dB", -30.0 to "−30").forEach { (db, t) -> Txt(t, T.cap.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), p.text2, maxLines = 1,
                 modifier = Modifier.width(gutter - S.tight).offset { androidx.compose.ui.unit.IntOffset(with(d) { -gutter.roundToPx() }, (((12 - db) / 46) * gh).toInt() - with(d) { (10.dp * k).roundToPx() }) }) }
-            (if (large()) listOf(20.0, 1000.0, 10_000.0) else listOf(20.0, 100.0, 1000.0, 10_000.0)).forEachIndexed { i, f -> val x = ((log10(f / 20) / 3) * wPx).toInt(); val lw = with(d) { (56.dp * fsk()).roundToPx() }
+            listOf(20.0, 1000.0, 10_000.0).forEachIndexed { i, f -> val x = ((log10(f / 20) / 3) * wPx).toInt(); val lw = with(d) { (56.dp * fsk()).roundToPx() }
                 Txt(if (i == 0) "20\u00A0Hz" else fmtF(f), T.cap.copy(textAlign = if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center), p.text2, maxLines = 1,
                     modifier = Modifier.width(56.dp * fsk()).offset { androidx.compose.ui.unit.IntOffset(if (i == 0) x else x - lw / 2, gh.toInt() + with(d) { 4.dp.roundToPx() }) }) }
             // named with its content (A11Y-18, DATA-32)
@@ -368,18 +370,21 @@ fun PassiveFilterPanel(c: Controller, s: UiState) {
                 listOf(20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10_000.0, 20_000.0).forEach { f -> drawLine(p.grid, Offset(x(f), 0f), Offset(x(f), size.height), 1f) }
                 drawLine(p.gridZero, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1f)
                 fun line(fn: (Double) -> Double) = Path().apply { (0..140).forEach { i -> val f = 20 * 1000.0.pow(i / 140.0); if (i == 0) moveTo(x(f), y(fn(f))) else lineTo(x(f), y(fn(f))) } }
-                m.labelHz?.let { fc -> drawPath(line { f -> labelDb(fc, f) }, p.muted, style = Stroke(1.5.dp.toPx())) }
+                m.labelHz?.let { fc -> drawPath(line { f -> labelDb(fc, f) }, p.text2, style = Stroke(2.dp.toPx(), pathEffect = pfDash())) }
                 drawPath(line { m.db(it, false) }, p.muted, style = Stroke(2.dp.toPx()))
                 drawPath(line { m.db(it, true) }, p.text1, style = Stroke(3.dp.toPx()))
             }
-            // direct labels at the right ends, kept a line apart (DATA-29): no key (DESIGN.md 10.29.7)
+            // direct labels in a gutter at the right, each with a sample of its line, kept a line apart: no label covers a line
+            // (DATA-22, DATA-29; 10.43)
             val ys = listOfNotNull("With filter" to m.db(18_000.0, true), "Driver alone" to m.db(18_000.0, false), m.labelHz?.let { "Label value" to labelDb(it, 18_000.0) })
                 .map { (t, db) -> t to ((12 - db.coerceIn(-34.0, 12.0)) / 46 * gh).toFloat() }.sortedBy { it.second }
             val step = with(d) { (20.dp * k).toPx() }; var last = -step
             ys.forEach { (t, y0) -> val y = maxOf(y0, last + step).coerceAtMost(gh - step / 2); last = y
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) { Txt(t, if (t == "With filter") T.capMedium else T.cap, if (t == "With filter") p.text1 else p.text2, maxLines = 1,
-                    modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(-S.tight.roundToPx(), (y - step / 2).toInt().coerceAtLeast(0)) }.clip(androidx.compose.foundation.shape.RoundedCornerShape(Rad.r1))
-                        .background(p.well).padding(horizontal = S.tight).clearAndSetSemantics {}) } }
+                Row(Modifier.offset { androidx.compose.ui.unit.IntOffset(constraints.maxWidth + S.related.roundToPx(), (y - step / 2).toInt().coerceAtLeast(0)) }.clearAndSetSemantics {},
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.tight)) {
+                    Canvas(Modifier.width(20.dp).height(8.dp)) { drawLine(if (t == "With filter") p.text1 else if (t == "Label value") p.text2 else p.muted, Offset(0f, size.height / 2), Offset(size.width, size.height / 2),
+                        if (t == "With filter") 3.dp.toPx() else 2.dp.toPx(), pathEffect = if (t == "Label value") pfDash() else null) }
+                    Txt(t, if (t == "With filter") T.capMedium else T.cap, if (t == "With filter") p.text1 else p.text2, maxLines = 1) } }
         }
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.section), verticalArrangement = Arrangement.spacedBy(S.related)) {
             // calculated from example driver values: an estimate, not a measurement (DATA-09, DATA-13); a missing value says why (COPY-10)
@@ -403,11 +408,15 @@ fun PassiveFilterPanel(c: Controller, s: UiState) {
     row("Total Q (Qts)", "", m.qts, 1, 0.1, 0.2, 4.0) { m.copy(qts = it) }
 }
 
+/** The gutter for the labels at the right of the passive-filter plot, times the font size. */
+private val PF_END = 128.dp
+private fun androidx.compose.ui.unit.Density.pfDash() = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+
 /** The first-order curve the label value of a crossover stands for (dB at [f]). */
 private fun labelDb(fc: Double, f: Double) = -10 * log10(1 + (fc / f).pow(2))
 
-/** The two speakers that have a passive filter: the dash and the front doors (keys of [UiState.pf]). */
-val PF_SPEAKERS = listOf("dash", "door")
+/** The two speakers that have a passive filter: the dash and the front doors (keys of [UiState.pf]), in the order of the speaker list (COMP-67). */
+val PF_SPEAKERS = listOf("door", "dash")
 /** "Dash: <model>" or "Front doors: <model>", with the model entered in Speakers (TELL-12, DATA-10). */
 fun pfSpeakerLabel(which: String, models: Map<String, String>): String = pfSpeaker(which, models).let { (place, m) -> if (m == null) place else "$place: $m" }
 private fun pfSpeaker(which: String, models: Map<String, String>): Pair<String, String?> {
@@ -420,29 +429,6 @@ fun filterSummary(which: String, m: com.soundstage.dsp.dsp.PassiveModel, models:
     "Passive filter of the ${pfSpeaker(which, models).let { (place, m) -> place.lowercase() + (m?.let { " ($it)" } ?: "") }}: driver alone and with the filter, 20\u00A0Hz to 20\u00A0kHz. " +
         (m.minus3()?.let { "Estimated −3\u00A0dB point ${kotlin.math.round(it).toInt()}\u00A0Hz" } ?: "No −3\u00A0dB point") +
         (m.labelHz?.let { ", label value ${kotlin.math.round(it).toInt()}\u00A0Hz" } ?: "")
-
-/** The warnings of DESIGN.md 10.10 by ID, in a few words, for the counts table (STATE-50). */
-private val WARNING_NAMES = mapOf(
-    "W01" to "Unsaved changes", "W02" to "Volume check", "W03" to "System check", "W04" to "Apply offset",
-    "W10" to "Link lost", "W11" to "Not saved", "W13" to "Bands not confirmed", "W14" to "Head unit rounds",
-    "W15" to "Exact filters off", "W16" to "Front and rear split", "W17" to "Rear high-pass", "W18" to "High-pass over Low cut",
-    "W19" to "Loudness twice", "W20" to "Speed volume twice", "W21" to "Bands left out", "W22" to "Microphone not allowed",
-    "W23" to "Head-unit microphone", "W24" to "Level", "W25" to "Capture consent", "W26" to "Media stream", "W27" to "Offset not confirmed",
-    "W28" to "Surround off", "W29" to "Start view", "W30" to "System check results")
-
-/**
- * The warning counts (STATE-50), rows of Settings, Head unit, Advanced (DESIGN.md 10.35): per warning, how often it was shown,
- * accepted (the owner changed the setting) and overridden (the owner went on). Kept on this head unit; the app has no network.
- */
-@Composable
-private fun WarningCounts(w: Map<String, com.soundstage.dsp.state.WarnCount>) {
-    val shown = w.filterValues { it.shown > 0 }.toSortedMap()
-    @Composable fun row(a: String, b: String, c2: String, d: String, st: androidx.compose.ui.text.TextStyle) = ListRow(gap = S.inset) {
-        Txt(a, st, modifier = Modifier.weight(1f)); listOf(b, c2, d).forEach { v -> Txt(v, st.num().copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), modifier = Modifier.width(104.dp * fsk()), cut = false) } }
-    if (shown.isEmpty()) GroupRow("Warning counts", value = "No warning shown yet")
-    else { row("Warning", "Shown", "Accepted", "Overridden", T.capMedium)
-        shown.forEach { (id, n) -> row("$id ${WARNING_NAMES[id] ?: ""}".trim(), "${n.shown}", "${n.accepted}", "${n.overridden}", T.label) } }
-}
 
 /** Scrolls a list so item [i] is in view: 250 ms ease-in-out, or at once with reduced motion (MOT-30). */
 suspend fun androidx.compose.foundation.lazy.LazyListState.glideTo(i: Int, reduced: Boolean) {

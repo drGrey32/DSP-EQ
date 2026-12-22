@@ -6,7 +6,6 @@ import com.soundstage.dsp.dsp.BandType
 import com.soundstage.dsp.state.Controller
 import com.soundstage.dsp.state.VolumeCheck
 import com.soundstage.dsp.ui.noisyText
-import com.soundstage.dsp.ui.volumeCheckIntro
 import com.soundstage.dsp.ui.volumeCheckState
 import com.soundstage.dsp.ui.volumeResult
 import com.soundstage.dsp.ui.stageFix
@@ -73,7 +72,7 @@ class VolumeCheckTest {
     }
 
     @Test fun `10_34 TELL-67 the result names what the check measured`() {
-        assertEquals("The whole chain clips above volume 32. The check cannot tell which stage. Lower one of the stages 2 to 4.",
+        assertEquals("The whole chain clips above volume 32. The check cannot tell which stage. Lower one of these.",
             volumeResult(VolumeCheck(done = true, clipAbove = 32, measuredTo = 32, sugOffset = 64)))
         assertEquals("Distortion passes 3% above volume 32. It rose slowly, so the cause is probably the speakers or the microphone, not clipping (guessed).",
             volumeResult(VolumeCheck(done = true, clipAbove = 32, measuredTo = 32, slow = true)))
@@ -97,11 +96,9 @@ class VolumeCheckTest {
         assertEquals("No clipping up to volume 34.", Controller.volumeChainRow(VolumeCheck(done = true, measuredTo = 34, noisy = listOf(36))))
     }
 
-    @Test fun `10_34 the text before the run names the 2 tones and where the microphone goes`() {
-        val t = volumeCheckIntro(250.0, true, 14)
-        assertTrue(t, t.contains("63\u00A0Hz and 250\u00A0Hz (the largest EQ boost)"))
-        assertTrue(t.contains("back to 14.")); assertTrue(t.contains("away from the speakers"))
-        assertFalse(volumeCheckIntro(1000.0, false, -1).contains("EQ boost"))
+    @Test fun `10_43 the text before the run says what to do, the time and that the volumes come back, in few words`() {
+        val t = com.soundstage.dsp.ui.VOLUME_INTRO
+        assertTrue(t.contains("at your head") && t.contains("1\u00A0minute") && t.contains("goes back")); assertTrue(t.split(" ").size <= 30)
     }
 
     @Test fun `10_37 TELL-67 the stage test names the stage that clips and what it measured`() {
@@ -118,10 +115,5 @@ class VolumeCheckTest {
         assertEquals("A lower amp volume does not stop this clipping.", stageFix(3, hu, UiState()))
         assertEquals("The head unit clips above volume 32.", Controller.volumeChainRow(hu))
         assertEquals(6, Controller.HK_TEST_DROP); assertEquals(8, Controller.HK_SEARCH_TRIES)
-    }
-
-    @Test fun `10_37 the text before the run says the amp volume comes back`() {
-        assertTrue(volumeCheckIntro(250.0, true, 14, 38).contains("then sets the amp volume back to 38."))
-        assertFalse(volumeCheckIntro(250.0, true, 14).contains("amp volume"))
     }
 }

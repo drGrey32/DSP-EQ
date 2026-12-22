@@ -48,6 +48,8 @@ MAC = {
   'hkfoot': '<div class="sf" role="status"><sc-if value="{{hkWaiting}}" hint-placeholder-val="{{false}}"><span class="st wait"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>{{hkWaitText}}</span></sc-if><sc-if value="{{hkGone}}" hint-placeholder-val="{{false}}"><span class="st cau">' + CAU + '{{hkGoneText}}</span></sc-if><sc-if value="{{hkReadOn}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{hkRead}}">Read again</button></sc-if><sc-if value="{{noHk}}" hint-placeholder-val="{{false}}"><span class="st cau">' + CAU + '{{noHkText}}</span><button class="btn" onClick="{{openThisCar}}">Open Settings</button></sc-if></div>',
 }
 def stp(v): return ('<div class="stp" role="group" aria-label="{{%s.label}}"><button onClick="{{%s.dec}}" aria-label="{{%s.decA}}" disabled="{{%s.decOff}}">' % (v, v, v, v)) + MAC['minus'] + ('</button><i></i><button onClick="{{%s.inc}}" aria-label="{{%s.incA}}" disabled="{{%s.incOff}}">' % (v, v, v)) + MAC['plus'] + '</button></div>'
+# the rows that open more rows are named after what is in them, never "Advanced" (10.43)
+ADV = {'pf': 'Passive filter', 'hu': 'Diagnostics'}
 def macro(m):
   k = m.group(1)
   if k.startswith('stp:'): return stp(k[4:])
@@ -61,7 +63,7 @@ def macro(m):
       + '<span class="{{r.vCls}}"><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}">' + MAC['wait'] + '</sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}">' + MAC['none'] + '</sc-if>{{r.v}}</span></div></sc-for>')
   if k.startswith('adv:'):
     a = k[4:]
-    return ('<button class="li adv" aria-expanded="{{adv.%s.exp}}" aria-controls="adv-%s" onClick="{{adv.%s.go}}"><span class="lt">Advanced</span>' % (a, a, a)) + MAC['chevr'] + ('</button><div class="{{adv.%s.cls}}" id="adv-%s"><div class="advi">' % (a, a))
+    return ('<button class="li adv" aria-expanded="{{adv.%s.exp}}" aria-controls="adv-%s" onClick="{{adv.%s.go}}"><span class="lt">%s</span>' % (a, a, a, ADV[a])) + MAC['chevr'] + ('</button><div class="{{adv.%s.cls}}" id="adv-%s"><div class="advi">' % (a, a))
   return MAC[k]
 expand = lambda h: re.sub(r'@@([\w:/]+)@@', macro, h)
 out('NightDrive-Tune.dc.html', frame(expand(tune)).replace('/*@MSG@*/', msg).replace('/*@STYLE@*/', css).replace('/*@SCRIPT@*/', js))

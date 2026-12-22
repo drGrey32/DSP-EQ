@@ -208,16 +208,19 @@ private fun ColumnScope.TuneBody(c: Controller, s: UiState, host: Host, compact:
     if (s.spectrum == SpectrumKind.MIC && s.micRefusals > 0) notes += { MicRefused(c, s, host) }
     // a Low cut below the Speakers high-pass does nothing: the higher one is sent (audit T6); the bank's own high-pass
     if (lcOver) notes += { CautionAction(Ic.caution, "The Speakers high-pass (${hz(hp.toDouble())}) is higher than the Low cut") {
-        Pill("Open Speakers") { c.warningAccepted("W18"); c.go(com.soundstage.dsp.state.Screen.SPEAKERS) } } }
+        Pill("Open Speakers") { c.warningAccepted("W18"); c.goFrom(com.soundstage.dsp.state.Screen.SPEAKERS) } } }
     // no frame for 1 s: the trace is cleared, never left frozen (audit T1); each source says what to do (COPY-07)
     if (s.spectrumIdle && s.spectrumNote == null && s.spectrumPaused == null && s.spectrum != SpectrumKind.OFF)
         notes += { Status(Mark.NONE, when (s.spectrum) { SpectrumKind.MEDIA -> "No sound, or the app that plays blocks capture."; SpectrumKind.CHIP -> Msg.CHIP_NO_DATA; else -> Msg.MIC_SILENT }, tight = true) }
     // the spectrum is named by its pop-up button; no key box (DESIGN.md 10.29.5): the curves have their direct labels
     // the cautions at the left (with Linked / Front / Rear before them, not with the HK amp), the spectrum controls at the
     // right, both from the top
+    val msg = headerMessage(s, unconf = unconfCount(s)) != null
     val left = @Composable { m: Modifier ->
         Row(m, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(S.group)) {
             if (s.amp != "hk") EqModeSeg(c, s)
+            // the one message (Undo, Link lost, Not saved, not confirmed) takes this row while it shows (DESIGN.md 10.43)
+            if (msg) Box(Modifier.weight(1f).heightIn(min = S.h48), contentAlignment = Alignment.CenterStart) { MessageSlot(c, s, Modifier.fillMaxWidth()) } else
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.tight)) {
                 // "Show N more" opens the rest, with their buttons, in place (review 2026-12-13)
                 var allNotes by remember { mutableStateOf(false) }
@@ -427,13 +430,12 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.swa
 /** The gain at [fy] (0 at +12 dB, 1 at −12 dB): the inverse of [yOf]. */
 private fun gainAt(fy: Float) = (0.5 - fy) * 24
 
-/** "Bypass: the equalizer is off" or "B: name", with the way back (A/B, J3). */
+/** Why there are no band controls on B (J3): only the preset on A is edited. */
+const val ON_B_NOTE = "To edit this preset, load it."
+/** On Bypass and on B: the state that the toolbar does not say; A, B and Bypass in the toolbar are the way back (10.43). */
 @Composable
-private fun NotEditing(c: Controller, s: UiState, modifier: Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Txt(if (s.ab == Ab.BYPASS) "Bypass: the equalizer is off" else "B: ${s.presetB?.name?.takeIf { it.isNotBlank() } ?: "this preset"}", T.head, modifier = Modifier.weight(1f))
-        Pill("Back to A") { c.setAb(Ab.A) }
-    }
+private fun NotEditing(s: UiState, modifier: Modifier) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) { Txt(if (s.ab == Ab.BYPASS) "Equalizer off" else ON_B_NOTE, T.head) }
 }
 
 /**
@@ -444,7 +446,7 @@ private fun NotEditing(c: Controller, s: UiState, modifier: Modifier) {
 @Composable
 private fun BandsCompact(c: Controller, s: UiState, editing: Boolean, dragging: Boolean) {
     val row1 = S.h48; val row2 = S.h48 + S.related
-    if (!editing) { NotEditing(c, s, Modifier.height(row1 + S.related + row2)); return }
+    if (!editing) { NotEditing(s, Modifier.height(row1 + S.related + row2)); return }
     val edit = s.editBands
     val held = LocalHold.current != null
     val canAdd = c.canAddBand(s)
@@ -464,36 +466,38 @@ private fun BandsCompact(c: Controller, s: UiState, editing: Boolean, dragging: 
                 androidx.compose.foundation.lazy.LazyRow(Modifier.width((chipW + S.related) * n - S.related).height(S.h48), list, horizontalArrangement = Arrangement.spacedBy(S.related)) {
                     // the key is the band number: a chip is "Band n" in the frequency order, the same as its handle (PLAT-16)
                     itemsIndexed(edit, key = { i, _ -> "band$i" }) { i, bb -> BandChip(c, s, i, bb, held, Modifier.width(chipW).height(S.h48)) }
-                    // Add band ends the list, as the next chip; off when the sound chip is full, said in its spoken name
-                    if (edit.isNotEmpty()) item(key = "add") { AddChip("Add band", canAdd, Modifier.width(chipW).height(S.h48), offReason = CHIP_FULL) { c.addBand() } }
                 }
             }
-            BandControls(c, s, b)
+            BandControls(c, s, b, canAdd)
         }
         Row(Modifier.fillMaxWidth().heightIn(min = row2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
             // no bands: the way out, with a labelled button (STATE-16); not primary: Save is the one primary on EQ (TELL-37)
             if (b == null) { Txt("No bands. Add the first band.", T.head); Pill("Add band", primary = false, enabled = canAdd) { c.addBand() }; return@Row }
+            TypeButton(c, s, b)
             BandTiles(c, s, b, compact = true)
         }
     }
 }
 
 /**
- * Undo of band edits (its room kept, NAV-43), Band on (a switch), the filter type (a pop-up button) and Delete (a trash icon
- * button named "Delete band"), for the selected band.
+ * Which band (DESIGN.md 10.43): Add band (off when the sound chip is full, said in its spoken name), Band on (a switch) and
+ * Delete, always in the same place beside the chips.
  */
 @Composable
-private fun BandControls(c: Controller, s: UiState, b: Band?) {
-    // the room of Undo is kept (a twin with no text in the tree), so nothing moves when it comes (NAV-43)
-    Box { Txt("Undo", T.capMedium.trim(), Color.Transparent, maxLines = 1, modifier = Modifier.clearAndSetSemantics {}.padding(horizontal = S.tight).widthIn(min = S.h48))
-        if (s.undoCount > 0) LinkBtn("Undo", lineHeight = S.h48, modifier = Modifier.semantics { contentDescription = "Undo band edit" }) { c.undoBand() } }
+private fun BandControls(c: Controller, s: UiState, b: Band?, canAdd: Boolean) {
     if (b == null) return
-    // the band switch says what it is, not only its state (audit T9); the word keeps its width (review 2026-12-13)
-    Toggle(b.on, "Band ${s.sel + 1} on", if (b.on) "Band on" else "Band off", alt = if (b.on) "Band off" else "Band on") { c.toggleBand(s.sel) }
-    val types = BandType.entries.map { it.label }
-    PopupButton("Filter type of band ${s.sel + 1}", types, b.type.ordinal, { c.setType(s.sel, BandType.entries[it]) }, Modifier.width(popupWidth(types)))
+    RoundBtn(Ic.plus, if (canAdd) "Add band" else "Add band: $CHIP_FULL", enabled = canAdd) { c.addBand() }
+    Spacer(Modifier.width(S.related))
+    Toggle(b.on, "Switch band ${s.sel + 1}", "Band on") { c.toggleBand(s.sel) }
     Spacer(Modifier.width(S.related))
     RoundBtn(Ic.trash, "Delete band") { c.deleteBand(s.sel) }
+}
+
+/** The filter type of the selected band, the first of its values (DESIGN.md 10.43). */
+@Composable
+private fun TypeButton(c: Controller, s: UiState, b: Band) {
+    val types = BandType.entries.map { it.label }
+    PopupButton("Filter type of band ${s.sel + 1}", types, b.type.ordinal, { c.setType(s.sel, BandType.entries[it]) }, Modifier.width(popupWidth(types)))
 }
 
 /** The width of a pop-up button that holds the longest of [labels]: it keeps one width, so nothing beside it moves (NAV-43). */
@@ -526,16 +530,16 @@ private fun androidx.compose.foundation.layout.RowScope.BandTiles(c: Controller,
     Box(Modifier.align(Alignment.CenterVertically)) { Toggle(s.fine, "Fine steps", "Fine") { c.setFine(it) } }
 }
 
-/** One width for every band chip: room for "20.00k" and "−12.0" at the current font size, so no chip moves when a value changes. */
+/** One width for every band chip: room for "20.00k" and the caution mark at the current font size, so no chip moves when a value changes. */
 @Composable
 private fun bandChipWidth(): androidx.compose.ui.unit.Dp {
     val m = androidx.compose.ui.text.rememberTextMeasurer(); val d = LocalDensity.current
     val roomy = fsk() <= 1f
-    val text = remember(d.fontScale, d.density) { m.measure("20.00k", T.bodyMedium.num()).size.width + m.measure("−12.0", T.body.num()).size.width }
-    return with(d) { text.toDp() } + 24.dp * fsk() + (if (roomy) S.inset else S.related) * 2 + (if (roomy) S.related else S.tight) * 3 + S.tight
+    val text = remember(d.fontScale, d.density) { m.measure("20.00k", T.bodyMedium.num()).size.width }
+    return with(d) { text.toDp() } + 24.dp * fsk() + (if (roomy) S.inset else S.related) * 2 + (if (roomy) S.related else S.tight) + 22.dp
 }
 
-/** A band chip: the number on its band colour, the frequency and the gain (or "Off"); the caution triangle when not confirmed. */
+/** A band chip (10.43): the number on its band colour (a ring while the band is off) and the frequency; the gain is on the graph and in the Gain tile. */
 @Composable
 private fun BandChip(c: Controller, s: UiState, i: Int, b: Band, held: Boolean, modifier: Modifier) {
     val p = LocalPal.current
@@ -548,19 +552,15 @@ private fun BandChip(c: Controller, s: UiState, i: Int, b: Band, held: Boolean, 
         val roomy = fsk() <= 1f
         Row(Modifier.fillMaxSize().padding(horizontal = if (roomy) S.inset else S.related), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (roomy) S.related else S.tight)) {
             // the number links the chip to its handle in the graph, not the colour alone (audit T10), in the caption size
-            // (TYPE-02); an off band on a solid muted colour (COL-33)
-            Box(Modifier.size(24.dp * fsk()).clip(CircleShape).background(if (b.on) p.bands[i % 8] else p.bandMuted(i)), contentAlignment = Alignment.Center) {
+            // (TYPE-02); an off band has a ring in place of the disc: a shape, not a colour alone (COL-24)
+            Box(Modifier.size(24.dp * fsk()).clip(CircleShape).then(if (b.on) Modifier.background(p.bands[i % 8]) else Modifier.border(2.dp, p.bandMuted(i), CircleShape)), contentAlignment = Alignment.Center) {
                 Txt("${i + 1}", T.capStrong, if (b.on) p.onBand else p.text1, maxLines = 1) }
             // whole Hz below 10 kHz, kHz with 2 decimals above (DATA-05); never cut (DATA-45); the gain always with one decimal
             // (DATA-03); Notch and Low cut show no gain (the tile names the type); held values (link lost) are muted (DATA-18)
             Txt(chipHz(b.freq), T.bodyMedium.num(), if (b.on && !held) p.text1 else p.muted, cut = false)
-            Spacer(Modifier.weight(1f))
-            val flatB = b.type == BandType.LOW_CUT || b.type == BandType.NOTCH
-            Txt(if (!b.on) "Off" else if (flatB) "" else signed(b.gain, 1), T.body.num(), if (held) p.muted else p.text2, cut = false)
+            // the caution has its own room at the end, so it covers no digit (10.43)
+            if (warn) { Spacer(Modifier.weight(1f)); Icon(Ic.chipCaution, p.caution, 20.dp) }
         }
-        // after the value, in the corner, under the text line (design .bchip .cw); 20 dp, the smallest Android icon size
-        // (ICON-06); 4 dp down, so the drawn triangle ends on the chip edge and keeps a 4 dp gap under the digits
-        if (warn) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) { Icon(Ic.chipCaution, p.caution, 20.dp, Modifier.offset(x = (-6).dp, y = 4.dp)) }
     }
 }
 
@@ -568,7 +568,7 @@ private fun BandChip(c: Controller, s: UiState, i: Int, b: Band, held: Boolean, 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun BandsLarge(c: Controller, s: UiState, editing: Boolean, dragging: Boolean) {
-    if (!editing) { NotEditing(c, s, Modifier); return }
+    if (!editing) { NotEditing(s, Modifier); return }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
         val edit = s.editBands
         val grid = rememberLazyGridState()
@@ -580,14 +580,13 @@ private fun BandsLarge(c: Controller, s: UiState, editing: Boolean, dragging: Bo
             it.offset.y + it.size.height <= grid.layoutInfo.viewportEndOffset }) grid.glideTo(s.sel, cols, s.reducedMotion) }
         LazyVerticalGrid(GridCells.Fixed(cols), Modifier.width(W.narrow).height((S.h48 * 2 + S.related) * fsk()), grid, verticalArrangement = Arrangement.spacedBy(S.related), horizontalArrangement = Arrangement.spacedBy(S.related)) {
             itemsIndexed(edit, key = { i, _ -> "band$i" }) { i, b -> BandChip(c, s, i, b, held, Modifier.height(S.h48 * fsk())) }
-            if (edit.isNotEmpty()) item(key = "add") { AddChip("Add band", canAdd, Modifier.height(S.h48 * fsk()), offReason = CHIP_FULL) { c.addBand() } }
         }
         // the controls row and the tile row are two groups: 16 dp apart (SPACE-03)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.group)) {
             val b = edit.getOrNull(s.sel)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
                 if (b == null) { Txt("No bands. Add the first band.", T.head); Pill("Add band", primary = false, enabled = canAdd) { c.addBand() } }
-                else BandControls(c, s, b)
+                else { BandControls(c, s, b, canAdd); TypeButton(c, s, b) }
             }
             if (b != null) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(S.related), verticalArrangement = Arrangement.spacedBy(S.related)) {
                 BandTiles(c, s, b, compact = false)
@@ -694,10 +693,12 @@ private fun DrawScope.spectrum(fr: com.soundstage.dsp.audio.SpectrumFrame, eqAtB
     val addEq = fr.source == SpectrumKind.MEDIA
     if (fr.source == SpectrumKind.CHIP) {
         val fc = fr.freqs
+        // the bars are under the curves and end at the −12 dB line, so no label stands on a bar (DATA-40, DATA-24; 10.43)
+        val end = size.height; val fill = p.specTop.copy(alpha = p.specTop.alpha * 0.6f)
         fc.indices.forEach { i ->
             val lo = if (i == 0) 20.0 else kotlin.math.sqrt(fc[i - 1] * fc[i]); val hi = if (i == fc.size - 1) 20_000.0 else kotlin.math.sqrt(fc[i] * fc[i + 1])
             val top = yy(fr.db[i].toDouble())
-            drawRect(p.specTop, Offset(xOf(lo) * size.width + 3, top), androidx.compose.ui.geometry.Size((xOf(hi) - xOf(lo)) * size.width - 6, bottom - top))
+            if (top < end) drawRect(fill, Offset(xOf(lo) * size.width + 3, top), androidx.compose.ui.geometry.Size((xOf(hi) - xOf(lo)) * size.width - 6, end - top))
         }
         return
     }

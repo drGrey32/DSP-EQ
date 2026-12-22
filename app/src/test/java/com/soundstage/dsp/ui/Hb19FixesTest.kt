@@ -72,7 +72,7 @@ class Hb19FixesTest {
     private var exportedAll: Pair<String, String>? = null
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) { shared = name to json }
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
         override fun askNotificationPermission() { notifAsked++ }
         override fun askBackgroundLocation() { bgAsked++ }
         override fun exportAllPresets(name: String, json: String) { exportedAll = name to json }
@@ -152,9 +152,9 @@ class Hb19FixesTest {
         assertTrue(shows("Checking direct chip access")); assertFalse(shows("Steps of 1"))
         set { it.copy(probing = false) }; assertTrue(shows("Steps of 1"))
     }
-    @Test fun `J3 on B the bands area and the chooser name what plays`() {
+    @Test fun `J3 on B the chooser names what plays and the bands area says how to edit it`() {
         start { it.copy(bId = "flat", ab = Ab.B) }
-        assertTrue(shows("B: Flat")); assertTrue(named("Preset: Flat, on B").isNotEmpty())
+        assertTrue(shows(ON_B_NOTE)); assertTrue(named("Preset: Flat, on B").isNotEmpty())
         assertFalse("Save is off on B", rule.onAllNodes(hasText("Preset saved") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
     @Test fun `J3 the header menu loads a preset to B in 2 taps`() {
@@ -236,7 +236,7 @@ class Hb19FixesTest {
         val f = DoubleArray(20) { 20 * Math.pow(1000.0, it / 19.0) }
         start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(step = 3, usbPresent = true, freqs = f, measured = DoubleArray(20) { -50.0 }, result = PresetStore.defaults()[0].bands)) }
         assertTrue(shows("Save and load")); assertFalse(shows("Save and use"))
-        tap("Save and load"); assertTrue(shows("Save the auto-tune result")); assertTrue(shows("Save result")); assertTrue(shows("will be saved as a new preset"))
+        tap("Save and load"); assertTrue(shows("Save the result and load it")); assertTrue(shows("Save result"))
         val name = c.autoName(); assertTrue(name.startsWith("Auto-tune "))
         c.saveAs(name, s.auto.result); rule.waitForIdle()
         assertEquals(name, s.auto.savedAs)
@@ -244,7 +244,7 @@ class Hb19FixesTest {
     }
     @Test fun `J4 the calibration can be loaded on the first step`() {
         start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = AutoTune(step = 0, usbPresent = true)) }
-        assertTrue(shows("Load calibration file"))
+        assertTrue(rule.onAllNodes(hasContentDescription("Load calibration file")).fetchSemanticsNodes().isNotEmpty())
     }
 
     // ---------- Loudness (J7, DATA-54)
@@ -263,9 +263,9 @@ class Hb19FixesTest {
         assertTrue(shows("The check cannot tell which stage.")); assertTrue(shows("becomes as loud as volume 28 was."))
         assertTrue(rule.onAllNodes(hasText("Apply this offset") and isEnabled()).fetchSemanticsNodes().isNotEmpty())
     }
-    @Test fun `DATA-54 road noise has Hold with the changes not shown`() {
-        start { it.copy(screen = Screen.SOUND, advanced = setOf(com.soundstage.dsp.state.Adv.ROAD), fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0)) }
-        assertTrue(shows("Live")); tap("Hold"); assertTrue(s.roadHold); assertTrue(shows("Held at"))
+    @Test fun `10_43 the boost that road noise adds is on the EQ graph only`() {
+        start { it.copy(screen = Screen.SOUND, fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0)) }
+        assertFalse(shows("Hold")); assertFalse(shows("62"))
     }
     /** DESIGN.md 10.33: with the location only while the app is open, road noise says it stops when the app closes. */
     @Test fun `10_33 road noise asks for the location all the time and the button asks Android`() {
@@ -295,7 +295,7 @@ class Hb19FixesTest {
         start { it.copy(screen = Screen.PRESETS) }
         tap("Second tune"); tap("Save a copy…")
         val d = s.dialog as Dialog.SaveAs; assertEquals("p9", d.srcId); assertEquals("Second tune (copy)", d.value)
-        assertTrue(shows("Save copy")); assertTrue(shows("“Second tune” will be saved as a new preset."))
+        assertTrue(shows("Save copy"));
         c.saveAs(d.value, srcId = d.srcId); rule.waitForIdle()
         val copy = s.presets.last(); assertEquals("Second tune (copy)", copy.name); assertEquals(presets.last().bands, copy.bands)
         assertEquals("not loaded", "rec3", s.activeId)
@@ -327,7 +327,7 @@ class Hb19FixesTest {
     @Test fun `J3 the presets list marks the preset on B`() { start { it.copy(screen = Screen.PRESETS, bId = "p9") }; assertTrue(shows("On B")) }
 
     // ---------- dialogs (COMP-45, COL-37, MOT-25)
-    @Test fun `COMP-45 the name field says Required`() { start { it.copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec3", "x")) }; assertTrue(shows("Required")) }
+    @Test fun `COMP-45 a dialog with one filled field has no required mark`() { start { it.copy(screen = Screen.PRESETS, dialog = Dialog.Rename("rec3", "x")) }; assertFalse(shows("Required")) }
     @Test fun `COL-37 the Night QR code has dim light modules`() {
         val bmp = qrBitmap("{\"a\":1}", light = NightPal.qrLight.toArgbInt(), dark = NightPal.qrDark.toArgbInt())!!.asAndroidBitmap()
         val px = bmp.getPixel(2, 2)
@@ -363,19 +363,19 @@ class Hb19FixesTest {
         start { it.copy(start = Start.NoService, startTries = 1) }
         assertTrue(shows("Not found (2×)"))
     }
-    @Test fun `COPY-28 the no-service text has 3 sentences`() {
+    @Test fun `COPY-28 the no-service text says what to do in 2 sentences`() {
         start { it.copy(start = Start.NoService) }
-        val lead = rule.onAllNodes(hasText("Without the FYT service", substring = true), useUnmergedTree = true).fetchSemanticsNodes()[0].config[SemanticsProperties.Text][0].text
-        assertEquals(3, lead.split(Regex("(?<=\\.) ")).size)
+        val lead = rule.onAllNodes(hasText("Nothing was changed.", substring = true), useUnmergedTree = true).fetchSemanticsNodes()[0].config[SemanticsProperties.Text][0].text
+        assertEquals(2, lead.split(Regex("(?<=\\.) ")).size)
     }
     @Test fun `J9 TELL-67 the start view reads the probe as it goes`() {
         start { it.copy(start = Start.Updated("built 20 Nov", "built 4 Dec 2026", "Recommended v3, WRX HK"), chipWritable = false, probing = true) }
         assertTrue(shows("Checking")); set { it.copy(chipWritable = true, probing = false) }; assertTrue(shows("Writable"))
-        assertTrue(shows("Both keep your unsaved changes."))
+        assertTrue(shows("Both choices keep your unsaved changes."))
     }
     @Test fun `J9 the software change is said after a failed read`() {
         start { it.copy(start = Start.NoReply, softwareChanged = "built 20 Nov" to "built 4 Dec 2026") }
-        assertTrue(shows("The head-unit software may have changed")); assertTrue(shows("Changed: built 20 Nov to built 4 Dec 2026"))
+        assertTrue(shows("Changed: built 20 Nov to built 4 Dec 2026"))
     }
     @Test fun `J9 show the head-unit details opens Settings, Head unit, and writes nothing`() {
         start { it.copy(start = Start.NoReply) }
@@ -396,7 +396,7 @@ class Hb19FixesTest {
     // ---------- Car setup (PLAT-26, PLAT-31, COMP-28, COMP-15)
     @Test fun `PLAT-26 NAV-26 the notification is asked from its row`() {
         start { it.copy(screen = Screen.SETTINGS, notif = "unasked") }
-        assertTrue(shows("Shows that the app keeps your preset on the head unit."))
+        assertTrue(shows("Shows that your preset stays on."))
         tap("Allow notification"); assertEquals(1, notifAsked)
         c.notifAnswer(false); rule.waitForIdle(); assertTrue(shows("Refused.")); assertTrue(shows("Ask again"))
     }

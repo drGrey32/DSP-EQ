@@ -59,7 +59,7 @@ class ReviewFixesTest {
     private val s get() = c.state.value
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
     }
     private val presets = listOf(Preset("stock", "Head-unit equalizer", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) +
         PresetStore.defaults() + Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.HIGH_SHELF, 9000.0, -2.0, 0.7)))
@@ -83,7 +83,7 @@ class ReviewFixesTest {
 
     @Test fun `STATE-07 a band edit ends the header Undo, so it never wipes later edits`() {
         start()
-        c.deleteBand(1); rule.waitForIdle(); assertTrue(s.toast != null)
+        c.resetTone(); c.resetDisplay(); rule.waitForIdle(); assertTrue(s.toast != null)
         c.step(0, 'g', 1); rule.waitForIdle()
         assertEquals(null, s.toast)
     }
@@ -91,7 +91,7 @@ class ReviewFixesTest {
     @Test fun `NAV-43 on EQ with Front and Rear a toast in the toolbar does not move the graph`() {
         start { it.copy(amp = "ext") }
         val before = box("Linked")
-        c.deleteBand(1); rule.waitForIdle(); assertTrue(shows("Deleted band 2"))
+        c.resetDisplay(); rule.waitForIdle(); assertTrue(shows("Display reset"))
         assertEquals(before, box("Linked"))
     }
 
@@ -162,12 +162,11 @@ class ReviewFixesTest {
         assertTrue(shows("Amount"))
     }
 
-    /** DESIGN.md 10.29.7: no "Media effects on: … Show in Full view"; the effects are under Advanced in their own section. */
-    @Test fun `owner the media effects open in place under Advanced`() {
-        start { it.copy(screen = Screen.SOUND, fx = it.fx.copy(compressor = true)) }
-        assertFalse(shows("Media effects on")); assertFalse(shows("Night compressor"))
-        tapDesc("Media effects, advanced")
-        assertTrue(shows("Night compressor")); assertTrue(s.advOpen(com.soundstage.dsp.state.Adv.MEDIA))
+    /** DESIGN.md 10.43: the media effects stand in their section; a switch that does nothing now is not there. */
+    @Test fun `owner the media effects show with no extra tap, Media gain correction only while it does something`() {
+        start { it.copy(screen = Screen.SOUND, exact = true, chipWritable = true, fx = it.fx.copy(compressor = true)) }
+        assertTrue(shows("Night compressor") && shows("Limiter")); assertFalse(shows("Media gain correction"))
+        set { it.copy(exact = false) }; assertTrue(shows("Media gain correction"))
     }
 
     @Test fun `STATE-09 Flat is read-only`() {
@@ -210,9 +209,9 @@ class ReviewFixesTest {
 
     @Test fun `NAV-43 the band switch keeps its place when its word changes`() {
         start()
-        val r = rule.onAllNodes(hasContentDescription("Band 1 on"))[0].fetchSemanticsNode().boundsInRoot
+        val r = rule.onAllNodes(hasContentDescription("Switch band 1"))[0].fetchSemanticsNode().boundsInRoot
         c.toggleBand(0); rule.waitForIdle()
-        assertEquals(r, rule.onAllNodes(hasContentDescription("Band 1 on"))[0].fetchSemanticsNode().boundsInRoot)
+        assertEquals(r, rule.onAllNodes(hasContentDescription("Switch band 1"))[0].fetchSemanticsNode().boundsInRoot)
     }
 
     @Test fun `STATE-07 Undo of a deleted preset selects it again`() {

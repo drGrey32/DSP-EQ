@@ -72,3 +72,21 @@ fun leftText(p: Progress, now: Long = System.currentTimeMillis()): String {
     val m = p.minutesLeft(now)
     return when { m < 1 -> "Less than 1 minute left"; m == 1 -> "About 1 minute left"; else -> "About $m minutes left" }
 }
+
+/** The warnings of DESIGN.md 10.10 by ID, in a few words, for the shared register file (STATE-50). */
+private val WARNING_NAMES = mapOf(
+    "W01" to "Unsaved changes", "W02" to "Volume check", "W03" to "System check", "W04" to "Apply offset",
+    "W10" to "Link lost", "W11" to "Not saved", "W13" to "Bands not confirmed", "W14" to "Head unit rounds",
+    "W15" to "Exact filters off", "W16" to "Front and rear split", "W17" to "Rear high-pass", "W18" to "High-pass over Low cut",
+    "W19" to "Loudness twice", "W20" to "Speed volume twice", "W21" to "Bands left out", "W22" to "Microphone not allowed",
+    "W23" to "Head-unit microphone", "W24" to "Level", "W25" to "Capture consent", "W26" to "Media stream", "W27" to "Offset not confirmed",
+    "W28" to "Surround off", "W29" to "Start view", "W30" to "System check results")
+
+/**
+ * The warning counts (STATE-50) for the shared register file (DESIGN.md 10.43): how often each warning was shown, accepted (the
+ * owner changed the setting) and overridden (the owner went on). They are not on the screen: nothing there can be done with them.
+ */
+fun warningsText(w: Map<String, WarnCount>): String {
+    val shown = w.filterValues { it.shown > 0 }.toSortedMap()
+    return if (shown.isEmpty()) "" else "\n# Warnings: shown, accepted, overridden\n" + shown.entries.joinToString("") { (id, n) -> "$id ${WARNING_NAMES[id] ?: ""}: ${n.shown}, ${n.accepted}, ${n.overridden}\n" }
+}

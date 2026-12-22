@@ -11,7 +11,6 @@ import com.soundstage.dsp.ui.DayPal
 import com.soundstage.dsp.ui.NightPal
 import com.soundstage.dsp.ui.Pal
 import com.soundstage.dsp.ui.T
-import com.soundstage.dsp.ui.errorChange
 import com.soundstage.dsp.ui.imageAt
 import com.soundstage.dsp.ui.isNumeric
 import com.soundstage.dsp.ui.measureHeading
@@ -118,11 +117,6 @@ class RuleTestsY {
     }
 
     // ======================================================== review 2026-12-12
-
-    @Test fun `DATA-49 the auto-tune error change is said without a sign to read the wrong way`() {
-        assertEquals("2.1 dB less error", errorChange(1.1 - 3.2))
-        assertEquals("0.4 dB more error", errorChange(0.4)); assertEquals("No change in error", errorChange(0.01))
-    }
 
     @Test fun `STATE-05 the Measure heading says the state the button does not`() {
         assertEquals("2 of 5 measured", measureHeading(2, measuring = true, waiting = true))

@@ -610,7 +610,7 @@ this revision.
 | Level | Night token | Night cue | Night ΔE to the page | Day token | Day cue | Day ΔE to the page |
 |---|---|---|---|---|---|---|
 | Base: page | `--bg` L .15 | Tone (the base) | — | `--bg` L .95 | Tone (the base) | — |
-| Well, with the cabin fill `--s1` inside it | `--well` L .20; `--s1` L .215 / .92 | Tone, 1 px `--sep` edge, grid, plot | 2.16 (3.16 without flare); with the edge it passes the 2.0 line limit; `--s1` 2.63 | `--well` L .985; `--s1` L .995 / .94 | Tone, 1 px `--sep` edge, grid | 2.48 (2.51 without flare); `--s1` 2.95 |
+| Well, with the cabin fill `--s1` inside it | `--well` L .20; `--s1` L .225 / .92 (10.43; was .215) | Tone, 1 px `--sep` edge, grid, plot | 2.16 (3.16 without flare); with the edge it passes the 2.0 line limit; `--s1` 3.12 | `--well` L .985; `--s1` L .995 / .94 | Tone, 1 px `--sep` edge, grid | 2.48 (2.51 without flare); `--s1` 2.95 |
 | s2: controls | `--s2` L .27 | Tone and `--edge` | 5.85 | `--s2` L .89 | Tone and `--edge` | 4.33 |
 | s3: `--sel-fill`, `--float`, `--diag-part` | `--s3` L .33 | Tone (+ selection bar); ring and shadow for the floating roles | 9.83 (4.04 to s2) | `--s3` L .985 | Tone, `--dlg-ring` and shadow for the floating roles (SURF-28) | 2.48 (6.79 to s2) |
 | Overlay: dialog | `--s2` over `--scrim` .50 | Ring (white 12 %) and `--shadow-2` | Dialog over the dimmed page: ΔL* 13.6 | `--s2` over `--scrim` .45 | Ring (ink 16 %) and `--shadow-2` | Dialog over the dimmed page: ΔL* 12.2 |
@@ -1089,8 +1089,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Try again | Repeat a failed start; the busy label is "Trying again" (off for at least 600 ms) | Send again |
 | Undo | Reverse the last destructive action, and the last band edit (a session stack of 20 steps or more) | Restore |
 | Play | Start the test sound of the level step | Start |
-| Hold | Freeze the road-noise live value or the auto-tune level bar (the EQ spectrum has no Hold since 10.33); the label then says the time ("Held at 21:40:07") | Stop |
-| Resume | Let a held spectrum or level bar run again | Start |
+| Turn off | End a setting that works against another one, at its caution ("Turn off chip loudness", 10.43) | Stop (a running check) |
 
 Dialog buttons (COPY-04, revision 11): the primary repeats the title verb and object in at most 3 words: "Start volume
 check", "Start system check", "Set frequency", "Set gain", "Set Q", "Set distance", "Save copy", "Save result", "Save speaker", "Rename
@@ -2258,7 +2257,7 @@ slightly bigger and more spaced apart".
 
 Owner: "show on the app the version number. Subtle". The version shows as "v0.3.6" at the foot of the sidebar, on every
 section: caption size (15), `--text-3`, tabular figures, centred, no target and no tooltip; spoken as "Version 0.3.6". The
-tiles keep their places at the top. Settings, About keeps the Version row (the place where people look for it).
+tiles keep their places at the top. (Until 0.4.1 Settings, About also had a Version row; 10.43 removed it.)
 
 ### 10.37 The stage that clips; road noise at any speed (2026-12-18)
 
@@ -2495,6 +2494,60 @@ What if u use a different usb mic?" and "Add those and do the corrections".
 - Positions that another microphone measured are not mixed: the measurement starts again at position 1 and says "Another
   microphone: measuring from position 1".
 
+### 10.43 Everything in view: one arrangement, no "Advanced", no repeated words (2026-12-22)
+
+Owner: "Audit the whole app against highbar. Do not add irrelevant, obvious, redundant, unnecessary info/text. Check the
+arrangement, order, and organization. I should be able to find things intuitively, efficiently, reliably and fast. I don't want
+to be clicking or scrolling too much to find something." The audit with all findings: `highbar-audits/2026-12-22-whole-app.md`.
+Where this section and an earlier one disagree, this one wins (10.29.2, 10.29.4, 10.29.5, 10.35, 10.36, 10.40, 10.41, 10.42).
+
+The one rule: with the owner's car, at font size 1.25, each section shows all its controls in one view, with no scroll and no tap,
+while the switches that add rows are off. No row is named "Advanced". A row shows only while it does something.
+
+**Where things are**
+
+| Section | In view, in this order |
+|---|---|
+| EQ | Toolbar: preset menu, Undo (an icon, always in the same place), A / B / Bypass, Auto-tune, Save. Graph: the one message or the cautions at the left of its top row, the spectrum source at the right. Row 1, which band: the chips (number and frequency), Add band, Band on, Delete. Row 2, its values: filter type, Frequency, Gain, Width, Fine |
+| Presets | Left the list; right the actions, always the same 5 rows (Load, Load to B, Rename…, Share, Save a copy…) and Delete preset, off when not possible. Toolbar: Import (one picker for a file and a QR picture), Export all |
+| Sound | Column 1: Volume (Amp volume, Volume offset, Volume check), Tone (Bass, Mid, Treble), Bass enhance. Column 2: Loudness (with App: Amount, Flat above head-unit volume), Road noise (on: Boost amount, Maximum boost, Measure road noise; Stock speed volume while road noise is off or while both are on), Media effects (Room, with a room: Amount, Size; Night compressor; Limiter) |
+| Speakers | The car; column 1: Balance and fade, Time alignment (Driver: the 2 distances, each with its delay), High-pass (and Sub output without the HK amp); column 2: Installed speakers, with Passive filter as its last row |
+| Settings | Column 1: Car (Amplifier, Driver side, System check), Head unit (Start after ACC on, Exact filters, Notifications, Diagnostics); column 2: Display (Appearance, Motion, Cabin light, Contrast, Text spacing) |
+
+- **Rows that open rows** are only two, and each says what is inside: "Passive filter" and "Diagnostics".
+- **Volume offset** is a stepper (2 % a tap) in the row: it no longer opens Android's settings. The value shown is the head unit's echo.
+- **Media gain correction** shows only while exact filters are off: with them on it does nothing.
+- **Gone from the screen:** Android media stream (its caution stays), Head-unit volume, the "Now" row of road noise with its Hold
+  (the road-noise line on the EQ graph says the boost), Settings About (the version is in the sidebar), the warning counts (they
+  are in the shared register file, STATE-50), the gain on the band chips (on the graph and in the Gain tile).
+- **Back** goes back one page in a sheet; from a section that a row opened ("Open Settings") it returns to the section before.
+
+**Messages on EQ.** The one message of 10.28 is in the top row of the graph, not in the toolbar: with a long preset name the toolbar
+left it one letter per line. A deleted band has one Undo, the one in the toolbar.
+
+**Sheets.** The title stands in the middle of the sheet and never moves. Before a run: what to do in 2 to 4 short sentences, no empty
+rows. After a run: the result and what to do next first, the measured rows last. Auto-tune: the calibration in one row (Load, Make,
+Remove); Save to B beside Save and load in the bar; the target curve is a segmented control (Car, Flat, Warm); "Set delay" says
+the distances that it sets. A new run keeps the old result until it has its own (STATE-07).
+
+**Words.** A line that repeats a label, a button, a mark or a number beside it is not there. The dialogs say only what their sheet does
+not.
+
+**Tokens and components.** Night `--s1` L 0.225 (was 0.215): a section is ΔE2000 3.1 from the page with 1 % flare (SURF-08; was 2.6), and
+the sections in a sheet 3.2 from the sheet. A secondary button on a `--s2` ground (a dialog, a section in a sheet) has the `--sel-fill`
+fill (COMP-43). Menus are as wide as their longest item, 240 dp at least. The app's band chip is the gallery's (TELL-82), an off band
+has a ring in place of its disc. Its caution mark has its own room at the end of the chip (until 0.4.1 in the corner). The level bar of
+Auto-tune is `--s2`, its target zone `--s3` with a 2 px `--text-3` mark at each end: the marks that the instruction names. The sidebar icons in the app are the design's: equalizer sliders for EQ, a loudspeaker with waves
+for Sound (ICON-12).
+
+**Kept, with the reason:** the speaker marks on the car change size with the level (TYPE-38 asks for a key): owner 2026-12-06. A
+tap on a value opens the number entry with no visible sign (COMP-43): an accelerator on top of the stepper and the graph (NAV-19).
+The preset search takes no typing errors (COMP-64): it shows only from 8 presets on. The empty-area warning of the page check
+(limit 65 %) on Sound and Speakers at font size 1.0: fewer rows, as the owner asked.
+
+**Not checked:** the head unit, TalkBack, a keyboard, motion at 0.25× speed, tests with people (TELL-96, NAV-52).
+App 0.4.2.
+
 ## 11. Design record
 
 
@@ -2704,3 +2757,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | Room effect in Sound, Media effects: Off, Studio, Home theatre, Club, Concert hall, Stadium, with Amount and Size under Advanced; the Android insert reverb on the output mix, the music lowered so the echo does not clip; Android apps and CarPlay only (10.41). App 0.3.14 | COMP-66, COMP-67, STATE-28, TELL-67 | Owner: "i want the music to sound like it's from a live big, open stadium or a quiet studio or a home theatre" … "implement them" |
 | 2026-12-22 | The microphone check keeps one result for each microphone; Auto-tune checks a new microphone by itself at position 1; positions of two microphones are not mixed (10.42). App 0.4.1 | TELL-67, STATE-05, PLAT-57 | Owner: "Add those and do the corrections" |
 | 2026-12-22 | Auto-tune measures with sweeps, left and right apart, with the app's own effects off; the microphone check gets level steps, frequency limits and distortion, and its verdict is the trusted range; only that range is corrected; the result is measured with the EQ on; a phone recording can be the reference; the measured delay can be set (10.42). App 0.4.0 | DATA-41, PSY-44, PSY-56, TELL-67, STATE-07, STATE-39 | Owner: "do room fix. do all stages" … "to have alot better result in auto tuning" |
+| 2026-12-22 | Every control of a section in one view with no "Advanced" row; messages of EQ in the graph's top row; the filter type with the band's values; volume offset as a stepper; results before measured rows in the sheets; repeated words removed; Night `--s1` L 0.225 (10.43). App 0.4.2 | 10.29.2, 10.29.5, 10.35, NAV-09, NAV-13, TELL-48, TELL-55, LAYOUT-15, SURF-08 | Owner: "I don't want to be clicking or scrolling too much to find something" and "Do not add irrelevant, obvious, redundant, unnecessary info/text" |

@@ -218,7 +218,7 @@ object Motion { const val dialog = 200; const val dialogOut = 150; const val sig
     /**
      * Glass springs (DESIGN.md 10.29.6, MOT-06): damping ratio 1, no overshoot. [snap] (response 0.25 s, `--spring-snap`): the
      * segmented thumb, the switch knob, the press scale, the chevron turn. [smooth] (response 0.35 s, `--spring-smooth`): the
-     * sheet, the menu, Advanced open and close, the alert scale. The result shows in the first frame; the spring only moves
+     * sheet, the menu, the rows that open in place, the alert scale. The result shows in the first frame; the spring only moves
      * the thumb or the knob after it (MOT-03, PLAT-51).
      */
     fun <T> snap(): androidx.compose.animation.core.SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 632f)

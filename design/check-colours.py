@@ -161,7 +161,7 @@ def main():
         print('THEME', theme.upper(), ' (calculated from style.css; sRGB, gamut clipped)')
         if not short:
             print('\n-- Tokens: WCAG on page (on s2), APCA Lc on page --')
-            for k in ('s1', 's2', 's3', 'well', 'edge', 'trk', 'knob', 'text-1', 'text-2', 'text-3', 'accent', 'accent-fill',
+            for k in ('s1', 's2', 's3', 'well', 'edge', 'trk', 'knob-c', 'text-1', 'text-2', 'text-3', 'accent', 'accent-fill',
                       'caution', 'danger', 'spec-edge', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'):
                 c = t[k]
                 fg = over(c, t['bg'])

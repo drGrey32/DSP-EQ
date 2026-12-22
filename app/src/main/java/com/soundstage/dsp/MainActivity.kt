@@ -33,9 +33,12 @@ class MainActivity : ComponentActivity(), Host {
     /** True while a system picker or prompt covers the app: onStop then is not a real leave. */
     private var hostBusy = false
 
+    /** One picker for both kinds of preset file (DESIGN.md 10.43): a picture is read as a QR code, any other file as JSON. */
     private val openPreset = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
-        // a file that cannot be read is said at the Import button, never dropped (audit N1)
-        uri?.let { readText(it)?.let(controller::importJson) ?: controller.importRefused("the file cannot be read or is larger than 1 MB. Share it again from the other head unit") } }
+        uri ?: return@registerForActivityResult
+        val bmp = runCatching { contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }) } }.getOrNull()
+        if (bmp != null) controller.importJson(com.soundstage.dsp.ui.decodeQr(bmp) ?: "{\"format\":\"no-qr\"}")
+        else readText(uri)?.let { controller.importJson(it) } ?: controller.importRefused("the file cannot be read or is larger than 1\u00A0MB") }
     private val openCalibration = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
         uri?.let { u -> readText(u)?.let { controller.loadCalibration(displayName(u), it) } ?: controller.calibrationRefused() } }
     private val openReference = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
@@ -65,13 +68,6 @@ class MainActivity : ComponentActivity(), Host {
         if (ok) controller.exported(displayName(uri, name)) else controller.exportRefused() }
     /** The notification request, only from the Car setup row that names it (PLAT-26, NAV-26). */
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> hostBusy = false; controller.notifAnswer(ok) }
-    private val openQr = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
-        uri ?: return@registerForActivityResult
-        val bmp = runCatching { contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }) } }.getOrNull()
-        val text = bmp?.let { com.soundstage.dsp.ui.decodeQr(it) }
-        if (text != null) controller.importJson(text) else controller.importJson("{\"format\":\"no-qr\"}")
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         // the window and the system bars in the saved theme's page colour before the first frame (COL-13); edge to edge, the
         // content keeps to the safe area (PLAT-18)
@@ -145,7 +141,7 @@ class MainActivity : ComponentActivity(), Host {
     override fun openSoundSettings() { runCatching { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) } }
     override fun locationAllowed() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "*/*")) }
+    override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "image/*", "*/*")) }
     override fun pickCalibrationFile() { hostBusy = true; openCalibration.launch(arrayOf("text/plain", "*/*")) }
     override fun pickReferenceFile() { hostBusy = true; openReference.launch(arrayOf("text/plain", "*/*")) }
     override fun pickReferenceRecording() { hostBusy = true; openRecording.launch(arrayOf("audio/*", "video/mp4", "application/octet-stream")) }
@@ -200,7 +196,6 @@ class MainActivity : ComponentActivity(), Host {
     override fun openAppSettings() {
         runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
     }
-    override fun pickQrImage() { hostBusy = true; openQr.launch(arrayOf("image/*")) }
     override fun closeApp() { finish() }
 
     private fun readText(uri: Uri): String? = runCatching {

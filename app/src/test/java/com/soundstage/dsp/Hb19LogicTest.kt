@@ -86,8 +86,7 @@ class Hb19LogicTest {
         assertFalse("no dB built by hand", fx.contains("\"+\${fx."))
     }
     @Test fun `COPY-07 COPY-12 the microphone details say what was seen and the next step`() {
-        assertFalse(Msg.MIC_DETAILS.contains(" mic ")); assertFalse(Msg.MIC_DETAILS.contains("probably"))
-        assertTrue(Msg.MIC_DETAILS.contains("microphone switch")); assertTrue(Msg.MIC_DETAILS.endsWith("Use a USB measurement microphone."))
+        listOf(Msg.MIC_INT_DEAD, Msg.MIC_USB_MISSING).forEach { assertFalse(it.contains(" mic ")); assertTrue(it.endsWith("Connect a USB microphone.")) }
     }
     @Test fun `COPY-44 no DSP in the words of the screens`() {
         val ui = File("src/main/java/com/soundstage/dsp/ui").listFiles()!!.filter { it.name.endsWith(".kt") }.joinToString("\n") { it.readText() }
@@ -103,7 +102,7 @@ class Hb19LogicTest {
     /** DESIGN.md 10.29.5 names the sections of Settings; the headings are those names, at most 8 words (COPY-52). */
     @Test fun `COPY-52 Settings has the section headings of the spec`() {
         val sys = File("src/main/java/com/soundstage/dsp/ui/PresetsSystemScreens.kt").readText()
-        listOf("Car", "Head unit", "Display", "About").forEach { h ->
+        listOf("Car", "Head unit", "Display").forEach { h ->
             assertTrue(h, sys.contains("Section(\"$h\"")); assertTrue(h, h.split(" ").size <= 8) }
         listOf("SetGroup(", "Display and driving", "This car").forEach { assertFalse(it, sys.contains(it)) }
     }
@@ -162,9 +161,9 @@ class Hb19LogicTest {
     }
     @Test fun `J7 TELL-67 the volume check says it cannot tell the stage`() {
         val v = VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38)
-        assertEquals("The whole chain clips above volume 28. The check cannot tell which stage. Lower one of the stages 2 to 4.", volumeResult(v))
+        assertEquals("The whole chain clips above volume 28. The check cannot tell which stage. Lower one of these.", volumeResult(v))
         assertEquals("Apply 70%: volume 36 becomes as loud as volume 28 was.", stageFix(2, v, base))
-        assertEquals("Keep it at 28 or less.", stageFix(1, v, base)); assertEquals("Lower the amp volume in Sound, Volume.", stageFix(3, v, base))
+        assertEquals("Keep it at 28 or less.", stageFix(1, v, base)); assertEquals("the row has the stepper itself", null, stageFix(3, v, base))
         assertEquals("Run the volume check first.", stageFix(2, VolumeCheck(), base))
         assertEquals("Applied: the offset is 70%. No clipping up to volume 36 (calculated).", volumeResult(v.copy(applied = true)))
     }
@@ -179,7 +178,7 @@ class Hb19LogicTest {
     }
     @Test fun `J6 STATE-02 the HK amp wait has Read again from 5 s and an end at 15 s`() {
         assertEquals(5, Controller.HK_READ_AGAIN_S); assertEquals(15, Controller.HK_END_S)
-        assertTrue(com.soundstage.dsp.ui.HK_NO_ANSWER.contains("Read again") && com.soundstage.dsp.ui.HK_NO_ANSWER.contains("HK amp"))
+        assertTrue(com.soundstage.dsp.ui.HK_NO_ANSWER.contains("HK amp") && File("src/main/java/com/soundstage/dsp/ui/SpeakersScreen.kt").readText().contains("Pill(\"Read again\")"))
     }
     @Test fun `J9 STATE-20 the software reads as a build date`() {
         assertTrue(Controller.softwareText(1_765_000_000_000L).matches(Regex("Built \\d{1,2} [A-Z][a-z]{2} \\d{4}")))
@@ -272,7 +271,7 @@ class Hb19LogicTest {
         // the widest text column is the form width (720 dp); at the body size of 18 sp Inter sets about 2.2 characters per 18 sp
         val chars = com.soundstage.dsp.ui.W.form.value / (18 * 0.5f)
         assertTrue("about $chars characters at most in a settings column", chars <= 80f)
-        listOf(Msg.MIC_DETAILS, com.soundstage.dsp.ui.LEVEL_NOTE).forEach { assertTrue(it.split(". ").all { s -> s.length <= 160 }) }
+        listOf(com.soundstage.dsp.ui.VOLUME_INTRO, com.soundstage.dsp.ui.ROAD_MEAS_INTRO, com.soundstage.dsp.ui.LEVEL_NOTE).forEach { assertTrue(it.split(". ").all { s -> s.length <= 160 }) }
     }
     @Test fun `CALM-06 CALM-21 one header message at a time, a repeat counts instead of starting again`() {
         val s = base.copy(saveError = "x", saveErrCount = 3, bHint = true, toast = Toast("Deleted band 2", null))

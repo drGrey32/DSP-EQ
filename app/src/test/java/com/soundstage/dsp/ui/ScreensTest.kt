@@ -51,7 +51,7 @@ open class ScreensTest {
 
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) {}; override fun askLocationPermission(then: () -> Unit) {}; override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) {}; override fun askLocationPermission(then: () -> Unit) {}
     }
 
     private fun base(night: Boolean) = UiState(
@@ -195,10 +195,10 @@ open class ScreensTest {
     @Test fun dialogSaveAuto() = shot("dialog-saveauto", base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, dialog = Dialog.SaveAs("Auto-tune 13 Dec", PresetStore.defaults()[0].bands)))
     /** Loudness: the volume check result with the stage fixes (J7); road noise held (DATA-54). */
     @Test fun fxVolumeDone() = shot("sheet-volume-done", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38,
-        rows = listOf(com.soundstage.dsp.state.CheckRow("Volume 12", "0.4% distortion", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 20", "0.9% distortion", com.soundstage.dsp.state.Mark.OK),
-            com.soundstage.dsp.state.CheckRow("Volume 28", "1.8% distortion", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 36", "Clips: 6% distortion", com.soundstage.dsp.state.Mark.CAUTION)))))
-    @Test fun fxRoadHeld() = shot("sound-road-held", base(true).copy(screen = Screen.SOUND, advanced = setOf("road"), fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0), roadHold = true,
-        roadHeldAt = System.currentTimeMillis() - 5000, roadHidden = 3))
+        rows = listOf(com.soundstage.dsp.state.CheckRow("Volume 12", "0.4%", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 20", "0.9%", com.soundstage.dsp.state.Mark.OK),
+            com.soundstage.dsp.state.CheckRow("Volume 28", "1.8%", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 36", "Clips: 6%", com.soundstage.dsp.state.Mark.CAUTION)))))
+    @Test fun fxRoadOn() = shot("sound-road", base(true).copy(screen = Screen.SOUND, amp = "hk", fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0, room = "stadium")))
+    @Test fun sheetRoad() = shot("sheet-road", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.ROAD_NOISE))
     /** Presets: the search above 8 presets, a preset from another car (NAV-31, J8). */
     @Test fun presetsSearch() = shot("presets-search", base(true).copy(screen = Screen.PRESETS, presets = base(true).presets + List(8) { Preset("x$it", "Night drive $it", PresetKind.USER, PresetStore.defaults()[0].bands) }))
     @Test fun presetsOtherCar() = shot("presets-othercar", base(true).copy(screen = Screen.PRESETS, ampChoice = "hk", activeId = "o1", presets = base(true).presets +
@@ -209,9 +209,9 @@ open class ScreensTest {
     @Test fun systemHeadUnit() = shot("settings-sw", base(true).copy(screen = Screen.SETTINGS, advanced = setOf("headunit"), checks = listOf(com.soundstage.dsp.state.CheckRow("Head-unit software", "Built 4 Dec 2026; changed on 13 Dec 2026", com.soundstage.dsp.state.Mark.OK)) + KNOWN_CHECKS))
 
     // Glass (DESIGN.md 10.29): every section, every sheet, the open menus and the Advanced rows
-    @Test fun soundAdvanced() = shot("sound-adv", base(true).copy(screen = Screen.SOUND, advanced = setOf("volume", "loudness", "road", "media"),
+    @Test fun soundAdvanced() = shot("sound-adv", base(true).copy(screen = Screen.SOUND, advanced = emptySet(),
         fx = KNOWN_FX.copy(loudMode = "app", p2bOn = true, roadOn = true, speedKmh = 62.0)))
-    @Test fun speakersAdvanced() = shot("speakers-adv", base(true).copy(screen = Screen.SPEAKERS, advanced = setOf("time", "speakers"), speakers = KNOWN_SPEAKERS.copy(seatDriver = true)))
+    @Test fun speakersAdvanced() = shot("speakers-adv", base(true).copy(screen = Screen.SPEAKERS, advanced = setOf("speakers"), speakers = KNOWN_SPEAKERS.copy(seatDriver = true)))
     @Test fun speakersExt() = shot("speakers-ext", base(true).copy(screen = Screen.SPEAKERS, amp = "ext", speakers = KNOWN_SPEAKERS.copy(subOn = true)))
     @Test fun speakersImage() = shot("speakers-image", base(true).copy(screen = Screen.SPEAKERS, hk = HkAmp(true, 50, 6, 13, 12, 10, 8)))
     @Test fun settingsAdvanced() = shot("settings-adv", base(true).copy(screen = Screen.SETTINGS, advanced = setOf("headunit")))
@@ -261,7 +261,6 @@ open class ScreensTest {
         val (b, before, after) = com.soundstage.dsp.audio.AutoEq.solve(f, m, "ref", sigma = sg)
         return base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f, raw = m, measured = m, sigma0 = low, sigma = sg, result = b, errBefore = before, errAfter = after,
             effect = if (measured) DoubleArray(f.size) { com.soundstage.dsp.dsp.Eq.curveDb(b, f[it]) + 0.3 * Math.sin(it / 5.0) } else null, rightLateMs = 1.2, lateOwnMs = 1.2, leftLouderDb = 2.1, measuredAt = 1_797_464_038_000L)) }
-    @Test fun importMenu() = shot("presets-import-menu", base(true).copy(screen = Screen.PRESETS), openText = "Import")
 
 }
 

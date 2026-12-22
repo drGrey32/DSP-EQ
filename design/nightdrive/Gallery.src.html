@@ -55,17 +55,17 @@
         <div class="vt"><button class="vc" aria-label="Gain −3.0&nbsp;dB. Enter gain"><span class="lab">Gain</span><span class="vnum">−3.0<span class="u">dB</span></span></button><div class="stp" role="group" aria-label="Gain"><button aria-label="Less gain">@@minus@@</button><i></i><button aria-label="More gain">@@plus@@</button></div></div>
       </section>
       <section class="gc w2">
-        <div class="cap">Inset grouped section. A header (15 sp) with a trailing Reset. Rows of 48 or 64 dp with inset hairlines: a value, a chevron row, a stepper row and a switch row. Advanced, closed and open: the rows open in place on the smooth spring. A footer</div>
+        <div class="cap">Inset grouped section. A header (15 sp) with a trailing Reset. Rows of 48 or 64 dp with inset hairlines: a value, a chevron row, a stepper row and a switch row. A row that opens more rows is named after what is in them (Passive filter, Diagnostics), never “Advanced”; the rows open in place. A footer</div>
         <div class="cols" style="column-gap:var(--sp-group)">
           <div class="sect"><div class="sh"><h2>Volume</h2><button class="btn pl">Reset</button></div><div class="grp">
-            <div class="li"><span class="lt">Amp volume</span><span class="lv v num">38 of 63</span><div class="stp" role="group" aria-label="Amp volume"><button aria-label="Amp volume down">@@minus@@</button><i></i><button aria-label="Amp volume up">@@plus@@</button></div></div>
+            <div class="li"><span class="lt">Amp volume</span><span class="lv v num">38</span><div class="stp" role="group" aria-label="Amp volume"><button aria-label="Amp volume down">@@minus@@</button><i></i><button aria-label="Amp volume up">@@plus@@</button></div></div>
             <button class="li"><span class="lt">Volume check</span><span class="lv">Not run</span>@@chevr@@</button>
             <button class="li swrow" role="switch" aria-checked="true"><span class="lt">Bass enhance</span>@@sw@@</button>
-            <button class="li adv" aria-expanded="false"><span class="lt">Advanced</span>@@chevr@@</button>
+            <button class="li adv" aria-expanded="false"><span class="lt">Diagnostics</span>@@chevr@@</button>
           </div><div class="sf">Example models: tap a speaker to set yours.</div></div>
           <div class="sect"><div class="sh"><h2>Loudness</h2></div><div class="grp">
             <div class="li"><span class="lt">Left distance<span class="ls">Example</span></span><button class="btn pl num">95&nbsp;cm</button><div class="stp" role="group" aria-label="Left distance"><button aria-label="Closer">@@minus@@</button><i></i><button aria-label="Farther">@@plus@@</button></div></div>
-            <button class="li adv" aria-expanded="true"><span class="lt">Advanced</span>@@chevr@@</button>
+            <button class="li adv" aria-expanded="true"><span class="lt">Diagnostics</span>@@chevr@@</button>
             <div class="advb open"><div class="advi"><div class="li"><span class="lt">Head-unit volume</span><span class="lv num">14 of 36</span></div></div></div>
           </div></div>
         </div>
@@ -120,9 +120,9 @@
       <section class="gc">
         <div class="cap">Band chips: selected (accent ring), rest, off, not confirmed; the add chip</div>
         <div class="chips" style="height:auto;flex-wrap:wrap">
-          <button class="bchip sel" style="--bc:var(--b1);--bco:var(--b1-off)"><span class="cd">1</span><span class="med">140</span><span class="gv">−3.0</span></button>
-          <button class="bchip off" style="--bc:var(--b2);--bco:var(--b2-off)"><span class="cd">2</span><span class="med">1059</span><span class="gv">off</span></button>
-          <button class="bchip" style="--bc:var(--b3);--bco:var(--b3-off)"><span class="cd">3</span><span class="med">3.5k</span><span class="gv">−2.0</span><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></button>
+          <button class="bchip sel" style="--bc:var(--b1);--bco:var(--b1-off)"><span class="cd">1</span><span class="med">140</span></button>
+          <button class="bchip off" style="--bc:var(--b2);--bco:var(--b2-off)"><span class="cd">2</span><span class="med">1059</span></button>
+          <button class="bchip" style="--bc:var(--b3);--bco:var(--b3-off)"><span class="cd">3</span><span class="med">3.5k</span><svg class="cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9v3M12 17.6v.1"></path></svg></button>
           <button class="bchip add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add band</button>
         </div>
       </section>

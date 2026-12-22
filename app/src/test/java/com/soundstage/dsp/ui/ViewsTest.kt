@@ -54,7 +54,7 @@ class ViewsTest {
     private val s get() = c.state.value
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
     }
     private val presets = listOf(Preset("stock", "Head-unit equalizer", PresetKind.STOCK, List(16) { Band(BandType.BELL, Controller.DEFAULT_FC[it].toDouble(), -2.0, 2.0) })) +
         PresetStore.defaults() + Preset("p9", "Second tune", PresetKind.USER, listOf(Band(BandType.HIGH_SHELF, 9000.0, -2.0, 0.7)))
@@ -165,14 +165,13 @@ class ViewsTest {
 
     /** DESIGN.md 10.29.5: no axis caption; "dB" after the +12 label and "Hz" after the first frequency label. */
     @Test fun `COPY-02 width is Width (Q) and the axis units are on the labels`() {
-        assertEquals("Width (Q)", numberLabel('q'))
         start { it }
         assertTrue(shows("Width (Q)"))
         assertTrue("the top label with its unit", rule.onAllNodesWithText("+12\u00A0dB", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue("the first frequency with its unit", rule.onAllNodesWithText("20\u00A0Hz", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         assertFalse("no axis caption", shows("Frequency in Hz, gain in dB"))
         c.dialog(Dialog.Number('q', 0)); rule.waitForIdle()
-        assertTrue(shows("Enter width (Q)") && shows("Set width"))
+        assertTrue(shows("0.70 to 100") && shows("Set width"))
     }
 
     @Test fun `review exact filters off stops the chip spectrum`() {
@@ -186,14 +185,13 @@ class ViewsTest {
     @Test fun `TELL-67 no working microphone keeps Level, Measure and the volume check off`() {
         start { it.copy(sheet = com.soundstage.dsp.state.Sheet.AUTO) }
         c.usbForTest = false; c.refreshMics(); rule.waitForIdle()
-        assertTrue("USB chosen, none connected", s.auto.micDead && shows("Not connected") && shows(Msg.MIC_USB_MISSING))
+        assertTrue("USB chosen, none connected", s.auto.micDead && shows("Not connected"))
         c.autoStep(1); rule.waitForIdle(); assertEquals("Level refused", 0, s.auto.step)
         c.measurePositions(); assertFalse("no measurement", c.running)
         c.startVolumeCheck(); rule.waitForIdle(); assertEquals(Msg.VOLUME_NO_MIC, s.vcheck.error)
         // the head-unit microphone, silent in the level check
         set { it.copy(auto = it.auto.copy(usbMic = false, intSilent = true, intCheckedAt = System.currentTimeMillis())) }
-        assertTrue(s.auto.micDead && shows("No sound in the level check at") && shows(Msg.MIC_INT_DEAD))
-        tap("Details"); assertTrue("the test facts", shows("got only silence"))
+        assertTrue(s.auto.micDead && shows(Msg.MIC_INT_DEAD.trimEnd('.')))
         // a USB microphone connected: the step opens
         c.usbForTest = true; c.refreshMics(); c.setMic(true); rule.waitForIdle()
         assertFalse(s.auto.micDead)
@@ -204,7 +202,7 @@ class ViewsTest {
     @Test fun `TELL-67 the level check result of the head-unit microphone`() {
         assertTrue(Controller.micSilent(FloatArray(48_000)))
         assertFalse(Controller.micSilent(FloatArray(48_000) { if (it % 2 == 0) 0.01f else -0.01f }))
-        assertEquals("Not checked: the microphone is not allowed yet", intMicSub(AutoTune(), false))
+        assertEquals("Not checked", intMicSub(AutoTune(), false))
         assertTrue(intMicSub(AutoTune(intSilent = true, intCheckedAt = 1L), true).startsWith("No sound in the level check at"))
         assertEquals(Msg.MIC_INT_DEAD, micDeadText(AutoTune(usbMic = false, intSilent = true)))
         assertEquals(Msg.MIC_USB_MISSING, micDeadText(AutoTune(usbMic = true, usbPresent = false)))
@@ -252,8 +250,8 @@ class ViewsTest {
 
     @Test fun `NAV-43 on Presets the first button holds its place for the preset in use`() {
         start { it.copy(screen = Screen.PRESETS) }
-        // the preset in use has no Load row: "In use" says it, Revert is in the EQ title menu (DESIGN.md 10.35)
-        assertFalse(shows("Revert to saved")); assertTrue(rule.onAllNodesWithText("Load", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        // the rows keep their places: Load is there and off for the preset in use; Revert is in the EQ title menu (10.43)
+        assertFalse(shows("Revert to saved")); assertTrue(rule.onAllNodes(hasContentDescription("Load “", substring = true) and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isEmpty())
         val r = box("Rename…")
         edit()
         assertEquals(r, box("Rename…"))

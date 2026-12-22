@@ -46,7 +46,7 @@ class MicFeatureTest {
     private val s get() = c.state.value
     private val host = object : Host {
         override fun pickPresetFile() {}; override fun pickCalibrationFile() {}; override fun sharePreset(name: String, json: String) {}
-        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then(); override fun pickQrImage() {}
+        override fun askCapture() {}; override fun askMicPermission(then: () -> Unit) = then(); override fun askLocationPermission(then: () -> Unit) = then()
         override fun shareCalibration(name: String, text: String) { shared = name to text }
     }
     private var shared: Pair<String, String>? = null
@@ -68,8 +68,8 @@ class MicFeatureTest {
 
     @Test fun `the two rows open their pages inside the sheet, and Back returns`() {
         start()
-        assertTrue(shows("Check microphone") && shows("Not checked") && shows("Make calibration file"))
-        tapDesc("Check microphone"); assertEquals("check", s.autoPage); assertTrue(shows("Run check") && shows("Close the doors. Engine off.") && shows("Noise floor"))
+        assertTrue(shows("Check microphone") && shows("Not checked") && shows("Calibration file"))
+        tapDesc("Check microphone"); assertEquals("check", s.autoPage); assertTrue(shows("Run check") && shows("Close the doors, engine off.")); assertFalse("no empty rows before a run (STATE-16)", shows("Noise floor"))
         tap("Back"); assertNull(s.autoPage); assertEquals("still the sheet", Sheet.AUTO, s.sheet)
         tapDesc("Make calibration file"); assertEquals("calibration", s.autoPage); assertTrue(shows("Measure reference") && shows("Load reference file"))
         tap("Back"); assertNull(s.autoPage)
@@ -150,10 +150,16 @@ class MicFeatureTest {
         val quiet = DoubleArray(f.size) { 0.3 }
         start { it.copy(auto = it.auto.copy(step = 3, freqs = f, raw = DoubleArray(f.size) { -50.0 }, measured = DoubleArray(f.size) { -50.0 }, sigma0 = quiet, place = quiet, sigma = com.soundstage.dsp.audio.Trust.total(f, quiet, null),
             effect = DoubleArray(f.size), result = PresetStore.defaults()[0].bands, errBefore = 3.0, errAfter = 1.0)) }
-        val t = autoLimits(s.auto); assertTrue(t, Regex("Corrected from (1[89]|20|21)0\u00A0Hz to (4.9|5|5.\\d)\u00A0kHz, where the microphone is trusted\\. .*").matches(t)); assertTrue(shows(t)); assertTrue(shows("Error after") && shows("Measured again with the EQ on."))
+        val t = autoLimits(s.auto)!!; assertTrue(t, Regex("Corrected from (1[89]|20|21)0\u00A0Hz to (4.9|5|5.\\d)\u00A0kHz, where the microphone is trusted\\.").matches(t)); assertTrue(shows(t)); assertTrue(shows("Error after"))
         c.loadCalibration("UMIK-1.txt", (0 until 20).joinToString("\n") { "${20 + it * 1000} 0.0" }); rule.waitForIdle()
         // other bands than the measured ones: a prediction again, with the way to measure it
-        assertTrue(shows("Corrected from 20\u00A0Hz to 20\u00A0kHz")); assertTrue(shows("Predicted after") && shows("Not measured with this EQ.") && shows("Measure the result"))
+        assertTrue(shows("Corrected from 20\u00A0Hz to 20\u00A0kHz")); assertTrue(shows("Predicted after") && shows("Measure the result"))
+    }
+
+    @Test fun `STATE-07 a removed calibration file comes back with Undo`() {
+        start(); c.loadCalibration("UMIK-1.txt", (0 until 20).joinToString("\n") { "${20 + it * 1000} 0.0" }); rule.waitForIdle()
+        tapDesc("Remove calibration file"); assertNull(s.auto.calibrationName)
+        s.toast!!.undo!!(); assertEquals("UMIK-1.txt", s.auto.calibrationName)
     }
 
     @Test fun `the reference file does not replace the calibration in use`() {

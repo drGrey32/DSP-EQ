@@ -282,7 +282,7 @@ class Controller(private val ctx: Context) {
         }
     }
     /** The text file of every read of this session, for "Share registers". Null before the first read. */
-    fun registersText(): String? = if (regDumps.isEmpty()) null else com.soundstage.dsp.chip.RegisterDump.fileText(regDumps)
+    fun registersText(): String? = if (regDumps.isEmpty()) null else com.soundstage.dsp.chip.RegisterDump.fileText(regDumps) + warningsText(_state.value.warnings)
 
     // ================= start states (J1, J9)
     private fun onLink(s: LinkState) {
@@ -763,8 +763,7 @@ class Controller(private val ctx: Context) {
     private var speedOn = false
     private val speedListener = android.location.LocationListener { loc ->
         val kmh = if (loc.hasSpeed()) loc.speed * 3.6 else null
-        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null),
-            roadHidden = if (it.roadHold && it.fx.roadOn && kmh?.toInt() != it.fx.speedKmh?.toInt()) it.roadHidden + 1 else it.roadHidden) }
+        set { it.copy(fx = it.fx.copy(speedKmh = kmh, speedNote = null)) }
         val b = _state.value.fx.roadBoost()
         if (abs(b - lastRoad) >= 0.5) { lastRoad = b; schedulePush() }
     }
@@ -825,6 +824,7 @@ class Controller(private val ctx: Context) {
         if (err != null) { set { it.copy(roadMeas = it.roadMeas.copy(error = err)) }; return }
         Mic.configure(ctx, s0.auto.usbMic)
         onMicInUse?.invoke(true)
+        val old = _state.value.roadMeas
         set { it.copy(roadMeas = RoadMeas(running = true)) }
         roadJob = scope.launch(Dispatchers.IO) {
             try {
@@ -849,7 +849,9 @@ class Controller(private val ctx: Context) {
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { set { it.copy(roadMeas = it.roadMeas.copy(error = "No sound from the microphone. Connect the USB microphone.")) }
-            } finally { withContext(NonCancellable) { onMicInUse?.invoke(false); set { it.copy(roadMeas = it.roadMeas.copy(running = false, recording = null)) } } }
+            } finally { withContext(NonCancellable) { onMicInUse?.invoke(false)
+                // a run with no result leaves the result that was there (STATE-07, 10.43)
+                set { val now = it.roadMeas.copy(running = false, recording = null); it.copy(roadMeas = if (now.slope == null && old.slope != null) old.copy(running = false, recording = null, error = now.error) else now) } } }
         }
     }
     fun stopRoadMeasure() { roadJob?.cancel() }
@@ -984,14 +986,9 @@ class Controller(private val ctx: Context) {
     }
     fun deleteBand(i: Int) {
         val s0 = _state.value; val before = s0.editBands; if (i !in before.indices) return
-        val rear = !s0.linked && s0.rear; val preset = s0.activeId
+        // the band Undo in the toolbar brings it back: no second notice (10.43)
         editBands(undoKey = -2) { l -> l.filterIndexed { j, _ -> j != i } }
         set { it.copy(sel = (i - 1).coerceAtLeast(0)) }
-        // Undo restores into the same bank of the same preset; it does nothing after a preset or bank change
-        toast("Deleted band ${i + 1}") {
-            set { s -> if (s.activeId != preset) s else (if (rear) s.copy(bandsRear = before) else s.copy(bands = before)).copy(sel = i.coerceAtMost(before.size - 1)) }
-            schedulePush(); scheduleDraft()
-        }
     }
     /**
      * During a drag the band keeps its place, number and colour (audit T10); on release the list is sorted by frequency
@@ -1283,14 +1280,14 @@ class Controller(private val ctx: Context) {
         "motion" -> setMotion("system"); "cabin" -> setCabinLight(false); "theme" -> setTheme(ThemeMode.AUTO)
         "contrast" -> setContrast(false); "spacing" -> setTextSpacing(0); "side" -> setDriverRight(false); else -> Unit }
 
-    /** Display "Reset" (10.29.7): the 6 display settings back to their defaults, with Undo (STATE-07; DESIGN.md 10.35). */
+    /** Display "Reset" (10.29.7): the 5 display settings back to their defaults, with Undo (STATE-07; DESIGN.md 10.35); the driver side is a fact of the car (10.43). */
     fun resetDisplay() {
         val s0 = _state.value
-        val prev = listOf(s0.motionSetting, s0.cabinStill, s0.theme, s0.contrastMore, s0.textSpacing, s0.driverRight)
-        setMotion("system"); setCabinLight(false); setTheme(ThemeMode.AUTO); setContrast(false); setTextSpacing(0); setDriverRight(false)
+        val prev = listOf(s0.motionSetting, s0.cabinStill, s0.theme, s0.contrastMore, s0.textSpacing)
+        setMotion("system"); setCabinLight(false); setTheme(ThemeMode.AUTO); setContrast(false); setTextSpacing(0)
         toast("Display reset") {
             setMotion(prev[0] as String); setCabinLight(prev[1] as Boolean); setTheme(prev[2] as ThemeMode)
-            setContrast(prev[3] as Boolean); setTextSpacing(prev[4] as Int); setDriverRight(prev[5] as Boolean)
+            setContrast(prev[3] as Boolean); setTextSpacing(prev[4] as Int)
         }
     }
 
@@ -1303,9 +1300,6 @@ class Controller(private val ctx: Context) {
     }
     /** Reads the permission again (on resume: the owner can change it in Android's settings). */
     fun refreshNotif() = set { it.copy(notif = notifState(ctx, settings.notifRefusals)) }
-
-    // ---------- road noise Hold (DATA-54): the live line keeps its value; the changes that came in are counted
-    fun setRoadHold(on: Boolean) = set { it.copy(roadHold = on, roadHeldAt = if (on) System.currentTimeMillis() else 0L, roadHidden = 0) }
 
     // ---------- microphone refused (PLAT-26)
     fun micRefused() = set { it.copy(micRefusals = it.micRefusals + 1) }
@@ -1407,6 +1401,8 @@ class Controller(private val ctx: Context) {
         syu.cmd(Syu.SOUND, Syu.CMD_LOUDNESS, if (mode == "chip") 1 else 0)
         set { it.copy(fx = it.fx.copy(loudMode = mode)) }; schedulePush()
     }
+    /** The caution "The bass rises twice" (10.43): the chip loudness off again; the app's loudness stays. */
+    fun chipLoudnessOff() { warningAccepted("W19"); syu.cmd(Syu.SOUND, Syu.CMD_LOUDNESS, 0) }
     fun setLoud(amount: Int? = null, refVol: Int? = null) {
         amount?.let { settings.loudAmt = it.coerceIn(0, 100) }; refVol?.let { settings.refVol = it.coerceIn(10, 36) }
         set { it.copy(fx = it.fx.copy(loudAmt = settings.loudAmt, refVol = settings.refVol)) }; schedulePush()
@@ -1703,6 +1699,19 @@ class Controller(private val ctx: Context) {
         set { it.copy(vcheck = it.vcheck.copy(sending = true, sendFailed = false, beforeAt = at)) }
         scope.launch { delay(3000); set { s -> if (s.vcheck.sending) s.copy(vcheck = s.vcheck.copy(sending = false, sendFailed = true)) else s } }
     }
+    /**
+     * The volume offset from its stepper (10.43). The value on the screen is the head unit's echo; each tap goes on from the
+     * last value sent, so quick taps add up while the echo is on its way.
+     */
+    fun stepOffset(d: Int) {
+        val now = _state.value.volume.offsetUi; if (now < 0) return
+        val t = System.currentTimeMillis()
+        val v = ((if (t - offsetSentAt < 1500) offsetSent else now) + d).coerceIn(0, 100)
+        offsetSent = v; offsetSentAt = t
+        syu.cmd(Syu.SOUND, Syu.CMD_VOL_OFFSET, v)
+    }
+    private var offsetSent = -1
+    private var offsetSentAt = 0L
     fun restoreVolume() {
         val b = _state.value.vcheck.before ?: return
         if (b.first < 0) return
@@ -1826,6 +1835,9 @@ class Controller(private val ctx: Context) {
     }
     fun calibrationRefused() = set { it.copy(auto = it.auto.copy(error = Msg.FILE_REFUSED)) }
     fun removeCalibration() {
+        val text = settings.calibration; val name = _state.value.auto.calibrationName; val owner = settings.calibrationFor
+        // Undo puts the file back, with the microphone it belongs to (STATE-07, 10.43)
+        if (text != null && name != null) toast("Calibration removed") { loadCalibration(name, text, owner); if (owner == null) settings.calibrationFor = null }
         calibration = null; settings.calibration = null; settings.calibrationName = null; settings.calibrationFor = null
         set { it.copy(auto = it.auto.copy(calibrationName = null, calibrationOther = null)) }
         resolveAuto()
@@ -2090,7 +2102,6 @@ class Controller(private val ctx: Context) {
                     fails = 0
                     val lvl = Rta.level(m.second, m.first)   // dBFS, about −70…−10
                     val pct = ((lvl + 70) / 60 * 100).roundToInt().coerceIn(0, 100)
-                    if (_state.value.auto.levelHold) continue                    // held: the bar keeps its value (DATA-54)
                     val was = _state.value.auto.levelCaution
                     val now = levelWatch.feed(pct, System.currentTimeMillis())
                     if (was == 0 && now != 0) warningShown("W24") else if (was != 0 && now == 0) warningAccepted("W24")
@@ -2100,8 +2111,6 @@ class Controller(private val ctx: Context) {
         }
     }
 
-    /** Hold or Resume the auto-tune level bar (DATA-54): held, the bar keeps its value and shows when it was held. */
-    fun setLevelHold(on: Boolean) = set { it.copy(auto = it.auto.copy(levelHold = on, levelHeldAt = if (on) System.currentTimeMillis() else 0L)) }
 
     /** The level of the sweeps: 6 dB lower after a position clipped. */
     private var sweepLevel = Sweep.LEVEL_DBFS
@@ -2144,6 +2153,7 @@ class Controller(private val ctx: Context) {
         val from = if (_state.value.auto.positionsDone in 1..4 && places.size == _state.value.auto.positionsDone) places.size else 0
         if (from == 0) { places.clear(); placesMic = mic; stepError = null; sweepLevel = Sweep.LEVEL_DBFS }
         val usb = Mic.device != null || (usbForTest == true && _state.value.auto.usbMic)
+        val old = _state.value.auto
         set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null, quality = if (other) Mark.NONE to Msg.OTHER_MIC else null, result = null, effect = null, verifyNote = null)) }
         // measure the car, not the current settings: the equalizer is flat while Auto-tune measures (owner 2026-12-17)
         val flat = flatForMeasure(); val (dl, dr) = delaysOn()
@@ -2190,6 +2200,8 @@ class Controller(private val ctx: Context) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 withContext(NonCancellable) { flat.restore() }
+                // a run that ended with no new result leaves the old one on Review (STATE-07, 10.43)
+                set { if (it.auto.result == null && old.result != null) it.copy(auto = it.auto.copy(result = old.result, effect = old.effect, verifyNote = old.verifyNote, savedAs = old.savedAs)) else it }
                 // a result is there: Review shows it, also when the check of it was stopped
                 set { it.copy(auto = it.auto.copy(measuring = false, checking = false, paused = null, waitingNext = false, step = if (it.auto.verifying && it.auto.result != null) 3 else it.auto.step, verifying = false)) }
             }
@@ -2595,10 +2607,16 @@ class Controller(private val ctx: Context) {
      * Changing section stops any test sound or measurement (they belong to their sheet or section) and closes the sheet: the
      * sidebar is the one way to a section (DESIGN.md 10.29.3).
      */
-    fun go(s: Screen) {
+    fun go(s: Screen) = go(s, null)
+    /** A row or a button that opens another section ("Open Settings"): Back returns to the section it was in (NAV-29, 10.43). */
+    fun goFrom(s: Screen) = go(s, _state.value.screen.takeIf { it != s })
+    /** Back with no sheet open: the section the owner came from, else EQ. */
+    fun back() { val b = _state.value.backTo; go(b ?: Screen.EQ) }
+    private fun go(s: Screen, from: Screen?) {
+        sheetFrom = null
         if (s != _state.value.screen && running) stopForLeave()
         settings.screen = s.name
-        set { it.copy(screen = s, sheet = if (it.screen != s) null else it.sheet, autoPage = if (it.screen != s) null else it.autoPage, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
+        set { it.copy(screen = s, backTo = from, sheet = if (it.screen != s) null else it.sheet, autoPage = if (it.screen != s) null else it.autoPage, imported = if (it.screen != s) null else it.imported, importError = if (it.screen != s) null else it.importError, exported = if (it.screen != s) null else it.exported) }
         if (s == Screen.SETTINGS) runSystemCheck()
         // read here, not while drawing (P2-7), and off the main thread: the page shows first (PLAT-51)
         if (s == Screen.SOUND) scope.launch(Dispatchers.IO) { val mv = mediaVolume(); set { it.copy(volume = it.volume.copy(media = mv)) }; refreshMics() }
@@ -2614,8 +2632,11 @@ class Controller(private val ctx: Context) {
      * sheet belongs to its section: opening one shows that section behind it.
      */
     fun openSheet(sh: Sheet) {
+        // from a sheet of another section (System check, "Open volume check"): Close returns to that section (10.43)
+        val from = _state.value.takeIf { it.sheet != null }?.screen
         val home = when (sh) { Sheet.AUTO -> Screen.EQ; Sheet.SYSTEM_CHECK -> Screen.SETTINGS; Sheet.VOLUME_CHECK, Sheet.ROAD_NOISE -> Screen.SOUND }
-        if (_state.value.screen != home) go(home)
+        if (_state.value.screen != home) go(home, null)
+        sheetFrom = from?.takeIf { it != home }
         set { it.copy(sheet = sh) }
         when (sh) {
             Sheet.AUTO -> { refreshMics(); set { it.copy(micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) } }
@@ -2629,8 +2650,10 @@ class Controller(private val ctx: Context) {
         if (_state.value.sheet == null) return
         if (running || _state.value.auto.measuring) stopForLeave()
         set { it.copy(sheet = null, autoPage = null) }
+        sheetFrom?.let { sheetFrom = null; go(it) }
     }
-    /** Opens or closes the "Advanced" rows of section [key] in place; the state is kept over a restart (DESIGN.md 10.29.4). */
+    private var sheetFrom: Screen? = null
+    /** Opens or closes the rows of [key] ([Adv]) in place; the state is kept over a restart (DESIGN.md 10.29.4). */
     fun setAdvanced(key: String, open: Boolean) {
         val now = if (open) _state.value.advanced + key else _state.value.advanced - key
         settings.advanced = now; set { it.copy(advanced = now) }
@@ -2707,7 +2730,7 @@ class Controller(private val ctx: Context) {
          */
         fun stopRow(reason: Int?, at: Long, note: String?, autoAt: Long): CheckRow {
             if (autoAt > 0 && autoAt >= at) return CheckRow(ROW_ACC, "Starts by itself; last start ${dayTime(autoAt)}", Mark.OK)
-            if (reason == null) return CheckRow(ROW_ACC, "Not known yet. Switch the car off and on, then open this tab", Mark.NONE)
+            if (reason == null) return CheckRow(ROW_ACC, "Not known yet. Switch the car off and on", Mark.NONE)
             val what = when (reason) {
                 10 -> "Force stop by the head unit"                 // REASON_USER_REQUESTED: a force stop
                 2, 12, 13, 14 -> "Ended by the head unit"           // signalled, dependency died, other, freezer
@@ -2720,6 +2743,8 @@ class Controller(private val ctx: Context) {
             val n = note?.trim()?.takeIf { it.isNotEmpty() }?.let { " System note: \u201C$it\u201D." } ?: ""
             return CheckRow(ROW_ACC, "$what at ${dayTime(at)}. The app starts again only when you open it.$n", Mark.CAUTION)
         }
+        /** The volume chain row of the system check while the volume check has no result; the row has its button (10.43). */
+        const val VOLUME_NOT_RUN = "Volume check not run"
         const val ROW_ACC = "Start after ACC on"
         const val ALIGN_AGAIN_MS = 30_000L
         /** The caution of the calibration maker when the level changed much or the input is the same (10.30.2). */
@@ -2757,7 +2782,7 @@ class Controller(private val ctx: Context) {
             v.done && v.micOverAt != null -> "Measured up to volume ${v.measuredTo ?: 0}: the microphone overloads above."
             v.done && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy to measure"
             v.done -> "No clipping up to volume ${v.measuredTo ?: 36}."
-            else -> "Run the volume check in Loudness"
+            else -> VOLUME_NOT_RUN
         }
         /** A level check is silent when the samples are digital silence or below about −90 dBFS RMS (rms 0 on 2026-12-12). */
         fun micSilent(x: FloatArray): Boolean { if (x.isEmpty()) return true; var e = 0.0; for (v in x) e += v * v; return Math.sqrt(e / x.size) < 3e-5 }
@@ -2792,10 +2817,10 @@ class Controller(private val ctx: Context) {
         const val UNDO_STEPS = 50
         /** Expected seconds of the 8 system checks, for "About N minutes left" (STATE-05). */
         val ACOUSTIC_SECONDS = listOf(16, 10, 10, 10, 1, 1, 16, 12)
-        /** What a volume step shows: its measured distortion ("0.8% distortion", DATA-01); above 3% it clips and has the caution (DATA-13). */
+        /** What a volume step shows: its measured distortion ("0.8%"; the section header names it, 10.43); above 3% it clips and has the caution (DATA-13). */
         fun volumeStep(thd: Double, toneHz: Double? = null, slow: Boolean = false): Pair<String, Mark> =
-            if (thd > 3) "${if (slow) "Distorts" else "Clips"}${toneHz?.let { " at " + hz(it) } ?: ""}: ${pct(thd, 0)} distortion" to Mark.CAUTION
-            else "${pct(thd, 1)} distortion" to Mark.OK
+            if (thd > 3) "${if (slow) "Distorts" else "Clips"}${toneHz?.let { " at " + hz(it) } ?: ""}: ${pct(thd, 0)}" to Mark.CAUTION
+            else pct(thd, 1) to Mark.OK
         /** Volume register per head-unit step (C32107_DSP §2.1); lower = louder. */
         /** The stage test (DESIGN.md 10.37): the amp volume goes this many steps lower; then at most this many tries, 2 steps apart. */
         const val HK_TEST_DROP = 6
@@ -2832,8 +2857,6 @@ object Msg {
     /** No USB microphone for the Mic spectrum: the head-unit microphone gives silence to apps (test 2026-12-12). */
     const val MIC_NO_USB = "No sound from the microphone. Connect a USB microphone."
     const val MIC_INT_DEAD = "No sound from the head-unit microphone. Connect a USB microphone."
-    const val MIC_USB_MISSING = "No USB microphone. Connect one to a USB port."
+    const val MIC_USB_MISSING = "Connect a USB microphone."
     const val VOLUME_NO_MIC = "Needs the USB microphone. Connect one, then run the check again."
-    /** What was seen and the next step, never a guessed cause (COPY-07); "microphone", never "mic" (COPY-12). */
-    const val MIC_DETAILS = "On 12 Dec, Android got only silence from this microphone, with every source and with the head-unit microphone switch in both positions. Use a USB measurement microphone."
 }
