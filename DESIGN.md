@@ -2593,7 +2593,7 @@ Owner: "can the rattles be misinterpreted as clipping and/or distortion?", then 
 - **Limits.** A panel that hits exactly the same each time looks like clipping. A speaker whose coil rubs looks like a rattle: the footer of 10.45 says
   it. The shares are guesses until a test in the car.
 
-App 0.4.5.
+App 0.4.6.
 
 ## 11. Design record
 
@@ -2807,4 +2807,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | Every control of a section in one view with no "Advanced" row; messages of EQ in the graph's top row; the filter type with the band's values; volume offset as a stepper; results before measured rows in the sheets; repeated words removed; Night `--s1` L 0.225 (10.43). App 0.4.2 | 10.29.2, 10.29.5, 10.35, NAV-09, NAV-13, TELL-48, TELL-55, LAYOUT-15, SURF-08 | Owner: "I don't want to be clicking or scrolling too much to find something" and "Do not add irrelevant, obvious, redundant, unnecessary info/text" |
 | 2026-12-22 | The HK amp volume is set to 50 one time; later changes stay (10.44). App 0.4.3 | STATE-51 | Owner: "Set default hk amp volume to 50" |
 | 2026-12-22 | Rattle check in Speakers: 2 bass sweeps list the frequencies that shake the trim; a held tone finds the panel by hand (10.45). App 0.4.4 | PROC-32, STATE-43, STATE-07 | Owner: "Go" |
-| 2026-12-22 | The volume check and the rattle check tell a rattle from clipping by the sound between the multiples of a steady tone (10.46). App 0.4.5 | TELL-67, DATA-41, COPY-53 | Owner: "Go" |
+| 2026-12-22 | The volume check and the rattle check tell a rattle from clipping by the sound between the multiples of a steady tone (10.46). App 0.4.6 | TELL-67, DATA-41, COPY-53 | Owner: "Go" |

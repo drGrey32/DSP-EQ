@@ -45,7 +45,7 @@
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); only here (10.43) -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.5</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.6</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -128,7 +128,7 @@
             <sc-for list="{{hkVolRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
             <!-- 10.43: the offset is set here, not in Android's settings; the value is what the head unit confirms -->
             <sc-for list="{{offRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
-            <button class="li" onClick="{{openVolSheet}}"><span class="lt">Volume check</span><span class="lv">{{vState}}</span>@@chevr@@</button>
+            <button class="li" aria-haspopup="dialog" onClick="{{openVolSheet}}"><span class="lt">Volume check</span><span class="lv">{{vState}}</span>@@chevr@@</button>
             <!-- 10.38: no Mute button fade (removed: the head unit switches apps on the key and the screen flashes) -->
           </div>
           </div>
@@ -153,7 +153,7 @@
             <sc-if value="{{spdLoc}}" hint-placeholder-val="{{false}}"><div class="li"><span class="lt">Road noise<span class="ls">{{locText}}</span><sc-if value="{{locPre}}" hint-placeholder-val="{{false}}"><span class="ls">{{locPreText}}</span></sc-if></span><sc-if value="{{locAsk}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{allowLoc}}">{{locFixLabel}}</button></sc-if><button class="sw" role="switch" aria-checked="false" aria-label="Road noise" disabled><span class="trk"><span class="knb"></span></span></button></div></sc-if>
             <sc-for list="{{spdRows}}" as="r" hint-placeholder-count="2">@@srow:r@@</sc-for>
             <!-- 10.35: the measurement opens as a sheet, as the volume check does -->
-            <sc-if value="{{spdOnV}}" hint-placeholder-val="{{true}}"><button class="li" onClick="{{openRoadSheet}}"><span class="lt">Measure road noise</span><span class="lv">{{rnState}}</span>@@chevr@@</button></sc-if>
+            <sc-if value="{{spdOnV}}" hint-placeholder-val="{{true}}"><button class="li" aria-haspopup="dialog" onClick="{{openRoadSheet}}"><span class="lt">Measure road noise</span><span class="lv">{{rnState}}</span>@@chevr@@</button></sc-if>
             <!-- 10.43: the head unit's own speed volume shows while road noise is off, or while both are on (the caution is about it) -->
             <sc-for list="{{svRows}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for>
           </div>
@@ -248,7 +248,7 @@
             </div>
             <div class="colc">
               <div class="sect"><div class="sh"><h2>Installed speakers</h2></div><div class="grp">
-                <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4"><button class="li" onClick="{{s.change}}" aria-label="{{s.changeA}}"><span class="lt">{{s.ch}}</span><span class="lv">{{s.model}}</span>@@chevr@@</button></sc-for>
+                <sc-for list="{{spkList}}" as="s" hint-placeholder-count="4"><button class="li" aria-haspopup="dialog" onClick="{{s.change}}" aria-label="{{s.changeA}}"><span class="lt">{{s.ch}}</span><span class="lv">{{s.model}}</span>@@chevr@@</button></sc-for>
                 @@adv:pf@@
                   <div class="sub">
                     <div class="seg full" role="group" aria-label="Speaker"><span class="thumb" aria-hidden="true"></span><sc-for list="{{pfSpk}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div>
@@ -272,7 +272,7 @@
                 <sc-if value="{{spkExample}}" hint-placeholder-val="{{true}}"><div class="sf">{{spkFoot}}</div></sc-if>
               </div>
               <!-- 10.45 -->
-              <div class="sect"><div class="grp"><button class="li" onClick="{{openRattle}}"><span class="lt">Rattle check</span><span class="lv">{{rkState}}</span>@@chevr@@</button></div></div>
+              <div class="sect"><div class="grp"><button class="li" aria-haspopup="dialog" onClick="{{openRattle}}"><span class="lt">Rattle check</span><span class="lv">{{rkState}}</span>@@chevr@@</button></div></div>
             </div>
           </div>
         </div>
@@ -286,7 +286,7 @@
           <div class="sect"><div class="sh"><h2>Car</h2></div><div class="grp">
             <div class="li"><span class="lt">Amplifier<sc-if value="{{ampCapOn}}" hint-placeholder-val="{{true}}"><span class="ls">{{ampCaption}}</span></sc-if></span><span class="menuw"><button class="pop" onClick="{{ampMenu.go}}" aria-haspopup="menu" aria-expanded="{{ampMenu.exp}}" aria-controls="m-amp" onKeyDown="{{ampMenu.btnKey}}" aria-label="Amplifier: {{ampName}}">{{ampName}}@@updn@@</button></span></div>
             <div class="li"><span class="lt">Driver side</span><div class="seg" role="group" aria-label="Driver side"><span class="thumb" aria-hidden="true"></span><sc-for list="{{sides}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
-            <button class="li" onClick="{{openChkSheet}}"><span class="lt">System check</span><span class="{{chkRowCls}}"><sc-if value="{{chkRowCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if>{{chkRowText}}</span>@@chevr@@</button>
+            <button class="li" aria-haspopup="dialog" onClick="{{openChkSheet}}"><span class="lt">System check</span><span class="{{chkRowCls}}"><sc-if value="{{chkRowCau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if>{{chkRowText}}</span>@@chevr@@</button>
           </div></div>
           <div class="sect"><div class="sh"><h2>Head unit</h2></div><div class="grp">
             <div class="li stack"><span class="lt">Start after ACC on</span><span class="st cau">@@cau@@Force stop by the head unit at 07:42, 16 Dec. The app starts again only when you open it.</span></div>

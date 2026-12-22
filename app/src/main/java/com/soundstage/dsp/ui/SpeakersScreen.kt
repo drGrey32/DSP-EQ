@@ -430,5 +430,5 @@ fun ColumnScope.RattleSheet(c: Controller, s: UiState, live: Boolean) {
         }
     }
 }
-const val RATTLE_INTRO = "Put the USB microphone at your head. Close the doors, engine off. The bass sweep is loud and takes about 40\u00A0seconds, then the volume goes back."
+const val RATTLE_INTRO = "Put the USB microphone at your head, doors closed, engine off. Loud bass sweeps play for about 40\u00A0seconds, then the volume goes back."
 const val RATTLE_FIND = "Press on the panels while a tone plays. If no panel stops the buzz, it can be a speaker."

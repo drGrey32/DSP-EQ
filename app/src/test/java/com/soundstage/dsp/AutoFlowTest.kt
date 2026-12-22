@@ -62,7 +62,7 @@ class AutoFlowTest {
     @Test fun `STATE-07 a new run that stops leaves the old result and the new positions`() {
         val c = make(); var n = 0
         c.sweepForTest = { slots, level, eq -> SimCar(car, car, noiseDbfs = -75.0, seed = ++n).record(slots, level, eq) }
-        run(c); val old = c.state.value.auto
+        run(c); val old = c.state.value.auto; while (c.running) Thread.sleep(5)      // the first run also puts the EQ back
         c.measurePositions(); wait(c, "position 1") { it.positionsDone == 1 && it.waitingNext }; c.stopRun(); wait(c, "stopped") { !it.measuring && it.result != null }
         val a = c.state.value.auto
         assertEquals(old.result, a.result); assertEquals(old.errAfter, a.errAfter, 1e-9); assertTrue(a.verified); assertEquals(1, a.positionsDone)
