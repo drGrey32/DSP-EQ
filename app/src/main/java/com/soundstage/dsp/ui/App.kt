@@ -441,6 +441,7 @@ private fun SheetHost(c: Controller, s: UiState, host: Host) {
                 com.soundstage.dsp.state.Sheet.AUTO -> AutoSheet(c, s, host, live)
                 com.soundstage.dsp.state.Sheet.SYSTEM_CHECK -> SystemCheckSheet(c, s, host, live)
                 com.soundstage.dsp.state.Sheet.VOLUME_CHECK -> VolumeCheckSheet(c, s, host, live)
+                com.soundstage.dsp.state.Sheet.RATTLE -> RattleSheet(c, s, live)
                 com.soundstage.dsp.state.Sheet.ROAD_NOISE -> RoadMeasureSheet(c, s, host, live)
             } }
         }

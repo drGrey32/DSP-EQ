@@ -724,7 +724,7 @@ fun volumeResult(v: com.soundstage.dsp.state.VolumeCheck): String = when {
     v.applied && v.sugOffset != null -> "Applied: the offset is ${pct(v.sugOffset)}. No clipping up to volume 36 (calculated)."
     v.micOverAt != null -> if (v.measuredTo != null) "The microphone overloads above volume ${v.measuredTo}, so the louder volumes are not measured. Move the microphone away from the speakers, then check again."
         else "The microphone overloads already at volume ${v.micOverAt}. Move the microphone away from the speakers, then check again."
-    v.clipAbove == null && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy to measure. Stop the engine and close the doors, then check again."
+    v.clipAbove == null && v.measuredTo == null && v.noisy.isNotEmpty() -> com.soundstage.dsp.state.Msg.TOO_NOISY
     v.clipAbove == null -> "No clipping up to volume ${v.measuredTo ?: 36}." + noisyText(v.noisy)
     v.stage == com.soundstage.dsp.state.ClipStage.AMP -> "The amp or the speakers distort first: with the amp volume ${com.soundstage.dsp.state.Controller.HK_TEST_DROP} steps lower, volume ${v.clipAt()} has no clipping. " +
         (v.sugHk?.let { "At amp volume $it, volume 36 has no clipping (measured)." } ?: "Volume 36 clips at every amp volume tried. Apply the offset.")

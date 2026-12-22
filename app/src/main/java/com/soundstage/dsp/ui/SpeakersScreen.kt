@@ -95,9 +95,9 @@ fun ColumnScope.SpeakersScreen(c: Controller, s: UiState) {
             if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(S.section)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { BalanceFade(c, s); TimeAlignment(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s) }
                 // set once, so after the controls of the sound (LAYOUT-15, SPACE-13; 10.43)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SpeakerModels(c, s) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(S.section)) { SpeakerModels(c, s); RattleRow(c, s) }
             } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(S.section)) {
-                BalanceFade(c, s); TimeAlignment(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s); SpeakerModels(c, s)
+                BalanceFade(c, s); TimeAlignment(c, s); HighPass(c, s); if (s.amp != "hk") SubOutput(c, s); SpeakerModels(c, s); RattleRow(c, s)
             }
         }
     }
@@ -382,3 +382,50 @@ private fun DrawScope.car(s: UiState, p: Pal) {
     }
 }
 
+
+/** The rattle check (10.45): one row, which names itself, under the installed speakers. */
+@Composable
+private fun RattleRow(c: Controller, s: UiState) = Section {
+    GroupRow("Rattle check", value = rattleState(s.rattle), chevron = true, name = "Rattle check: ${rattleState(s.rattle)}", onClick = { c.openSheet(com.soundstage.dsp.state.Sheet.RATTLE) })
+}
+
+/** The state of the rattle check in its row on Speakers. */
+fun rattleState(r: com.soundstage.dsp.state.RattleCheck): String = when {
+    r.running -> "Measuring"
+    r.found == null -> "Not run"
+    r.found.isEmpty() -> "No rattle"
+    r.found.size == 1 -> "1 rattle"
+    else -> "${r.found.size} rattles"
+}
+
+/**
+ * The rattle check in its page sheet (DESIGN.md 10.45): the test volume and the run; then the frequencies that shake a panel, the
+ * strongest first, each with a tone to hold while the owner looks for the panel by hand.
+ */
+@Composable
+fun ColumnScope.RattleSheet(c: Controller, s: UiState, live: Boolean) {
+    val r = s.rattle; val found = r.found
+    SheetBar(c, s, "Rattle check", { if (live) c.closeSheet() }, when {
+        r.running -> ({ Pill("Stop", alt = "Run rattle check", enabled = live) { c.stopRun() } })
+        found == null -> ({ Pill("Run rattle check", primary = true, enabled = live) { c.startRattleCheck() } })
+        else -> ({ Pill("Check again", alt = "Run rattle check", enabled = live) { c.startRattleCheck() } })
+    })
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
+        if (found == null && !r.running) { Note(RATTLE_INTRO); Status(Mark.CAUTION, "The radio or Bluetooth source does not come back by itself.") }
+        r.error?.let { Status(Mark.CAUTION, it) }
+        if (r.running) CheckProgress(r.progress, "Rattle check progress")
+        else {
+            if (found != null) Txt("${if (found.isEmpty()) "No rattle" else rattleState(r)} at volume ${r.vol}, ${com.soundstage.dsp.state.dayTime(r.at)}.", T.body, LocalPal.current.text1)
+            if (!found.isNullOrEmpty()) Section("Strongest first", footer = { FooterText(RATTLE_FIND) }) {
+                found.forEach { f -> val on = r.tone == f; val hz = "${Math.round(f)}\u00A0Hz"
+                    GroupRow(hz) { Pill(if (on) "Stop tone" else "Play tone", alt = "Play tone", enabled = live,
+                        modifier = Modifier.semantics { contentDescription = if (on) "Stop the tone at $hz" else "Play the tone at $hz" }) { c.playRattleTone(if (on) null else f) } } }
+            }
+            Section { StepperRow("Test volume", if (r.testVol < 0) "Not read" else "${r.testVol}", enabled = r.testVol >= 0 && r.tone == null,
+                canDec = r.testVol > Controller.RATTLE_VOL.first, canInc = r.testVol < Controller.RATTLE_VOL.last,
+                onDec = { c.setRattleVol(r.testVol - 1) }, onInc = { c.setRattleVol(r.testVol + 1) }) }
+        }
+    }
+}
+const val RATTLE_INTRO = "Put the USB microphone at your head. Close the doors, engine off. The bass sweep is loud and takes about 30\u00A0seconds, then the volume goes back."
+const val RATTLE_FIND = "Press on the panels while a tone plays. If no panel stops the buzz, it can be a speaker."

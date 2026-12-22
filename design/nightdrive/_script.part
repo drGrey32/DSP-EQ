@@ -30,7 +30,7 @@ class Component extends DCLogic {
       sysTab:'car', chk:0, chkModel:null, theme:'auto', side:'left',
       spk:{ front:'JL Audio C1-650x', dash:'Kicker KSC270', rear:'JL Audio C1-650x', sub:'Harman Kardon, factory' },
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
-      step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
+      rk:0, rkV:24, rkTone:null, step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
       conn:'ok', boot:16, i2cOk:true, spkEdited:{}, ampPicked:false, callStop:false, callBlock:false, vchk:0, vApplied:false, offUi:78,
       deleted:[], motion:'system', micPerm:'unasked', linkAt:0, now:0,
       // pack 3: meter caution (CALM-08), check questions not asked again (CALM-10), spectrum hold (DATA-54), first band row in view (DATA-44),
@@ -200,7 +200,7 @@ class Component extends DCLogic {
     // a rail tap during a measurement stops it; the measured positions stay and a note says so on return (J4)
     const go = k => () => this.setState({ screen:k, menu:null });
     // closing the Auto-tune sheet during a measurement stops it; the measured positions stay and a note says so on return (J4)
-    const closeSheet = () => { if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, micPage:null, mVer:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null, micPage:null }); };
+    const closeSheet = () => { if (this._rkRun) { this._rkRun = false; this.setState({ rk:0 }); } if (this.state.rkTone) this.setState({ rkTone:null }); if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, micPage:null, mVer:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null, micPage:null }); };
     const openSheet = k => () => this.setState({ sheet:k, menu:null, sigDone:false });
     // one menu at a time (10.29.4): it grows from its button; arrows move in it, Escape and Tab close it and the focus goes back to the button
     const menuFocusId = (id, i) => setTimeout(() => { const its = typeof document !== 'undefined' ? document.querySelectorAll('#m-' + id + ' .mitem:not([disabled])') : []; if (its.length) its[(i + its.length) % its.length].focus({ preventScroll:true }); }, 0);
@@ -615,6 +615,18 @@ class Component extends DCLogic {
       rnBtnCls: rnRun || s.dlg || (rnDone && s.rnApplied) ? 'btn' : 'btn pri', rnBtnDis: wOff, rnAgainOn: rnDone && !s.rnApplied,
       rnGo:() => { if (this._rnRun) { this._rnRun = false; this.setState({ rnT:0 }); return; } if (rnDone && !s.rnApplied) rnApply(); else rnStart(); },
       rnAgain: rnStart };
+    // rattle check (10.45): 2 bass sweeps from 30 to 250 Hz at the test volume; a buzz at the same frequency in both is a rattle
+    const RK = [48, 92], rkN = s.rk || 0, rkRun = !!this._rkRun, rkDone = !rkRun && rkN >= 2;
+    const rkTick = g => { if (this._rkGen !== g || !this._rkRun) return; this.setState(st => { const n = (st.rk || 0) + 1; if (n >= 2) this._rkRun = false; else setTimeout(() => rkTick(g), 1500); return { rk:n }; }); };
+    const rkVals = { shRattle: s.sheet === 'rattle', openRattle:() => this.setState({ sheet:'rattle', menu:null }), rkRun, rkDone, rkIdle: !rkRun && !rkDone, rkVolOn: !rkRun,
+      rkState: rkRun ? 'Measuring' : rkDone ? RK.length + ' rattles' : 'Not run', rkNoMic: !!s.rkNoMic && micDead,
+      rkBody:'Put the USB microphone at your head. Close the doors, engine off. The bass sweep is loud and takes about 30' + NB + 'seconds, then the volume goes back.',
+      rkStep:'Step ' + Math.min(2, rkN + 1) + ' of 2', rkNow:String(rkN * 50), rkPct:rkN * 50 + '%', rkResult: RK.length + ' rattles at volume ' + (s.rkAt || s.rkV) + ', 22 Dec, 18:40.',
+      rkRows: RK.map(f => ({ k:f + NB + 'Hz', label: s.rkTone === f ? 'Stop tone' : 'Play tone', aria:(s.rkTone === f ? 'Stop the tone at ' : 'Play the tone at ') + f + ' Hz', go:() => this.setState({ rkTone: s.rkTone === f ? null : f }) })),
+      rkVol: [{ label:'Test volume', hasSub:false, val:String(s.rkV), decOff: wOff || s.rkV <= 10, incOff: wOff || s.rkV >= 36, dec:() => this.setState({ rkV:cl(s.rkV - 1, 10, 36) }), inc:() => this.setState({ rkV:cl(s.rkV + 1, 10, 36) }), decA:'Lower test volume', incA:'Higher test volume' }],
+      rkBtnLabel: rkRun ? 'Stop' : rkDone ? 'Check again' : 'Run rattle check', rkBtnCls: rkRun || rkDone || s.dlg ? 'btn' : 'btn pri',
+      rkGo:() => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._rkRun) { this._rkRun = false; this.setState({ rk:0 }); return; } if (micDead) { this.setState({ rkNoMic:true }); return; }
+        this._rkRun = true; const g = this._rkGen = (this._rkGen || 0) + 1; this.setState({ rk:0, rkAt:s.rkV, rkTone:null, rkNoMic:false }); setTimeout(() => rkTick(g), 1500); } };
     const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter']];
     const fxOnNames = FXD.filter(f => s.fx[f[0]]).map(f => f[0] === 'lim' ? 'Limiter' : f[1]);
     // 10.41: the room effect. One pop-up (6 options, COMP-66); a short sound description under each name in the menu.
@@ -1008,7 +1020,7 @@ class Component extends DCLogic {
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, bgLocNo: spdOn && s.fault === 'fgloc', allowBgLoc:() => this.setState({ fault:'none' }), spdLoc: locNo, spdLocOk: !locNo,
       svRows: spdOn && !s.speedVol ? [] : [{ label:'Stock speed volume', hasSub:false, val: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', decOff: wOff || s.speedVol <= 0, incOff: wOff || s.speedVol >= 10, dec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), inc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), decA:'Less speed volume', incA:'More speed volume' }], bothSpeed: spdOn && s.speedVol > 0,
       offRows:[{ label:'Volume offset', hasSub:false, val:s.offUi + '%', decOff: wOff || s.offUi <= 0, incOff: wOff || s.offUi >= 100, dec:() => this.setState({ offUi:cl(s.offUi - 2, 0, 100) }), inc:() => this.setState({ offUi:cl(s.offUi + 2, 0, 100) }), decA:'Lower volume offset', incA:'Higher volume offset' }],
-      ...roadVals, ...rnVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vStageRows, vStageOn: vStage && (this._vRun || s.vchk > 0), vRowsOn: !!this._vRun || s.vchk > 0, vBody:'Put the USB microphone at your head. Close the doors, engine off. The tones take about 1' + NB + 'minute, then each volume goes back.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
+      ...roadVals, ...rnVals, ...rkVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vStageRows, vStageOn: vStage && (this._vRun || s.vchk > 0), vRowsOn: !!this._vRun || s.vchk > 0, vBody:'Put the USB microphone at your head. Close the doors, engine off. The tones take about 1' + NB + 'minute, then each volume goes back.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
       // J7: the result names what the check can tell and what it cannot
       vResult,
       applyVCls: vOffOk && !vAnyApplied && !s.dlg ? 'btn pri' : 'btn', applyVDis: !vOffOk || s.vHkApplied || wOff,
@@ -1062,7 +1074,7 @@ class Component extends DCLogic {
     // the reason of the off Sound chip segment keeps its line in both views (10.26), as the app
     V.tuneWellCls = V.tuneWellCls + ' twell';
     // ---- Glass (10.29) ----
-    const SH = { auto:'Auto-tune', chk:'System check', vol:'Volume check', road:'Measure road noise' }, shDoc = typeof document !== 'undefined' ? document : null;
+    const SH = { auto:'Auto-tune', chk:'System check', vol:'Volume check', road:'Measure road noise', rattle:'Rattle check' }, shDoc = typeof document !== 'undefined' ? document : null;
     if (s.sheet && !s.sheetOut && this._shOpen !== s.sheet) { this._shOpener = shDoc && shDoc.activeElement; setTimeout(() => { const t = shDoc && shDoc.getElementById('sh-title'); if (t) t.focus({ preventScroll:true }); }, 0); }
     if (!s.sheet && this._shOpen) { const o = this._shOpener; this._shOpener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus({ preventScroll:true }); }, 0); }
     this._shOpen = s.sheet || null;

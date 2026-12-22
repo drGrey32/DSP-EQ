@@ -64,9 +64,9 @@ class TestSignal {
      * Pink noise (Paul Kellet filter), a sine at [sineHz], or clicks every [clickMs] ms, at [levelDbfs], on the left
      * ('L'), right ('R') or both ('B') channels. Channel 'X' plays left clicks at phase 0 and right clicks a third of a
      * period later, for the delay calibration (the uneven spacing tells left from right). [sweeps]: a sweep run
-     * ([Sweep]) in place of these. Returns false when Android refuses the player.
+     * ([Sweep]) in place of these; [fill]: any other run, which writes its stereo samples from a frame number. Returns false when Android refuses the player.
      */
-    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0, sweeps: List<Slot>? = null): Boolean = synchronized(lock) {
+    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0, sweeps: List<Slot>? = null, fill: ((FloatArray, Long) -> Unit)? = null): Boolean = synchronized(lock) {
         stopLocked()
         val rate = 48_000
         val t = try {
@@ -87,7 +87,8 @@ class TestSignal {
             try {
                 while (generation == gen) {
                     var i = 0
-                    if (sweeps != null) { Sweep.fill(buf, n, sweeps, levelDbfs); n += buf.size / 2; i = buf.size }
+                    if (fill != null) { fill(buf, n); n += buf.size / 2; i = buf.size }
+                    else if (sweeps != null) { Sweep.fill(buf, n, sweeps, levelDbfs); n += buf.size / 2; i = buf.size }
                     while (i < buf.size) {
                         var l: Double; var r: Double
                         if (period > 0 && channel == 'X') { l = click(n % period); r = click((n + period - period / 3) % period) }
@@ -157,14 +158,18 @@ object Mic {
 object SweepRun {
     /** The recording, or null when the microphone failed or [cancelled] stopped it. Throws when Android refuses the player. */
     fun record(signal: TestSignal, slots: List<Slot>, levelDb: Double, cancelled: () -> Boolean): FloatArray? {
-        val rate = Sweep.RATE; val n = Sweep.length(slots.size) + rate
+        Sweep.signal                                                         // made before the player needs it
+        return record(signal, Sweep.length(slots.size) + Sweep.RATE, cancelled) { signal.start(levelDb, sweeps = slots) }
+    }
+    /** Records [n] samples of a run that [start] begins; [at] gets the samples so far. */
+    fun record(signal: TestSignal, n: Int, cancelled: () -> Boolean, at: (Int) -> Unit = {}, start: () -> Boolean): FloatArray? {
+        val rate = Sweep.RATE
         val rec = Mic.open(rate, rate * 4) ?: return null
         return try {
-            Sweep.signal                                                     // made before the player needs it
             rec.startRecording()
-            if (!signal.start(levelDb, sweeps = slots)) throw IllegalStateException("player")
+            if (!start()) throw IllegalStateException("player")
             val out = FloatArray(n); var got = 0
-            while (got < n) { if (cancelled()) return null; val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
+            while (got < n) { if (cancelled()) return null; at(got); val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
             out
         } catch (e: IllegalStateException) { if (e.message == "player") throw e; null } catch (e: Exception) { null }
         finally { signal.stop(); runCatching { rec.stop() }; rec.release() }

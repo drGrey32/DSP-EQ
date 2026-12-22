@@ -239,6 +239,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .sh>.btn.pl{min-height:44px;margin-block:calc((var(--lh-cap) - 44px)/2);padding:0 var(--sp-tight);font-size:var(--fs-cap)}
 .grp{display:flex;flex-direction:column;border-radius:var(--r-3);background:var(--s1);min-width:0}
 .sheet .grp{background:var(--s2)}
+/* a button in a section of a sheet is one step above it (COMP-43, 10.43); by day the section is white and --s2 is the step */
+.app[data-theme=night] .sheet .grp :is(.stp,.btn:not(.pl):not(.pri):not([disabled])){background:var(--sel-fill)}
 .app[data-theme=day] .sheet{background:var(--bg)}
 .app[data-theme=day] .sheet .grp{background:var(--s1-solid)}
 .sf{padding:var(--sp-related) var(--sp-group) 0;font-size:var(--fs-cap);color:var(--text-2);line-height:var(--lh-note);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-related)}
@@ -683,7 +685,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); only here (10.43) -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.3</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.4</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -997,6 +999,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
               </div>
                 <sc-if value="{{spkExample}}" hint-placeholder-val="{{true}}"><div class="sf">{{spkFoot}}</div></sc-if>
               </div>
+              <!-- 10.45 -->
+              <div class="sect"><div class="grp"><button class="li" onClick="{{openRattle}}"><span class="lt">Rattle check</span><span class="lv">{{rkState}}</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div></div>
             </div>
           </div>
         </div>
@@ -1079,6 +1083,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
         </sc-if>
         <sc-if value="{{shChk}}" hint-placeholder-val="{{false}}"><button class="{{checkCls}}" onClick="{{runCheck}}" disabled="{{vDis}}"><span class="stk"><span>{{checkLabel}}</span><span class="ghost" aria-hidden="true">{{checkGhost}}</span></span></button></sc-if>
         <sc-if value="{{shRoad}}" hint-placeholder-val="{{false}}"><button class="{{rnBtnCls}}" onClick="{{rnGo}}" disabled="{{rnBtnDis}}"><span class="stk"><span>{{rnBtnLabel}}</span><span class="ghost" aria-hidden="true">{{rnBtnGhost}}</span></span></button></sc-if>
+        <sc-if value="{{shRattle}}" hint-placeholder-val="{{false}}"><button class="{{rkBtnCls}}" onClick="{{rkGo}}" disabled="{{vDis}}"><span class="stk"><span>{{rkBtnLabel}}</span><span class="ghost" aria-hidden="true">Run rattle check</span></span></button></sc-if>
         <sc-if value="{{shVol}}" hint-placeholder-val="{{false}}"><button class="{{vRunCls}}" onClick="{{runV}}" disabled="{{vDis}}"><span class="stk"><span>{{vRunLabel}}</span><span class="ghost" aria-hidden="true">{{vRunGhost}}</span></span></button></sc-if>
       </div></div>
       <!-- the one message (Undo) has its slot under the sheet bar while a sheet is open: the toolbar is under the scrim -->
@@ -1285,6 +1290,23 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
         </div>
       </sc-if>
 
+      <!-- Rattle check (10.45): 2 bass sweeps find the frequencies at which a trim panel buzzes; a held tone finds the panel by hand -->
+      <sc-if value="{{shRattle}}" hint-placeholder-val="{{false}}">
+        <div class="shbody">
+          <sc-if value="{{rkIdle}}" hint-placeholder-val="{{true}}"><p class="lead">{{rkBody}}</p></sc-if>
+          <sc-if value="{{rkIdle}}" hint-placeholder-val="{{true}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>The radio or Bluetooth source does not come back by itself.</span></sc-if>
+          <sc-if value="{{rkNoMic}}" hint-placeholder-val="{{false}}"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>Connect the USB microphone.</span></sc-if>
+          <sc-if value="{{rkRun}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><div class="hstack"><span class="t-cap med num grow">{{rkStep}}</span><span class="t-cap sec num">Less than 1&nbsp;minute left</span></div><div class="bar" role="progressbar" aria-label="Rattle check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{rkNow}}" aria-valuetext="{{rkStep}}"><div class="fill" style="width:{{rkPct}}"></div></div></div></sc-if>
+          <sc-if value="{{rkDone}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><p class="copy">{{rkResult}}</p><span class="why">Example result</span></div></sc-if>
+          <sc-if value="{{rkDone}}" hint-placeholder-val="{{false}}"><div class="sect"><div class="sh"><h2>Strongest first</h2></div><div class="grp">
+            <sc-for list="{{rkRows}}" as="r" hint-placeholder-count="2">
+              <div class="li"><span class="lt num">{{r.k}}</span><button class="btn" onClick="{{r.go}}" aria-label="{{r.aria}}"><span class="stk"><span>{{r.label}}</span><span class="ghost" aria-hidden="true">Play tone</span></span></button></div>
+            </sc-for>
+          </div><div class="sf">Press on the panels while a tone plays. If no panel stops the buzz, it can be a speaker.</div></div></sc-if>
+          <sc-if value="{{rkVolOn}}" hint-placeholder-val="{{true}}"><div class="grp"><sc-for list="{{rkVol}}" as="r" hint-placeholder-count="1"><div class="li"><span class="lt">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><span class="ls">{{r.sub}}</span></sc-if></span><span class="lv v num">{{r.val}}</span><div class="stp" role="group" aria-label="{{r.label}}"><button onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.decOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.incOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div></sc-for></div></sc-if>
+        </div>
+      </sc-if>
+
       <!-- Measure road noise (10.35, 10.37): the bass noise in 5 speed ranges, recorded by itself while the car drives as usual; the fit sets the boost amount -->
       <sc-if value="{{shRoad}}" hint-placeholder-val="{{false}}">
         <div class="shbody">
@@ -1357,7 +1379,7 @@ class Component extends DCLogic {
       sysTab:'car', chk:0, chkModel:null, theme:'auto', side:'left',
       spk:{ front:'JL Audio C1-650x', dash:'Kicker KSC270', rear:'JL Audio C1-650x', sub:'Harman Kardon, factory' },
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
-      step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
+      rk:0, rkV:24, rkTone:null, step:0, mic:'usb', target:'ref', noise:false, meter:null, meas:0, pfEdited:{}, chkStopped:false, vConfirm:false, vBefore:null, amp:'hk', sigDone:false, amb:0.6,
       conn:'ok', boot:16, i2cOk:true, spkEdited:{}, ampPicked:false, callStop:false, callBlock:false, vchk:0, vApplied:false, offUi:78,
       deleted:[], motion:'system', micPerm:'unasked', linkAt:0, now:0,
       // pack 3: meter caution (CALM-08), check questions not asked again (CALM-10), spectrum hold (DATA-54), first band row in view (DATA-44),
@@ -1527,7 +1549,7 @@ class Component extends DCLogic {
     // a rail tap during a measurement stops it; the measured positions stay and a note says so on return (J4)
     const go = k => () => this.setState({ screen:k, menu:null });
     // closing the Auto-tune sheet during a measurement stops it; the measured positions stay and a note says so on return (J4)
-    const closeSheet = () => { if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, micPage:null, mVer:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null, micPage:null }); };
+    const closeSheet = () => { if (this._rkRun) { this._rkRun = false; this.setState({ rk:0 }); } if (this.state.rkTone) this.setState({ rkTone:null }); if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, micPage:null, mVer:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null, micPage:null }); };
     const openSheet = k => () => this.setState({ sheet:k, menu:null, sigDone:false });
     // one menu at a time (10.29.4): it grows from its button; arrows move in it, Escape and Tab close it and the focus goes back to the button
     const menuFocusId = (id, i) => setTimeout(() => { const its = typeof document !== 'undefined' ? document.querySelectorAll('#m-' + id + ' .mitem:not([disabled])') : []; if (its.length) its[(i + its.length) % its.length].focus({ preventScroll:true }); }, 0);
@@ -1942,6 +1964,18 @@ class Component extends DCLogic {
       rnBtnCls: rnRun || s.dlg || (rnDone && s.rnApplied) ? 'btn' : 'btn pri', rnBtnDis: wOff, rnAgainOn: rnDone && !s.rnApplied,
       rnGo:() => { if (this._rnRun) { this._rnRun = false; this.setState({ rnT:0 }); return; } if (rnDone && !s.rnApplied) rnApply(); else rnStart(); },
       rnAgain: rnStart };
+    // rattle check (10.45): 2 bass sweeps from 30 to 250 Hz at the test volume; a buzz at the same frequency in both is a rattle
+    const RK = [48, 92], rkN = s.rk || 0, rkRun = !!this._rkRun, rkDone = !rkRun && rkN >= 2;
+    const rkTick = g => { if (this._rkGen !== g || !this._rkRun) return; this.setState(st => { const n = (st.rk || 0) + 1; if (n >= 2) this._rkRun = false; else setTimeout(() => rkTick(g), 1500); return { rk:n }; }); };
+    const rkVals = { shRattle: s.sheet === 'rattle', openRattle:() => this.setState({ sheet:'rattle', menu:null }), rkRun, rkDone, rkIdle: !rkRun && !rkDone, rkVolOn: !rkRun,
+      rkState: rkRun ? 'Measuring' : rkDone ? RK.length + ' rattles' : 'Not run', rkNoMic: !!s.rkNoMic && micDead,
+      rkBody:'Put the USB microphone at your head. Close the doors, engine off. The bass sweep is loud and takes about 30' + NB + 'seconds, then the volume goes back.',
+      rkStep:'Step ' + Math.min(2, rkN + 1) + ' of 2', rkNow:String(rkN * 50), rkPct:rkN * 50 + '%', rkResult: RK.length + ' rattles at volume ' + (s.rkAt || s.rkV) + ', 22 Dec, 18:40.',
+      rkRows: RK.map(f => ({ k:f + NB + 'Hz', label: s.rkTone === f ? 'Stop tone' : 'Play tone', aria:(s.rkTone === f ? 'Stop the tone at ' : 'Play the tone at ') + f + ' Hz', go:() => this.setState({ rkTone: s.rkTone === f ? null : f }) })),
+      rkVol: [{ label:'Test volume', hasSub:false, val:String(s.rkV), decOff: wOff || s.rkV <= 10, incOff: wOff || s.rkV >= 36, dec:() => this.setState({ rkV:cl(s.rkV - 1, 10, 36) }), inc:() => this.setState({ rkV:cl(s.rkV + 1, 10, 36) }), decA:'Lower test volume', incA:'Higher test volume' }],
+      rkBtnLabel: rkRun ? 'Stop' : rkDone ? 'Check again' : 'Run rattle check', rkBtnCls: rkRun || rkDone || s.dlg ? 'btn' : 'btn pri',
+      rkGo:() => { if (callNow) { this.setState({ callBlock:true, callStop:false }); return; } if (this._rkRun) { this._rkRun = false; this.setState({ rk:0 }); return; } if (micDead) { this.setState({ rkNoMic:true }); return; }
+        this._rkRun = true; const g = this._rkGen = (this._rkGen || 0) + 1; this.setState({ rk:0, rkAt:s.rkV, rkTone:null, rkNoMic:false }); setTimeout(() => rkTick(g), 1500); } };
     const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter']];
     const fxOnNames = FXD.filter(f => s.fx[f[0]]).map(f => f[0] === 'lim' ? 'Limiter' : f[1]);
     // 10.41: the room effect. One pop-up (6 options, COMP-66); a short sound description under each name in the menu.
@@ -2335,7 +2369,7 @@ class Component extends DCLogic {
       spdS:pr(spdOn), spdLabel: spdOn ? 'On' : 'Off', toggleSpd:() => { if (!locNo) this.setState({ spd:!s.spd }); }, spdRows, bgLocNo: spdOn && s.fault === 'fgloc', allowBgLoc:() => this.setState({ fault:'none' }), spdLoc: locNo, spdLocOk: !locNo,
       svRows: spdOn && !s.speedVol ? [] : [{ label:'Stock speed volume', hasSub:false, val: s.speedVol ? String(s.speedVol) + ' of 10' : 'Off', decOff: wOff || s.speedVol <= 0, incOff: wOff || s.speedVol >= 10, dec:() => this.setState({ speedVol:cl(s.speedVol - 1, 0, 10) }), inc:() => this.setState({ speedVol:cl(s.speedVol + 1, 0, 10) }), decA:'Less speed volume', incA:'More speed volume' }], bothSpeed: spdOn && s.speedVol > 0,
       offRows:[{ label:'Volume offset', hasSub:false, val:s.offUi + '%', decOff: wOff || s.offUi <= 0, incOff: wOff || s.offUi >= 100, dec:() => this.setState({ offUi:cl(s.offUi - 2, 0, 100) }), inc:() => this.setState({ offUi:cl(s.offUi + 2, 0, 100) }), decA:'Lower volume offset', incA:'Higher volume offset' }],
-      ...roadVals, ...rnVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vStageRows, vStageOn: vStage && (this._vRun || s.vchk > 0), vRowsOn: !!this._vRun || s.vchk > 0, vBody:'Put the USB microphone at your head. Close the doors, engine off. The tones take about 1' + NB + 'minute, then each volume goes back.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
+      ...roadVals, ...rnVals, ...rkVals, ...notifVals, qrCells, volRows, fxList, vRows, vDone, vIdle:!vDone, runV:askV, vNoAsk: s.vNoAsk && !this._vRun, vChip:() => this.setState({ dlg:{ kind:'chk', which:'v', noAsk:true } }), vStageRows, vStageOn: vStage && (this._vRun || s.vchk > 0), vRowsOn: !!this._vRun || s.vchk > 0, vBody:'Put the USB microphone at your head. Close the doors, engine off. The tones take about 1' + NB + 'minute, then each volume goes back.', vRunLabel: this._vRun ? 'Stop' : 'Run volume check', vRunGhost:'Run volume check', vRunCls: this._vRun || vDone || s.dlg ? 'btn' : 'btn pri', vApplied:s.vApplied, vNotApplied:!s.vApplied,
       // J7: the result names what the check can tell and what it cannot
       vResult,
       applyVCls: vOffOk && !vAnyApplied && !s.dlg ? 'btn pri' : 'btn', applyVDis: !vOffOk || s.vHkApplied || wOff,
@@ -2389,7 +2423,7 @@ class Component extends DCLogic {
     // the reason of the off Sound chip segment keeps its line in both views (10.26), as the app
     V.tuneWellCls = V.tuneWellCls + ' twell';
     // ---- Glass (10.29) ----
-    const SH = { auto:'Auto-tune', chk:'System check', vol:'Volume check', road:'Measure road noise' }, shDoc = typeof document !== 'undefined' ? document : null;
+    const SH = { auto:'Auto-tune', chk:'System check', vol:'Volume check', road:'Measure road noise', rattle:'Rattle check' }, shDoc = typeof document !== 'undefined' ? document : null;
     if (s.sheet && !s.sheetOut && this._shOpen !== s.sheet) { this._shOpener = shDoc && shDoc.activeElement; setTimeout(() => { const t = shDoc && shDoc.getElementById('sh-title'); if (t) t.focus({ preventScroll:true }); }, 0); }
     if (!s.sheet && this._shOpen) { const o = this._shOpener; this._shOpener = null; setTimeout(() => { if (o && o.isConnected && o.focus) o.focus({ preventScroll:true }); }, 0); }
     this._shOpen = s.sheet || null;

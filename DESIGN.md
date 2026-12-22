@@ -1088,7 +1088,7 @@ buttons, `RoundBtn` names and the toast). Use only these verbs on buttons.
 | Stop | End a running check or measurement; keeps what is done | Cancel |
 | Try again | Repeat a failed start; the busy label is "Trying again" (off for at least 600 ms) | Send again |
 | Undo | Reverse the last destructive action, and the last band edit (a session stack of 20 steps or more) | Restore |
-| Play | Start the test sound of the level step | Start |
+| Play | Start the test sound of the level step, or hold the tone of a rattle ("Play tone", 10.45) | Start |
 | Turn off | End a setting that works against another one, at its caution ("Turn off chip loudness", 10.43) | Stop (a running check) |
 
 Dialog buttons (COPY-04, revision 11): the primary repeats the title verb and object in at most 3 words: "Start volume
@@ -2511,7 +2511,7 @@ while the switches that add rows are off. No row is named "Advanced". A row show
 | EQ | Toolbar: preset menu, Undo (an icon, always in the same place), A / B / Bypass, Auto-tune, Save. Graph: the one message or the cautions at the left of its top row, the spectrum source at the right. Row 1, which band: the chips (number and frequency), Add band, Band on, Delete. Row 2, its values: filter type, Frequency, Gain, Width, Fine |
 | Presets | Left the list; right the actions, always the same 5 rows (Load, Load to B, Rename…, Share, Save a copy…) and Delete preset, off when not possible. Toolbar: Import (one picker for a file and a QR picture), Export all |
 | Sound | Column 1: Volume (Amp volume, Volume offset, Volume check), Tone (Bass, Mid, Treble), Bass enhance. Column 2: Loudness (with App: Amount, Flat above head-unit volume), Road noise (on: Boost amount, Maximum boost, Measure road noise; Stock speed volume while road noise is off or while both are on), Media effects (Room, with a room: Amount, Size; Night compressor; Limiter) |
-| Speakers | The car; column 1: Balance and fade, Time alignment (Driver: the 2 distances, each with its delay), High-pass (and Sub output without the HK amp); column 2: Installed speakers, with Passive filter as its last row |
+| Speakers | The car; column 1: Balance and fade, Time alignment (Driver: the 2 distances, each with its delay), High-pass (and Sub output without the HK amp); column 2: Installed speakers, with Passive filter as its last row, then Rattle check |
 | Settings | Column 1: Car (Amplifier, Driver side, System check), Head unit (Start after ACC on, Exact filters, Notifications, Diagnostics); column 2: Display (Appearance, Motion, Cabin light, Contrast, Text spacing) |
 
 - **Rows that open rows** are only two, and each says what is inside: "Passive filter" and "Diagnostics".
@@ -2554,6 +2554,27 @@ Owner: "Set default hk amp volume to 50". Until 0.4.2 the app had no default: it
 the volume of the HK amp to 50 (of 63) one time, when the amp has reported its value. After that the amp's value is the owner's:
 a tap on the stepper, "Apply this amp volume" or the car itself; the app does not set 50 again. A write that the amp does not read
 back is sent again at the next start. No text on the screen. App 0.4.3.
+
+### 10.45 Rattle check: which bass notes shake the trim (2026-12-22)
+
+Owner: "what about rattling interior plastic trim panels?", then "Go" to the proposal. The volume check cannot answer this: it plays one
+bass tone (63 Hz) and looks at harmonics 2 to 5; a rattle is many short impacts, mostly far above them.
+
+- **Place.** Speakers, the row "Rattle check" under the installed speakers: the column with free room, beside High-pass, the setting that
+  helps against a bass rattle. A page sheet, as the other checks.
+- **Test.** The background noise first, then the same sweep 2 times: 30 to 250 Hz in 12 s, 6 dB under full scale, both sides, at the
+  "Test volume" (a stepper, 10 to 36; at first the volume now). The EQ and the high-pass stay on: the check hears what the owner hears.
+  The app's media effects are off. The volume goes back at the end, after Stop and after an error.
+- **Buzz.** For each moment the energy from 10 times the played frequency (500 Hz at least) up to 8 kHz. A rattle stands out by 10 dB from the noise and
+  by 8 dB from the quiet part of the sweep, is over −55 dB from the bass, and is there **both times** at the same frequency (a door slam
+  or a passing car is not). At most 5, strongest first. The limits are guesses until a test in the car.
+- **Result.** "2 rattles at volume 24, 22 Dec, 18:40.", then a row for each frequency with "Play tone": the tone holds at the test volume
+  while the owner presses on the panels; it stops with "Stop tone", with Close, or after 60 s. One microphone cannot say which panel, and a
+  speaker can buzz too: the footer says both in 2 sentences.
+- **States.** No microphone, microphone overloads, too noisy, sweep not heard, call, stopped. A run with no result keeps the old one (STATE-07).
+  The result is kept over a restart.
+
+App 0.4.4.
 
 ## 11. Design record
 
@@ -2766,3 +2787,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | Auto-tune measures with sweeps, left and right apart, with the app's own effects off; the microphone check gets level steps, frequency limits and distortion, and its verdict is the trusted range; only that range is corrected; the result is measured with the EQ on; a phone recording can be the reference; the measured delay can be set (10.42). App 0.4.0 | DATA-41, PSY-44, PSY-56, TELL-67, STATE-07, STATE-39 | Owner: "do room fix. do all stages" … "to have alot better result in auto tuning" |
 | 2026-12-22 | Every control of a section in one view with no "Advanced" row; messages of EQ in the graph's top row; the filter type with the band's values; volume offset as a stepper; results before measured rows in the sheets; repeated words removed; Night `--s1` L 0.225 (10.43). App 0.4.2 | 10.29.2, 10.29.5, 10.35, NAV-09, NAV-13, TELL-48, TELL-55, LAYOUT-15, SURF-08 | Owner: "I don't want to be clicking or scrolling too much to find something" and "Do not add irrelevant, obvious, redundant, unnecessary info/text" |
 | 2026-12-22 | The HK amp volume is set to 50 one time; later changes stay (10.44). App 0.4.3 | STATE-51 | Owner: "Set default hk amp volume to 50" |
+| 2026-12-22 | Rattle check in Speakers: 2 bass sweeps list the frequencies that shake the trim; a held tone finds the panel by hand (10.45). App 0.4.4 | PROC-32, STATE-43, STATE-07 | Owner: "Go" |

@@ -226,6 +226,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .sh>.btn.pl{min-height:44px;margin-block:calc((var(--lh-cap) - 44px)/2);padding:0 var(--sp-tight);font-size:var(--fs-cap)}
 .grp{display:flex;flex-direction:column;border-radius:var(--r-3);background:var(--s1);min-width:0}
 .sheet .grp{background:var(--s2)}
+/* a button in a section of a sheet is one step above it (COMP-43, 10.43); by day the section is white and --s2 is the step */
+.app[data-theme=night] .sheet .grp :is(.stp,.btn:not(.pl):not(.pri):not([disabled])){background:var(--sel-fill)}
 .app[data-theme=day] .sheet{background:var(--bg)}
 .app[data-theme=day] .sheet .grp{background:var(--s1-solid)}
 .sf{padding:var(--sp-related) var(--sp-group) 0;font-size:var(--fs-cap);color:var(--text-2);line-height:var(--lh-note);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-related)}

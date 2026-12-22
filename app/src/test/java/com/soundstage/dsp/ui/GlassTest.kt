@@ -118,7 +118,7 @@ class GlassTest {
         org.robolectric.RuntimeEnvironment.setFontScale(1.25f)
         start { it.copy(amp = "hk", advanced = emptySet(), fx = KNOWN_FX.copy(p2bOn = false, roadOn = true, speedVol = 0), speakers = KNOWN_SPEAKERS.copy(seatDriver = true)) }
         val h = 640f * rule.density.density
-        mapOf(Screen.SOUND to listOf("Bass enhance", "Limiter"), Screen.SPEAKERS to listOf("High-pass", "Passive filter"), Screen.SETTINGS to listOf("Diagnostics", "Text spacing")).forEach { (sc, last) ->
+        mapOf(Screen.SOUND to listOf("Bass enhance", "Limiter"), Screen.SPEAKERS to listOf("High-pass", "Rattle check", "Passive filter"), Screen.SETTINGS to listOf("Diagnostics", "Text spacing")).forEach { (sc, last) ->
             c.go(sc); rule.waitForIdle()
             last.forEach { l -> val n = rule.onAllNodesWithText(l, useUnmergedTree = true).fetchSemanticsNodes().last()
                 assertTrue("${sc.title}: $l in view (${n.boundsInRoot.bottom} of $h)", n.boundsInRoot.height > 0 && n.boundsInRoot.bottom <= h - 16 * rule.density.density) } }

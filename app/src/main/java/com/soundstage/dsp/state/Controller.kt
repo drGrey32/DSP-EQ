@@ -19,6 +19,7 @@ import com.soundstage.dsp.audio.Place
 import com.soundstage.dsp.audio.Rta
 import com.soundstage.dsp.audio.Slot
 import com.soundstage.dsp.audio.Sweep
+import com.soundstage.dsp.audio.Rattle
 import com.soundstage.dsp.audio.SweepRun
 import com.soundstage.dsp.audio.Trust
 import com.soundstage.dsp.audio.SpectrumFrame
@@ -104,7 +105,7 @@ class Controller(private val ctx: Context) {
             limiter = settings.limiter, compressor = settings.compressor, exactMedia = settings.exactMedia,
             room = com.soundstage.dsp.dsp.Room.of(settings.room).key, roomAmt = settings.roomAmt.coerceIn(10, 100), roomSize = settings.roomSize.coerceIn(50, 150),
             roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
-        roadMeasAt = settings.roadMeasAt,
+        roadMeasAt = settings.roadMeasAt, rattle = RattleCheck.load(settings.rattle).copy(testVol = settings.rattleVol),
         amp = settings.ampChoice ?: "hk", ampChoice = settings.ampChoice, pf = loadPf(),
         auto = readAutoResult(AutoTune(calibrationName = settings.calibration?.let { settings.calibrationName ?: "Calibration file" })),
         calm = settings.calm, cabinStill = settings.calm, contrastMore = settings.contrastMore, textSpacing = settings.textSpacing,
@@ -612,7 +613,7 @@ class Controller(private val ctx: Context) {
      */
     private fun onCallStart() {
         val s = _state.value
-        if (s.vcheck.running || s.acousticRunning) { stopReason = Msg.CALL_STOPPED; stopRun() }
+        if (s.vcheck.running || s.acousticRunning || s.rattle.running || s.rattle.tone != null) { stopReason = Msg.CALL_STOPPED; stopRun() }
         else if (s.auto.noise) { setNoise(false); set { it.copy(auto = it.auto.copy(error = Msg.CALL_SOUND_STOPPED)) } }
         pauseMeasure(Msg.CALL_PAUSED)
         if (s.spectrum == SpectrumKind.MIC || s.spectrum == SpectrumKind.MEDIA) {
@@ -663,7 +664,7 @@ class Controller(private val ctx: Context) {
      */
     private fun hkDefault() {
         val s = _state.value
-        if (settings.hkDefaultSet || !s.hk.present || s.hk.vol < 0 || settings.amp != "hk" || s.vcheck.running || s.acousticRunning) return
+        if (settings.hkDefaultSet || !s.hk.present || s.hk.vol < 0 || settings.amp != "hk" || s.vcheck.running || s.acousticRunning || s.rattle.running) return
         if (s.hk.vol == HK_VOL_DEFAULT) settings.hkDefaultSet = true
         else if (!hkDefaultSent) { hkDefaultSent = true; syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, HK_VOL_DEFAULT) }
     }
@@ -1689,6 +1690,90 @@ class Controller(private val ctx: Context) {
         }
     }
 
+    // ================= rattle check (DESIGN.md 10.45)
+    /** The test volume of the rattle check, [RATTLE_VOL]; kept over a restart. */
+    fun setRattleVol(v: Int) { settings.rattleVol = v.coerceIn(RATTLE_VOL); set { it.copy(rattle = it.rattle.copy(testVol = settings.rattleVol)) } }
+    /** Tests only: the recording of the rattle check at a head-unit volume, in place of the player and the microphone. */
+    @androidx.annotation.VisibleForTesting internal var rattleForTest: ((Int) -> FloatArray?)? = null
+    /** Two bass sweeps at the test volume; the frequencies that buzz in both. The volume goes back in every case. */
+    fun startRattleCheck() {
+        if (_state.value.rattle.running) return
+        if (afterTone { startRattleCheck() }) return
+        val s0 = _state.value; val v = s0.rattle.testVol
+        val refuse = when {
+            s0.volume.huVol < 0 || v < 0 -> Msg.VOLUME_UNKNOWN
+            s0.source == 2 -> Msg.CALL
+            running -> Msg.BUSY
+            s0.auto.micDead || !s0.auto.usbReady -> Msg.VOLUME_NO_MIC
+            else -> null
+        }
+        if (refuse != null) { set { it.copy(rattle = it.rattle.copy(error = refuse)) }; return }
+        Mic.configure(ctx, s0.auto.usbMic)
+        stopReason = null
+        val t0 = System.currentTimeMillis()
+        fun step(n: Int) = set { if (it.rattle.progress?.step == n) it else it.copy(rattle = it.rattle.copy(progress = Progress(n, 2, t0, List(2) { 14 }))) }
+        set { it.copy(rattle = it.rattle.copy(running = true, error = null)) }; step(1)
+        startRun {
+            val job = coroutineContext[Job]
+            try {
+                if (!setVolumeConfirmed(v)) throw IllegalStateException("volume")
+                val x = rattleForTest.let { t -> if (t != null) t(v) else SweepRun.record(signal, Rattle.LENGTH, { job?.isActive == false },
+                    { if (it > Rattle.LEAD + Rattle.SWEEP + Rattle.GAP) step(2) }) { signal.start(fill = Rattle::fill) } }
+                job?.ensureActive()
+                if (x == null) throw IllegalStateException("mic")
+                val r = Rattle.read(x)
+                val err = when (r.fault) { null -> null; Rattle.Fault.OVERLOAD -> Msg.RATTLE_OVERLOAD; Rattle.Fault.NOT_HEARD -> Msg.RATTLE_NOT_HEARD; Rattle.Fault.NOISY -> Msg.TOO_NOISY }
+                // a run with no result leaves the result that was there (STATE-07)
+                set { it.copy(rattle = if (r.found != null) it.rattle.copy(found = r.found, vol = v, at = System.currentTimeMillis()) else it.rattle.copy(error = err)) }
+                if (r.found != null) settings.rattle = _state.value.rattle.save()
+            } catch (e: Exception) {
+                set { it.copy(rattle = it.rattle.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; "volume" -> "The head unit did not confirm volume $v. Nothing was played."; else -> stopReason })) }
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            } finally { withContext(NonCancellable) { signal.stop(); rattleVolumeBack(s0.volume.huVol); set { it.copy(rattle = it.rattle.copy(running = false, progress = null)) } } }
+        }
+    }
+    private var toneJob: Job? = null
+    /** A tone that plays or that still puts the volume back ends first, then [next] runs. True when there was one. */
+    private fun afterTone(next: () -> Unit): Boolean {
+        val t = toneJob?.takeIf { it.isActive || !it.isCompleted } ?: return false
+        t.cancel(); signal.stop(); scope.launch { t.join(); next() }; return true
+    }
+    private suspend fun rattleVolumeBack(v: Int) {
+        if (!setVolumeConfirmed(v)) set { it.copy(rattle = it.rattle.copy(error = "The head unit did not confirm volume $v. Set the volume to $v.")) }
+    }
+    /**
+     * Holds the tone of a rattle at the volume of its check, so the owner can press on the panels; null stops it. Another
+     * frequency changes the tone at once. It ends by itself after [RATTLE_TONE_MS]: a long loud tone heats the speakers.
+     */
+    fun playRattleTone(hz: Double?) {
+        val r = _state.value.rattle
+        if (r.running) return
+        if (hz == null) { if (r.tone != null) stopRun(); return }
+        if (r.tone != null) { set { it.copy(rattle = it.rattle.copy(tone = hz)) }; return }
+        if (afterTone { playRattleTone(hz) }) return
+        val s0 = _state.value
+        val refuse = when { s0.volume.huVol < 0 -> Msg.VOLUME_UNKNOWN; s0.source == 2 -> Msg.CALL; running -> Msg.BUSY; else -> null }
+        if (refuse != null) { set { it.copy(rattle = it.rattle.copy(error = refuse)) }; return }
+        stopReason = null
+        set { it.copy(rattle = it.rattle.copy(tone = hz, error = null)) }
+        startRun {
+            try {
+                if (!setVolumeConfirmed(r.vol)) throw IllegalStateException("volume")
+                var now: Double? = null; var end = 0L
+                while (isActive) {
+                    val want = _state.value.rattle.tone ?: break
+                    if (want != now) { now = want; end = System.currentTimeMillis() + RATTLE_TONE_MS; if (!signal.start(Rattle.LEVEL_DBFS, want)) throw IllegalStateException("player") }
+                    if (System.currentTimeMillis() > end) break
+                    delay(50)
+                }
+            } catch (e: Exception) {
+                set { it.copy(rattle = it.rattle.copy(error = when (e.message) { "player" -> Msg.SOUND_REFUSED; "volume" -> "The head unit did not confirm volume ${r.vol}. Nothing was played."; else -> stopReason })) }
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            } finally { withContext(NonCancellable) { signal.stop(); set { it.copy(rattle = it.rattle.copy(tone = null)) }; rattleVolumeBack(s0.volume.huVol) } }
+        }
+        toneJob = runJob
+    }
+
     /** Sends an amp volume for the stage test and waits for the amp (CAN) to take it; the shown amp value is not changed. */
     private suspend fun hkVolume(v: Int) { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, v.coerceIn(0, 63)); delay(800) }
 
@@ -2652,7 +2737,7 @@ class Controller(private val ctx: Context) {
     fun openSheet(sh: Sheet) {
         // from a sheet of another section (System check, "Open volume check"): Close returns to that section (10.43)
         val from = _state.value.takeIf { it.sheet != null }?.screen
-        val home = when (sh) { Sheet.AUTO -> Screen.EQ; Sheet.SYSTEM_CHECK -> Screen.SETTINGS; Sheet.VOLUME_CHECK, Sheet.ROAD_NOISE -> Screen.SOUND }
+        val home = when (sh) { Sheet.AUTO -> Screen.EQ; Sheet.SYSTEM_CHECK -> Screen.SETTINGS; Sheet.VOLUME_CHECK, Sheet.ROAD_NOISE -> Screen.SOUND; Sheet.RATTLE -> Screen.SPEAKERS }
         if (_state.value.screen != home) go(home, null)
         sheetFrom = from?.takeIf { it != home }
         set { it.copy(sheet = sh) }
@@ -2661,6 +2746,8 @@ class Controller(private val ctx: Context) {
             Sheet.VOLUME_CHECK -> { set { it.copy(volume = it.volume.copy(media = mediaVolume())) }; refreshMics() }
             Sheet.SYSTEM_CHECK -> Unit
             Sheet.ROAD_NOISE -> refreshMics()
+            // the first test volume is the volume now: how loud the owner listens
+            Sheet.RATTLE -> { refreshMics(); if (_state.value.rattle.testVol < 0) _state.value.volume.huVol.takeIf { it >= 0 }?.let { setRattleVol(it) } }
         }
     }
     /** Close on a sheet, or Back: a run of the sheet stops, as a section change stops it (J4). */
@@ -2840,6 +2927,9 @@ class Controller(private val ctx: Context) {
             if (thd > 3) "${if (slow) "Distorts" else "Clips"}${toneHz?.let { " at " + hz(it) } ?: ""}: ${pct(thd, 0)}" to Mark.CAUTION
             else pct(thd, 1) to Mark.OK
         /** Volume register per head-unit step (C32107_DSP §2.1); lower = louder. */
+        /** The test volumes of the rattle check, and how long a tone holds (DESIGN.md 10.45). */
+        val RATTLE_VOL = 10..36
+        const val RATTLE_TONE_MS = 60_000L
         /** The default volume of the HK amp, 0 to 63 (owner 2026-12-22, DESIGN.md 10.44). */
         const val HK_VOL_DEFAULT = 50
         /** The stage test (DESIGN.md 10.37): the amp volume goes this many steps lower; then at most this many tries, 2 steps apart. */
@@ -2878,5 +2968,8 @@ object Msg {
     const val MIC_NO_USB = "No sound from the microphone. Connect a USB microphone."
     const val MIC_INT_DEAD = "No sound from the head-unit microphone. Connect a USB microphone."
     const val MIC_USB_MISSING = "Connect a USB microphone."
+    const val RATTLE_OVERLOAD = "The microphone overloads. Lower the test volume, then check again."
+    const val RATTLE_NOT_HEARD = "The microphone did not hear the sweep. Raise the test volume, then check again."
+    const val TOO_NOISY = "Too noisy to measure. Stop the engine and close the doors, then check again."
     const val VOLUME_NO_MIC = "Needs the USB microphone. Connect one, then run the check again."
 }

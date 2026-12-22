@@ -45,7 +45,7 @@
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); only here (10.43) -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.3</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.4.4</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -271,6 +271,8 @@
               </div>
                 <sc-if value="{{spkExample}}" hint-placeholder-val="{{true}}"><div class="sf">{{spkFoot}}</div></sc-if>
               </div>
+              <!-- 10.45 -->
+              <div class="sect"><div class="grp"><button class="li" onClick="{{openRattle}}"><span class="lt">Rattle check</span><span class="lv">{{rkState}}</span>@@chevr@@</button></div></div>
             </div>
           </div>
         </div>
@@ -353,6 +355,7 @@
         </sc-if>
         <sc-if value="{{shChk}}" hint-placeholder-val="{{false}}"><button class="{{checkCls}}" onClick="{{runCheck}}" disabled="{{vDis}}"><span class="stk"><span>{{checkLabel}}</span><span class="ghost" aria-hidden="true">{{checkGhost}}</span></span></button></sc-if>
         <sc-if value="{{shRoad}}" hint-placeholder-val="{{false}}"><button class="{{rnBtnCls}}" onClick="{{rnGo}}" disabled="{{rnBtnDis}}"><span class="stk"><span>{{rnBtnLabel}}</span><span class="ghost" aria-hidden="true">{{rnBtnGhost}}</span></span></button></sc-if>
+        <sc-if value="{{shRattle}}" hint-placeholder-val="{{false}}"><button class="{{rkBtnCls}}" onClick="{{rkGo}}" disabled="{{vDis}}"><span class="stk"><span>{{rkBtnLabel}}</span><span class="ghost" aria-hidden="true">Run rattle check</span></span></button></sc-if>
         <sc-if value="{{shVol}}" hint-placeholder-val="{{false}}"><button class="{{vRunCls}}" onClick="{{runV}}" disabled="{{vDis}}"><span class="stk"><span>{{vRunLabel}}</span><span class="ghost" aria-hidden="true">{{vRunGhost}}</span></span></button></sc-if>
       </div></div>
       <!-- the one message (Undo) has its slot under the sheet bar while a sheet is open: the toolbar is under the scrim -->
@@ -556,6 +559,23 @@
               <div class="li"><span class="lt">{{r.k}}</span><span class="{{r.stCls}}"><sc-if value="{{r.cau}}" hint-placeholder-val="{{false}}">@@cau@@</sc-if><sc-if value="{{r.dan}}" hint-placeholder-val="{{false}}">@@dan@@</sc-if><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}">@@wait@@</sc-if><sc-if value="{{r.none}}" hint-placeholder-val="{{false}}">@@none@@</sc-if>{{r.v}}</span></div>
             </sc-for>
           </div></div></sc-if>
+        </div>
+      </sc-if>
+
+      <!-- Rattle check (10.45): 2 bass sweeps find the frequencies at which a trim panel buzzes; a held tone finds the panel by hand -->
+      <sc-if value="{{shRattle}}" hint-placeholder-val="{{false}}">
+        <div class="shbody">
+          <sc-if value="{{rkIdle}}" hint-placeholder-val="{{true}}"><p class="lead">{{rkBody}}</p></sc-if>
+          <sc-if value="{{rkIdle}}" hint-placeholder-val="{{true}}"><span class="st cau">@@cau@@The radio or Bluetooth source does not come back by itself.</span></sc-if>
+          <sc-if value="{{rkNoMic}}" hint-placeholder-val="{{false}}"><span class="st cau">@@cau@@Connect the USB microphone.</span></sc-if>
+          <sc-if value="{{rkRun}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><div class="hstack"><span class="t-cap med num grow">{{rkStep}}</span><span class="t-cap sec num">Less than 1&nbsp;minute left</span></div><div class="bar" role="progressbar" aria-label="Rattle check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{rkNow}}" aria-valuetext="{{rkStep}}"><div class="fill" style="width:{{rkPct}}"></div></div></div></sc-if>
+          <sc-if value="{{rkDone}}" hint-placeholder-val="{{false}}"><div class="col" style="gap:var(--sp-tight)"><p class="copy">{{rkResult}}</p><span class="why">Example result</span></div></sc-if>
+          <sc-if value="{{rkDone}}" hint-placeholder-val="{{false}}"><div class="sect"><div class="sh"><h2>Strongest first</h2></div><div class="grp">
+            <sc-for list="{{rkRows}}" as="r" hint-placeholder-count="2">
+              <div class="li"><span class="lt num">{{r.k}}</span><button class="btn" onClick="{{r.go}}" aria-label="{{r.aria}}"><span class="stk"><span>{{r.label}}</span><span class="ghost" aria-hidden="true">Play tone</span></span></button></div>
+            </sc-for>
+          </div><div class="sf">Press on the panels while a tone plays. If no panel stops the buzz, it can be a speaker.</div></div></sc-if>
+          <sc-if value="{{rkVolOn}}" hint-placeholder-val="{{true}}"><div class="grp"><sc-for list="{{rkVol}}" as="r" hint-placeholder-count="1">@@srow:r@@</sc-for></div></sc-if>
         </div>
       </sc-if>
 

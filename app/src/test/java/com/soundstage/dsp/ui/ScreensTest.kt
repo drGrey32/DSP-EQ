@@ -197,6 +197,12 @@ open class ScreensTest {
     @Test fun fxVolumeDone() = shot("sheet-volume-done", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, clipAbove = 28, sugOffset = 70, before = 78 to 38,
         rows = listOf(com.soundstage.dsp.state.CheckRow("Volume 12", "0.4%", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 20", "0.9%", com.soundstage.dsp.state.Mark.OK),
             com.soundstage.dsp.state.CheckRow("Volume 28", "1.8%", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 36", "Clips: 6%", com.soundstage.dsp.state.Mark.CAUTION)))))
+    /** The rattle check (DESIGN.md 10.45): before a run, and 2 rattles with a tone that plays. */
+    @Test fun rattle() = shot("sheet-rattle", base(true).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE, rattle = com.soundstage.dsp.state.RattleCheck(testVol = 24)))
+    @Test fun rattleDone() = shot("sheet-rattle-done", base(true).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE,
+        rattle = com.soundstage.dsp.state.RattleCheck(found = listOf(48.0, 92.0), vol = 24, at = 1766428800000L, testVol = 24, tone = 48.0)))
+    @Test fun rattleNone() = shot("sheet-rattle-none", base(false).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE,
+        rattle = com.soundstage.dsp.state.RattleCheck(found = emptyList(), vol = 24, at = 1766428800000L, testVol = 24)))
     @Test fun fxRoadOn() = shot("sound-road", base(true).copy(screen = Screen.SOUND, amp = "hk", fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0, room = "stadium")))
     @Test fun sheetRoad() = shot("sheet-road", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.ROAD_NOISE))
     /** Presets: the search above 8 presets, a preset from another car (NAV-31, J8). */

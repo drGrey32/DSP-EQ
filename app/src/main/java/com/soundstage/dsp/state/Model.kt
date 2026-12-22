@@ -19,7 +19,7 @@ enum class Screen(val title: String) { EQ("EQ"), PRESETS("Presets"), SOUND("Soun
     }
 }
 /** The iPadOS page sheets (DESIGN.md 10.29.4): Auto-tune on EQ, the system check in Settings, the volume check in Sound. */
-enum class Sheet(val title: String) { AUTO("Auto-tune"), SYSTEM_CHECK("System check"), VOLUME_CHECK("Volume check"), ROAD_NOISE("Measure road noise") }
+enum class Sheet(val title: String) { AUTO("Auto-tune"), SYSTEM_CHECK("System check"), VOLUME_CHECK("Volume check"), ROAD_NOISE("Measure road noise"), RATTLE("Rattle check") }
 /** The rows that open more rows (DESIGN.md 10.43): the passive filter and the diagnostics; the open state of each is kept. */
 object Adv { const val SPEAKERS = "speakers"; const val HEAD_UNIT = "headunit" }
 enum class Ab { A, B, BYPASS }
@@ -131,6 +131,19 @@ data class RoadMeas(val running: Boolean = false, val levels: List<Double?> = Li
     val count get() = levels.count { it != null }
     /** Rise per doubling of speed, or null with fewer than 3 full ranges. */
     val slope get() = com.soundstage.dsp.audio.RoadMeasure.slope(levels, speeds)
+}
+
+/**
+ * The rattle check (DESIGN.md 10.45): [found] the frequencies, the strongest first (null: not run), measured at the head-unit volume
+ * [vol] at the time [at]; [testVol] the volume for the next run (−1: not known yet); [tone] the frequency that plays now.
+ */
+data class RattleCheck(val running: Boolean = false, val progress: Progress? = null, val found: List<Double>? = null, val vol: Int = 0, val at: Long = 0L,
+                       val testVol: Int = -1, val tone: Double? = null, val error: String? = null) {
+    fun save() = found?.let { "$vol|$at|${it.joinToString(",")}" }
+    companion object {
+        fun load(s: String?): RattleCheck = runCatching { s!!.split('|').let { p -> RattleCheck(vol = p[0].toInt(), at = p[1].toLong(),
+            found = p[2].split(',').filter { it.isNotEmpty() }.map { it.toDouble() }) } }.getOrDefault(RattleCheck())
+    }
 }
 
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false, val progress: Progress? = null,
@@ -381,6 +394,7 @@ data class UiState(
     val volume: VolumeState = VolumeState(),
     val fx: FxState = FxState(),
     val vcheck: VolumeCheck = VolumeCheck(),
+    val rattle: RattleCheck = RattleCheck(),
     val roadMeas: RoadMeas = RoadMeas(),
     /** When the boost amount was set from a road-noise measurement (ms), 0 = never (the age of a held value, DESIGN.md 10.35). */
     val roadMeasAt: Long = 0L,
