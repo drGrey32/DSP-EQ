@@ -31,7 +31,9 @@ class AutoFlowTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private fun bell(hz: Double, g: Double, q: Double) = Band(BandType.BELL, hz, g, q)
     private val car = listOf(bell(300.0, 6.0, 1.5), bell(900.0, 4.0, 1.2), bell(3500.0, -5.0, 1.5))
-    private fun make(set: (UiState) -> UiState = { it }) = Controller(ctx).also { c -> c.usbForTest = true
+    private fun checked(at: Long = 1L, raw: Boolean = true) = com.soundstage.dsp.state.MicCheckResult("LM1", listOf(48_000), listOf(1), raw, -71.0, 41.0, -9.0, 0.4, null, at, 20.0, 0.2, 38.0, 16_000.0, 0.6, 197.0, 5040.0)
+    /** [known]: the microphone has a check result, so no run of the check comes before position 1. */
+    private fun make(known: Boolean = true, set: (UiState) -> UiState = { it }) = Controller(ctx).also { c -> c.usbForTest = true; if (known) c.keepMicCheckForTest("USB microphone", checked())
         c.setStateForTest(set(UiState(start = Start.Ready, presets = PresetStore.defaults(), activeId = "rec3", bands = PresetStore.defaults()[0].bands, savedBands = PresetStore.defaults()[0].bands, chipWritable = true, exact = true,
             speakers = SpeakerState(surround = false, distL = 95, distR = 136), auto = AutoTune(usbPresent = true, step = 2, levelOk = true)))) }
     private fun wait(c: Controller, what: String, ok: (AutoTune) -> Boolean) { val end = System.currentTimeMillis() + 60_000
@@ -88,6 +90,43 @@ class AutoFlowTest {
         c = make(); n = 0
         c.sweepForTest = { slots, level, eq -> n++; val at = if (n == 6) other else if (n > 6) emptyList() else car; SimCar(at, at, noiseDbfs = -75.0, seed = n).record(slots, level, eq) }
         run(c); val a = c.state.value.auto; assertFalse(a.verified); assertEquals(com.soundstage.dsp.state.Msg.CHECK_MOVED, a.verifyNote); assertNotNull(a.result); assertEquals(3, a.step)
+    }
+
+    private val quiet: (Double, Boolean) -> Pair<DoubleArray, Double>? = { _, _ -> DoubleArray(com.soundstage.dsp.audio.Rta.freqs().size) { -100.0 } to -60.0 }
+
+    @Test fun `a new microphone is checked once by itself, then position 1 starts`() {
+        val c = make(known = false); val runs = ArrayList<List<Slot>>(); val heads = java.util.concurrent.ConcurrentHashMap.newKeySet<Boolean>(); c.usbNameForTest = "LM1"; c.micRecorderForTest = quiet
+        c.sweepForTest = { slots, level, eq -> runs += slots; heads += c.state.value.auto.checking; assertTrue("the EQ is flat", eq.isEmpty()); SimCar(car, car, noiseDbfs = -78.0, seed = runs.size).record(slots, level, eq) }
+        c.measurePositions(); wait(c, "position 1") { it.positionsDone == 1 && it.waitingNext }
+        assertEquals("one check, one position", listOf(com.soundstage.dsp.audio.Sweep.CHECK, com.soundstage.dsp.audio.Sweep.PLACE_FIRST), runs.toList()); assertEquals("said while it runs", 2, heads.size); assertFalse(c.state.value.auto.checking)
+        assertTrue(c.state.value.micCheck.result!!.verdict.second.startsWith("Trusted")); assertEquals(Mark.OK, c.state.value.auto.quality!!.first)
+        // kept over a restart, for this microphone only; the position belongs to this microphone too
+        c.stopRun(); wait(c, "stopped") { !it.measuring }
+        val d = Controller(ctx); d.usbForTest = true; d.usbNameForTest = "UMIK-1"; d.micRecorderForTest = quiet; d.refreshMics(); assertNull("not checked", d.state.value.micCheck.result)
+        d.usbNameForTest = "LM1"; d.refreshMics(); assertNotNull(d.state.value.micCheck.result); assertEquals(1, d.state.value.auto.positionsDone)
+        d.setMic(false); assertNull("the head-unit microphone has its own result", d.state.value.micCheck.result); d.setMic(true); assertNotNull(d.state.value.micCheck.result)
+        d.usbNameForTest = "UMIK-1"; runs.clear(); d.sweepForTest = c.sweepForTest
+        d.measurePositions(); assertEquals(0, d.state.value.auto.positionsDone); assertEquals(com.soundstage.dsp.state.Msg.OTHER_MIC, d.state.value.auto.quality!!.second)
+        wait(d, "position 1 with the other") { it.positionsDone == 1 && it.waitingNext }; assertEquals("checked, then position 1", 2, runs.size); d.stopRun(); wait(d, "stopped") { !it.measuring }
+    }
+
+    @Test fun `a danger in the check stops the run once and says why, the next start measures`() {
+        val c = make(known = false); var n = 0; c.micRecorderForTest = quiet
+        c.sweepForTest = { slots, level, eq -> n++; SimCar(car, car, noiseDbfs = -78.0, seed = n, agc = 0.4).record(slots, level, eq) }
+        c.measurePositions(); wait(c, "stopped by the check") { !it.measuring && it.quality != null }
+        val a = c.state.value.auto; assertEquals("both input paths", 2, n); assertEquals(0, a.positionsDone); assertNull(a.error); assertEquals(Mark.DANGER, a.quality!!.first); assertEquals(2, a.step)
+        assertTrue(a.quality!!.second, a.quality!!.second.startsWith("The microphone or Android changes the level.") && a.quality!!.second.endsWith("gain control. Start again to measure anyway."))
+        while (!c.state.value.auto.measuring) { c.measurePositions(); Thread.sleep(10) }; wait(c, "position 1") { it.positionsDone == 1 && it.waitingNext }; c.stopRun(); wait(c, "stopped") { !it.measuring }
+    }
+
+    @Test fun `the better input path belongs to its microphone, and 0_4_0's one result is kept`() {
+        val c = make(known = false); c.keepMicCheckForTest("LM1", checked(raw = false)); c.keepMicCheckForTest("UMIK-1", checked(raw = true))
+        c.usbNameForTest = "LM1"; c.refreshMics(); assertEquals("LM1" to false, com.soundstage.dsp.audio.Mic.choice)
+        c.usbNameForTest = "UMIK-1"; c.refreshMics(); assertEquals("UMIK-1" to true, com.soundstage.dsp.audio.Mic.choice)
+        c.usbNameForTest = "New"; c.refreshMics(); assertNull(com.soundstage.dsp.audio.Mic.choice)
+        for (i in 1..10) c.keepMicCheckForTest("M$i", checked(at = 100L + i)); val k = org.json.JSONObject(Settings(ctx).micCheck!!).getJSONObject("mics"); assertEquals("the newest 8", 8, k.length()); assertTrue(k.has("M10") && !k.has("LM1"))
+        Settings(ctx).micCheck = k.getJSONObject("M10").toString()              // one result with no list, as 0.4.0 wrote it
+        val d = Controller(ctx); d.usbForTest = true; d.usbNameForTest = "LM1"; d.refreshMics(); assertEquals(110L, d.state.value.micCheck.result!!.at)
     }
 
     @Test fun `set the measured delay, and Undo`() {

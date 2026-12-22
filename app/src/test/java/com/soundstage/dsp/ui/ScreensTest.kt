@@ -62,6 +62,8 @@ open class ScreensTest {
 
     private fun shot(name: String, s: UiState, frame: com.soundstage.dsp.audio.SpectrumFrame? = null, open: String? = null, openText: String? = null) {
         val c = Controller(ApplicationProvider.getApplicationContext())
+        // the microphone of the picture: the first step reads which one is connected, and shows its own result (10.42)
+        if (s.auto.usbPresent) { c.usbForTest = true; c.usbNameForTest = "LM1"; s.micCheck.result?.let { c.keepMicCheckForTest("LM1", it) } }
         // a spectrum frame as the source sends it (the controller's flow is private: set for the picture only)
         if (frame != null) (Controller::class.java.getDeclaredField("_frame").apply { isAccessible = true }.get(c) as kotlinx.coroutines.flow.MutableStateFlow<com.soundstage.dsp.audio.SpectrumFrame?>).value = frame
         rule.setContent { Box(Modifier.size(1333.dp, 640.dp)) { AppRoot(c, s, host) } }
@@ -246,6 +248,8 @@ open class ScreensTest {
     @Test fun calPhone() = shot("cal-phone", page("calibration", maker = com.soundstage.dsp.state.CalMaker(phone = true, played = true)))
     private fun sweeps(done: Int, checking: Boolean, q: Pair<com.soundstage.dsp.state.Mark, String>?) = base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO,
         auto = com.soundstage.dsp.state.AutoTune(step = 2, usbPresent = true, levelOk = true, measuring = true, waitingNext = done < 5 && q?.first != com.soundstage.dsp.state.Mark.WAIT, positionsDone = done, verifying = checking, quality = q))
+    @Test fun autoNewMic() = shot("auto-newmic", sweeps(0, false, null).let { it.copy(auto = it.auto.copy(checking = true, waitingNext = false)) })
+    @Test fun autoMicDanger() = shot("auto-micdanger", sweeps(0, false, com.soundstage.dsp.state.Mark.DANGER to "The microphone or Android changes the level. Turn off its noise reduction or gain control. Start again to measure anyway.").let { it.copy(auto = it.auto.copy(measuring = false, waitingNext = false)) })
     @Test fun autoSteady() = shot("auto-steady", sweeps(2, false, com.soundstage.dsp.state.Mark.OK to "Position 2 is steady to ±0.4\u00A0dB"))
     @Test fun autoUnsteady() = shot("auto-unsteady", sweeps(2, false, com.soundstage.dsp.state.Mark.WAIT to "Not steady: measuring position 3 again"))
     @Test fun autoChecking() = shot("auto-checking", sweeps(5, true, null))

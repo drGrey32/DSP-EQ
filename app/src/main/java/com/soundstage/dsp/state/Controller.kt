@@ -1735,9 +1735,16 @@ class Controller(private val ctx: Context) {
         val am = ctx.getSystemService(AudioManager::class.java)
         val usb = usbForTest ?: am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
         usbName = if (usbForTest != null) usbNameForTest else am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }?.productName?.toString()?.takeIf { it.isNotBlank() }
-        Mic.choice = settings.micPath?.split("\t", limit = 2)?.takeIf { it.size == 2 }?.let { it[1] to (it[0] == "raw") }
+        Mic.choice = usbName?.let { n -> micChecks[n]?.let { n to it.unprocessed } }
         set { s -> s.copy(auto = s.auto.copy(usbPresent = usb, calibrationOther = settings.calibrationFor?.takeIf { calibration != null && usbName != null && it != usbName })) }
+        showMicCheck()
     }
+    /** The check result of each microphone, by [micKey] (10.42). */
+    private val micChecks = java.util.concurrent.ConcurrentHashMap(readMicChecks())
+    /** The chosen microphone by name; null: a USB microphone is chosen and none is connected. */
+    private fun micKey(): String? = _state.value.auto.let { if (!it.usbMic) "Head-unit microphone" else if (it.usbPresent) usbName ?: "USB microphone" else null }
+    /** The check result that shows belongs to the chosen microphone. */
+    private fun showMicCheck() { val r = micKey()?.let { micChecks[it] }; set { it.copy(micCheck = it.micCheck.copy(result = r)) } }
     /** The connected USB microphone, by Android's name. */
     @Volatile private var usbName: String? = null
     @androidx.annotation.VisibleForTesting internal var usbNameForTest: String? = null
@@ -1765,7 +1772,7 @@ class Controller(private val ctx: Context) {
         set { it.copy(auto = it.auto.copy(step = step.coerceIn(0, 3), error = null)) }
         writeAutoProgress()
     }
-    fun setMic(usb: Boolean) { set { it.copy(auto = it.auto.copy(usbMic = usb)) }; writeAutoProgress() }
+    fun setMic(usb: Boolean) { set { it.copy(auto = it.auto.copy(usbMic = usb)) }; showMicCheck(); writeAutoProgress() }
     /** The target curve, chosen on the Review step (A11Y-32): a measured result is solved again for it. */
     fun setTarget(t: String) { set { it.copy(auto = it.auto.copy(target = t)) }; resolveAuto() }
 
@@ -1790,7 +1797,7 @@ class Controller(private val ctx: Context) {
     private fun writeAutoProgress() {
         val a = _state.value.auto
         if (a.result != null || (a.step == 0 && places.isEmpty())) { settings.autoProgress = null; return }
-        settings.autoProgress = JSONObject().put("step", a.step).put("usb", a.usbMic).put("target", a.target)
+        settings.autoProgress = JSONObject().put("step", a.step).put("usb", a.usbMic).put("target", a.target).put("mic", placesMic ?: JSONObject.NULL)
             .put("places", org.json.JSONArray(places.map { p -> JSONObject().put("both", org.json.JSONArray(p.both.toList())).put("left", org.json.JSONArray(p.left.toList())).put("right", org.json.JSONArray(p.right.toList()))
                 .put("noise", org.json.JSONArray(p.noise.toList())).put("repeat", org.json.JSONArray(p.repeat.toList())).put("spread", p.spreadDb).put("late", p.rightLateMs ?: JSONObject.NULL) }))
             .apply { stepError?.let { put("steps", org.json.JSONArray(it.toList())) } }.toString()
@@ -1804,7 +1811,7 @@ class Controller(private val ctx: Context) {
         val kept = o.optJSONArray("places")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { p -> Place(arr(p.getJSONArray("both")), arr(p.getJSONArray("left")), arr(p.getJSONArray("right")),
             arr(p.getJSONArray("noise")), arr(p.getJSONArray("repeat")), p.getDouble("spread"), if (p.isNull("late")) null else p.getDouble("late")) } } } ?: emptyList()
         val n = kept.size.coerceAtMost(4)
-        places.clear(); places.addAll(kept.take(n)); stepError = o.optJSONArray("steps")?.let { arr(it) }
+        places.clear(); places.addAll(kept.take(n)); placesMic = if (o.isNull("mic")) null else o.getString("mic"); stepError = o.optJSONArray("steps")?.let { arr(it) }
         set { it.copy(auto = it.auto.copy(step = o.optInt("step", 0).coerceIn(0, 2), usbMic = o.optBoolean("usb", it.auto.usbMic),
             target = o.optString("target", it.auto.target), positionsDone = n)) }
     }
@@ -1879,37 +1886,47 @@ class Controller(private val ctx: Context) {
     fun runMicCheck() {
         if (running) return
         refreshMicFacts()
-        val facts = _state.value.micCheck.facts ?: MicFacts(if (_state.value.auto.usbMic) "USB microphone" else "Head-unit microphone", emptyList(), emptyList(), Mic.unprocessed)
-        val t0 = System.currentTimeMillis()
-        set { it.copy(micCheck = it.micCheck.copy(running = true, error = null, progress = Progress(1, 2, t0, listOf(3, 20)))) }
+        if (micKey() == null) { set { it.copy(micCheck = it.micCheck.copy(error = Msg.MIC_USB_MISSING)) }; return }
+        set { it.copy(micCheck = it.micCheck.copy(running = true, error = null, progress = Progress(1, 2, System.currentTimeMillis(), listOf(3, 20)))) }
         startRun {
-            try {
-                val quiet = micRun(3.0, false) { false } ?: throw IllegalStateException("mic")
-                set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.copy(step = 2))) }
-                suspend fun read() = sweepRun(Sweep.CHECK, Sweep.LEVEL_DBFS)!!.let { x -> Sweep.check(x, Sweep.LEVEL_DBFS) to MicMath.rmsDbfs(x, Sweep.locate(x)!!) }
-                val first = Mic.unprocessed; var best = read(); var raw = first
-                if ((best.first.steps?.stepErr ?: 0.0) > MicMath.STEP_OK) {
-                    set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.copy(step = 3, of = 3, expectS = listOf(3, 20, 20)))) }
-                    Mic.unprocessed = !first
-                    // the other path can fail on a head unit that does not have it: the first result stays
-                    val other = try { read() } catch (e: Sweep.Lost) { null } catch (e: IllegalStateException) { if (e is kotlinx.coroutines.CancellationException) throw e else null }
-                    if ((other?.first?.steps?.stepErr ?: 99.0) < (best.first.steps?.stepErr ?: 99.0) - 0.5) { best = other!!; raw = !first } else Mic.unprocessed = first
-                    settings.micPath = (if (raw) "raw" else "voice") + "\t" + facts.product; Mic.choice = facts.product to raw
-                }
-                val (r, rms) = best; val f = Sweep.freqs; val noise = MicMath.dbfs(f, quiet.first)
-                val own = Trust.measured(f, r.level, r.noise, r.repeat, r.steps?.error, r.limits)
-                val ok = Trust.range(f, Trust.total(f, own, calFor(_state.value.auto.usbMic)))
-                val out = MicCheckResult(facts.product, facts.rates, facts.channels, raw, noise, rms - noise, maxOf(r.peakDbfs, quiet.second), r.spreadDb, _state.value.auto.calUsed, System.currentTimeMillis(),
-                    r.steps?.stepDb, r.steps?.stepErr, r.limits?.let { f[it.first] } ?: 0.0, r.limits?.let { f[it.last] } ?: 0.0, r.thd, ok?.let { f[it.first] } ?: 0.0, ok?.let { f[it.last] } ?: 0.0)
-                set { it.copy(micCheck = it.micCheck.copy(result = out, facts = facts.copy(unprocessed = raw))) }
-                writeMicCheck(out)
-            } catch (e: Exception) {
+            try { checkMic { false } } catch (e: Exception) {
                 set { it.copy(micCheck = it.micCheck.copy(error = runError(e, it.micCheck.error))) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 set { it.copy(micCheck = it.micCheck.copy(running = false, progress = null)) }
             }
         }
+    }
+    /** The check itself, for the check page and for the start of Auto-tune: keeps and shows the result of the chosen microphone. Null when [cancelled]. */
+    private suspend fun checkMic(cancelled: () -> Boolean): MicCheckResult? {
+        val usb = _state.value.auto.usbMic; val key = micKey() ?: throw IllegalStateException("mic")
+        val facts = _state.value.micCheck.facts ?: MicFacts(key, emptyList(), emptyList(), Mic.unprocessed)
+        fun step(p: (Progress) -> Progress) = set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.let(p))) }
+        val job = kotlin.coroutines.coroutineContext[Job]
+        val quiet = micRun(3.0, false) { job?.isActive == false || cancelled() }
+        kotlin.coroutines.coroutineContext.ensureActive()
+        if (cancelled()) return null
+        if (quiet == null) throw IllegalStateException("mic")
+        step { it.copy(step = 2) }
+        suspend fun read() = sweepRun(Sweep.CHECK, Sweep.LEVEL_DBFS, cancelled)?.let { x -> Sweep.check(x, Sweep.LEVEL_DBFS) to MicMath.rmsDbfs(x, Sweep.locate(x)!!) }
+        val first = Mic.unprocessed; var best = read() ?: return null; var raw = first
+        if ((best.first.steps?.stepErr ?: 0.0) > MicMath.STEP_OK) {
+            step { it.copy(step = 3, of = 3, expectS = listOf(3, 20, 20)) }
+            // the other path can fail on a head unit that does not have it: the first result stays
+            var other: Pair<Sweep.Check, Double>? = null
+            try { Mic.unprocessed = !first; other = read() } catch (e: Sweep.Lost) { } catch (e: IllegalStateException) { if (e is kotlinx.coroutines.CancellationException) throw e }
+            finally { if (other != null && (other.first.steps?.stepErr ?: 99.0) < (best.first.steps?.stepErr ?: 99.0) - 0.5) { best = other; raw = !first } else Mic.unprocessed = first }
+            if (cancelled()) return null
+        }
+        val (r, rms) = best; val f = Sweep.freqs; val noise = MicMath.dbfs(f, quiet.first)
+        val own = Trust.measured(f, r.level, r.noise, r.repeat, r.steps?.error, r.limits)
+        val ok = Trust.range(f, Trust.total(f, own, calFor(usb)))
+        val out = MicCheckResult(facts.product, facts.rates, facts.channels, raw, noise, rms - noise, maxOf(r.peakDbfs, quiet.second), r.spreadDb, _state.value.auto.calUsed, System.currentTimeMillis(),
+            r.steps?.stepDb, r.steps?.stepErr, r.limits?.let { f[it.first] } ?: 0.0, r.limits?.let { f[it.last] } ?: 0.0, r.thd, ok?.let { f[it.first] } ?: 0.0, ok?.let { f[it.last] } ?: 0.0)
+        micChecks[key] = out; writeMicChecks()
+        if (usb) Mic.choice = key to raw                                     // the better input path belongs to this microphone
+        set { it.copy(micCheck = it.micCheck.copy(facts = facts.copy(unprocessed = raw))) }; showMicCheck()
+        return out
     }
     /** The words for a run that failed (COPY-07): the microphone, the player, or no sweep in the recording. */
     private fun runError(e: Exception, old: String?): String? = when { e is Sweep.Lost -> Msg.NO_SWEEP; e.message == "mic" -> noSignalNext(); e.message == "player" -> Msg.SOUND_REFUSED; else -> old }
@@ -2015,13 +2032,19 @@ class Controller(private val ctx: Context) {
         }
     }
 
-    private fun writeMicCheck(r: MicCheckResult) {
-        settings.micCheck = JSONObject().put("product", r.product).put("rates", org.json.JSONArray(r.rates)).put("channels", org.json.JSONArray(r.channels))
+    /** The newest 8 results, by microphone. */
+    private fun writeMicChecks() { settings.micCheck = JSONObject().put("mics", JSONObject().apply { micChecks.entries.sortedByDescending { it.value.at }.take(8).forEach { put(it.key, micCheckJson(it.value)) } }).toString() }
+    private fun readMicChecks(): Map<String, MicCheckResult> = runCatching { val o = JSONObject(settings.micCheck ?: return emptyMap())
+        // 0.4.0 kept one result, with the microphone's name in it
+        val m = o.optJSONObject("mics") ?: return readMicCheck(o)?.let { mapOf(it.product to it) } ?: emptyMap()
+        m.keys().asSequence().mapNotNull { k -> readMicCheck(m.getJSONObject(k))?.let { k to it } }.toMap() }.getOrDefault(emptyMap())
+    @androidx.annotation.VisibleForTesting internal fun keepMicCheckForTest(key: String, r: MicCheckResult) { micChecks[key] = r; writeMicChecks() }
+    private fun micCheckJson(r: MicCheckResult) =
+        JSONObject().put("product", r.product).put("rates", org.json.JSONArray(r.rates)).put("channels", org.json.JSONArray(r.channels))
             .put("unprocessed", r.unprocessed).put("noise", r.noiseDbfs).put("gap", r.gapDb).put("peak", r.peakDbfs).put("spread", r.spreadDb)
             .put("calibration", r.calibration ?: JSONObject.NULL).put("at", r.at).put("stepDb", r.stepDb ?: JSONObject.NULL).put("stepErr", r.stepErr ?: JSONObject.NULL)
-            .put("loHz", r.loHz).put("hiHz", r.hiHz).put("thd", r.thd).put("trustLo", r.trustLo).put("trustHi", r.trustHi).toString()
-    }
-    private fun readMicCheck(): MicCheckResult? = runCatching { val o = JSONObject(settings.micCheck ?: return null)
+            .put("loHz", r.loHz).put("hiHz", r.hiHz).put("thd", r.thd).put("trustLo", r.trustLo).put("trustHi", r.trustHi)
+    private fun readMicCheck(o: JSONObject): MicCheckResult? = runCatching {
         if (!o.has("trustLo")) return null                                       // a check from before 0.4.0 had no level steps: check again
         fun ints(k: String) = o.getJSONArray(k).let { a -> List(a.length()) { a.getInt(it) } }
         MicCheckResult(o.getString("product"), ints("rates"), ints("channels"), o.getBoolean("unprocessed"), o.getDouble("noise"), o.getDouble("gap"),
@@ -2044,7 +2067,7 @@ class Controller(private val ctx: Context) {
         CalMaker(o.optInt("step", 0), arr("freqs"), arr("ref"), arr("refNoise"), str("refInput"), str("refFile"), str("refText"), arr("mine"), arr("mineNoise"),
             str("mineInput"), arr("result"), o.optInt("lo", -1), o.optInt("hi", -1), str("caution"), savedName = str("saved"),
             phone = o.optBoolean("phone"), sigma = arr("sigma"), refLo = o.optInt("refLo", -1), refHi = o.optInt("refHi", -1)) }.getOrDefault(CalMaker())
-    init { set { it.copy(micCheck = it.micCheck.copy(result = readMicCheck()), calMaker = readCalMaker()) } }
+    init { set { it.copy(calMaker = readCalMaker()) } }
 
     private val levelWatch = LevelWatch()
     fun setNoise(on: Boolean) {
@@ -2091,7 +2114,7 @@ class Controller(private val ctx: Context) {
         val paused = { _state.value.auto.paused != null }
         fun say(q: Pair<Mark, String>?) = set { it.copy(auto = it.auto.copy(quality = q)) }
         var shots = emptyList<Pair<Sweep.Shot, Sweep.Shot>>(); var steps: Sweep.Steps? = null; var lost = 0; var again = 0
-        say(null)
+        if (!first) say(null)                                                // position 1: the verdict of the microphone stays
         while (true) {
             val slots = if (first && steps == null) Sweep.PLACE_FIRST else Sweep.PLACE
             val x = sweepRun(slots, sweepLevel, paused) ?: return null
@@ -2113,18 +2136,32 @@ class Controller(private val ctx: Context) {
 
     fun measurePositions() {
         if (running || _state.value.auto.micDead) return
-        refreshMics(); Mic.configure(ctx, _state.value.auto.usbMic)
+        refreshMicFacts(); val mic = micKey()
+        // positions of two microphones are not mixed (10.42)
+        val other = places.isNotEmpty() && placesMic != null && placesMic != mic
+        if (other) set { it.copy(auto = it.auto.copy(positionsDone = 0)) }
         // a Stop keeps the positions measured so far: Start goes on from the next one (STATE-05)
         val from = if (_state.value.auto.positionsDone in 1..4 && places.size == _state.value.auto.positionsDone) places.size else 0
-        if (from == 0) { places.clear(); stepError = null; sweepLevel = Sweep.LEVEL_DBFS }
+        if (from == 0) { places.clear(); placesMic = mic; stepError = null; sweepLevel = Sweep.LEVEL_DBFS }
         val usb = Mic.device != null || (usbForTest == true && _state.value.auto.usbMic)
-        set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null, quality = null, result = null, effect = null, verifyNote = null)) }
+        set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null, quality = if (other) Mark.NONE to Msg.OTHER_MIC else null, result = null, effect = null, verifyNote = null)) }
         // measure the car, not the current settings: the equalizer is flat while Auto-tune measures (owner 2026-12-17)
         val flat = flatForMeasure(); val (dl, dr) = delaysOn()
         startRun {
             try {
                 flat.apply()
                 var pos = from
+                // a microphone with no result is checked first, at position 1 (10.42)
+                while (pos == 0 && mic != null && micChecks[mic] == null) {
+                    while (_state.value.auto.paused != null) delay(300)
+                    set { it.copy(auto = it.auto.copy(checking = true)) }
+                    val r = checkMic { _state.value.auto.paused != null }
+                    set { it.copy(auto = it.auto.copy(checking = false)) }
+                    val (mark, text) = r?.verdict ?: continue                // interrupted: checked again
+                    // a danger stops the run once; the result is kept, so the next start measures
+                    if (mark == Mark.DANGER) { set { it.copy(auto = it.auto.copy(quality = mark to text.trimEnd('.') + ". Start again to measure anyway.")) }; return@startRun }
+                    set { it.copy(auto = it.auto.copy(quality = mark to text)) }
+                }
                 while (pos < 5) {
                     while (_state.value.auto.paused != null) delay(300)
                     places += measurePlace(pos == 0, "position ${pos + 1}") ?: continue      // interrupted: this position is measured again
@@ -2154,7 +2191,7 @@ class Controller(private val ctx: Context) {
             } finally {
                 withContext(NonCancellable) { flat.restore() }
                 // a result is there: Review shows it, also when the check of it was stopped
-                set { it.copy(auto = it.auto.copy(measuring = false, paused = null, waitingNext = false, step = if (it.auto.verifying && it.auto.result != null) 3 else it.auto.step, verifying = false)) }
+                set { it.copy(auto = it.auto.copy(measuring = false, checking = false, paused = null, waitingNext = false, step = if (it.auto.verifying && it.auto.result != null) 3 else it.auto.step, verifying = false)) }
             }
         }
     }
@@ -2255,6 +2292,8 @@ class Controller(private val ctx: Context) {
     }
     /** The positions measured so far, and the level-step error of the first one (10.42). */
     private val places = ArrayList<Place>()
+    /** The microphone that measured [places] (10.42). */
+    private var placesMic: String? = null
     private var stepError: DoubleArray? = null
     init { restoreAutoProgress() }
     /** The microphone is at the next position (STATE-39). */
@@ -2782,6 +2821,7 @@ object Msg {
     const val NO_SWEEP = "The microphone does not hear the test sound clearly. Turn the volume up. Then try again."
     const val NO_RANGE = "The microphone cannot be trusted at any frequency. Check the microphone. Then measure again."
     const val CHECK_UNSTEADY = "Not measured with the EQ on: a noise or a movement disturbed the check."
+    const val OTHER_MIC = "Another microphone: measuring from position 1"
     const val CHECK_MOVED = "Not measured with the EQ on: the microphone moved."
     const val RECORDING_UNREAD = "Android cannot read the recording. Use an M4A or WAV file of at least 20\u00A0seconds."
     const val RECORDING_NO_SWEEP = "The test sound is not in the recording. Record again, nearer to the speakers."

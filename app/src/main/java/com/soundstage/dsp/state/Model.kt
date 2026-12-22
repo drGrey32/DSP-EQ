@@ -178,7 +178,7 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
                     /** DESIGN.md 10.42: what the measurement shows of its own uncertainty, how much the positions differ, and the calibration with it (dB per column). */
                     val sigma0: DoubleArray? = null, val place: DoubleArray? = null, val sigma: DoubleArray? = null,
                     /** What the new EQ changed, measured at one place (dB per column); null: the error after is a prediction. */
-                    val effect: DoubleArray? = null, val verifying: Boolean = false, val verifyNote: String? = null,
+                    val effect: DoubleArray? = null, val verifying: Boolean = false, /** A new microphone is checked before position 1. */ val checking: Boolean = false, val verifyNote: String? = null,
                     /** Right arrival after the left (ms) at the first position, and left level over right (dB). */
                     val rightLateMs: Double? = null, val leftLouderDb: Double? = null,
                     /** [rightLateMs] without the delays that were on: the car itself. */ val lateOwnMs: Double? = null, val delaySet: Boolean = false,

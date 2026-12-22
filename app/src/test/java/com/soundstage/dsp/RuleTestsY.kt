@@ -127,6 +127,7 @@ class RuleTestsY {
     @Test fun `STATE-05 the Measure heading says the state the button does not`() {
         assertEquals("2 of 5 measured", measureHeading(2, measuring = true, waiting = true))
         assertEquals("Measuring position 3 of 5", measureHeading(2, measuring = true, waiting = false))
+        assertEquals("Checking the microphone", measureHeading(0, measuring = true, waiting = false, newMic = true))
         assertEquals("All 5 measured", measureHeading(5, measuring = false, waiting = false))
     }
 

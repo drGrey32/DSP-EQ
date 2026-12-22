@@ -87,7 +87,7 @@ class MicFeatureTest {
         val r = s.micCheck.result!!
         assertTrue(r.verdict.second, r.verdict.second.startsWith("Trusted from ") && r.verdict.second.endsWith("kHz")); assertTrue(r.trustLo in 150.0..250.0 && r.trustHi in 4000.0..6000.0)
         assertTrue(shows(r.verdict.second) && shows("Check again") && shows("Level steps") && shows("20\u00A0dB down reads 20.0\u00A0dB") && shows("Distortion"))
-        assertTrue("kept: ", Controller(ApplicationProvider.getApplicationContext()).state.value.micCheck.result == r)
+        assertTrue("kept: ", Controller(ApplicationProvider.getApplicationContext()).also { it.usbForTest = true; it.usbNameForTest = c.usbNameForTest; it.refreshMics() }.state.value.micCheck.result == r)
         tap("Back"); assertTrue("the verdict on the step-1 row", shows(r.verdict.second))
         // a gain control in one input path: the check finds it, tries the other path, and keeps the better one for this microphone
         val first = com.soundstage.dsp.audio.Mic.unprocessed

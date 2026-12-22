@@ -799,7 +799,7 @@ class Component extends DCLogic {
       // 2026-12-16 Glass (10.29): no Basic/Full; one open menu (its id); one sheet (auto, chk, vol); Advanced open per section
       tip:null, usbIn:true, menu:null, sheet:null, adv:{},
       // 10.30: Auto-tune step 1 pages (check, cal); the microphone check (state, result, the design-review outcome); the calibration maker
-      micPage:null, mcState:null, mcStep:0, mcRes:null, mcAt:'', mcOut:'good', cfStep:0, cfRefFile:'', cfRef:null, cfYou:null, cfSaved:false, cfSameDev:false,
+      micPage:null, mcState:null, mcStep:0, mcRes:null, mcAt:'', mcOut:'good', usbName:'LM1', mcBy:{}, cfStep:0, cfRefFile:'', cfRef:null, cfYou:null, cfSaved:false, cfSameDev:false,
       // 10.42: the reference kind (mic, phone), the phone recording, the last position's quality, the check of the result with the EQ on, the measured delay
       cfKind:'mic', mQual:'', mVer:null, mOut:'steady', autoPred:false, dlyDone:false,
       // 2026-12-13 fix pass: header message repeat count and short form (TELL-55, STATE-28); direct chip access probe (J1, J9);
@@ -957,7 +957,7 @@ class Component extends DCLogic {
     // a rail tap during a measurement stops it; the measured positions stay and a note says so on return (J4)
     const go = k => () => this.setState({ screen:k, menu:null });
     // closing the Auto-tune sheet during a measurement stops it; the measured positions stay and a note says so on return (J4)
-    const closeSheet = () => { if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, micPage:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null, micPage:null }); };
+    const closeSheet = () => { if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ sheet:null, micPage:null, mVer:null, mLeft:{ n:this.state.meas } }); return; } this.setState({ sheet:null, micPage:null }); };
     const openSheet = k => () => this.setState({ sheet:k, menu:null, sigDone:false });
     // one menu at a time (10.29.4): it grows from its button; arrows move in it, Escape and Tab close it and the focus goes back to the button
     const menuFocusId = (id, i) => setTimeout(() => { const its = typeof document !== 'undefined' ? document.querySelectorAll('#m-' + id + ' .mitem:not([disabled])') : []; if (its.length) its[(i + its.length) % its.length].focus({ preventScroll:true }); }, 0);
@@ -1679,7 +1679,10 @@ class Component extends DCLogic {
       // the count names A/B, the hidden control the owner looks for first (J3)
       hidnText: (n => n === 1 ? 'A/B in Full' : 'A/B and ' + (n - 1) + ' more in Full')({ tune:7, auto:2, pre:2, fx:2, spk:1, sys:1 }[s.screen] || 1),
       layers:[['basic','Basic'],['full','Full']].map(o => ({ label:o[1], on:pr(s.layer === o[0]), go:() => this.setState(o[0] === 'basic' ? { layer:'basic', ab:'A', hold:false, fine:false, bHint:false, fxTab: s.fxTab === 'media' ? 'loud' : s.fxTab, spec: s.spec === 'mic' || s.spec === 'chip' ? (s.cap === 'blocked' ? 'off' : 'post') : s.spec } : { layer:'full' }) })),
-      usbStates:[[true,'Connected'],[false,'Not connected']].map(o => ({ label:o[1], on:pr(s.usbIn === o[0]), go:() => this.setState({ usbIn:o[0] }) })),
+      usbStates:[['LM1','LM1'],['UMIK-1','UMIK-1'],['','Not connected']].map(o => ({ label:o[1], on:pr(o[0] ? s.usbIn && s.usbName === o[0] : !s.usbIn), go:() => { if (!o[0]) { this.setState({ usbIn:false }); return; }
+        // 10.42: one check result for each microphone, by its name
+        this.setState(st => { if (st.usbName === o[0]) return { usbIn:true }; const mcBy = Object.assign({}, st.mcBy, { [st.usbName]: st.mcState === 'done' ? { mcState:'done', mcStep:6, mcRes:st.mcRes, mcAt:st.mcAt, mcCal:st.mcCal } : null });
+          return Object.assign({ usbIn:true, usbName:o[0], mcBy, mcState:null, mcStep:0, mcRes:null, mcAt:'', mcCal:false }, mcBy[o[0]] || {}); }); } })),
       sel:{ num:String(sel + 1), onS:pr(bsel && bsel.on), onLabel: bsel && bsel.on ? 'Band on' : 'Band off', onGhost:'Band off', onAria:'Band ' + (sel + 1) + ' on', delAria:'Delete band ' + (sel + 1) }, toggleOn:() => bsel && this.upd(sel, { on:!bsel.on }),
       fineS:pr(s.fine), fineLabel:'Fine', toggleFine:() => this.setState({ fine:!s.fine }),
       gMove:e => { if (s.drag === null) return; const gr = this._grab || { x0:e.clientX, y0:e.clientY, dx:0, dy:0, go:true };
@@ -1738,22 +1741,26 @@ class Component extends DCLogic {
           else { this._mOut = 0; if (inner) { this._mIn = this._mIn || t; if (t - this._mIn >= 1000) w = false; } else this._mIn = 0; }
           return { meter:m, mWarn:w, mHi: out ? m > 77 : st.mHi, levOk: st.levOk || (m >= 55 && m <= 77) }; }), 400); },
       // each position waits for the driver (STATE-39); the owner's Stop keeps the measured positions (STATE-05)
-      pos, meas:String(s.meas), measText: s.mVer === 'run' ? 'Checking the result' : s.meas >= 5 ? 'All 5 measured' : (callNow ? 'Paused: ' + s.meas + ' of 5 measured' : (this._running ? 'Measuring position ' + (s.meas + 1) + ' of 5' : s.meas + ' of 5 measured')), measPct:(s.meas / 5 * 100) + '%',
+      pos, meas:String(s.meas), measText: s.mVer === 'mic' ? 'Checking the microphone' : s.mVer === 'run' ? 'Checking the result' : s.meas >= 5 ? 'All 5 measured' : (callNow ? 'Paused: ' + s.meas + ' of 5 measured' : (this._running ? 'Measuring position ' + (s.meas + 1) + ' of 5' : s.meas + ' of 5 measured')), measPct:(s.meas / 5 * 100) + '%',
       measLabel: s.mVer === 'run' ? 'Stop' : s.meas >= 5 ? 'Review the result' : (this._running ? 'Stop' : (s.micPerm === 'refused' || s.micPerm === 'blocked' ? micFixLabel : (s.mErr ? 'Measure again' : (s.meas === 0 ? 'Start measurement' : 'Measure position ' + (s.meas + 1))))), measGhost:'Measure position 5', measCls: this._running || s.mVer === 'run' || s.dlg ? 'btn' : 'btn pri',
       levNextDis: !s.levOk || noSig, measDis: !this._running && s.meas < 5 && (wOff || callNow || micDead), measNoMic: micDead && s.meas < 5, measNoMicText: s.mic === 'int' ? 'No sound from the head-unit microphone. Connect a USB microphone.' : 'No USB microphone. Connect one to a USB port.',
       micAsk: s.micPerm === 'unasked' && s.meas < 5 && !this._running, micNo: (s.micPerm === 'refused' || s.micPerm === 'blocked') && s.meas < 5,
       mStopped: !!s.mErr && !this._running && s.meas < 5, mStopText:'Measurement stopped. Start it again.',
       measure:() => { if (micDead && s.meas < 5 && !this._running) return; if (s.meas < 5 && !this._running && s.micPerm !== 'ok') { if (s.micPerm !== 'unasked') { micFix(); return; } this.setState({ micPerm:'ok' }); }
         if (s.mVer === 'run') { this._mGen = (this._mGen || 0) + 1; this.setState({ mVer:null, autoPred:true }); return; }
-        if (s.meas >= 5) { this.setState({ step:3, sigDone:false }); return; } if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false }); return; }
-        if (callNow) return; this._running = true; const g = this._mGen = (this._mGen || 0) + 1; const un = s.mOut === 'unsteady'; this.setState({ mErr:false, mLeft:null, autoSaved:'', autoPred:false, dlyDone:false, mQual:'' });
-        if (un) setTimeout(() => this._mGen === g && this.setState({ mQual:'again' }), 500);
+        if (s.meas >= 5) { this.setState({ step:3, sigDone:false }); return; } if (this._running) { this._running = false; this._mGen = (this._mGen || 0) + 1; this.setState({ mErr:false, mVer:null }); return; }
+        if (callNow) return; this._running = true; const g = this._mGen = (this._mGen || 0) + 1; const un = s.mOut === 'unsteady'; this.setState({ mErr:false, mLeft:null, autoSaved:'', autoPred:false, dlyDone:false, mQual:'', mVer:null });
+        const run = () => { if (un) setTimeout(() => this._mGen === g && this.setState({ mQual:'again' }), 500);
         setTimeout(() => { if (this._mGen !== g) return; this._running = false; this.setState(st => st.fault === 'call' ? {} : s.fault === 'mstop' ? { mErr:true } : Object.assign({ meas:Math.min(5, st.meas + 1), mQual: un ? 'bad' : 'ok' }, st.meas >= 4 ? { mVer:'run' } : {}));
           // 10.42: after the last position the new EQ goes on and the same place is measured again
-          setTimeout(() => this._mGen === g && this.setState(st => st.mVer === 'run' ? { mVer:'done' } : {}), 1500); }, un ? 1500 : 900); },
+          setTimeout(() => this._mGen === g && this.setState(st => st.mVer === 'run' ? { mVer:'done' } : {}), 1500); }, un ? 1500 : 900); };
+        // 10.42: a microphone that has no check result is checked first, at position 1; a danger stops the run once, the next start measures anyway
+        if (s.meas > 0 || s.mcState === 'done') { run(); return; }
+        this.setState({ mVer:'mic' }); setTimeout(() => { if (this._mGen !== g) return; const d = new Date(), z = q => String(q).padStart(2, '0'), stop = /^(toonoisy|unsteady|gain)$/.test(s.mcOut); if (stop) this._running = false;
+          this.setState(st => ({ mVer:null, mQual:'mic', mcState:'done', mcStep:6, mcRes:st.mcOut, mcCal:!!st.cal && st.usbName === 'LM1', mcAt:z(d.getHours()) + ':' + z(d.getMinutes()) })); if (!stop) run(); }, 1500); },
       mQualOn: !!s.mQual && s.mVer !== 'run' && !callNow, mQualCau: s.mQual === 'bad', mQualWait: s.mQual === 'again', mQualOk: s.mQual === 'ok', mQualCls: s.mQual === 'bad' ? 'st cau' : s.mQual === 'again' ? 'st wait' : 'st ok',
       mQualText: s.mQual === 'again' ? 'Not steady: measuring position ' + (s.meas + 1) + ' again' : s.mQual === 'bad' ? 'Position ' + s.meas + ' is not steady: it counts less' : 'Position ' + s.meas + ' is steady to ±0.4' + NB + 'dB',
-      mVerOn: s.mVer === 'run', mVerOff: s.mVer !== 'run', afterLab: s.autoPred ? 'Predicted after' : 'Error after', afterNote: s.autoPred ? 'Not measured with this EQ.' : 'Measured again with the EQ on.', autoPredOn: !!s.autoPred,
+      mVerOn: s.mVer === 'run', mVerOff: s.mVer !== 'run' && s.mVer !== 'mic', mMicOn: s.mVer === 'mic', mQualDan:false, afterLab: s.autoPred ? 'Predicted after' : 'Error after', afterNote: s.autoPred ? 'Not measured with this EQ.' : 'Measured again with the EQ on.', autoPredOn: !!s.autoPred,
       reMeasure:() => this.setState({ autoPred:false }), reMeasureDis: micDead || callNow || wOff,
       dlyText: s.dlyDone ? 'Set' : 'Left 1.2' + NB + 'ms early', dlyNot: !s.dlyDone, dlySet: !!s.dlyDone, setDly:() => this.setState({ dlyDone:true }), lrText:'Left 2.1' + NB + 'dB louder',
       applyA:() => this.setState({ dlg:{ kind:'autoname', dest:'A', value:autoName } }), applyB:() => this.setState({ dlg:{ kind:'autoname', dest:'B', value:autoName } }),
@@ -1874,7 +1881,7 @@ class Component extends DCLogic {
       // the check: 3 s in the prototype (noise floor, clipping, repeatability), each row marked as it is measured; the outcome comes from Design review
       const running = s.mcState === 'running', done = s.mcState === 'done', R0 = s.mcRes || s.mcOut;
       const runMicChk = () => { if (this.state.mcState === 'running') return; const g = this._mcGen = (this._mcGen || 0) + 1; this.setState({ mcState:'running', mcStep:0 });
-        const tick = () => this._mcGen === g && this.setState(st => st.mcStep >= 5 ? { mcState:'done', mcStep:6, mcRes:st.mcOut, mcAt:hm(), mcCal:!!st.cal } : (setTimeout(tick, 600), { mcStep:st.mcStep + 1 })); setTimeout(tick, 600); };
+        const tick = () => this._mcGen === g && this.setState(st => st.mcStep >= 5 ? { mcState:'done', mcStep:6, mcRes:st.mcOut, mcAt:hm(), mcCal:!!st.cal && st.usbName === 'LM1' } : (setTimeout(tick, 600), { mcStep:st.mcStep + 1 })); setTimeout(tick, 600); };
       const T = { noise: R0 === 'noisy' ? ['−58 dBFS, 26 dB under the test sound', 'cau', 'Noisy: measure with the engine off'] : R0 === 'toonoisy' ? ['−49 dBFS, 17 dB under the test sound', 'dan', 'Too noisy to measure'] : ['−71 dBFS, 41 dB under the test sound'],
         clip: R0 === 'clip' ? ['Clips at this level', 'cau', 'Turn the volume down 4 steps'] : ['None'],
         rep: R0 === 'unsteady' ? ['±2.6 dB', 'dan', 'Not steady: fix the microphone in place'] : ['±0.4 dB'],
@@ -1882,17 +1889,19 @@ class Component extends DCLogic {
         lim: ['38 Hz to 16 kHz'], dist: ['0.6 %'] };
       const row = (k, v, m, note, extra) => Object.assign({ k, v, vCls:'lv num', wait:false, none:false, hasNote:!!note, note: note || '', noteCls:'st ' + (m || 'none'), nCau: m === 'cau', nDan: m === 'dan', act:false }, extra || {});
       const voice = R0 === 'voice';
-      const mcFacts = [row('Microphone', 'LM1'), row('Sample rates', '44.1, 48 kHz'), row('Channels', 'Mono'), voice ? row('Input path', 'Voice recognition', 'cau', 'Android may filter this input.') : row('Input path', 'Unprocessed')];
+      const mcFacts = [row('Microphone', s.usbName), row('Sample rates', '44.1, 48 kHz'), row('Channels', 'Mono'), row('Input path', voice ? 'Voice recognition' : 'Unprocessed')];
       const MT = [['Noise floor', 'noise'], ['Clipping', 'clip'], ['Repeatability', 'rep'], ['Level steps', 'lev'], ['Frequency limits', 'lim'], ['Distortion', 'dist']];
       const mcTests = MT.map(([k, key], i) => {
         if (done) { const t = T[key]; return row(k, t[0], t[1], t[2]); }
         if (running && i === s.mcStep) return row(k, 'Measuring', null, null, { vCls:'st wait', wait:true });
         if (running && i < s.mcStep) { const t = T[key]; return row(k, t[0], t[1], t[2]); }
         return row(k, 'Not measured', null, null, { vCls:'st none', none:true }); })
-        .concat([s.cal ? row('Calibration', s.cal) : row('Calibration', 'None', 'cau', 'Bass and treble are not trusted without it.', { act:true })]);
+        .concat([s.cal && s.usbName === 'LM1' ? row('Calibration', s.cal) : row('Calibration', 'None', 'cau', 'Bass and treble are not trusted without it.', { act:true })]);
       // the verdict: the first problem, else the range where the microphone is trusted (10.42); it is kept as it was at its time
       const probs = done ? mcFacts.concat(mcTests.slice(0, 6)).filter(r => r.nCau || r.nDan) : [], first = probs[0];
       const vText = !done ? '' : first ? first.note : ('Trusted from ' + (s.mcCal ? '45 Hz to 14 kHz' : '200 Hz to 5 kHz'));
+      // Auto-tune, step 3: what the check at position 1 found (10.42)
+      if (s.mQual === 'mic' && done) { const dan = !!first && first.nDan; Object.assign(V, { mQualOk:!first, mQualCau:!!first && first.nCau, mQualDan:dan, mQualWait:false, mQualCls:'st ' + (first ? (dan ? 'dan' : 'cau') : 'ok'), mQualText: vText.replace(/\.$/, '') + (dan ? '. Start again to measure anyway.' : first && /\. /.test(vText) ? '.' : '') }); }
       // the calibration maker: the reference, then your microphone, at the same place with the same sound (3 runs each, 1.5 s here)
       const meas = key => () => { if (this.state[key] === 'run') return; const g = this._cfGen = (this._cfGen || 0) + 1; this.setState({ [key]:'run' }); setTimeout(() => this._cfGen === g && this.setState({ [key]:'done' }), 1500); };
       const d0 = new Date(), file = (s.cfKind === 'phone' ? 'LM1 with phone, ' : 'LM1 from UMIK-1, ') + d0.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d0.getMonth()] + '.txt';

@@ -205,9 +205,9 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                 }
                 Spacer(Modifier.width(S.section))
                 Column(Modifier.width(280.dp * fsk()).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(S.group)) {
-                    Note(if (a.verifying) "Keep the microphone at position\u00A05. The test sound plays again with the new EQ on." else "Hold the microphone at each place, at ear height.")
+                    Note(if (a.checking) "Hold the microphone at position\u00A01, at ear height. The app checks a new microphone first." else if (a.verifying) "Keep the microphone at position\u00A05. The test sound plays again with the new EQ on." else "Hold the microphone at each place, at ear height.")
                     // a count in the head size, not a value (TYPE-16), and a bar of the positions (STATE-05)
-                    Txt(measureHeading(a.positionsDone, a.measuring, a.waitingNext, a.paused != null, a.verifying), T.head.num())
+                    Txt(measureHeading(a.positionsDone, a.measuring, a.waitingNext, a.paused != null, a.verifying, a.checking), T.head.num())
                     ProgressBar(a.positionsDone / 5f, "Positions measured", "${a.positionsDone} of 5 positions")
                     // how steady the position was, and why it is measured again (10.42)
                     if (a.paused == null) a.quality?.let { (mark, text) -> if (mark == Mark.OK) Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
@@ -353,7 +353,8 @@ const val MIC_ASK = "Set the level opens the Android request for the microphone.
  * says "Measure position 3"); while a position is measured: "Measuring position 3 of 5" (review 2026-12-12: the heading
  * said "Measuring" while the app waited).
  */
-fun measureHeading(done: Int, measuring: Boolean, waiting: Boolean, paused: Boolean = false, checking: Boolean = false): String = when {
+fun measureHeading(done: Int, measuring: Boolean, waiting: Boolean, paused: Boolean = false, checking: Boolean = false, newMic: Boolean = false): String = when {
+    newMic -> "Checking the microphone"
     checking -> "Checking the result"
     done >= 5 -> "All 5 measured"
     paused -> "Paused: $done of 5 measured"

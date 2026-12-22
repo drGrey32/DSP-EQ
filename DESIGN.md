@@ -2481,6 +2481,20 @@ microphone's. At a glance: the range in which the microphone is trusted, and the
 - The thresholds and the guessed microphone table are first values; nothing here is tested on the head unit yet.
 - App 0.4.0.
 
+**One result for each microphone, and the check by itself (2026-12-22, App 0.4.1).** Owner: "Can't the app do that by itself?
+What if u use a different usb mic?" and "Add those and do the corrections".
+
+- The app keeps the check result, and the better input path, for each microphone by Android's product name (the newest 8).
+  "Check microphone" shows the result of the microphone that is connected and chosen; a microphone with no result is "Not
+  checked". Two microphones with the same product name share one result.
+- "Start measurement" with a microphone that has no result checks it first, at position 1, about 25 s: "Checking the
+  microphone", "The app checks a new microphone first." Then position 1 starts by itself, and the verdict shows under the count.
+  Connecting a microphone never starts a sound (PLAT-57).
+- A verdict with a danger mark stops the run once and says why: "Too noisy to measure. Start again to measure anyway." The
+  result is kept, so the next start measures (the driver decides). A caution does not stop the run.
+- Positions that another microphone measured are not mixed: the measurement starts again at position 1 and says "Another
+  microphone: measuring from position 1".
+
 ## 11. Design record
 
 
@@ -2688,4 +2702,5 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-21 | B keeps its preset: the preset on B cannot be loaded to A, a load never empties B, and the start preset goes to A (10.40). App 0.3.12 | STATE-24 | Owner: "the default should be loaded to A. Anything loaded to B should stay in B so i don't have to keep loading presets to B all the time" |
 | 2026-12-21 | "17 Dec" is replaced by the owner's own "Auto-tune 17 Dec" (same id as on the head unit, so it is kept, not copied); the one-time start switch never risks unsaved changes or the preset on B; an update keeps all presets and settings, with a test (10.40). App 0.3.13 | STATE-24, STATE-07 | Owner: "Rename 17 dec as Auto-tune 17 dec. Attached is the actual eq curve. Make sure doing any updates preserves all settings and presets" |
 | 2026-12-22 | Room effect in Sound, Media effects: Off, Studio, Home theatre, Club, Concert hall, Stadium, with Amount and Size under Advanced; the Android insert reverb on the output mix, the music lowered so the echo does not clip; Android apps and CarPlay only (10.41). App 0.3.14 | COMP-66, COMP-67, STATE-28, TELL-67 | Owner: "i want the music to sound like it's from a live big, open stadium or a quiet studio or a home theatre" … "implement them" |
+| 2026-12-22 | The microphone check keeps one result for each microphone; Auto-tune checks a new microphone by itself at position 1; positions of two microphones are not mixed (10.42). App 0.4.1 | TELL-67, STATE-05, PLAT-57 | Owner: "Add those and do the corrections" |
 | 2026-12-22 | Auto-tune measures with sweeps, left and right apart, with the app's own effects off; the microphone check gets level steps, frequency limits and distortion, and its verdict is the trusted range; only that range is corrected; the result is measured with the EQ on; a phone recording can be the reference; the measured delay can be set (10.42). App 0.4.0 | DATA-41, PSY-44, PSY-56, TELL-67, STATE-07, STATE-39 | Owner: "do room fix. do all stages" … "to have alot better result in auto tuning" |
