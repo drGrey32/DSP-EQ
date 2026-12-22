@@ -33,6 +33,10 @@ object MicMath {
     fun bandLevel(freqs: DoubleArray, db: DoubleArray, lo: Double = 100.0, hi: Double = 10_000.0): Double =
         10 * log10(freqs.indices.filter { freqs[it] in lo..hi }.sumOf { 10.0.pow(db[it] / 10) } + 1e-15)
 
+    /** The RMS level (dBFS, a full-scale sine is 0) of the sweep that starts at [from]. */
+    fun rmsDbfs(x: FloatArray, from: Int): Double { val e = minOf(x.size, from + Sweep.N); if (from >= e) return -200.0
+        var s = 0.0; for (i in maxOf(0, from) until e) s += x[i].toDouble() * x[i]; return 10 * log10(s / (e - maxOf(0, from)) + 1e-20) + PEAK_TO_RMS }
+
     /** The RMS level 100 Hz–10 kHz in dBFS of a spectrum in full-scale amplitude dB. */
     fun dbfs(freqs: DoubleArray, db: DoubleArray) = bandLevel(freqs, db) - PEAK_TO_RMS
 
@@ -111,10 +115,10 @@ object MicMath {
         else (if (f < 10_000) String.format(Locale.ROOT, "%.1f", f / 1000).removeSuffix(".0") else "${Math.round(f / 1000)}") + "\u00A0kHz"
 
     /** The "Hz dB" text that [Calibration.parse] reads: two comment lines, then one line a column. */
-    fun fileText(name: String, freqs: DoubleArray, curve: DoubleArray): String = buildString {
+    fun fileText(name: String, freqs: DoubleArray, curve: DoubleArray, sigma: DoubleArray? = null): String = buildString {
         append("# Soundstage DSP calibration: ").append(name).append('\n')
-        append("# Hz dB\n")
-        freqs.indices.forEach { append(String.format(Locale.ROOT, "%.1f %.2f\n", freqs[it], curve[it])) }
+        append(if (sigma != null) Calibration.SIGMA_HEAD else "# Hz dB").append('\n')
+        freqs.indices.forEach { append(String.format(Locale.ROOT, "%.1f %.2f", freqs[it], curve[it])); if (sigma != null) append(String.format(Locale.ROOT, " %.2f", sigma[it])); append('\n') }
     }
 
     /** "44.1, 48 kHz" (Android's list of rates); "Any" for an empty list, Android's own word for no limit. */
@@ -126,10 +130,15 @@ object MicMath {
     /** One row of the check: its label, value, mark and the words that say what to do (10.30.1). */
     data class Row(val label: String, val value: String, val mark: Mark, val note: String? = null)
 
-    const val NOT_CALIBRATED = "Not calibrated: bass and treble are not reliable."
-    const val GOOD_FOR_TIMING = "Good for timing and 200\u00A0Hz to 5\u00A0kHz"
-    const val READY = "Ready"
-    const val FILTERED = "Android may filter this input."
+    const val NOT_CALIBRATED = "Bass and treble are not trusted without it."
+    const val NOT_TRUSTED = "No range can be trusted"
+    const val CHANGES_LEVEL = "The microphone or Android changes the level. Turn off its noise reduction or gain control."
+    const val DISTORTS = "Turn the volume down 4 steps, or move the microphone away from the speakers"
+    /** Level steps: straight to ±1 dB, a caution to ±2.5 dB, a danger above (10.42, guessed). */
+    const val STEP_OK = 1.0
+    const val STEP_MAX = 2.5
+    /** Distortion of the speakers and the microphone together (10.42, guessed). */
+    const val THD_OK = 3.0
     const val NOISY = "Noisy: measure with the engine off"
     const val TOO_NOISY = "Too noisy to measure"
     const val CLIPS = "Turn the volume down 4 steps"
@@ -138,27 +147,39 @@ object MicMath {
     /** The facts rows (10.30.1): Microphone, Sample rates, Channels, Input path. */
     fun factRows(product: String, rates: List<Int>, channels: List<Int>, unprocessed: Boolean) = listOf(
         Row("Microphone", product, Mark.OK), Row("Sample rates", ratesText(rates), Mark.OK), Row("Channels", channelsText(channels), Mark.OK),
-        if (unprocessed) Row("Input path", "Unprocessed", Mark.OK) else Row("Input path", "Voice recognition", Mark.CAUTION, FILTERED))
+        // the level steps say whether this path changes the sound (10.42): the name alone is no problem
+        Row("Input path", if (unprocessed) "Unprocessed" else "Voice recognition", Mark.OK))
 
-    /** The test rows (10.30.1): Noise floor, Clipping, Repeatability, Calibration. */
-    fun testRows(noiseDbfs: Double, gapDb: Double, peakDbfs: Double, spreadDb: Double, calibration: String?) = listOf(
+    /** The names of the test rows, in their order (10.42). */
+    val TESTS = listOf("Noise floor", "Clipping", "Repeatability", "Level steps", "Frequency limits", "Distortion")
+    /** The test rows (10.30.1, 10.42). [stepDb]: what 20 dB down reads; [stepErr]: the largest error of a third-octave band. */
+    fun testRows(noiseDbfs: Double, gapDb: Double, peakDbfs: Double, spreadDb: Double, stepDb: Double?, stepErr: Double?, loHz: Double, hiHz: Double, thd: Double, calibration: String?) = listOf(
         Row("Noise floor", "${signed0(noiseDbfs)}\u00A0dBFS, ${Math.round(gapDb)}\u00A0dB under the test sound",
             when { gapDb >= GAP_OK -> Mark.OK; gapDb >= GAP_MIN -> Mark.CAUTION; else -> Mark.DANGER },
             when { gapDb >= GAP_OK -> null; gapDb >= GAP_MIN -> NOISY; else -> TOO_NOISY }),
         if (peakDbfs >= CLIP_DBFS) Row("Clipping", "Clips at this level", Mark.CAUTION, CLIPS) else Row("Clipping", "None", Mark.OK),
         Row("Repeatability", "±${String.format(Locale.ROOT, "%.1f", spreadDb)}\u00A0dB", when { spreadDb <= SPREAD_OK -> Mark.OK; spreadDb <= SPREAD_MAX -> Mark.CAUTION; else -> Mark.DANGER },
             if (spreadDb > SPREAD_OK) NOT_STEADY else null),
+        if (stepDb == null || stepErr == null) Row("Level steps", "Hidden by the noise", Mark.CAUTION, NOISY)
+        else Row("Level steps", "20\u00A0dB down reads ${String.format(Locale.ROOT, "%.1f", stepDb)}\u00A0dB", when { stepErr <= STEP_OK -> Mark.OK; stepErr <= STEP_MAX -> Mark.CAUTION; else -> Mark.DANGER }, if (stepErr > STEP_OK) CHANGES_LEVEL else null),
+        if (loHz <= 0 || hiHz <= 0) Row("Frequency limits", "None found", Mark.DANGER, TOO_NOISY) else Row("Frequency limits", "${hzWord(loHz)} to ${hzWord(hiHz)}", Mark.OK),
+        Row("Distortion", "${String.format(Locale.ROOT, "%.1f", thd)}%", if (thd <= THD_OK) Mark.OK else Mark.CAUTION, if (thd > THD_OK) DISTORTS else null),
         if (calibration != null) Row("Calibration", calibration, Mark.OK) else Row("Calibration", "None", Mark.CAUTION, NOT_CALIBRATED))
 
     /**
-     * The verdict (10.30.1): "Ready" when calibrated and every test is OK; "Good for timing and 200 Hz to 5 kHz" when only the
-     * calibration is missing; else the first problem, in the order of the rows.
+     * The verdict (10.42): the first problem, in the order of the rows; else the range in which the microphone is trusted
+     * with its calibration ([lo] to [hi], Hz).
      */
-    fun verdict(rows: List<Row>): Pair<Mark, String> {
+    fun verdict(rows: List<Row>, lo: Double, hi: Double): Pair<Mark, String> {
         val problem = rows.firstOrNull { it.mark != Mark.OK && it.label != "Calibration" }
         if (problem != null) return problem.mark to (problem.note ?: "${problem.label}: ${problem.value}")
-        return if (rows.any { it.label == "Calibration" && it.mark != Mark.OK }) Mark.OK to GOOD_FOR_TIMING else Mark.OK to READY
+        return if (lo > 0 && hi > lo) Mark.OK to trustedText(lo, hi) else Mark.CAUTION to NOT_TRUSTED
     }
+    /** "Trusted from 200 Hz to 5 kHz": rounded, as the limits are estimates. */
+    fun trustedText(lo: Double, hi: Double) = "Trusted from ${rangeText(lo, hi)}"
+    fun rangeText(lo: Double, hi: Double) = "${hzWord(round2(lo))} to ${hzWord(round2(hi))}"
+    /** Two figures: 197 Hz → 200 Hz, 5140 Hz → 5.1 kHz. */
+    private fun round2(f: Double): Double { val p = 10.0.pow(Math.floor(log10(f)) - 1); return Math.round(f / p) * p }
 
     private fun signed0(v: Double) = Math.round(v).let { if (it < 0) "\u2212${-it}" else "$it" }
 }

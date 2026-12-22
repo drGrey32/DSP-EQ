@@ -227,6 +227,10 @@ class Settings(context: Context) {
     var calibration: String? get() = p.getString("calibration", null); set(v) = p.edit().putString("calibration", v).apply()
     /** Build time of the system software seen last (0 = not stored: 0.1.2 and older). */
     var firmwareDate: Long get() = p.getLong("firmwareDate", 0L); set(v) = p.edit().putLong("firmwareDate", v).apply()
+    /** The microphone (Android's product name) that the calibration belongs to; null: a file from before 0.4.0, used with any. */
+    var calibrationFor: String? get() = p.getString("calibrationFor", null); set(v) = p.edit().putString("calibrationFor", v).apply()
+    /** The input path that the microphone check found better (DESIGN.md 10.42): "raw" or "voice", a tab, the microphone's name. */
+    var micPath: String? get() = p.getString("micPath", null); set(v) = p.edit().putString("micPath", v).apply()
     var calibrationName: String? get() = p.getString("calibrationName", null); set(v) = p.edit().putString("calibrationName", v).apply()
     /** "system" follows Android "Remove animations"; "reduced" always reduces motion; "off": no animation (MOT-08, MOT-09). */
     var motion: String get() = p.getString("motion", "system")!!; set(v) = p.edit().putString("motion", v).apply()

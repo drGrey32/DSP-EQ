@@ -174,7 +174,24 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
                     /** The name the result was saved as (J4): Review says "Saved as “name”" until a new measurement starts. */
                     val savedAs: String? = null,
                     /** A measurement that a rail tap or Back stopped (J4): said on return, with the positions kept. */
-                    val stopNote: String? = null) {
+                    val stopNote: String? = null,
+                    /** DESIGN.md 10.42: what the measurement shows of its own uncertainty, how much the positions differ, and the calibration with it (dB per column). */
+                    val sigma0: DoubleArray? = null, val place: DoubleArray? = null, val sigma: DoubleArray? = null,
+                    /** What the new EQ changed, measured at one place (dB per column); null: the error after is a prediction. */
+                    val effect: DoubleArray? = null, val verifying: Boolean = false, val verifyNote: String? = null,
+                    /** Right arrival after the left (ms) at the first position, and left level over right (dB). */
+                    val rightLateMs: Double? = null, val leftLouderDb: Double? = null,
+                    /** [rightLateMs] without the delays that were on: the car itself. */ val lateOwnMs: Double? = null, val delaySet: Boolean = false,
+                    /** The steadiness of the last position: its mark and words; null: nothing to say. */
+                    val quality: Pair<Mark, String>? = null,
+                    /** The calibration belongs to another microphone: it is not used (10.42). */
+                    val calibrationOther: String? = null) {
+    /** The calibration file in use: only with the USB microphone that it belongs to (10.42). */
+    val calUsed get() = calibrationName?.takeIf { usbMic && calibrationOther == null }
+    /** The error after was measured with the EQ on (10.42). */
+    val verified get() = effect != null
+    /** The range in which the result corrects, or null for a result from before 0.4.0. */
+    val trusted: IntRange? get() = sigma?.let { s -> freqs?.let { com.soundstage.dsp.audio.Trust.range(it, s) } }
     /** No microphone that can measure: USB chosen and not connected, or the head-unit microphone chosen and silent. */
     val micDead get() = if (usbMic) !usbPresent else intSilent == true
     /** The USB microphone is chosen and connected. */
@@ -186,10 +203,14 @@ data class AutoTune(val step: Int = 0, val usbMic: Boolean = true, val usbPresen
  * ran (0: not run). The rows, marks and the verdict come from [com.soundstage.dsp.audio.MicMath].
  */
 data class MicCheckResult(val product: String, val rates: List<Int>, val channels: List<Int>, val unprocessed: Boolean,
-                          val noiseDbfs: Double, val gapDb: Double, val peakDbfs: Double, val spreadDb: Double, val calibration: String?, val at: Long) {
-    val rows get() = com.soundstage.dsp.audio.MicMath.factRows(product, rates, channels, unprocessed) +
-        com.soundstage.dsp.audio.MicMath.testRows(noiseDbfs, gapDb, peakDbfs, spreadDb, calibration)
-    val verdict get() = com.soundstage.dsp.audio.MicMath.verdict(rows)
+                          val noiseDbfs: Double, val gapDb: Double, val peakDbfs: Double, val spreadDb: Double, val calibration: String?, val at: Long,
+                          /** DESIGN.md 10.42: 20 dB down as the microphone reads it, the largest error of a band; null: not over the noise. */
+                          val stepDb: Double? = null, val stepErr: Double? = null, val loHz: Double = 0.0, val hiHz: Double = 0.0, val thd: Double = 0.0,
+                          /** The trusted range (Hz) with the calibration at that time; 0: none. */
+                          val trustLo: Double = 0.0, val trustHi: Double = 0.0) {
+    val rows get() = com.soundstage.dsp.audio.MicMath.factRows(product, rates, channels, unprocessed) + tests(calibration)
+    fun tests(cal: String?) = com.soundstage.dsp.audio.MicMath.testRows(noiseDbfs, gapDb, peakDbfs, spreadDb, stepDb, stepErr, loHz, hiHz, thd, cal)
+    val verdict get() = com.soundstage.dsp.audio.MicMath.verdict(rows, trustLo, trustHi)
 }
 
 /** The facts of the chosen input, read when the check page opens (DESIGN.md 10.30.1). */
@@ -207,7 +228,11 @@ data class MicCheckState(val facts: MicFacts? = null, val running: Boolean = fal
 data class CalMaker(val step: Int = 0, val freqs: DoubleArray? = null, val ref: DoubleArray? = null, val refNoise: DoubleArray? = null, val refInput: String? = null,
                     val refFile: String? = null, val refText: String? = null, val mine: DoubleArray? = null, val mineNoise: DoubleArray? = null, val mineInput: String? = null,
                     val result: DoubleArray? = null, val lo: Int = -1, val hi: Int = -1, val caution: String? = null, val measuring: Boolean = false,
-                    val run: Int = 0, val error: String? = null, val savedName: String? = null)
+                    val run: Int = 0, val error: String? = null, val savedName: String? = null,
+                    /** DESIGN.md 10.42: the reference is a phone recording; the test sound was played for it; the uncertainty of the result. */
+                    val phone: Boolean = false, val played: Boolean = false, val sigma: DoubleArray? = null,
+                    /** The usable columns of the reference ([refLo]..[refHi]); −1: none. */
+                    val refLo: Int = -1, val refHi: Int = -1)
 
 /**
  * The level caution of the measurement level (CALM-08): it shows after 2 s outside 55–77 %, and ends after 1 s back inside

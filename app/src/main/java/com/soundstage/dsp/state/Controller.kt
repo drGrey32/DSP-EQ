@@ -15,7 +15,12 @@ import com.soundstage.dsp.audio.MediaCaptureSource
 import com.soundstage.dsp.audio.Mic
 import com.soundstage.dsp.audio.MicMath
 import com.soundstage.dsp.audio.MicSource
+import com.soundstage.dsp.audio.Place
 import com.soundstage.dsp.audio.Rta
+import com.soundstage.dsp.audio.Slot
+import com.soundstage.dsp.audio.Sweep
+import com.soundstage.dsp.audio.SweepRun
+import com.soundstage.dsp.audio.Trust
 import com.soundstage.dsp.audio.SpectrumFrame
 import com.soundstage.dsp.audio.VolumeMeasure
 import com.soundstage.dsp.audio.RoadMeasure
@@ -54,6 +59,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -145,7 +151,7 @@ class Controller(private val ctx: Context) {
     private val signal = TestSignal()
     private var calibration: Calibration? = settings.calibration?.let { Calibration.parse(it) }
     /** The calibration file belongs to the USB measurement microphone: never applied to the head-unit microphone (audit P3). */
-    private fun cal() = if (Mic.device != null) calibration else null
+    private fun cal() = if (Mic.device != null) calFor(true) else null
 
     fun start() {
         scope.launch { syu.state.collect(::onLink) }
@@ -475,13 +481,16 @@ class Controller(private val ctx: Context) {
         a.copy(step = 3, freqs = nums("freqs"), measured = nums("measured"), result = r, errBefore = o.getDouble("before"), errAfter = o.getDouble("after"),
             target = o.optString("target", a.target), usbMic = o.optBoolean("usb", a.usbMic),
             // the measurement time (TELL-28): 0 for a result stored before 0.1.7 ("Measured: time not known")
-            measuredAt = o.optLong("at", 0L), raw = if (o.has("raw")) nums("raw") else null)
+            measuredAt = o.optLong("at", 0L), raw = if (o.has("raw")) nums("raw") else null, sigma0 = if (o.has("sigma0")) nums("sigma0") else null, place = if (o.has("place")) nums("place") else null,
+            sigma = if (o.has("sigma")) nums("sigma") else null, effect = if (o.has("effect")) nums("effect") else null,
+            rightLateMs = o.optDouble("late").takeIf { !it.isNaN() }, leftLouderDb = o.optDouble("louder").takeIf { !it.isNaN() }, lateOwnMs = o.optDouble("lateOwn").takeIf { !it.isNaN() }, delaySet = o.optBoolean("delaySet"))
     }.getOrDefault(a)
     private fun writeAutoResult(a: AutoTune) {
         val r = a.result; val f = a.freqs; val m = a.measured
         settings.autoResult = if (r == null || f == null || m == null) null else JSONObject().put("freqs", org.json.JSONArray(f.toList())).put("measured", org.json.JSONArray(m.toList()))
             .put("result", org.json.JSONArray(r.map(PresetJson::bandToJson))).put("before", a.errBefore).put("after", a.errAfter).put("target", a.target).put("usb", a.usbMic)
-            .put("at", a.measuredAt).apply { a.raw?.let { put("raw", org.json.JSONArray(it.toList())) } }.toString()
+            .put("at", a.measuredAt).apply { listOf("raw" to a.raw, "sigma0" to a.sigma0, "place" to a.place, "sigma" to a.sigma, "effect" to a.effect).forEach { (k, v) -> v?.let { put(k, org.json.JSONArray(it.toList())) } }
+                a.rightLateMs?.let { put("late", it) }; a.leftLouderDb?.let { put("louder", it) }; a.lateOwnMs?.let { put("lateOwn", it) } }.put("delaySet", a.delaySet).toString()
     }
     /** Tests only: the unsaved result as a restart reads it. */
     @androidx.annotation.VisibleForTesting internal fun autoResultForTest(a: AutoTune) { writeAutoResult(a) }
@@ -1433,6 +1442,8 @@ class Controller(private val ctx: Context) {
      */
     private val mediaEdges = FloatArray(24) { (20 * Math.pow(1000.0, (it + 1) / 24.0)).toFloat() }
     @Synchronized private fun applyEffects() {
+        // a measurement hears the car, not the app's own effects: no room echo, compressor or limiter (DESIGN.md 10.42)
+        if (cleanOutput) { dynamics?.release(); dynamics = null; applyRoom(null); return }
         val fx = _state.value.fx
         val roomPick = com.soundstage.dsp.dsp.Room.of(fx.room)
         val headroom = com.soundstage.dsp.dsp.RoomMath.headroomDb(roomPick, fx.roomAmt)
@@ -1509,6 +1520,10 @@ class Controller(private val ctx: Context) {
     }
 
     // ================= long runs: one at a time, stopped by stopRun() or a screen change
+    /** The app's effects on the output are off while a test sound plays (10.42); they come back after the run. */
+    @Volatile private var cleanOutput = false
+    private fun cleanOutput(on: Boolean) { if (cleanOutput != on) { cleanOutput = on; applyEffects() } }
+    @androidx.annotation.VisibleForTesting internal val cleanForTest get() = cleanOutput
     private var runJob: Job? = null
     private var levelJob: Job? = null
     /** Why the running check was stopped, for its result line (a call: [Msg.CALL_STOPPED]); null: the owner's own Stop. */
@@ -1526,7 +1541,7 @@ class Controller(private val ctx: Context) {
         if (running) return false
         onMicInUse?.invoke(true)
         runJob = scope.launch(Dispatchers.IO) {
-            try { block() } finally { withContext(NonCancellable) { signal.stop(); onMicInUse?.invoke(false) } }
+            try { cleanOutput(true); block() } finally { withContext(NonCancellable) { signal.stop(); cleanOutput(false); onMicInUse?.invoke(false) } }
         }
         return true
     }
@@ -1719,8 +1734,13 @@ class Controller(private val ctx: Context) {
     fun refreshMics() {
         val am = ctx.getSystemService(AudioManager::class.java)
         val usb = usbForTest ?: am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
-        set { s -> s.copy(auto = s.auto.copy(usbPresent = usb)) }
+        usbName = if (usbForTest != null) usbNameForTest else am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }?.productName?.toString()?.takeIf { it.isNotBlank() }
+        Mic.choice = settings.micPath?.split("\t", limit = 2)?.takeIf { it.size == 2 }?.let { it[1] to (it[0] == "raw") }
+        set { s -> s.copy(auto = s.auto.copy(usbPresent = usb, calibrationOther = settings.calibrationFor?.takeIf { calibration != null && usbName != null && it != usbName })) }
     }
+    /** The connected USB microphone, by Android's name. */
+    @Volatile private var usbName: String? = null
+    @androidx.annotation.VisibleForTesting internal var usbNameForTest: String? = null
     /**
      * The 1 s level check of the head-unit microphone, when the Microphone step opens (TELL-67). On the owner's unit Android
      * gets digital silence from it with every source (test 2026-12-12, docs/HEADUNIT_AUDIO.md 8.8). Needs the permission.
@@ -1750,49 +1770,57 @@ class Controller(private val ctx: Context) {
     fun setTarget(t: String) { set { it.copy(auto = it.auto.copy(target = t)) }; resolveAuto() }
 
     /** The calibration for a measurement made with the USB microphone ([usb]); never for the head-unit microphone (P3). */
-    private fun calFor(usb: Boolean) = if (usb) calibration else null
+    private fun calFor(usb: Boolean) = if (usb && _state.value.auto.calibrationOther == null) calibration else null
     /**
      * Solves the auto-tune result again from the stored measurement with the current target and calibration (A11Y-32:
      * both are chosen on the Review step). A result from before 0.1.7 has no [AutoTune.raw]: only the target applies.
      */
+    private fun wholeDb() = !(_state.value.exact && _state.value.chipWritable)
     private fun resolveAuto() {
         val a = _state.value.auto; val f = a.freqs ?: return; if (a.result == null) return
         val m = a.raw?.let { r -> val c = calFor(a.usbMic)?.at(f); DoubleArray(r.size) { r[it] - (c?.get(it) ?: 0f) } } ?: a.measured ?: return
-        val (bands, before, after) = AutoEq.solve(f, m, a.target)
-        set { it.copy(auto = it.auto.copy(measured = m, result = bands, errBefore = before, errAfter = after)) }
+        val sigma = a.sigma0?.let { Trust.total(f, it, calFor(a.usbMic)) }
+        val (bands, before, after) = AutoEq.solve(f, m, a.target, sigma = sigma, place = a.place, wholeDb = wholeDb())
+        // other bands than the measured ones: the error after is a prediction again (10.42)
+        set { it.copy(auto = it.auto.copy(measured = m, sigma = sigma, result = bands, errBefore = before, errAfter = after, effect = null, verifyNote = null)) }
         writeAutoResult(_state.value.auto)
     }
 
     /** Auto-tune in progress, kept as it is made (A11Y-36): the step, the microphone, the target and the positions measured. */
     private fun writeAutoProgress() {
         val a = _state.value.auto
-        if (a.result != null || (a.step == 0 && partSums.isEmpty())) { settings.autoProgress = null; return }
+        if (a.result != null || (a.step == 0 && places.isEmpty())) { settings.autoProgress = null; return }
         settings.autoProgress = JSONObject().put("step", a.step).put("usb", a.usbMic).put("target", a.target)
-            .apply { partFreqs?.let { put("freqs", org.json.JSONArray(it.toList())) } }
-            .put("sums", org.json.JSONArray(partSums.map { org.json.JSONArray(it.toList()) })).toString()
+            .put("places", org.json.JSONArray(places.map { p -> JSONObject().put("both", org.json.JSONArray(p.both.toList())).put("left", org.json.JSONArray(p.left.toList())).put("right", org.json.JSONArray(p.right.toList()))
+                .put("noise", org.json.JSONArray(p.noise.toList())).put("repeat", org.json.JSONArray(p.repeat.toList())).put("spread", p.spreadDb).put("late", p.rightLateMs ?: JSONObject.NULL) }))
+            .apply { stepError?.let { put("steps", org.json.JSONArray(it.toList())) } }.toString()
     }
     /** Resumes an auto-tune that a restart interrupted, at the same step and position (A11Y-36). */
     private fun restoreAutoProgress() = runCatching {
         if (_state.value.auto.result != null) return@runCatching
         val o = JSONObject(settings.autoProgress ?: return@runCatching)
-        val sums = o.getJSONArray("sums").let { a -> List(a.length()) { i -> a.getJSONArray(i).let { r -> DoubleArray(r.length()) { r.getDouble(it) } } } }
-        val freqs = o.optJSONArray("freqs")?.let { r -> DoubleArray(r.length()) { r.getDouble(it) } }
-        val n = if (freqs != null && sums.all { it.size == freqs.size }) sums.size.coerceAtMost(4) else 0
-        partSums.clear(); partSums.addAll(sums.take(n)); partFreqs = if (n > 0) freqs else null
+        fun arr(r: org.json.JSONArray) = DoubleArray(r.length()) { r.getDouble(it) }
+        // positions from before 0.4.0 (pink noise, "sums") cannot be mixed with sweeps: the measurement starts again
+        val kept = o.optJSONArray("places")?.let { a -> List(a.length()) { i -> a.getJSONObject(i).let { p -> Place(arr(p.getJSONArray("both")), arr(p.getJSONArray("left")), arr(p.getJSONArray("right")),
+            arr(p.getJSONArray("noise")), arr(p.getJSONArray("repeat")), p.getDouble("spread"), if (p.isNull("late")) null else p.getDouble("late")) } } } ?: emptyList()
+        val n = kept.size.coerceAtMost(4)
+        places.clear(); places.addAll(kept.take(n)); stepError = o.optJSONArray("steps")?.let { arr(it) }
         set { it.copy(auto = it.auto.copy(step = o.optInt("step", 0).coerceIn(0, 2), usbMic = o.optBoolean("usb", it.auto.usbMic),
             target = o.optString("target", it.auto.target), positionsDone = n)) }
     }
-    fun loadCalibration(name: String, text: String) {
+    fun loadCalibration(name: String, text: String, owner: String? = null) {
         val c = Calibration.parse(text)
         if (c == null) { set { it.copy(auto = it.auto.copy(error = "Not a calibration file. Choose a text file with frequency and dB columns.")) }; return }
         calibration = c; settings.calibration = text; settings.calibrationName = name
-        set { it.copy(auto = it.auto.copy(calibrationName = name, error = null)) }
+        // the file belongs to the microphone that is connected now (10.42)
+        settings.calibrationFor = owner ?: usbName
+        set { it.copy(auto = it.auto.copy(calibrationName = name, error = null)) }; refreshMics()
         resolveAuto()
     }
     fun calibrationRefused() = set { it.copy(auto = it.auto.copy(error = Msg.FILE_REFUSED)) }
     fun removeCalibration() {
-        calibration = null; settings.calibration = null; settings.calibrationName = null
-        set { it.copy(auto = it.auto.copy(calibrationName = null)) }
+        calibration = null; settings.calibration = null; settings.calibrationName = null; settings.calibrationFor = null
+        set { it.copy(auto = it.auto.copy(calibrationName = null, calibrationOther = null)) }
         resolveAuto()
     }
 
@@ -1832,43 +1860,59 @@ class Controller(private val ctx: Context) {
         return Rta.measure(seconds, null, peak, cancelled)?.let { it.second to peak[0] }
     }
 
+    /** Tests only: what the microphone records while a sweep run plays ([Sweep]); the bands are the EQ that is on. */
+    @androidx.annotation.VisibleForTesting internal var sweepForTest: ((slots: List<Slot>, levelDb: Double, eq: List<Band>) -> FloatArray?)? = null
+    /** Plays [slots] and records them. Null when [cancelled]; throws "mic" or "player" on a failure. */
+    private suspend fun sweepRun(slots: List<Slot>, levelDb: Double, cancelled: () -> Boolean = { false }): FloatArray? {
+        sweepForTest?.let { return it(slots, levelDb, override ?: emptyList()) ?: throw IllegalStateException("mic") }
+        val job = kotlin.coroutines.coroutineContext[Job]
+        val x = SweepRun.record(signal, slots, levelDb) { job?.isActive == false || cancelled() }
+        kotlin.coroutines.coroutineContext.ensureActive()
+        return x ?: if (cancelled()) null else throw IllegalStateException("mic")
+    }
+
     /**
-     * The microphone check (10.30.1), about 25 s: 3 s of silence (the noise floor), then pink noise at the auto-tune level,
-     * 3 runs of 5 s (the test level, the peak, the repeatability). One long run at a time; Back, Close or a section change
-     * stops it.
+     * The microphone check (10.30.1, 10.42), about 25 s: 3 s of silence (the noise floor), then 5 sweeps: 3 at the measuring
+     * level (repeatability, distortion, frequency limits), then 10 and 20 dB lower (the level steps). When the steps are not
+     * straight, the other Android input path is tested too, and the better one is kept for this microphone.
      */
     fun runMicCheck() {
         if (running) return
         refreshMicFacts()
         val facts = _state.value.micCheck.facts ?: MicFacts(if (_state.value.auto.usbMic) "USB microphone" else "Head-unit microphone", emptyList(), emptyList(), Mic.unprocessed)
         val t0 = System.currentTimeMillis()
-        set { it.copy(micCheck = it.micCheck.copy(running = true, error = null, progress = Progress(1, 4, t0, listOf(3, 6, 5, 5)))) }
+        set { it.copy(micCheck = it.micCheck.copy(running = true, error = null, progress = Progress(1, 2, t0, listOf(3, 20)))) }
         startRun {
             try {
                 val quiet = micRun(3.0, false) { false } ?: throw IllegalStateException("mic")
-                if (!signal.start(-12.0) && micRecorderForTest == null) throw IllegalStateException("player")
-                if (micRecorderForTest == null) delay(800)
-                val runs = ArrayList<DoubleArray>(); var peak = -200.0
-                repeat(3) { k ->
-                    set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.copy(step = k + 2))) }
-                    val m = micRun(5.0, true) { false } ?: throw IllegalStateException("mic")
-                    runs += m.first; peak = maxOf(peak, m.second)
+                set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.copy(step = 2))) }
+                suspend fun read() = sweepRun(Sweep.CHECK, Sweep.LEVEL_DBFS)!!.let { x -> Sweep.check(x, Sweep.LEVEL_DBFS) to MicMath.rmsDbfs(x, Sweep.locate(x)!!) }
+                val first = Mic.unprocessed; var best = read(); var raw = first
+                if ((best.first.steps?.stepErr ?: 0.0) > MicMath.STEP_OK) {
+                    set { it.copy(micCheck = it.micCheck.copy(progress = it.micCheck.progress?.copy(step = 3, of = 3, expectS = listOf(3, 20, 20)))) }
+                    Mic.unprocessed = !first
+                    // the other path can fail on a head unit that does not have it: the first result stays
+                    val other = try { read() } catch (e: Sweep.Lost) { null } catch (e: IllegalStateException) { if (e is kotlinx.coroutines.CancellationException) throw e else null }
+                    if ((other?.first?.steps?.stepErr ?: 99.0) < (best.first.steps?.stepErr ?: 99.0) - 0.5) { best = other!!; raw = !first } else Mic.unprocessed = first
+                    settings.micPath = (if (raw) "raw" else "voice") + "\t" + facts.product; Mic.choice = facts.product to raw
                 }
-                signal.stop()
-                val f = Rta.freqs()
-                val noise = MicMath.dbfs(f, quiet.first); val test = MicMath.dbfs(f, MicMath.average(runs))
-                val r = MicCheckResult(facts.product, facts.rates, facts.channels, facts.unprocessed, noise, test - noise, maxOf(peak, quiet.second),
-                    MicMath.spread(f, runs), _state.value.auto.calibrationName, System.currentTimeMillis())
-                set { it.copy(micCheck = it.micCheck.copy(result = r)) }
-                writeMicCheck(r)
+                val (r, rms) = best; val f = Sweep.freqs; val noise = MicMath.dbfs(f, quiet.first)
+                val own = Trust.measured(f, r.level, r.noise, r.repeat, r.steps?.error, r.limits)
+                val ok = Trust.range(f, Trust.total(f, own, calFor(_state.value.auto.usbMic)))
+                val out = MicCheckResult(facts.product, facts.rates, facts.channels, raw, noise, rms - noise, maxOf(r.peakDbfs, quiet.second), r.spreadDb, _state.value.auto.calUsed, System.currentTimeMillis(),
+                    r.steps?.stepDb, r.steps?.stepErr, r.limits?.let { f[it.first] } ?: 0.0, r.limits?.let { f[it.last] } ?: 0.0, r.thd, ok?.let { f[it.first] } ?: 0.0, ok?.let { f[it.last] } ?: 0.0)
+                set { it.copy(micCheck = it.micCheck.copy(result = out, facts = facts.copy(unprocessed = raw))) }
+                writeMicCheck(out)
             } catch (e: Exception) {
-                set { it.copy(micCheck = it.micCheck.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.micCheck.error })) }
+                set { it.copy(micCheck = it.micCheck.copy(error = runError(e, it.micCheck.error))) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 set { it.copy(micCheck = it.micCheck.copy(running = false, progress = null)) }
             }
         }
     }
+    /** The words for a run that failed (COPY-07): the microphone, the player, or no sweep in the recording. */
+    private fun runError(e: Exception, old: String?): String? = when { e is Sweep.Lost -> Msg.NO_SWEEP; e.message == "mic" -> noSignalNext(); e.message == "player" -> Msg.SOUND_REFUSED; else -> old }
 
     /** The reference microphone's own calibration file (10.30.2): kept for the maker; it does not replace the calibration in use. */
     fun setReferenceFile(name: String, text: String) {
@@ -1876,6 +1920,39 @@ class Controller(private val ctx: Context) {
         set { it.copy(calMaker = it.calMaker.copy(refFile = name, refText = text, error = null)) }; writeCalMaker()
     }
     fun referenceRefused() = set { it.copy(calMaker = it.calMaker.copy(error = Msg.FILE_REFUSED)) }
+    /** The kind of reference (10.42): a calibrated microphone, or a phone recording. A change starts the maker again. */
+    fun setCalKind(phone: Boolean) {
+        val m = _state.value.calMaker; if (m.measuring || m.phone == phone) return
+        set { it.copy(calMaker = CalMaker(phone = phone, refFile = m.refFile, refText = m.refText)) }; writeCalMaker()
+    }
+    /** Plays the test sound for a phone that records it at the driver's head. */
+    fun playForPhone() {
+        if (running) return
+        set { it.copy(calMaker = it.calMaker.copy(measuring = true, run = 0, error = null)) }
+        startRun {
+            try {
+                if (sweepForTest == null) { if (!signal.start(Sweep.LEVEL_DBFS, sweeps = Sweep.CHECK)) throw IllegalStateException("player"); delay(Sweep.length(Sweep.CHECK.size) * 1000L / Sweep.RATE + 500) }
+                set { it.copy(calMaker = it.calMaker.copy(played = true)) }
+            } catch (e: Exception) { set { it.copy(calMaker = it.calMaker.copy(error = runError(e, it.calMaker.error))) }; if (e is kotlinx.coroutines.CancellationException) throw e
+            } finally { set { it.copy(calMaker = it.calMaker.copy(measuring = false)) } }
+        }
+    }
+    /** The phone recording [read] (48 kHz, or null when Android cannot read it): its level steps are tested before it is a reference. */
+    fun openPhoneRecording(name: String, read: () -> FloatArray?) {
+        if (running) return
+        set { it.copy(calMaker = it.calMaker.copy(measuring = true, run = 0, error = null)) }
+        scope.launch(Dispatchers.IO) {
+            var error: String? = null
+            try {
+                val x = read()
+                if (x == null) error = Msg.RECORDING_UNREAD
+                else { val r = Sweep.check(x, Sweep.LEVEL_DBFS)
+                    if ((r.steps?.stepErr ?: 99.0) > MicMath.STEP_MAX) error = Msg.RECORDING_GAIN
+                    else set { it.copy(calMaker = it.calMaker.copy(step = 1, freqs = Sweep.freqs, ref = r.level, refNoise = r.noise, refLo = r.limits?.first ?: -1, refHi = r.limits?.last ?: -1, refInput = name, mine = null, result = null, caution = null, savedName = null)) } }
+            } catch (e: Exception) { error = if (e is Sweep.Lost) Msg.RECORDING_NO_SWEEP else Msg.RECORDING_UNREAD }
+            set { it.copy(calMaker = it.calMaker.copy(measuring = false, error = error)) }; writeCalMaker()
+        }
+    }
     /** A step of the maker: the reference, your microphone, the result (only with a result). */
     fun calStep(step: Int) {
         val m = _state.value.calMaker
@@ -1884,36 +1961,34 @@ class Controller(private val ctx: Context) {
     }
 
     /**
-     * Measures one microphone for the maker (10.30.2): 3 s of silence (its noise), then the pink noise, 3 runs of 5 s
-     * averaged. [reference]: the calibrated microphone (then step 2); else your microphone, and the result is worked out.
+     * Measures one microphone for the maker (10.30.2, 10.42): the same 5 sweeps as the check. [reference]: the calibrated
+     * microphone (then step 2); else your microphone, and the result is worked out.
      */
     fun measureCal(reference: Boolean) {
         if (running) return
         refreshMics(); Mic.configure(ctx, _state.value.auto.usbMic)
-        val input = Mic.device?.productName?.toString()?.takeIf { it.isNotBlank() } ?: if (_state.value.auto.usbMic) "USB microphone" else "Head-unit microphone"
+        val input = Mic.device?.productName?.toString()?.takeIf { it.isNotBlank() } ?: usbName?.takeIf { _state.value.auto.usbMic } ?: if (_state.value.auto.usbMic) "USB microphone" else "Head-unit microphone"
         set { it.copy(calMaker = it.calMaker.copy(measuring = true, run = 0, error = null, savedName = null)) }
         startRun {
             try {
                 val quiet = micRun(3.0, false) { false } ?: throw IllegalStateException("mic")
-                if (!signal.start(-12.0) && micRecorderForTest == null) throw IllegalStateException("player")
-                if (micRecorderForTest == null) delay(800)
-                val runs = ArrayList<DoubleArray>()
-                repeat(3) { k -> set { it.copy(calMaker = it.calMaker.copy(run = k + 1)) }; runs += (micRun(5.0, true) { false } ?: throw IllegalStateException("mic")).first }
-                signal.stop()
-                val f = Rta.freqs(); val avg = MicMath.average(runs)
-                if (reference) set { it.copy(calMaker = it.calMaker.copy(step = 1, freqs = f, ref = avg, refNoise = quiet.first, refInput = input, mine = null, result = null, caution = null)) }
+                set { it.copy(calMaker = it.calMaker.copy(run = 1)) }
+                val r = Sweep.check(sweepRun(Sweep.CHECK, Sweep.LEVEL_DBFS)!!, Sweep.LEVEL_DBFS); val f = Sweep.freqs
+                val lo = r.limits?.first ?: -1; val hi = r.limits?.last ?: -1
+                if (reference) set { it.copy(calMaker = it.calMaker.copy(step = 1, freqs = f, ref = r.level, refNoise = r.noise, refLo = lo, refHi = hi, refInput = input, mine = null, result = null, caution = null)) }
                 else {
                     val m = _state.value.calMaker
-                    val refCal = m.refText?.let { Calibration.parse(it) }?.at(f)?.let { c -> DoubleArray(c.size) { c[it].toDouble() } }
-                    val d = MicMath.difference(f, avg, quiet.first, m.ref!!, m.refNoise!!, refCal)
-                    val changed = kotlin.math.abs(MicMath.bandLevel(f, avg) - MicMath.bandLevel(f, m.ref)) > MicMath.LEVEL_CHANGE_DB
-                    val caution = if (changed || input == m.refInput) SAME_MIC else null
-                    set { it.copy(calMaker = it.calMaker.copy(step = 2, mine = avg, mineNoise = quiet.first, mineInput = input, result = d.curve,
-                        lo = d.range?.first ?: -1, hi = d.range?.last ?: -1, caution = caution)) }
+                    val (curve, sigma, range) = if (m.phone) Trust.fromPhone(f, r.level, r.limits, m.ref!!, if (m.refLo >= 0) m.refLo..m.refHi else null)
+                        else { val refCal = m.refText?.let { Calibration.parse(it) }?.at(f)?.let { c -> DoubleArray(c.size) { c[it].toDouble() } }
+                            MicMath.difference(f, r.level, r.noise, m.ref!!, m.refNoise!!, refCal).let { Triple(it.curve, Trust.fromReference(f, it.range), it.range) } }
+                    val changed = kotlin.math.abs(MicMath.bandLevel(f, r.level) - MicMath.bandLevel(f, m.ref)) > MicMath.LEVEL_CHANGE_DB
+                    val caution = if (!m.phone && (changed || input == m.refInput)) SAME_MIC else null
+                    set { it.copy(calMaker = it.calMaker.copy(step = 2, mine = r.level, mineNoise = quiet.first, mineInput = input, result = curve, sigma = sigma,
+                        lo = range?.first ?: -1, hi = range?.last ?: -1, caution = caution)) }
                 }
                 writeCalMaker()
             } catch (e: Exception) {
-                set { it.copy(calMaker = it.calMaker.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.calMaker.error })) }
+                set { it.copy(calMaker = it.calMaker.copy(error = runError(e, it.calMaker.error))) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally { set { it.copy(calMaker = it.calMaker.copy(measuring = false, run = 0)) } }
         }
@@ -1924,16 +1999,18 @@ class Controller(private val ctx: Context) {
         return "${m.mineInput ?: "Microphone"} from ${m.refInput ?: "reference"}, ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(now))}.txt" }
     /** The "Hz dB" text of the maker's result, or null without one. */
     fun calFileText(name: String = calFileName()): String? { val m = _state.value.calMaker; val f = m.freqs ?: return null; val r = m.result ?: return null
-        return MicMath.fileText(name, f, r) }
+        return MicMath.fileText(name, f, r, m.sigma) }
 
     /** Save calibration (10.30.2): the result becomes the calibration in use; Undo brings the earlier one back (STATE-07). */
     fun saveCalibration() {
         val name = calFileName(); val text = calFileText(name) ?: return
         val prevName = settings.calibrationName; val prevText = settings.calibration
-        loadCalibration(name, text)
+        val prevFor = settings.calibrationFor
+        // it belongs to the microphone that was measured (10.42)
+        loadCalibration(name, text, _state.value.calMaker.mineInput)
         set { it.copy(calMaker = it.calMaker.copy(savedName = name)) }; writeCalMaker()
         toast("Saved “$name”") {
-            if (prevText == null) removeCalibration() else loadCalibration(prevName ?: "Calibration file", prevText)
+            if (prevText == null) removeCalibration() else { loadCalibration(prevName ?: "Calibration file", prevText); settings.calibrationFor = prevFor; refreshMics() }
             set { s -> s.copy(calMaker = s.calMaker.copy(savedName = null)) }; writeCalMaker()
         }
     }
@@ -1941,25 +2018,32 @@ class Controller(private val ctx: Context) {
     private fun writeMicCheck(r: MicCheckResult) {
         settings.micCheck = JSONObject().put("product", r.product).put("rates", org.json.JSONArray(r.rates)).put("channels", org.json.JSONArray(r.channels))
             .put("unprocessed", r.unprocessed).put("noise", r.noiseDbfs).put("gap", r.gapDb).put("peak", r.peakDbfs).put("spread", r.spreadDb)
-            .put("calibration", r.calibration ?: JSONObject.NULL).put("at", r.at).toString()
+            .put("calibration", r.calibration ?: JSONObject.NULL).put("at", r.at).put("stepDb", r.stepDb ?: JSONObject.NULL).put("stepErr", r.stepErr ?: JSONObject.NULL)
+            .put("loHz", r.loHz).put("hiHz", r.hiHz).put("thd", r.thd).put("trustLo", r.trustLo).put("trustHi", r.trustHi).toString()
     }
     private fun readMicCheck(): MicCheckResult? = runCatching { val o = JSONObject(settings.micCheck ?: return null)
+        if (!o.has("trustLo")) return null                                       // a check from before 0.4.0 had no level steps: check again
         fun ints(k: String) = o.getJSONArray(k).let { a -> List(a.length()) { a.getInt(it) } }
         MicCheckResult(o.getString("product"), ints("rates"), ints("channels"), o.getBoolean("unprocessed"), o.getDouble("noise"), o.getDouble("gap"),
-            o.getDouble("peak"), o.getDouble("spread"), if (o.isNull("calibration")) null else o.getString("calibration"), o.getLong("at")) }.getOrNull()
+            o.getDouble("peak"), o.getDouble("spread"), if (o.isNull("calibration")) null else o.getString("calibration"), o.getLong("at"),
+            if (o.isNull("stepDb")) null else o.getDouble("stepDb"), if (o.isNull("stepErr")) null else o.getDouble("stepErr"), o.getDouble("loHz"), o.getDouble("hiHz"), o.getDouble("thd"), o.getDouble("trustLo"), o.getDouble("trustHi")) }.getOrNull()
     private fun writeCalMaker() {
         val m = _state.value.calMaker
         fun arr(a: DoubleArray?) = a?.let { org.json.JSONArray(it.toList()) } ?: JSONObject.NULL
         settings.calMaker = JSONObject().put("step", m.step).put("freqs", arr(m.freqs)).put("ref", arr(m.ref)).put("refNoise", arr(m.refNoise))
             .put("refInput", m.refInput ?: JSONObject.NULL).put("refFile", m.refFile ?: JSONObject.NULL).put("refText", m.refText ?: JSONObject.NULL)
             .put("mine", arr(m.mine)).put("mineNoise", arr(m.mineNoise)).put("mineInput", m.mineInput ?: JSONObject.NULL).put("result", arr(m.result))
-            .put("lo", m.lo).put("hi", m.hi).put("caution", m.caution ?: JSONObject.NULL).put("saved", m.savedName ?: JSONObject.NULL).toString()
+            .put("lo", m.lo).put("hi", m.hi).put("caution", m.caution ?: JSONObject.NULL).put("saved", m.savedName ?: JSONObject.NULL)
+            .put("phone", m.phone).put("sigma", arr(m.sigma)).put("refLo", m.refLo).put("refHi", m.refHi).put("sweep", true).toString()
     }
     private fun readCalMaker(): CalMaker = runCatching { val o = JSONObject(settings.calMaker ?: return CalMaker())
         fun arr(k: String) = if (o.isNull(k)) null else o.getJSONArray(k).let { a -> DoubleArray(a.length()) { a.getDouble(it) } }
         fun str(k: String) = if (o.isNull(k)) null else o.getString(k)
+        // spectra from before 0.4.0 (pink noise) cannot be compared with a sweep: only the reference file is kept
+        if (!o.optBoolean("sweep")) return CalMaker(refFile = str("refFile"), refText = str("refText"))
         CalMaker(o.optInt("step", 0), arr("freqs"), arr("ref"), arr("refNoise"), str("refInput"), str("refFile"), str("refText"), arr("mine"), arr("mineNoise"),
-            str("mineInput"), arr("result"), o.optInt("lo", -1), o.optInt("hi", -1), str("caution"), savedName = str("saved")) }.getOrDefault(CalMaker())
+            str("mineInput"), arr("result"), o.optInt("lo", -1), o.optInt("hi", -1), str("caution"), savedName = str("saved"),
+            phone = o.optBoolean("phone"), sigma = arr("sigma"), refLo = o.optInt("refLo", -1), refHi = o.optInt("refHi", -1)) }.getOrDefault(CalMaker())
     init { set { it.copy(micCheck = it.micCheck.copy(result = readMicCheck()), calMaker = readCalMaker()) } }
 
     private val levelWatch = LevelWatch()
@@ -1973,6 +2057,7 @@ class Controller(private val ctx: Context) {
         levelJob = scope.launch(Dispatchers.IO) {
             var fails = 0
             try {
+                cleanOutput(true)
                 while (isActive) {
                     val m = Rta.measure(0.4, cal()) { !isActive }
                     if (m == null) {
@@ -1988,64 +2073,161 @@ class Controller(private val ctx: Context) {
                     if (was == 0 && now != 0) warningShown("W24") else if (was != 0 && now == 0) warningAccepted("W24")
                     set { it.copy(auto = it.auto.copy(levelPct = pct, levelCaution = now, levelOk = it.auto.levelOk || pct in 55..77)) }
                 }
-            } finally { withContext(NonCancellable) { signal.stop(); set { it.copy(auto = it.auto.copy(noise = false)) }; onMicInUse?.invoke(false) } }
+            } finally { withContext(NonCancellable) { signal.stop(); if (runJob?.isActive != true) cleanOutput(false); set { it.copy(auto = it.auto.copy(noise = false)) }; onMicInUse?.invoke(false) } }
         }
     }
 
     /** Hold or Resume the auto-tune level bar (DATA-54): held, the bar keeps its value and shows when it was held. */
     fun setLevelHold(on: Boolean) = set { it.copy(auto = it.auto.copy(levelHold = on, levelHeldAt = if (on) System.currentTimeMillis() else 0L)) }
 
+    /** The level of the sweeps: 6 dB lower after a position clipped. */
+    private var sweepLevel = Sweep.LEVEL_DBFS
+    /**
+     * Measures one place (10.42): L, R, L, R. Repeats that differ by more than ±[Place.STEADY] dB are measured again, up to
+     * 2 times, and the closest pair counts; a clipped recording is measured again 6 dB lower; a recording with lost samples
+     * or with no sweep is measured again once. Null when the run was paused.
+     */
+    private suspend fun measurePlace(first: Boolean, name: String): Place? {
+        val paused = { _state.value.auto.paused != null }
+        fun say(q: Pair<Mark, String>?) = set { it.copy(auto = it.auto.copy(quality = q)) }
+        var shots = emptyList<Pair<Sweep.Shot, Sweep.Shot>>(); var steps: Sweep.Steps? = null; var lost = 0; var again = 0
+        say(null)
+        while (true) {
+            val slots = if (first && steps == null) Sweep.PLACE_FIRST else Sweep.PLACE
+            val x = sweepRun(slots, sweepLevel, paused) ?: return null
+            if (paused()) return null
+            val (r, all) = try { Sweep.position(x, slots, sweepLevel, shots) } catch (e: Sweep.Lost) { if (++lost > 1) throw e; say(Mark.WAIT to "Test sound not clear: measuring $name again"); continue }
+            if (r.peakDbfs >= CLIP_AT && sweepLevel > Sweep.LEVEL_DBFS - 12) { sweepLevel -= 6; shots = emptyList(); say(Mark.WAIT to "Too loud: measuring $name again, 6\u00A0dB lower"); continue }
+            if (first && steps == null) steps = Sweep.steps(x, slots, sweepLevel)
+            shots = all
+            if (r.spreadDb > Place.STEADY && again < 2) { again++; say(Mark.WAIT to "Not steady: measuring $name again"); continue }
+            if (first) stepError = steps?.error
+            val cap = name.replaceFirstChar { it.uppercase() }
+            say(when {
+                (steps?.stepErr ?: 0.0) > MicMath.STEP_MAX -> Mark.CAUTION to MicMath.CHANGES_LEVEL
+                r.spreadDb > Place.STEADY -> Mark.CAUTION to "$cap is not steady: it counts less"
+                else -> Mark.OK to "$cap is steady to ±${"%.1f".format(java.util.Locale.ROOT, maxOf(r.spreadDb, 0.1))}\u00A0dB" })
+            return Place(r.both, r.left, r.right, r.noise, r.repeat, minOf(r.spreadDb, 10.0), r.rightLateMs)
+        }
+    }
+
     fun measurePositions() {
         if (running || _state.value.auto.micDead) return
-        Mic.configure(ctx, _state.value.auto.usbMic)
+        refreshMics(); Mic.configure(ctx, _state.value.auto.usbMic)
         // a Stop keeps the positions measured so far: Start goes on from the next one (STATE-05)
-        val from = if (_state.value.auto.positionsDone in 1..4 && partSums.size == _state.value.auto.positionsDone) partSums.size else 0
-        if (from == 0) { partSums.clear(); partFreqs = null }
-        val usb = Mic.device != null
-        set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null)) }
+        val from = if (_state.value.auto.positionsDone in 1..4 && places.size == _state.value.auto.positionsDone) places.size else 0
+        if (from == 0) { places.clear(); stepError = null; sweepLevel = Sweep.LEVEL_DBFS }
+        val usb = Mic.device != null || (usbForTest == true && _state.value.auto.usbMic)
+        set { it.copy(auto = it.auto.copy(positionsDone = from, measuring = true, paused = null, error = null, waitingNext = false, savedAs = null, stopNote = null, quality = null, result = null, effect = null, verifyNote = null)) }
         // measure the car, not the current settings: the equalizer is flat while Auto-tune measures (owner 2026-12-17)
-        val flat = flatForMeasure()
+        val flat = flatForMeasure(); val (dl, dr) = delaysOn()
         startRun {
-            val sums = partSums
-            var freqs: DoubleArray? = partFreqs
             try {
                 flat.apply()
                 var pos = from
                 while (pos < 5) {
                     while (_state.value.auto.paused != null) delay(300)
-                    if (!signal.start(-12.0)) throw IllegalStateException("player")
-                    delay(800)
-                    // without the calibration: it is applied when the result is solved, so it can change on Review (A11Y-32)
-                    val m = Rta.measure(6.0, null) { _state.value.auto.paused != null }
-                    signal.stop()
-                    if (m == null) {
-                        if (_state.value.auto.paused != null) continue          // interrupted: this position is measured again
-                        throw IllegalStateException("mic")
-                    }
-                    freqs = m.first; partFreqs = m.first; sums += m.second; pos++
+                    places += measurePlace(pos == 0, "position ${pos + 1}") ?: continue      // interrupted: this position is measured again
+                    pos++
                     set { it.copy(auto = it.auto.copy(positionsDone = pos)) }
                     writeAutoProgress()                                    // a restart resumes at the next position (A11Y-36)
                     // the driver moves the microphone and says when (STATE-39): no timer
                     if (pos < 5) { set { it.copy(auto = it.auto.copy(waitingNext = true)) }; while (_state.value.auto.waitingNext) delay(150) }
                 }
-                val f = freqs!!
-                val raw = DoubleArray(f.size) { i -> 10 * kotlin.math.log10(sums.sumOf { Math.pow(10.0, it[i] / 10) } / sums.size) }
-                val c = calFor(usb)?.at(f)
-                val avg = DoubleArray(f.size) { raw[it] - (c?.get(it) ?: 0f) }
-                val (bands, before, after) = AutoEq.solve(f, avg, _state.value.auto.target)
-                partSums.clear(); partFreqs = null
+                val f = Sweep.freqs; val all = places.toList(); val raw = Place.average(all); val noise = Place.noise(all)
+                val sigma0 = Trust.measured(f, raw, noise, Place.repeat(all), stepError, Sweep.limits(raw, noise)); val place = Place.differ(f, all)
+                val cal = calFor(usb); val sigma = Trust.total(f, sigma0, cal)
+                val c = cal?.at(f); val avg = DoubleArray(f.size) { raw[it] - (c?.get(it) ?: 0f) }
+                val late = all[0].rightLateMs
+                // no frequency can be trusted: no result, not a wrong one
+                if (Trust.range(f, sigma) == null) { places.clear(); throw IllegalStateException("range") }
+                val (bands, before, after) = AutoEq.solve(f, avg, _state.value.auto.target, sigma = sigma, place = place, wholeDb = wholeDb())
                 // the measurement time goes with the result (TELL-28)
-                set { it.copy(auto = it.auto.copy(measuring = false, step = 3, freqs = f, measured = avg, raw = raw, usbMic = usb, result = bands, errBefore = before, errAfter = after,
-                    measuredAt = System.currentTimeMillis(), savedAs = null)) }
+                set { it.copy(auto = it.auto.copy(freqs = f, measured = avg, raw = raw, sigma0 = sigma0, sigma = sigma, place = place, usbMic = usb, result = bands, errBefore = before, errAfter = after,
+                    measuredAt = System.currentTimeMillis(), savedAs = null, rightLateMs = late, lateOwnMs = late?.plus((dl - dr) * DELAY_STEP_MS), leftLouderDb = Place.leftLouder(f, all), delaySet = false, verifying = true)) }
                 writeAutoResult(_state.value.auto); settings.autoProgress = null
+                places.clear()
+                checkResult(all[4])
             } catch (e: Exception) {
-                set { it.copy(auto = it.auto.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; else -> it.auto.error })) }
+                set { it.copy(auto = it.auto.copy(error = if (e.message == "range") Msg.NO_RANGE else runError(e, it.auto.error), positionsDone = if (e.message == "range") 0 else it.auto.positionsDone)) }
                 if (e is kotlinx.coroutines.CancellationException) throw e
             } finally {
                 withContext(NonCancellable) { flat.restore() }
-                set { it.copy(auto = it.auto.copy(measuring = false, paused = null, waitingNext = false)) }
+                // a result is there: Review shows it, also when the check of it was stopped
+                set { it.copy(auto = it.auto.copy(measuring = false, paused = null, waitingNext = false, step = if (it.auto.verifying && it.auto.result != null) 3 else it.auto.step, verifying = false)) }
             }
         }
+    }
+
+    /**
+     * Measures the result (10.42): the new EQ goes on, and the same place is measured again. [off]: that place without it.
+     * What the EQ changed ([AutoTune.effect]) goes on top of the average of the positions. When it is not what the bands
+     * promise (over [REFINE_DB]), the place is measured without the EQ once more: that shows whether the microphone moved or
+     * the EQ does something else. Only in the second case the bands are solved again and measured; the better ones stay.
+     */
+    private suspend fun checkResult(off: Place) {
+        val f = Sweep.freqs; val a = _state.value.auto; val m = a.measured ?: return; val sigma = a.sigma; val first = a.result ?: return
+        val ok = AutoEq.scored(f, sigma); val mid = ok.filter { f[it] in 200.0..3000.0 }.ifEmpty { ok }
+        fun note(t: String) = set { it.copy(auto = it.auto.copy(effect = null, verifyNote = t)) }
+        fun less(x: Place, y: Place) = DoubleArray(f.size) { x.both[it] - y.both[it] }
+        fun curve(b: List<Band>) = DoubleArray(f.size) { Eq.curveDb(b, f[it]) }
+        /** 1/3 octave, its middle at 0 dB. */
+        fun shape(d: DoubleArray): DoubleArray { val x = MicMath.smooth(f, d, 3.0); val o = mid.map { x[it] }.sorted()[mid.size / 2]; return DoubleArray(f.size) { x[it] - o } }
+        fun miss(e: DoubleArray, b: List<Band>): DoubleArray { val c = curve(b); return shape(DoubleArray(f.size) { e[it] - c[it] }) }
+        fun max(d: DoubleArray) = ok.maxOf { kotlin.math.abs(d[it]) }
+        fun after(e: DoubleArray) = AutoEq.error(f, DoubleArray(f.size) { m[it] + e[it] }, a.target, sigma)
+        fun keep(b: List<Band>, e: DoubleArray) { set { it.copy(auto = it.auto.copy(result = b, effect = e, errAfter = after(e), verifyNote = null)) }; writeAutoResult(_state.value.auto) }
+        suspend fun with(b: List<Band>): Place? { override = b; push(); if (sweepForTest == null) delay(600)
+            while (true) { while (_state.value.auto.paused != null) delay(300); val p = measurePlace(false, "the result") ?: continue; return p.takeIf { it.spreadDb <= Place.STEADY } } }
+        try {
+            val on = with(first) ?: return note(Msg.CHECK_UNSTEADY)
+            var e1 = less(on, off)
+            if (max(miss(e1, first)) <= REFINE_DB) return keep(first, e1)
+            val off2 = with(emptyList()) ?: return note(Msg.CHECK_UNSTEADY); val e1b = less(on, off2)
+            val moved = max(shape(less(off2, off))) > Place.STEADY
+            if (max(miss(e1b, first)) < max(miss(e1, first))) e1 = e1b
+            val d1 = miss(e1, first)
+            if (max(d1) <= REFINE_DB) return keep(first, e1)
+            if (moved || kotlin.math.sqrt(ok.sumOf { d1[it] * d1[it] } / ok.size) > MISS_MAX_DB) return note(Msg.CHECK_MOVED)
+            keep(first, e1)
+            val (second, _, _) = AutoEq.solve(f, DoubleArray(f.size) { m[it] + d1[it] }, a.target, sigma = sigma, place = a.place, wholeDb = wholeDb())
+            if (second == first) return
+            val e2 = less(with(second) ?: return, off2); val d2 = miss(e2, second)
+            // the EQ does what it says after all: the first difference was a disturbance
+            if (max(d2) <= REFINE_DB) { val c = curve(first); keep(first, DoubleArray(f.size) { c[it] + d2[it] }) }
+            else if (after(e2) < after(e1) - 0.05) keep(second, e2)
+        } catch (e: Sweep.Lost) { if (_state.value.auto.effect == null) note(Msg.CHECK_UNSTEADY) }
+    }
+
+    /** "Measure the result" (10.42): after a new target or calibration, at one place: with the EQ flat, then with the result. */
+    fun verifyResult() {
+        val a = _state.value.auto
+        if (running || a.micDead || a.result == null || a.measured == null || a.freqs?.size != Sweep.freqs.size) return
+        refreshMics(); Mic.configure(ctx, a.usbMic); sweepLevel = Sweep.LEVEL_DBFS
+        set { it.copy(auto = it.auto.copy(measuring = true, verifying = true, paused = null, error = null, verifyNote = null, quality = null)) }
+        val flat = flatForMeasure()
+        startRun {
+            try {
+                flat.apply()
+                var off: Place? = null; while (off == null) { while (_state.value.auto.paused != null) delay(300); off = measurePlace(false, "the car") }
+                checkResult(off)
+            } catch (e: Exception) { set { it.copy(auto = it.auto.copy(error = runError(e, it.auto.error))) }; if (e is kotlinx.coroutines.CancellationException) throw e
+            } finally { withContext(NonCancellable) { flat.restore() }; set { it.copy(auto = it.auto.copy(measuring = false, verifying = false, paused = null)) } }
+        }
+    }
+
+    /** The delays that are on now, in 0.08 ms steps (left, right). */
+    private fun delaysOn(): Pair<Int, Int> = _state.value.speakers.let { if (it.surround == true) it.delaySteps() else 0 to 0 }
+    /** The measured delay (10.42): the distances that make both sides arrive together at the driver's head; Undo puts the old ones back. */
+    fun setMeasuredDelay() {
+        val ms = _state.value.auto.lateOwnMs ?: return
+        val old = _state.value.speakers; val (l, r) = distancesFor(old.distL, ms)
+        fun put(dl: Int, dr: Int, entered: Boolean, driver: Boolean) {
+            settings.distL = dl; settings.distR = dr; settings.distEntered = entered
+            set { it.copy(speakers = it.speakers.copy(distL = dl, distR = dr, distEntered = entered)) }; setSeat(driver) }
+        put(l, r, true, true)
+        set { it.copy(auto = it.auto.copy(delaySet = true)) }; writeAutoResult(_state.value.auto)
+        toast("Set the measured delay") { put(old.distL, old.distR, old.distEntered, old.seatDriver); set { it.copy(auto = it.auto.copy(delaySet = false)) }; writeAutoResult(_state.value.auto) }
     }
 
     /**
@@ -2071,8 +2253,9 @@ class Controller(private val ctx: Context) {
         val tone = listOf(Syu.HK_ITEM_BASS, Syu.HK_ITEM_MID, Syu.HK_ITEM_TREBLE).filter { s.hk.itemKnown(it) }.map { it to s.hk.item(it) }
         return FlatForMeasure(s.fx.chipLoudness, tone)
     }
-    private val partSums = ArrayList<DoubleArray>()
-    private var partFreqs: DoubleArray? = null
+    /** The positions measured so far, and the level-step error of the first one (10.42). */
+    private val places = ArrayList<Place>()
+    private var stepError: DoubleArray? = null
     init { restoreAutoProgress() }
     /** The microphone is at the next position (STATE-39). */
     fun nextPosition() { if (_state.value.auto.paused != null) return; set { it.copy(auto = it.auto.copy(waitingNext = false)) } }
@@ -2306,7 +2489,8 @@ class Controller(private val ctx: Context) {
                 row(4, volumeChainRow(v), 
                     if (v.done && v.clipAbove != null && !v.applied) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
                 // 6 effects on the output mix
-                applyEffects()
+                // the effects are off during the check: on for this row only
+                cleanOutput(false); applyEffects(); cleanOutput(true)
                 row(5, if (_state.value.fx.effectsAvailable == true) "Yes: Android effects reach the output" else "No: Android refused effects on the output", if (_state.value.fx.effectsAvailable == true) Mark.OK else Mark.CAUTION)
                 // 7 delay: left clicks and right clicks (a third of a period later) in one recording; left delay 0, then 25 steps
                 // (surround on). The left/right order comes from the click spacing, so it does not matter when the recording
@@ -2500,6 +2684,16 @@ class Controller(private val ctx: Context) {
         const val ROW_ACC = "Start after ACC on"
         const val ALIGN_AGAIN_MS = 30_000L
         /** The caution of the calibration maker when the level changed much or the input is the same (10.30.2). */
+        /** One step of the chip's channel delay. */
+        const val DELAY_STEP_MS = 0.08
+        /** A recording is clipped from this peak (dBFS). */
+        const val CLIP_AT = -1.0
+        /** The check of the result (10.42): solve again above this miss; above the second one the microphone moved (dB, guessed). */
+        const val REFINE_DB = 0.7
+        const val MISS_MAX_DB = 3.0
+        /** The distances (cm, 30 to 300) whose difference is a right side [ms] later: the left one stays when it can. */
+        fun distancesFor(left: Int, ms: Double): Pair<Int, Int> { val d = (ms * 34.3).roundToInt().coerceIn(-270, 270)
+            val l = left.coerceIn(maxOf(30, 30 - d), minOf(300, 300 - d)); return l to l + d }
         const val SAME_MIC = "Same microphone as the reference?"
         fun dayText(at: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(at))
         /** The notification permission now: "allowed", or "unasked", "refused", "refused2" by the refusals stored (PLAT-26). */
@@ -2585,6 +2779,13 @@ object Msg {
     const val VOLUME_UNKNOWN = "The head-unit volume is not known yet. Change the volume once, then run the check."
     const val FILE_REFUSED = "The file cannot be read or is larger than 1\u00A0MB. Choose a smaller text file."
     const val CHIP_NO_DATA = "The sound chip sends no data. Choose Media or Microphone."
+    const val NO_SWEEP = "The microphone does not hear the test sound clearly. Turn the volume up. Then try again."
+    const val NO_RANGE = "The microphone cannot be trusted at any frequency. Check the microphone. Then measure again."
+    const val CHECK_UNSTEADY = "Not measured with the EQ on: a noise or a movement disturbed the check."
+    const val CHECK_MOVED = "Not measured with the EQ on: the microphone moved."
+    const val RECORDING_UNREAD = "Android cannot read the recording. Use an M4A or WAV file of at least 20\u00A0seconds."
+    const val RECORDING_NO_SWEEP = "The test sound is not in the recording. Record again, nearer to the speakers."
+    const val RECORDING_GAIN = "The phone changes the level, so its recording is no reference. Use another recording app."
     const val SOUND_REFUSED = "Android refused the test sound. Close other audio apps. Then try again."
     /** The Mic spectrum gets only digital silence for 1 s (Android silences the microphone during a call). */
     const val MIC_SILENT = "No sound from the microphone"

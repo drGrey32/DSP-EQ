@@ -190,7 +190,7 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                     }
                     // where the oval is in the car: the front above it, the driver's side beside it (J4)
                     Txt("Front", T.cap, p.text2, maxLines = 1, modifier = Modifier.align(Alignment.TopCenter).padding(top = S.related))
-                    Txt("Driver side", T.cap, p.text2, maxLines = 1, modifier = Modifier.align(if (s.driverRight) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = S.inset))
+                    Txt("Driver side", T.cap, p.text2, maxLines = 1, modifier = Modifier.align(if (s.driverRight) Alignment.CenterEnd else Alignment.CenterStart).padding(start = S.inset, end = S.inset, bottom = (S.h48 + S.section) * 2))   // above position 2 or 3, never under its circle
                     val w = maxWidth; val h = maxHeight
                     listOf(0.5f to 0.22f, 0.22f to 0.5f, 0.78f to 0.5f, 0.32f to 0.8f, 0.68f to 0.8f).forEachIndexed { i, (x, y) ->
                         val done = a.positionsDone > i; val now = a.measuring && a.positionsDone == i
@@ -205,10 +205,13 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                 }
                 Spacer(Modifier.width(S.section))
                 Column(Modifier.width(280.dp * fsk()).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(S.group)) {
-                    Note("Hold the microphone at each place, at ear height.")
+                    Note(if (a.verifying) "Keep the microphone at position\u00A05. The test sound plays again with the new EQ on." else "Hold the microphone at each place, at ear height.")
                     // a count in the head size, not a value (TYPE-16), and a bar of the positions (STATE-05)
-                    Txt(measureHeading(a.positionsDone, a.measuring, a.waitingNext, a.paused != null), T.head.num())
+                    Txt(measureHeading(a.positionsDone, a.measuring, a.waitingNext, a.paused != null, a.verifying), T.head.num())
                     ProgressBar(a.positionsDone / 5f, "Positions measured", "${a.positionsDone} of 5 positions")
+                    // how steady the position was, and why it is measured again (10.42)
+                    if (a.paused == null) a.quality?.let { (mark, text) -> if (mark == Mark.OK) Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
+                        Icon(Ic.check, p.text1, 20.dp); Txt(text, T.cap.num()) } else Status(mark, text) }
                     // "Measure again" is off during the call: the call audio never goes into a measurement (J4)
                     a.paused?.let { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) { Status(Mark.CAUTION, it)
                         if (!a.waitingNext) Pill("Measure again", enabled = !s.inCall && live) { c.resumeMeasure() } } }
@@ -225,19 +228,24 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                     // one display value per view (TYPE-16): the error after at the value size, the error before at the sub-value size
                     @Composable fun err(label: String, v: Double, m: Modifier, st: androidx.compose.ui.text.TextStyle) = Column(m) { Txt(label, T.cap, p.text2)
                         ValueUnit("±" + num(v, 1), "dB", st) }
-                    Row(verticalAlignment = Alignment.Bottom) { err("Error before", a.errBefore, Modifier.weight(1f), T.sub); err("Predicted error after", a.errAfter, Modifier.weight(1f), T.value) }
+                    Row(verticalAlignment = Alignment.Bottom) { err("Error before", a.errBefore, Modifier.weight(1f), T.sub); err(if (a.verified) "Error after" else "Predicted after", a.errAfter, Modifier.weight(1f), T.value) }
                     // when the numbers were measured (TELL-28); the difference in words (DATA-49)
                     Txt(measuredText(a.measuredAt), T.cap.num(), p.text2)
                     Txt(errorChange(a.errAfter - a.errBefore), T.bodyStrong.num())
                     // what the result is cut to (DATA-16, DATA-13)
-                    Note("8 bands at most, boost at most +3\u00A0dB, scored 60\u00A0Hz to 12\u00A0kHz.")
+                    Note((if (a.verified) "Measured again with the EQ on. " else a.verifyNote?.let { "" } ?: "Not measured with this EQ. ") + autoLimits(a))
+                    a.verifyNote?.let { Status(Mark.CAUTION, it) }
+                    if (a.verifying) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.inset)) { Status(Mark.WAIT, a.quality?.takeIf { it.first == Mark.WAIT }?.second ?: "Checking the result"); Pill("Stop", enabled = live) { c.stopRun() } }
+                    else if (!a.verified && a.result != null) Pill("Measure the result", enabled = live && !a.micDead && !s.inCall) { host.askMicPermission { c.verifyResult() } }
                     CountShown(c, "W23", !a.usbMic)
                     if (!a.usbMic) Status(Mark.CAUTION, "Measured with the head-unit microphone: not reliable")
-                    // the unconfirmed result is marked where it is used (DESIGN.md 10.30.1, DATA-41, PSY-56)
-                    if (a.calibrationName == null) Status(Mark.CAUTION, com.soundstage.dsp.audio.MicMath.NOT_CALIBRATED)
                     // the target curve and the calibration file come before the save: they change the result here, at once (A11Y-32, J4)
                     RadioGroup("Target curve") { listOf("ref" to "Reference car curve", "flat" to "Flat", "warm" to "Warm").forEachIndexed { i, (k, l) -> RadioRow(l, a.target == k, i == 0) { c.setTarget(k) } } }
                     Calibration(c, s, host)
+                    // left against right needs no calibration: the same microphone hears both sides (10.42)
+                    if (a.rightLateMs != null || a.leftLouderDb != null) Section("Left and right") {
+                        a.rightLateMs?.let { ms -> GroupRow("Arrival", sub = arrivalText(ms)) { if (a.delaySet) Status(Mark.OK, "Delay set") else if (a.lateOwnMs != null && kotlin.math.abs(ms) >= 0.08) Pill("Set delay", enabled = live) { c.setMeasuredDelay() } } }
+                        a.leftLouderDb?.let { GroupRow("Level", value = louderText(it)) } }
                     // after the save the row says where the result went (J4)
                     val saved = a.savedAs
                     if (saved != null) Row(Modifier.heightIn(min = S.h48).semantics(mergeDescendants = true) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) {
@@ -252,6 +260,11 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                 val hPx = constraints.maxHeight.toFloat()
                 val f = a.freqs; val m = a.measured; val r = a.result
                 val off = if (f != null && m != null) f.indices.filter { f[it] in 200.0..2000.0 }.let { mid -> if (mid.isEmpty()) 0.0 else mid.sumOf { m[it] - AutoEq.target(f[it], a.target) } / mid.size } else 0.0
+                val shown = a.trusted ?: f?.indices ?: IntRange.EMPTY
+                val change = remember(f, r, a.effect) { if (f == null || r == null) DoubleArray(0) else a.effect?.let { e -> val sm = com.soundstage.dsp.audio.MicMath.smooth(f, e, 6.0)
+                    // the level of the whole run is no part of the shape: the middle of the change sits on the bands' curve
+                    val mid = f.indices.filter { f[it] in 200.0..3000.0 }; val o = mid.map { sm[it] - Eq.curveDb(r, f[it]) }.sorted()[mid.size / 2]; DoubleArray(f.size) { sm[it] - o } } ?: DoubleArray(f.size) { Eq.curveDb(r, f[it]) } }
+                fun after(i: Int) = (m?.get(i) ?: 0.0) - off + change[i]
                 // named with its content: the errors and the bands, as a table in words (A11Y-18, DATA-32)
                 Box(Modifier.fillMaxSize().well().semantics { contentDescription = resultSummary(a) }) {
                     // the signature moment: the corrected curve comes in once per result, on the ease-out curve (MOT-46)
@@ -266,7 +279,8 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                         // dotted = before (measured), dashed = target, solid = the prediction (DATA-29)
                         drawPath(line { m[it] - off }, p.muted, style = resultStroke(1))
                         drawPath(line { AutoEq.target(f[it], a.target) }, p.text2, style = resultStroke(2))
-                        drawPath(line { m[it] - off + Eq.curveDb(r, f[it]) }, p.text1, alpha = reveal.value, style = Stroke(3.dp.toPx()))
+                        // only where the microphone is trusted; measured with the EQ on, or the prediction (10.42)
+                        drawPath(Path().apply { shown.forEachIndexed { n, i -> if (n == 0) moveTo(x(f[i]), y(after(i))) else lineTo(x(f[i]), y(after(i))) } }, p.text1, alpha = reveal.value, style = Stroke(3.dp.toPx()))
                     }
                 }
                 // direct labels at the right end of the three lines, so no key is needed to read them (DATA-29)
@@ -274,7 +288,7 @@ fun ColumnScope.AutoSheet(c: Controller, s: UiState, host: Host, live: Boolean) 
                     val d = androidx.compose.ui.platform.LocalDensity.current; val fk = fsk()
                     fun yAt(db: Double) = ((0.5 - db / 30).coerceIn(0.0, 1.0) * hPx).toInt()
                     val last = f.lastIndex
-                    val three = listOf("Before" to yAt(m[last] - off), "Target" to yAt(AutoEq.target(f[last], a.target)), "After" to yAt(m[last] - off + Eq.curveDb(r, f[last]))).sortedBy { it.second }
+                    val three = listOf("Before" to yAt(m[last] - off), "Target" to yAt(AutoEq.target(f[last], a.target)), "After" to yAt(after(shown.lastOrNull() ?: last))).sortedBy { it.second }
                     // labels never overlap: each moves down by a line when it is close to the one above
                     val gap = with(d) { (22.dp * fsk()).roundToPx() }
                     var prev = Int.MIN_VALUE / 2
@@ -318,10 +332,12 @@ private fun Calibration(c: Controller, s: UiState, host: Host) {
         else { Txt("Calibration: ${a.calibrationName}", T.capMedium, if (a.usbMic) p.text1 else p.muted, modifier = Modifier.align(Alignment.CenterVertically)); Pill("Remove") { c.removeCalibration() } }
     }
     if (a.calibrationName != null && !a.usbMic) Note("The calibration file is used with the USB microphone only.")
+    // the file corrects one microphone, not the one that is connected now (10.42)
+    else a.calibrationOther?.let { if (a.calibrationName != null) Status(Mark.CAUTION, "Not used: this file belongs to $it.") }
 }
 
 /** Before the Android request for the microphone, at the button that brings it (PLAT-26). */
-const val AUTO_LEAD = "5 positions, about 4\u00A0minutes. You need a USB measurement microphone."
+const val AUTO_LEAD = "5 positions, about 4\u00A0minutes. You need a USB microphone."
 /** The cause and the fix when no microphone can measure (DESIGN.md 10.24). */
 fun micDeadText(a: com.soundstage.dsp.state.AutoTune) = if (a.usbMic) Msg.MIC_USB_MISSING else Msg.MIC_INT_DEAD
 /** The result of the head-unit microphone level check, with its time (TELL-67). */
@@ -337,7 +353,8 @@ const val MIC_ASK = "Set the level opens the Android request for the microphone.
  * says "Measure position 3"); while a position is measured: "Measuring position 3 of 5" (review 2026-12-12: the heading
  * said "Measuring" while the app waited).
  */
-fun measureHeading(done: Int, measuring: Boolean, waiting: Boolean, paused: Boolean = false): String = when {
+fun measureHeading(done: Int, measuring: Boolean, waiting: Boolean, paused: Boolean = false, checking: Boolean = false): String = when {
+    checking -> "Checking the result"
     done >= 5 -> "All 5 measured"
     paused -> "Paused: $done of 5 measured"
     measuring && !waiting -> "Measuring position ${done + 1} of 5"
@@ -350,6 +367,14 @@ fun errorChange(diff: Double): String = when {
     diff < 0 -> "${db(-diff, false)} less error"
     else -> "${db(diff, false)} more error"
 }
+
+/** Where the result corrects and how much (10.42): the range in which the microphone is trusted. */
+fun autoLimits(a: com.soundstage.dsp.state.AutoTune): String { val f = a.freqs; val r = a.trusted
+    return (if (f != null && r != null) "Corrected from ${com.soundstage.dsp.audio.MicMath.rangeText(f[r.first], f[r.last])}, where the microphone is trusted. " else "") + "8 bands at most, boost at most +3\u00A0dB." }
+/** "Left 1.2 ms early": the side that is first at the driver's head (10.42). */
+fun arrivalText(rightLateMs: Double) = if (kotlin.math.abs(rightLateMs) < 0.08) "Together" else "${if (rightLateMs > 0) "Left" else "Right"} ${num(kotlin.math.abs(rightLateMs), 1)}\u00A0ms early"
+/** "Left 2.1 dB louder". */
+fun louderText(leftDb: Double) = if (kotlin.math.abs(leftDb) < 0.5) "Equal" else "${if (leftDb > 0) "Left" else "Right"} ${db(kotlin.math.abs(leftDb), false)} louder"
 
 /** The right gutter of the result plot, for the direct labels at the line ends (DATA-29). */
 private val RESULT_END = 72.dp
@@ -820,7 +845,7 @@ private fun RoadNow(c: Controller, s: UiState) {
 
 /**
  * Check microphone (DESIGN.md 10.30.1), a page inside the Auto-tune sheet: the verdict first after a run, one section of
- * facts, one section of 4 tests; "Run check" in the bar ("Check again" after a run). About 25 s, with the car quiet.
+ * facts, one section of 7 tests; "Run check" in the bar ("Check again" after a run). About 25 s, with the car quiet.
  */
 @Composable
 fun ColumnScope.MicCheckPage(c: Controller, s: UiState, @Suppress("UNUSED_PARAMETER") host: Host, live: Boolean) {
@@ -839,9 +864,9 @@ fun ColumnScope.MicCheckPage(c: Controller, s: UiState, @Suppress("UNUSED_PARAME
         val facts = r?.let { com.soundstage.dsp.audio.MicMath.factRows(it.product, it.rates, it.channels, it.unprocessed) }
             ?: m.facts?.let { com.soundstage.dsp.audio.MicMath.factRows(it.product, it.rates, it.channels, it.unprocessed) }
         Section { (facts ?: listOf("Microphone", "Sample rates", "Channels", "Input path").map { com.soundstage.dsp.audio.MicMath.Row(it, "Not read", Mark.NONE) }).forEach { MicRow(it) } }
-        val tests = r?.let { com.soundstage.dsp.audio.MicMath.testRows(it.noiseDbfs, it.gapDb, it.peakDbfs, it.spreadDb, s.auto.calibrationName) }
-            ?: listOf("Noise floor", "Clipping", "Repeatability").map { com.soundstage.dsp.audio.MicMath.Row(it, "Not checked", Mark.NONE) } +
-                (s.auto.calibrationName?.let { com.soundstage.dsp.audio.MicMath.Row("Calibration", it, Mark.OK) } ?: com.soundstage.dsp.audio.MicMath.Row("Calibration", "None", Mark.CAUTION, com.soundstage.dsp.audio.MicMath.NOT_CALIBRATED))
+        val tests = r?.tests(s.auto.calUsed)
+            ?: com.soundstage.dsp.audio.MicMath.TESTS.map { com.soundstage.dsp.audio.MicMath.Row(it, "Not checked", Mark.NONE) } +
+                (s.auto.calUsed?.let { com.soundstage.dsp.audio.MicMath.Row("Calibration", it, Mark.OK) } ?: com.soundstage.dsp.audio.MicMath.Row("Calibration", "None", Mark.CAUTION, com.soundstage.dsp.audio.MicMath.NOT_CALIBRATED))
         Section("Tests") { tests.forEach { row -> MicRow(row) { if (row.label == "Calibration" && row.mark != Mark.OK) Pill("Make calibration file", enabled = live) { c.openAutoPage("calibration") } } } }
     }
 }
@@ -869,13 +894,14 @@ fun ColumnScope.CalMakerPage(c: Controller, s: UiState, host: Host, live: Boolea
     val p = LocalPal.current; val m = s.calMaker
     SheetBar(c, s, "Make calibration file", { if (live) c.closeAutoPage() }, when {
         m.measuring -> ({ Pill("Stop", alt = "Measure your microphone", enabled = live) { c.stopRun() } })
+        m.step == 0 && m.phone -> ({ Pill("Play test sound", primary = !m.played, enabled = live) { c.playForPhone() } })
         m.step == 0 -> ({ Pill("Measure reference", primary = true, enabled = live) { host.askMicPermission { c.measureCal(true) } } })
         m.step == 1 -> ({ Pill("Measure your microphone", primary = true, enabled = live && m.ref != null) { host.askMicPermission { c.measureCal(false) } } })
         m.result != null && m.savedName == null -> ({ Pill("Save calibration", primary = true, enabled = live) { c.saveCalibration() } })
         else -> null
     }, closeLabel = "Back")
     Row(Modifier.fillMaxWidth().clip(Capsule).background(p.control).padding(horizontal = S.tight, vertical = S.segInset), horizontalArrangement = Arrangement.spacedBy(S.tight)) {
-        listOf("Reference microphone", "Your microphone", "Result").forEachIndexed { i, l ->
+        listOf("Reference", "Your microphone", "Result").forEachIndexed { i, l ->
             val cur = m.step == i; val done = m.step > i
             val open = !m.measuring && (i == 0 || (i == 1 && m.ref != null) || (i == 2 && m.result != null))
             Row(Modifier.weight(1f).heightIn(min = S.hSeg).focusRing(S.hSeg / 2).clip(Capsule).background(if (cur) p.selFill else androidx.compose.ui.graphics.Color.Transparent)
@@ -890,15 +916,19 @@ fun ColumnScope.CalMakerPage(c: Controller, s: UiState, host: Host, live: Boolea
     Spacer(Modifier.height(S.inset))
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(LocalMemory.current.calMakerScroll).padding(bottom = S.group), verticalArrangement = Arrangement.spacedBy(S.section)) {
         m.error?.let { Status(Mark.CAUTION, it) }
-        if (m.measuring) Status(Mark.WAIT, if (m.run == 0) "Measuring the noise" else "Measuring: run ${m.run} of 3")
+        if (m.measuring) Status(Mark.WAIT, if (m.phone && m.step == 0) (if (m.played) "Reading the recording" else "Playing the test sound") else if (m.run == 0) "Measuring the noise" else "Playing the test sound")
         val input = if (s.auto.usbMic) (if (s.auto.usbPresent) (s.micCheck.facts?.product ?: "USB microphone") else "None connected") else "Head-unit microphone"
         when (m.step) {
             0 -> {
-                Note("Connect the calibrated microphone and load its calibration file.")
+                Seg(listOf("Calibrated microphone", "Phone recording"), if (m.phone) 1 else 0, { c.setCalKind(it == 1) }, Modifier.fillMaxWidth(), fill = true, name = "Kind of reference")
+                // a phone at the same place is a second opinion for a microphone with no calibration file (10.42)
+                if (m.phone) { Note(PHONE_LEAD)
+                    Section(footer = { FooterText(PHONE_FORMATS) }) { GroupRow("Phone recording", value = m.refInput?.takeIf { m.ref != null } ?: "Not opened") { Pill("Open recording", enabled = live && !m.measuring) { host.pickReferenceRecording() } } } }
+                else { Note("Connect the calibrated microphone and load its calibration file.")
                 Section {
                     GroupRow("Input", value = input)
                     GroupRow("Reference file", value = m.refFile ?: "None") { Pill("Load reference file", enabled = live) { host.pickReferenceFile() } }
-                }
+                } }
             }
             1 -> {
                 Note("Put your microphone at the same place. Connect it.")
@@ -908,7 +938,7 @@ fun ColumnScope.CalMakerPage(c: Controller, s: UiState, host: Host, live: Boolea
                 val f = m.freqs; val r = m.result
                 m.caution?.let { Status(Mark.CAUTION, it) }
                 if (f != null && r != null) CalCurve(f, r, m.lo, m.hi, "${m.mineInput ?: "Your microphone"} from ${m.refInput ?: "reference"}")
-                if (f != null) com.soundstage.dsp.audio.MicMath.rangeNote(f, if (m.lo >= 0) m.lo..m.hi else null)?.let { FooterText(it) }
+                if (f != null) (if (m.phone) phoneNote(f, m.lo, m.hi) else com.soundstage.dsp.audio.MicMath.rangeNote(f, if (m.lo >= 0) m.lo..m.hi else null))?.let { FooterText(it) }
                 m.savedName?.let { n -> Row(Modifier.semantics(mergeDescendants = true) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(S.related)) { Icon(Ic.check, p.text1, 20.dp); Txt("Saved as “$n”", T.bodyMedium) } }
                 Pill("Share file", enabled = live && r != null) { c.calFileText()?.let { host.shareCalibration(c.calFileName(), it) } }
@@ -944,6 +974,12 @@ private fun CalCurve(freqs: DoubleArray, curve: DoubleArray, lo: Int, hi: Int, n
         }
     }
 }
+
+/** The phone as a second microphone (10.42). */
+const val PHONE_LEAD = "Put the phone at the driver’s head. Start a recording on the phone. Then play the test sound, and open the recording here."
+const val PHONE_FORMATS = "M4A or WAV. In Voice Memos, set the audio quality to Compressed."
+fun phoneNote(f: DoubleArray, lo: Int, hi: Int) = (if (lo >= 0) "Trusted from ${com.soundstage.dsp.audio.MicMath.rangeText(f[lo], f[hi])}, where the two microphones agree within 3\u00A0dB. " else "The two microphones agree at no frequency. ") +
+    "The phone has no calibration file, so the app corrects half of the difference."
 
 /** Road noise with the location allowed only while the app is open (DESIGN.md 10.33). */
 const val BG_LOCATION_NOTE = "Road noise stops when the app closes: the location is allowed only while the app is open."

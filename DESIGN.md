@@ -2065,6 +2065,8 @@ recipe for the sidebar set).
 
 ### 10.30 Microphone check and calibration from a reference microphone (2026-12-16)
 
+The tests, the verdict and the test sound are replaced by 10.42 (sweeps, level steps, the trusted range).
+
 Owner: "Is there a way to find out the capabilities of the mic first or 'tune' it before using it as a tool for tuning the
 eq?" (the owner's microphone: NEEWER LM1, a USB-A voice lapel microphone with no published response and no calibration
 file); then "Add both features".
@@ -2410,6 +2412,75 @@ concert, seated in the middle, center." Then: "implement them".
 - No crowd sound is added: it would be a recording that the app adds, not the owner's music.
 - App 0.3.14.
 
+### 10.42 Auto-tune with sweeps, a microphone test and a measured result (2026-12-22)
+
+Owner: "do room fix. do all stages. I want the app to be able to figure out what is can about the mic and 'calibrate' is as
+best as it can given the mic. Find ways to do precise, accurate, reliable, repeatable, efficient tests of/for the mic to
+have alot better result in auto tuning". This section replaces the test table, the verdict and the pink-noise runs of 10.30.
+
+The one task: a result that the owner can trust with the microphone that is there. Worst-case data: a voice microphone with
+no calibration file, a gain control in it or in Android, a knock during a position, a head unit clock that differs from the
+microphone's. At a glance: the range in which the microphone is trusted, and the error after, measured.
+
+- **Clean output (the "Room fix").** While a test sound plays, the app's own effects on the output are off: the room
+  effect, the compressor and the limiter. They come back after the run. Before this, Auto-tune set only the equalizer,
+  loudness and tone flat, so a room effect that was on went into the measurement.
+- **Sweeps, not pink noise.** One sweep: 20 Hz to 20 kHz in 2.7 s, then 0.75 s of silence, at −15 dBFS peak. The division
+  by the sweep gives the impulse response (A. Farina, AES 122: better signal to noise, and the distortion apart from the
+  response). Pink noise stays only for the Level step, where a steady sound is needed. Before the first sweep the app plays
+  1.5 s of very quiet noise, because the head unit un-mutes the app about 0.9 s after a sound starts.
+- **A position** is left, right, left, right (17 s; the first one also 10 and 20 dB lower, 24 s). The app checks each one by
+  itself: the repeats differ by more than ±1 dB → measured again, up to 2 times, and the closest pair counts; still not
+  steady → it counts less; clipped → again 6 dB lower; samples lost or no sweep → again once. The clock difference of the
+  microphone is measured and taken out. The line under the count says it: "Position 2 is steady to ±0.4 dB".
+- **Bass and treble of both sides.** Below 120 Hz the two sides are added with their phase (they can cancel at the head);
+  above 250 Hz their powers are added.
+- **Check microphone**, about 25 s: 3 s of silence, then 3 sweeps at the measuring level, 1 at −10 dB and 1 at −20 dB.
+
+  | Row | What it shows | OK | Caution | Danger |
+  |---|---|---|---|---|
+  | Noise floor | "−71 dBFS, 41 dB under the test sound" | ≥ 30 dB | 20–30 dB | < 20 dB |
+  | Clipping | "None" | under −1 dBFS | from −1 dBFS | — |
+  | Repeatability | "±0.4 dB" (1/3 octave, 100 Hz–8 kHz) | ≤ 1 dB | 1–2 dB | > 2 dB |
+  | Level steps | "20 dB down reads 19.8 dB" | ≤ 1 dB off | 1–2.5 dB, or hidden by the noise | > 2.5 dB: "The microphone or Android changes the level. Turn off its noise reduction or gain control." |
+  | Frequency limits | "38 Hz to 16 kHz" | found | — | none |
+  | Distortion | "0.6 %" (300 Hz–3 kHz) | ≤ 3 % | > 3 % | — |
+  | Calibration | the file, or "None" | loaded | none: "Bass and treble are not trusted without it." | — |
+
+  When the level steps are more than 1 dB off, the check tries the other Android input path (Unprocessed or Voice
+  recognition) and keeps the better one for this microphone. "Voice recognition" by itself is no caution any more: the
+  level steps show whether the path changes the sound. The limits and the distortion are of the car and the microphone
+  together: the app cannot separate them.
+- **Trust.** Each 1/24-octave column has an uncertainty in dB: the calibration (its own table, or a guess for a small
+  microphone with no file), the repeats, the noise and the level steps. The range around 1 kHz with 3 dB or less is
+  "trusted". With no file this is about 200 Hz to 5 kHz (guessed). The verdict says it: "Trusted from 200 Hz to 5 kHz". The
+  correction gets smaller as the uncertainty grows and is 0 from 4 dB; where the positions differ, it is smaller too.
+- **What software cannot do:** a test with only one unknown microphone cannot show its bass and treble response, because
+  the car's own response is unknown too. That needs a second microphone. So the calibration page has two references:
+  - *Calibrated microphone* (as 10.30.2, now with sweeps).
+  - *Phone recording*: the phone records the test sound at the driver's head, and the app opens the file (M4A or WAV). The
+    level steps in the recording show a gain control in the phone; then it is refused. A phone has no file either, so this
+    is a second opinion: half of the difference is corrected, and the uncertainty is the larger of 1.5 dB and about 0.8 of
+    the difference (guessed). Where the two agree within about 3 dB, the range is trusted.
+- **A calibration belongs to one microphone** (Android's product name). With another USB microphone it is not used: "Not
+  used: this file belongs to LM1." A file from an earlier version stays in use with each microphone. A file that the app
+  makes has a third column, the uncertainty.
+- **Fit.** All bands are fitted together (frequency, gain, width), one more at a time while the result gets better, 8 at
+  most, boost at most +3 dB. A dip narrower than half an octave is an interference and is not boosted. With the 1 dB steps
+  of the head-unit service the fit uses whole decibels.
+- **Checked result.** After position 5 the new EQ goes on and the place is measured again ("Checking the result"). "Error
+  after" is then a measured value. When the change is not what the bands promise (over 0.7 dB), the place is measured
+  without the EQ again: this shows whether the microphone moved. When it did not, the bands are solved again and measured,
+  and the better ones stay. A target or calibration that changes on Review gives other bands: "Predicted after", "Not
+  measured with this EQ." and the button "Measure the result".
+- **Left and right** (Review): the arrival difference at position 1 ("Left 1.2 ms early") with "Set delay" (the driver seat
+  and the distances, with Undo), and the level difference 300 Hz–3 kHz as text. Both need no calibration: the same
+  microphone hears both sides.
+- **After an update:** the result, the calibration, the presets and all settings stay. Positions of an unfinished pink-noise
+  run, an old check and half-made calibrations start again, because they cannot be compared with sweeps.
+- The thresholds and the guessed microphone table are first values; nothing here is tested on the head unit yet.
+- App 0.4.0.
+
 ## 11. Design record
 
 
@@ -2617,3 +2688,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-21 | B keeps its preset: the preset on B cannot be loaded to A, a load never empties B, and the start preset goes to A (10.40). App 0.3.12 | STATE-24 | Owner: "the default should be loaded to A. Anything loaded to B should stay in B so i don't have to keep loading presets to B all the time" |
 | 2026-12-21 | "17 Dec" is replaced by the owner's own "Auto-tune 17 Dec" (same id as on the head unit, so it is kept, not copied); the one-time start switch never risks unsaved changes or the preset on B; an update keeps all presets and settings, with a test (10.40). App 0.3.13 | STATE-24, STATE-07 | Owner: "Rename 17 dec as Auto-tune 17 dec. Attached is the actual eq curve. Make sure doing any updates preserves all settings and presets" |
 | 2026-12-22 | Room effect in Sound, Media effects: Off, Studio, Home theatre, Club, Concert hall, Stadium, with Amount and Size under Advanced; the Android insert reverb on the output mix, the music lowered so the echo does not clip; Android apps and CarPlay only (10.41). App 0.3.14 | COMP-66, COMP-67, STATE-28, TELL-67 | Owner: "i want the music to sound like it's from a live big, open stadium or a quiet studio or a home theatre" … "implement them" |
+| 2026-12-22 | Auto-tune measures with sweeps, left and right apart, with the app's own effects off; the microphone check gets level steps, frequency limits and distortion, and its verdict is the trusted range; only that range is corrected; the result is measured with the EQ on; a phone recording can be the reference; the measured delay can be set (10.42). App 0.4.0 | DATA-41, PSY-44, PSY-56, TELL-67, STATE-07, STATE-39 | Owner: "do room fix. do all stages" … "to have alot better result in auto tuning" |

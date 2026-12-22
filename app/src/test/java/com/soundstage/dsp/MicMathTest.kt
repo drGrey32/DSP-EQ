@@ -83,12 +83,14 @@ class MicMathTest {
         assertEquals("48\u00A0kHz", MicMath.ratesText(listOf(48_000))); assertEquals("44.1, 48\u00A0kHz", MicMath.ratesText(listOf(48_000, 44_100)))
         assertEquals("Any", MicMath.ratesText(emptyList())); assertEquals("Mono", MicMath.channelsText(listOf(1))); assertEquals("Stereo", MicMath.channelsText(listOf(1, 2)))
         val vr = MicMath.factRows("LM1", listOf(48_000), listOf(1), unprocessed = false).last()
-        assertEquals(Mark.CAUTION, vr.mark); assertEquals(MicMath.FILTERED, vr.note)
+        assertEquals("the level steps say whether a path changes the sound (10.42)", Mark.OK, vr.mark); assertEquals("Voice recognition", vr.value)
     }
 
     /** The thresholds of the 10.30.1 table. */
     @Test fun `the verdict thresholds`() {
-        fun tests(gap: Double = 40.0, peak: Double = -10.0, spread: Double = 0.4, cal: String? = "UMIK-1.txt") = MicMath.testRows(-70.0, gap, peak, spread, cal)
+        fun tests(gap: Double = 40.0, peak: Double = -10.0, spread: Double = 0.4, cal: String? = "UMIK-1.txt", step: Double? = 0.4, lo: Double = 38.0, thd: Double = 0.6) =
+            MicMath.testRows(-70.0, gap, peak, spread, step?.let { 20 - it }, step, lo, 16_000.0, thd, cal)
+        fun verdict(rows: List<MicMath.Row>) = MicMath.verdict(rows, 197.0, 5040.0)
         fun mark(label: String, rows: List<MicMath.Row>) = rows.first { it.label == label }.mark
         assertEquals(Mark.OK, mark("Noise floor", tests(gap = 30.0))); assertEquals(Mark.CAUTION, mark("Noise floor", tests(gap = 29.9)))
         assertEquals(Mark.CAUTION, mark("Noise floor", tests(gap = 20.0))); assertEquals(Mark.DANGER, mark("Noise floor", tests(gap = 19.9)))
@@ -98,13 +100,17 @@ class MicMathTest {
         assertEquals(Mark.CAUTION, mark("Calibration", tests(cal = null)))
         val facts = MicMath.factRows("LM1", listOf(48_000), listOf(1), true)
         assertEquals("−70\u00A0dBFS, 40\u00A0dB under the test sound", tests().first().value)
-        assertEquals(Mark.OK to MicMath.READY, MicMath.verdict(facts + tests()))
-        assertEquals(Mark.OK to MicMath.GOOD_FOR_TIMING, MicMath.verdict(facts + tests(cal = null)))
-        assertEquals(Mark.CAUTION to MicMath.NOISY, MicMath.verdict(facts + tests(gap = 25.0, cal = null)))
-        assertEquals(Mark.DANGER to MicMath.TOO_NOISY, MicMath.verdict(facts + tests(gap = 10.0, peak = 0.0)))
-        assertEquals("the first problem in row order", Mark.CAUTION to MicMath.CLIPS, MicMath.verdict(facts + tests(peak = 0.0, spread = 3.0)))
-        assertEquals(Mark.DANGER to MicMath.NOT_STEADY, MicMath.verdict(facts + tests(spread = 3.0)))
-        assertEquals("the input path first", Mark.CAUTION to MicMath.FILTERED, MicMath.verdict(MicMath.factRows("LM1", emptyList(), emptyList(), false) + tests(gap = 10.0)))
+        assertEquals(Mark.OK to "Trusted from 200\u00A0Hz to 5\u00A0kHz", verdict(facts + tests()))
+        assertEquals("no calibration is in the range, not a problem of its own", Mark.OK, verdict(facts + tests(cal = null)).first)
+        assertEquals(Mark.CAUTION to MicMath.NOT_TRUSTED, MicMath.verdict(facts + tests(), 0.0, 0.0))
+        assertEquals("20\u00A0dB down reads 19.6\u00A0dB", tests().first { it.label == "Level steps" }.value); assertEquals("38\u00A0Hz to 16\u00A0kHz", tests().first { it.label == "Frequency limits" }.value)
+        assertEquals(Mark.CAUTION, mark("Level steps", tests(step = 1.1))); assertEquals(Mark.DANGER to MicMath.CHANGES_LEVEL, verdict(facts + tests(step = 9.0))); assertEquals(Mark.CAUTION, mark("Level steps", tests(step = null)))
+        assertEquals(Mark.DANGER, mark("Frequency limits", tests(lo = 0.0))); assertEquals(Mark.CAUTION to MicMath.DISTORTS, verdict(facts + tests(thd = 3.4)))
+        assertEquals(Mark.CAUTION to MicMath.NOISY, verdict(facts + tests(gap = 25.0, cal = null)))
+        assertEquals(Mark.DANGER to MicMath.TOO_NOISY, verdict(facts + tests(gap = 10.0, peak = 0.0)))
+        assertEquals("the first problem in row order", Mark.CAUTION to MicMath.CLIPS, verdict(facts + tests(peak = 0.0, spread = 3.0)))
+        assertEquals(Mark.DANGER to MicMath.NOT_STEADY, verdict(facts + tests(spread = 3.0)))
+        assertEquals("the input path is no problem", Mark.DANGER to MicMath.TOO_NOISY, verdict(MicMath.factRows("LM1", emptyList(), emptyList(), false) + tests(gap = 10.0)))
         assertEquals(1.0, 10.0.pow(0.0), 0.0)
     }
 }

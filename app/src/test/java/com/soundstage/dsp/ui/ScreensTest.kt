@@ -222,8 +222,8 @@ open class ScreensTest {
     @Test fun spectrumMenu() = shot("eq-spectrum-menu", base(true), open = "Spectrum:")
     @Test fun typeMenu() = shot("eq-type-menu", base(true), open = "Filter type of band")
     // DESIGN.md 10.30: the microphone check and the calibration maker, pages inside the Auto-tune sheet
-    private fun micCheck(product: String = "LM1", unprocessed: Boolean = true, gap: Double = 41.0, peak: Double = -9.0, spread: Double = 0.4, cal: String? = null) =
-        com.soundstage.dsp.state.MicCheckResult(product, listOf(48_000), listOf(1), unprocessed, -71.0, gap, peak, spread, cal, 1_797_464_038_000L)
+    private fun micCheck(product: String = "LM1", unprocessed: Boolean = true, gap: Double = 41.0, peak: Double = -9.0, spread: Double = 0.4, cal: String? = null, step: Double = 0.2) =
+        com.soundstage.dsp.state.MicCheckResult(product, listOf(48_000), listOf(1), unprocessed, -71.0, gap, peak, spread, cal, 1_797_464_038_000L, 20 - step, step, 38.0, 16_000.0, 0.6, if (cal == null) 197.0 else 24.0, if (cal == null) 5040.0 else 17_000.0)
     private fun page(p: String, m: com.soundstage.dsp.state.MicCheckResult? = null, cal: String? = null, maker: com.soundstage.dsp.state.CalMaker = com.soundstage.dsp.state.CalMaker()) =
         base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, autoPage = p, auto = com.soundstage.dsp.state.AutoTune(usbPresent = true, calibrationName = cal),
             micCheck = com.soundstage.dsp.state.MicCheckState(facts = com.soundstage.dsp.state.MicFacts("LM1", listOf(48_000), listOf(1), true), result = m), calMaker = maker)
@@ -241,6 +241,22 @@ open class ScreensTest {
         val d = com.soundstage.dsp.audio.MicMath.difference(f, mine, DoubleArray(f.size) { if (f[it] < 45) -50.0 else -100.0 }, DoubleArray(f.size) { -40.0 }, DoubleArray(f.size) { -100.0 }, null)
         shot("cal-result", page("calibration", maker = com.soundstage.dsp.state.CalMaker(step = 2, freqs = f, ref = DoubleArray(f.size) { -40.0 }, refInput = "UMIK-1", refFile = "UMIK-1 7023456.txt",
             mine = mine, mineInput = "LM1", result = d.curve, lo = d.range!!.first, hi = d.range!!.last))) }
+    // DESIGN.md 10.42: level steps, a phone as the reference, the steadiness of a position, the check of the result, the measured result
+    @Test fun micGain() = shot("mic-check-gain", page("check", micCheck(step = 9.0)))
+    @Test fun calPhone() = shot("cal-phone", page("calibration", maker = com.soundstage.dsp.state.CalMaker(phone = true, played = true)))
+    private fun sweeps(done: Int, checking: Boolean, q: Pair<com.soundstage.dsp.state.Mark, String>?) = base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO,
+        auto = com.soundstage.dsp.state.AutoTune(step = 2, usbPresent = true, levelOk = true, measuring = true, waitingNext = done < 5 && q?.first != com.soundstage.dsp.state.Mark.WAIT, positionsDone = done, verifying = checking, quality = q))
+    @Test fun autoSteady() = shot("auto-steady", sweeps(2, false, com.soundstage.dsp.state.Mark.OK to "Position 2 is steady to ±0.4\u00A0dB"))
+    @Test fun autoUnsteady() = shot("auto-unsteady", sweeps(2, false, com.soundstage.dsp.state.Mark.WAIT to "Not steady: measuring position 3 again"))
+    @Test fun autoChecking() = shot("auto-checking", sweeps(5, true, null))
+    @Test fun autoMeasured() = shot("auto-measured", review(true))
+    @Test fun autoPredicted() = shot("auto-predicted", review(false))
+    private fun review(measured: Boolean): UiState { val f = com.soundstage.dsp.audio.Rta.freqs(); val low = DoubleArray(f.size) { 0.3 }
+        val car = listOf(com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.BELL, 300.0, 6.0, 1.5), com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.BELL, 3500.0, -5.0, 1.5))
+        val m = DoubleArray(f.size) { -50 + com.soundstage.dsp.dsp.Eq.curveDb(car, f[it]) }; val sg = com.soundstage.dsp.audio.Trust.total(f, low, null)
+        val (b, before, after) = com.soundstage.dsp.audio.AutoEq.solve(f, m, "ref", sigma = sg)
+        return base(true).copy(sheet = com.soundstage.dsp.state.Sheet.AUTO, auto = com.soundstage.dsp.state.AutoTune(step = 3, usbPresent = true, freqs = f, raw = m, measured = m, sigma0 = low, sigma = sg, result = b, errBefore = before, errAfter = after,
+            effect = if (measured) DoubleArray(f.size) { com.soundstage.dsp.dsp.Eq.curveDb(b, f[it]) + 0.3 * Math.sin(it / 5.0) } else null, rightLateMs = 1.2, lateOwnMs = 1.2, leftLouderDb = 2.1, measuredAt = 1_797_464_038_000L)) }
     @Test fun importMenu() = shot("presets-import-menu", base(true).copy(screen = Screen.PRESETS), openText = "Import")
 
 }

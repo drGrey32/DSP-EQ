@@ -12,7 +12,7 @@ The owner asked for the first debug APK on 2026-12-06. APKs are not committed (`
 | Head-unit service (layers A, B) | `ipc/SyuClient.kt`, `src/main/aidl/com/syu/ipc/` | Binds `com.syu.ms`, registers every update code with `register(…, 1)` and again after each reconnect, one command thread per module, back-off reconnect, releases the app mute on exit |
 | Direct chip access (layer C) | `chip/ChipAccess.kt`, `src/main/cpp/i2c.c` | Probe of `/dev/i2c-4` (0x0001 = 0x1C), exact biquads to the EQ slots (Q5.27), spectrum read at 0xA000; one bus thread |
 | DSP maths | `dsp/Eq.kt` | RBJ filters, user bands → chip bells (1 dB steps, shelves as two bells), chip error, Q and gain raw values |
-| Audio | `audio/Fft.kt`, `audio/Spectrum.kt`, `audio/Measure.kt` | 16384-point FFT, media capture / visualizer / microphone / chip spectrum, pink noise and sine, RTA, THD, auto-tune solver, calibration files |
+| Audio | `audio/Fft.kt`, `audio/Spectrum.kt`, `audio/Measure.kt`, `audio/Sweep.kt`, `audio/Recording.kt` | 16384-point FFT, media capture / visualizer / microphone / chip spectrum, pink noise and sine, RTA, THD, auto-tune solver, calibration files |
 | Data | `data/Presets.kt` | Presets in an atomic JSON file, import checks (format, chip, band count), settings |
 | Logic | `state/Controller.kt`, `state/Model.kt` | Start states (J1, J9), EQ push with echo confirmation, A/B/Bypass, presets, speakers, HK amp, processing, volume check, auto-tune, system check |
 | Service | `service/DspService.kt` | Foreground service: keeps the binding and the chip re-writes alive; owns the media capture; starts after boot |

@@ -101,6 +101,8 @@ interface Host {
     fun openSoundSettings() {}
     /** The reference microphone's calibration file for the calibration maker (DESIGN.md 10.30.2). */
     fun pickReferenceFile() {}
+    /** A recording of the test sound that a phone made (DESIGN.md 10.42). */
+    fun pickReferenceRecording() {}
     /** Shares a calibration file ("Hz dB" text) the calibration maker made (DESIGN.md 10.30.2). */
     fun shareCalibration(name: String, text: String) = shareText(name, text)
     /** Shares the chip register file (DESIGN.md 10.31). */

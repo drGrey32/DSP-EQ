@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.soundstage.dsp.SimCar
 import com.soundstage.dsp.audio.MicMath
 import com.soundstage.dsp.audio.Rta
 import com.soundstage.dsp.data.PresetStore
@@ -78,32 +79,62 @@ class MicFeatureTest {
 
     @Test fun `run the check, see the verdict, and keep it over a restart`() {
         start()
-        // a voice microphone: quiet room at −95, the test sound at −50 dB per column, steady, no clipping; no calibration
-        c.micRecorderForTest = { _, sound -> DoubleArray(f.size) { if (sound) -50.0 else -95.0 } to (if (sound) -12.0 else -60.0) }
+        // a straight voice microphone in a quiet car; no calibration
+        c.micRecorderForTest = { _, _ -> DoubleArray(f.size) { -100.0 } to -60.0 }
+        c.sweepForTest = { slots, level, _ -> SimCar(noiseDbfs = -78.0).record(slots, level) }
         c.openAutoPage("check"); rule.waitForIdle()
         tap("Run check"); waitFor("the run ends") { !s.micCheck.running && s.micCheck.result != null }
         val r = s.micCheck.result!!
-        // Robolectric's input has no unprocessed path: the input path is the first problem; without it the verdict is "Good
-        // for timing" (no calibration)
-        assertEquals(MicMath.FILTERED, r.verdict.second)
-        assertEquals(MicMath.GOOD_FOR_TIMING, r.copy(unprocessed = true).verdict.second)
-        assertTrue(shows(MicMath.FILTERED) && shows("Check again") && shows("45\u00A0dB under the test sound") && shows("±0.0\u00A0dB"))
-        assertEquals(r, Controller(ApplicationProvider.getApplicationContext()).state.value.micCheck.result)
-        tap("Back"); assertTrue("the verdict on the step-1 row", shows(MicMath.FILTERED))
-        // clipping and a noisy car: the first problem
-        c.micRecorderForTest = { _, sound -> DoubleArray(f.size) { if (sound) -50.0 else -75.0 } to (if (sound) 0.0 else -60.0) }
+        assertTrue(r.verdict.second, r.verdict.second.startsWith("Trusted from ") && r.verdict.second.endsWith("kHz")); assertTrue(r.trustLo in 150.0..250.0 && r.trustHi in 4000.0..6000.0)
+        assertTrue(shows(r.verdict.second) && shows("Check again") && shows("Level steps") && shows("20\u00A0dB down reads 20.0\u00A0dB") && shows("Distortion"))
+        assertTrue("kept: ", Controller(ApplicationProvider.getApplicationContext()).state.value.micCheck.result == r)
+        tap("Back"); assertTrue("the verdict on the step-1 row", shows(r.verdict.second))
+        // a gain control in one input path: the check finds it, tries the other path, and keeps the better one for this microphone
+        val first = com.soundstage.dsp.audio.Mic.unprocessed
+        c.sweepForTest = { slots, level, _ -> SimCar(noiseDbfs = -78.0, agc = if (com.soundstage.dsp.audio.Mic.unprocessed == first) 0.4 else 0.0).record(slots, level) }
         c.runMicCheck(); waitFor("the second run ends") { !s.micCheck.running && s.micCheck.result!!.at > r.at }
-        assertEquals(MicMath.NOISY, s.micCheck.result!!.copy(unprocessed = true).verdict.second)
+        assertEquals("the other path", !first, s.micCheck.result!!.unprocessed); assertTrue(s.micCheck.result!!.verdict.second.startsWith("Trusted"))
+        // both paths change the level: said, with what to do
+        val at = s.micCheck.result!!.at
+        c.sweepForTest = { slots, level, _ -> SimCar(noiseDbfs = -78.0, agc = 0.4).record(slots, level) }
+        c.runMicCheck(); waitFor("the third run ends") { !s.micCheck.running && s.micCheck.result!!.at > at }
+        assertEquals(MicMath.CHANGES_LEVEL, s.micCheck.result!!.verdict.second)
+    }
+
+    @Test fun `no test sound in the recording is said, not scored`() {
+        start(); c.micRecorderForTest = { _, _ -> DoubleArray(f.size) { -100.0 } to -60.0 }; c.sweepForTest = { slots, level, _ -> SimCar(gainDb = -200.0).record(slots, level) }
+        c.openAutoPage("check"); c.runMicCheck(); waitFor("the run ends") { !s.micCheck.running && s.micCheck.error != null }
+        assertNull(s.micCheck.result); assertTrue(shows("does not hear the test sound"))
+    }
+
+    @Test fun `a phone recording is a second opinion for the microphone`() {
+        start(); c.usbNameForTest = "LM1"; c.refreshMics(); c.openAutoPage("calibration"); rule.waitForIdle(); tap("Phone recording")
+        assertTrue(s.calMaker.phone && shows("Play test sound") && shows("Open recording") && shows("Compressed"))
+        c.micRecorderForTest = { _, _ -> DoubleArray(f.size) { -100.0 } to -60.0 }
+        val car = listOf(com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.BELL, 100.0, 8.0, 1.0)); val lift = listOf(com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.BELL, 7000.0, 5.0, 1.0))
+        // a phone with gain control is refused
+        c.openPhoneRecording("Bad.m4a") { SimCar(car, car, agc = 0.4).record(com.soundstage.dsp.audio.Sweep.CHECK, com.soundstage.dsp.audio.Sweep.LEVEL_DBFS) }
+        waitFor("refused") { !s.calMaker.measuring && s.calMaker.error != null }; assertEquals(com.soundstage.dsp.state.Msg.RECORDING_GAIN, s.calMaker.error); assertEquals(0, s.calMaker.step)
+        c.openPhoneRecording("Recording 14.m4a") { SimCar(car, car, noiseDbfs = -78.0, gainDb = -20.0).record(com.soundstage.dsp.audio.Sweep.CHECK, com.soundstage.dsp.audio.Sweep.LEVEL_DBFS) }
+        waitFor("read") { !s.calMaker.measuring && s.calMaker.step == 1 }; assertNull(s.calMaker.error)
+        c.sweepForTest = { slots, level, _ -> SimCar(car, car, mic = lift, noiseDbfs = -78.0).record(slots, level) }
+        c.measureCal(false); waitFor("result") { !s.calMaker.measuring && s.calMaker.step == 2 }
+        val m = s.calMaker; assertEquals("half of the 5 dB", 2.5, m.result!![f.indices.minBy { Math.abs(f[it] - 7000) }], 0.4)
+        assertTrue("the uncertainty goes with the file: ${f[m.lo]} to ${f[m.hi]}", f[m.lo] < 60 && f[m.hi] in 3500.0..8000.0); rule.waitForIdle(); assertTrue(shows("corrects half of the difference"))
+        c.saveCalibration(); rule.waitForIdle(); assertEquals(s.auto.calibrationName, s.auto.calUsed)
+        // the file belongs to the microphone it was made for
+        c.usbNameForTest = "Other microphone"; c.refreshMics(); rule.waitForIdle(); assertNull(s.auto.calUsed); assertTrue(s.auto.calibrationOther != null)
+        c.closeAutoPage(); rule.waitForIdle(); assertTrue(shows("Not used: this file belongs to"))
     }
 
     @Test fun `make a calibration file, save it as the calibration in use, Undo brings the earlier one back`() {
         start()
-        c.micRecorderForTest = { _, sound -> DoubleArray(f.size) { if (sound) -40.0 else -100.0 } to -20.0 }
+        c.micRecorderForTest = { _, _ -> DoubleArray(f.size) { -100.0 } to -20.0 }; c.sweepForTest = { slots, level, _ -> SimCar(noiseDbfs = -90.0).record(slots, level) }
         c.openAutoPage("calibration"); rule.waitForIdle()
         tap("Measure reference"); waitFor("reference measured") { s.calMaker.step == 1 && !s.calMaker.measuring }
-        c.micRecorderForTest = { _, sound -> DoubleArray(f.size) { (if (sound) -46.0 else -100.0) + if (f[it] < 150) -8.0 else 0.0 } to -20.0 }
+        c.sweepForTest = { slots, level, _ -> SimCar(mic = listOf(com.soundstage.dsp.dsp.Band(com.soundstage.dsp.dsp.BandType.LOW_SHELF, 150.0, -8.0, 0.7)), noiseDbfs = -90.0).record(slots, level) }
         rule.waitForIdle(); tap("Measure your microphone"); waitFor("result") { s.calMaker.step == 2 && !s.calMaker.measuring }
-        assertTrue(s.calMaker.result != null && s.calMaker.lo == 0 && s.calMaker.hi == f.lastIndex)
+        assertTrue(s.calMaker.result != null && s.calMaker.lo <= 4 && s.calMaker.hi >= f.lastIndex - 4); assertEquals(-8.0, s.calMaker.result!![f.indices.first { f[it] > 40 }], 0.5)
         assertTrue("same input name: the caution", shows("Same microphone as the reference?"))
         assertNull(s.auto.calibrationName)
         tap("Save calibration")
@@ -115,11 +146,14 @@ class MicFeatureTest {
         assertEquals(2, Controller(ApplicationProvider.getApplicationContext()).state.value.calMaker.step)
     }
 
-    @Test fun `Review says the microphone is not calibrated while no calibration is loaded`() {
-        start { it.copy(auto = it.auto.copy(step = 3, freqs = f, measured = DoubleArray(f.size) { -50.0 }, result = PresetStore.defaults()[0].bands, errBefore = 3.0, errAfter = 1.0)) }
-        assertTrue(shows(MicMath.NOT_CALIBRATED))
+    @Test fun `Review says where the microphone is trusted, and a calibration widens it`() {
+        val quiet = DoubleArray(f.size) { 0.3 }
+        start { it.copy(auto = it.auto.copy(step = 3, freqs = f, raw = DoubleArray(f.size) { -50.0 }, measured = DoubleArray(f.size) { -50.0 }, sigma0 = quiet, place = quiet, sigma = com.soundstage.dsp.audio.Trust.total(f, quiet, null),
+            effect = DoubleArray(f.size), result = PresetStore.defaults()[0].bands, errBefore = 3.0, errAfter = 1.0)) }
+        val t = autoLimits(s.auto); assertTrue(t, Regex("Corrected from (1[89]|20|21)0\u00A0Hz to (4.9|5|5.\\d)\u00A0kHz, where the microphone is trusted\\. .*").matches(t)); assertTrue(shows(t)); assertTrue(shows("Error after") && shows("Measured again with the EQ on."))
         c.loadCalibration("UMIK-1.txt", (0 until 20).joinToString("\n") { "${20 + it * 1000} 0.0" }); rule.waitForIdle()
-        assertFalse(shows(MicMath.NOT_CALIBRATED))
+        // other bands than the measured ones: a prediction again, with the way to measure it
+        assertTrue(shows("Corrected from 20\u00A0Hz to 20\u00A0kHz")); assertTrue(shows("Predicted after") && shows("Not measured with this EQ.") && shows("Measure the result"))
     }
 
     @Test fun `the reference file does not replace the calibration in use`() {

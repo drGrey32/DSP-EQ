@@ -22,23 +22,29 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Microphone calibration file (UMIK-1 style: "Hz dB" lines; header lines and comments are skipped). */
-class Calibration(private val f: DoubleArray, private val db: DoubleArray) {
+class Calibration(private val f: DoubleArray, private val db: DoubleArray, private val sigma: DoubleArray? = null) {
     /** Correction (dB to subtract) at each frequency, linear in log-frequency. */
-    fun at(freqs: DoubleArray) = FloatArray(freqs.size) { i ->
+    fun at(freqs: DoubleArray) = curve(freqs, db)
+    /** The uncertainty (dB) that this app wrote in the third column, or null for any other file (DESIGN.md 10.42). */
+    fun sigmaAt(freqs: DoubleArray): DoubleArray? = sigma?.let { s -> curve(freqs, s).let { c -> DoubleArray(c.size) { c[it].toDouble() } } }
+    private fun curve(freqs: DoubleArray, db: DoubleArray) = FloatArray(freqs.size) { i ->
         val x = freqs[i]
         val k = f.indexOfFirst { it >= x }
         when { k < 0 -> db.last(); k == 0 -> db.first()
             else -> { val t = ln(x / f[k - 1]) / ln(f[k] / f[k - 1]); db[k - 1] + t * (db[k] - db[k - 1]) } }.toFloat()
     }
     companion object {
+        /** The comment that says the third column is an uncertainty (in other files it can be a phase). */
+        const val SIGMA_HEAD = "# Hz dB uncertainty"
         /** Returns null when the text has fewer than 10 valid "Hz dB" lines. */
         fun parse(text: String): Calibration? {
             val pts = text.lineSequence().mapNotNull { line ->
                 val p = line.trim().split(Regex("[\\s,;]+"))
                 val hz = p.getOrNull(0)?.toDoubleOrNull(); val d = p.getOrNull(1)?.toDoubleOrNull()
-                if (hz != null && d != null && hz in 5.0..30_000.0 && d in -40.0..40.0) hz to d else null
+                if (hz != null && d != null && hz in 5.0..30_000.0 && d in -40.0..40.0) Triple(hz, d, p.getOrNull(2)?.toDoubleOrNull()) else null
             }.sortedBy { it.first }.toList()
-            return if (pts.size < 10) null else Calibration(pts.map { it.first }.toDoubleArray(), pts.map { it.second }.toDoubleArray())
+            val sig = if (text.contains(SIGMA_HEAD) && pts.all { it.third != null }) pts.map { it.third!!.coerceIn(0.0, 20.0) }.toDoubleArray() else null
+            return if (pts.size < 10) null else Calibration(pts.map { it.first }.toDoubleArray(), pts.map { it.second }.toDoubleArray(), sig)
         }
     }
 }
@@ -57,9 +63,10 @@ class TestSignal {
     /**
      * Pink noise (Paul Kellet filter), a sine at [sineHz], or clicks every [clickMs] ms, at [levelDbfs], on the left
      * ('L'), right ('R') or both ('B') channels. Channel 'X' plays left clicks at phase 0 and right clicks a third of a
-     * period later, for the delay calibration (the uneven spacing tells left from right). Returns false when Android refuses the player.
+     * period later, for the delay calibration (the uneven spacing tells left from right). [sweeps]: a sweep run
+     * ([Sweep]) in place of these. Returns false when Android refuses the player.
      */
-    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0): Boolean = synchronized(lock) {
+    fun start(levelDbfs: Double = -12.0, sineHz: Double? = null, channel: Char = 'B', clickMs: Int = 0, sweeps: List<Slot>? = null): Boolean = synchronized(lock) {
         stopLocked()
         val rate = 48_000
         val t = try {
@@ -80,6 +87,7 @@ class TestSignal {
             try {
                 while (generation == gen) {
                     var i = 0
+                    if (sweeps != null) { Sweep.fill(buf, n, sweeps, levelDbfs); n += buf.size / 2; i = buf.size }
                     while (i < buf.size) {
                         var l: Double; var r: Double
                         if (period > 0 && channel == 'X') { l = click(n % period); r = click((n + period - period / 3) % period) }
@@ -112,15 +120,19 @@ class TestSignal {
 
 /**
  * The microphone input: the USB measurement microphone when chosen and connected, else the built-in one. The source is
- * UNPROCESSED when the head unit supports it (no automatic gain or noise suppression), else VOICE_RECOGNITION.
+ * UNPROCESSED when the head unit supports it (no automatic gain or noise suppression), else VOICE_RECOGNITION; the
+ * microphone check can choose the other one when its level steps are straighter ([choice], DESIGN.md 10.42).
  */
 object Mic {
     @Volatile var device: AudioDeviceInfo? = null
     @Volatile var unprocessed = true
+    /** The source that the check found better, for the microphone with this name: true = UNPROCESSED. */
+    @Volatile var choice: Pair<String, Boolean>? = null
     fun configure(ctx: Context, useUsb: Boolean) {
         val am = ctx.getSystemService(AudioManager::class.java)
         unprocessed = am.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
         device = if (useUsb) am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET } else null
+        choice?.let { (name, raw) -> if (device?.productName?.toString() == name) unprocessed = raw }
     }
     @SuppressLint("MissingPermission")
     fun open(rate: Int, bufferBytes: Int): AudioRecord? = try {
@@ -138,6 +150,24 @@ object Mic {
             while (got < n) { val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
             out
         } catch (e: Exception) { null } finally { runCatching { rec.stop() }; rec.release() }
+    }
+}
+
+/** Plays a sweep run and records it (DESIGN.md 10.42): the recorder runs before the first sound and 1 s after the last. */
+object SweepRun {
+    /** The recording, or null when the microphone failed or [cancelled] stopped it. Throws when Android refuses the player. */
+    fun record(signal: TestSignal, slots: List<Slot>, levelDb: Double, cancelled: () -> Boolean): FloatArray? {
+        val rate = Sweep.RATE; val n = Sweep.length(slots.size) + rate
+        val rec = Mic.open(rate, rate * 4) ?: return null
+        return try {
+            Sweep.signal                                                     // made before the player needs it
+            rec.startRecording()
+            if (!signal.start(levelDb, sweeps = slots)) throw IllegalStateException("player")
+            val out = FloatArray(n); var got = 0
+            while (got < n) { if (cancelled()) return null; val r = rec.read(out, got, minOf(4096, n - got), AudioRecord.READ_BLOCKING); if (r <= 0) return null; got += r }
+            out
+        } catch (e: IllegalStateException) { if (e.message == "player") throw e; null } catch (e: Exception) { null }
+        finally { signal.stop(); runCatching { rec.stop() }; rec.release() }
     }
 }
 
@@ -271,32 +301,86 @@ object AutoEq {
         idx.sumOf { db[it] } / idx.size
     }
 
-    /** Returns the bands and the error (max |deviation| in dB, 60 Hz–12 kHz) before and after. */
-    fun solve(freqs: DoubleArray, measured: DoubleArray, targetKind: String, maxBands: Int = 8, maxBoost: Double = 3.0): Triple<List<Band>, Double, Double> {
-        val sm = smooth(freqs, measured)
-        // align levels: the measurement's mean over 200 Hz–2 kHz equals the target's
-        val mid = freqs.indices.filter { freqs[it] in 200.0..2000.0 }
+    /** The columns that are corrected and scored: 40 Hz–16 kHz, only where the measurement is trusted ([sigma], DESIGN.md 10.42). */
+    fun scored(freqs: DoubleArray, sigma: DoubleArray?): List<Int> { val r = sigma?.let { Trust.range(freqs, it) ?: return emptyList() }
+        return freqs.indices.filter { if (r == null) freqs[it] in 60.0..12_000.0 else it in r && freqs[it] in 40.0..16_000.0 } }
+
+    /** The deviation of [measured] from the target (dB, 1/6 octave), the two set equal over 200 Hz–2 kHz. */
+    fun deviation(freqs: DoubleArray, measured: DoubleArray, targetKind: String): DoubleArray {
+        val sm = smooth(freqs, measured); val mid = freqs.indices.filter { freqs[it] in 200.0..2000.0 }
         val offset = mid.sumOf { sm[it] - target(freqs[it], targetKind) } / mid.size
-        val dev = DoubleArray(freqs.size) { sm[it] - offset - target(freqs[it], targetKind) }
-        val range = freqs.indices.filter { freqs[it] in 60.0..12_000.0 }
-        val before = range.maxOf { abs(dev[it]) }
-        val bands = mutableListOf<Band>()
-        repeat(maxBands) {
-            val residual = DoubleArray(freqs.size) { dev[it] + Eq.curveDb(bands, freqs[it]) }
-            val k = range.maxByOrNull { val r = residual[it]; if (r > 0) r else -r * 0.6 } ?: return@repeat  // peaks first
-            val r = residual[k]
-            if (abs(r) < 1.0) return@repeat
-            // width: where the residual falls to half
-            var lo = k; while (lo > 0 && residual[lo] * r > 0 && abs(residual[lo]) > abs(r) / 2) lo--
-            var hi = k; while (hi < freqs.size - 1 && residual[hi] * r > 0 && abs(residual[hi]) > abs(r) / 2) hi++
-            val octaves = (ln(freqs[hi] / freqs[lo]) / ln(2.0)).coerceAtLeast(0.15)
-            val q = (sqrt(2.0.pow(octaves)) / (2.0.pow(octaves) - 1)).coerceIn(0.7, 6.0)
-            val gain = (-r * 0.85).coerceIn(-12.0, maxBoost)
-            bands += Band(BandType.BELL, freqs[k], (gain * 10).toLong() / 10.0, (q * 10).toLong() / 10.0)
-        }
-        val after = range.maxOf { abs(dev[it] + Eq.curveDb(bands, freqs[it])) }
-        return Triple(bands.sortedBy { it.freq }, before, after)
+        return DoubleArray(freqs.size) { sm[it] - offset - target(freqs[it], targetKind) }
     }
+    /** The largest deviation (dB) in the scored columns. */
+    fun error(freqs: DoubleArray, measured: DoubleArray, targetKind: String, sigma: DoubleArray? = null): Double =
+        deviation(freqs, measured, targetKind).let { d -> scored(freqs, sigma).maxOfOrNull { abs(d[it]) } ?: 0.0 }
+
+    /**
+     * The bands, and the largest deviation (dB) before and after. All bands are fitted together (Levenberg–Marquardt on
+     * frequency, gain and width), one more at a time while the result gets better. [sigma]: the uncertainty of each column
+     * ([Trust]); the deviation counts less as it grows. [place]: how much the head positions differ (dB), added to it.
+     * [wholeDb]: the chip takes whole dB only, so the gains are rounded and the other values fitted again.
+     */
+    fun solve(freqs: DoubleArray, measured: DoubleArray, targetKind: String, maxBands: Int = 8, maxBoost: Double = 3.0,
+              sigma: DoubleArray? = null, place: DoubleArray? = null, wholeDb: Boolean = false): Triple<List<Band>, Double, Double> {
+        val dev = deviation(freqs, measured, targetKind); val range = scored(freqs, sigma)
+        if (range.isEmpty()) return Triple(emptyList(), 0.0, 0.0)
+        val before = range.maxOf { abs(dev[it]) }
+        // a dip narrower than half an octave is an interference: a boost cannot fill it, so it is bridged (largest, then
+        // smallest value within a quarter octave on each side)
+        fun near(v: DoubleArray, f: (List<Double>) -> Double) = DoubleArray(v.size) { i -> f(v.slice(maxOf(0, i - 6)..minOf(v.lastIndex, i + 6))) }
+        val level = near(near(dev) { it.max() }) { it.min() }
+        val want = DoubleArray(freqs.size) { val d = level[it]
+            if (sigma == null) d else d * Trust.weight(sqrt(sigma[it].pow(2) + (place?.get(it) ?: 0.0).pow(2)).coerceAtMost(maxOf(sigma[it], Trust.OK))) }
+        val lo = freqs[range.first()]; val hi = freqs[range.last()]
+        // the fit looks at a margin outside the scored range too: there the wish is 0 dB, so no band spills out of it
+        val fit = freqs.indices.filter { freqs[it] in lo / 1.6..hi * 1.6 && it % 2 == 0 }
+        val aim = DoubleArray(fit.size) { if (freqs[fit[it]] in lo..hi) want[fit[it]] else 0.0 }
+        val x = DoubleArray(fit.size) { freqs[fit[it]] }
+        fun qMax(f: Double) = if (f <= 300) 6.0 else if (f >= 1000) 2.5 else 6 - 3.5 * ln(f / 300) / ln(1000.0 / 300)
+        fun bell(p: DoubleArray, k: Int): DoubleArray { val c = com.soundstage.dsp.dsp.Coeffs.rbj('p', kotlin.math.exp(p[k]), p[k + 1], kotlin.math.exp(p[k + 2])); return DoubleArray(x.size) { c.dbAt(x[it]) } }
+        fun clampP(p: DoubleArray) { for (k in p.indices step 3) { p[k] = p[k].coerceIn(ln(lo), ln(hi)); p[k + 1] = p[k + 1].coerceIn(-12.0, maxBoost); p[k + 2] = p[k + 2].coerceIn(ln(0.7), ln(qMax(kotlin.math.exp(p[k])))) } }
+        // too much sound is worse than too little: a dip counts 0.7; each dB of gain costs a little, so no two bands fight
+        fun residual(sum: DoubleArray) = DoubleArray(x.size) { val r = aim[it] + sum[it]; if (r > 0) r else 0.7 * r }
+        fun cost(r: DoubleArray, p: DoubleArray) = r.sumOf { it * it } + (1 until p.size step 3).sumOf { (0.4 * p[it]).pow(2) }
+        fun optimise(p0: DoubleArray, gains: Boolean = true): Pair<DoubleArray, Double> {
+            var p = p0.copyOf().also { clampP(it) }; var parts = p.indices.step(3).map { bell(p, it) }
+            fun sum(b: List<DoubleArray>) = DoubleArray(x.size) { i -> b.sumOf { it[i] } }
+            var r = residual(sum(parts)); var c = cost(r, p); var mu = 1.0
+            val free = p.indices.filter { gains || it % 3 != 1 }
+            repeat(14) {
+                val jac = free.map { q -> val k = q / 3 * 3; val t = p.copyOf(); t[q] += 1e-3; val b = bell(t, k)
+                    DoubleArray(x.size) { i -> (b[i] - parts[k / 3][i]) / 1e-3 * if (r[i] > 0) 1.0 else 0.7 } }
+                val n = free.size; val a = Array(n) { i -> DoubleArray(n + 1) { j -> if (j < n) x.indices.sumOf { jac[i][it] * jac[j][it] } else -x.indices.sumOf { jac[i][it] * r[it] } } }
+                for (i in 0 until n) if (free[i] % 3 == 1) { a[i][i] += 0.16; a[i][n] -= 0.16 * p[free[i]] }
+                for (i in 0 until n) a[i][i] += mu * (a[i][i] + 1e-3)
+                val d = linSolve(a) ?: return p to c
+                val t = p.copyOf(); for (i in 0 until n) t[free[i]] += d[i].coerceIn(-1.0, 1.0); clampP(t)
+                val tp = t.indices.step(3).map { bell(t, it) }; val tr = residual(sum(tp)); val tc = cost(tr, t)
+                if (tc < c) { val small = c - tc < 1e-3 * c; p = t; parts = tp; r = tr; c = tc; mu = (mu / 4).coerceAtLeast(1e-4); if (small) return p to c } else mu = (mu * 5).coerceAtMost(1e5)
+            }
+            return p to c
+        }
+        var p = DoubleArray(0); var c = cost(residual(DoubleArray(x.size)), p)
+        while (p.size < 3 * maxBands) {
+            val sum = DoubleArray(x.size).also { s -> for (k in p.indices step 3) { val b = bell(p, k); for (i in s.indices) s[i] += b[i] } }
+            val r = residual(sum); val k = r.indices.filter { x[it] in lo..hi }.maxBy { abs(r[it]) }
+            if (abs(r[k]) < 0.6) break
+            val (t, tc) = optimise(p + doubleArrayOf(ln(x[k]), (-r[k] * 0.7).coerceIn(-11.0, maxBoost), ln(minOf(2.0, qMax(x[k])))))
+            // one more band must take away 4 % of what is left
+            if (tc > 0.96 * c) break
+            p = t; c = tc
+        }
+        if (wholeDb && p.isNotEmpty()) { for (k in 1 until p.size step 3) p[k] = Math.round(p[k]).toDouble(); p = optimise(p, gains = false).first }
+        val bands = p.indices.step(3).map { k -> Band(BandType.BELL, Math.round(kotlin.math.exp(p[k])).toDouble(), Math.round(p[k + 1] * 10) / 10.0, Math.round(kotlin.math.exp(p[k + 2]) * 10) / 10.0) }
+            .filter { abs(it.gain) >= 0.5 }.sortedBy { it.freq }
+        return Triple(bands, before, error(freqs, DoubleArray(freqs.size) { measured[it] + Eq.curveDb(bands, freqs[it]) }, targetKind, sigma))
+    }
+    /** Gauss elimination of a [n × n+1] system, or null when it has no one solution. */
+    private fun linSolve(a: Array<DoubleArray>): DoubleArray? { val n = a.size
+        for (i in 0 until n) { val m = (i until n).maxBy { abs(a[it][i]) }; if (abs(a[m][i]) < 1e-12) return null; val t = a[i]; a[i] = a[m]; a[m] = t
+            for (j in i + 1 until n) { val f = a[j][i] / a[i][i]; for (k in i..n) a[j][k] -= f * a[i][k] } }
+        val x = DoubleArray(n); for (i in n - 1 downTo 0) x[i] = (a[i][n] - (i + 1 until n).sumOf { a[i][it] * x[it] }) / a[i][i]; return x }
 }
 
 /**

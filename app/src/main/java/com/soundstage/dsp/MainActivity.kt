@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity(), Host {
         uri?.let { u -> readText(u)?.let { controller.loadCalibration(displayName(u), it) } ?: controller.calibrationRefused() } }
     private val openReference = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
         uri?.let { u -> readText(u)?.let { controller.setReferenceFile(displayName(u), it) } ?: controller.referenceRefused() } }
+    private val openRecording = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> hostBusy = false
+        uri?.let { u -> controller.openPhoneRecording(displayName(u)) { com.soundstage.dsp.audio.Recording.read(applicationContext, u) } } }
     private val capture = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> hostBusy = false
         startForegroundService(Intent(this, DspService::class.java).setAction(DspService.ACTION_PROJECTION)
             .putExtra(DspService.EXTRA_CODE, r.resultCode).putExtra(DspService.EXTRA_DATA, r.data))
@@ -146,6 +148,7 @@ class MainActivity : ComponentActivity(), Host {
     override fun pickPresetFile() { hostBusy = true; openPreset.launch(arrayOf("application/json", "text/plain", "*/*")) }
     override fun pickCalibrationFile() { hostBusy = true; openCalibration.launch(arrayOf("text/plain", "*/*")) }
     override fun pickReferenceFile() { hostBusy = true; openReference.launch(arrayOf("text/plain", "*/*")) }
+    override fun pickReferenceRecording() { hostBusy = true; openRecording.launch(arrayOf("audio/*", "video/mp4", "application/octet-stream")) }
     /** A calibration file the app made (DESIGN.md 10.30.2): a real .txt file through the FileProvider. */
     override fun shareCalibration(name: String, text: String) = shareFile(name, text, "Share calibration file")
     /** The chip register file (DESIGN.md 10.31). */
