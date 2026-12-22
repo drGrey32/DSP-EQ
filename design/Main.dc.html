@@ -672,7 +672,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     <button class="srow" aria-label="Speakers" onClick="{{goSpk}}" aria-current="{{cur.spk}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"></rect><circle cx="12" cy="15.5" r="3"></circle><circle cx="12" cy="7" r="1.5"></circle></svg><span class="stip" aria-hidden="true">Speakers</span></button>
     <button class="srow" aria-label="Settings" onClick="{{goSys}}" aria-current="{{cur.sys}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.12 10.41 L21.52 10.76 L21.52 13.24 L19.12 13.59 L18.16 15.91 L19.61 17.85 L17.85 19.61 L15.91 18.16 L13.59 19.12 L13.24 21.52 L10.76 21.52 L10.41 19.12 L8.09 18.16 L6.15 19.61 L4.39 17.85 L5.84 15.91 L4.88 13.59 L2.48 13.24 L2.48 10.76 L4.88 10.41 L5.84 8.09 L4.39 6.15 L6.15 4.39 L8.09 5.84 L10.41 4.88 L10.76 2.48 L13.24 2.48 L13.59 4.88 L15.91 5.84 L17.85 4.39 L19.61 6.15 L18.16 8.09Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="stip" aria-hidden="true">Settings</span></button>
     <!-- the version, subtle, at the foot of the sidebar (owner 2026-12-18; DESIGN.md 10.36); also in Settings, About -->
-    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.3.13</span>
+    <span class="sver num"><span aria-hidden="true">v</span><span class="vh">Version </span>0.3.14</span>
   </nav>
 
   <div class="{{mainCls}}" aria-hidden="{{bgHide}}">
@@ -883,10 +883,16 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
             <sc-if value="{{bothSpeed}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>The bass rises twice: the sound chip loudness is also on.</span></div></sc-if>
           </div>
           <div class="sect"><div class="sh"><h2>Media effects</h2></div><div class="grp">
+            <!-- 10.41: the room effect, a pop-up of 6 options; Amount and Size under Advanced while a room is on -->
+            <div class="li"><span class="lt">Room</span><span class="menuw"><button class="pop" onClick="{{roomMenu.go}}" aria-haspopup="menu" aria-expanded="{{roomMenu.exp}}" aria-controls="m-room" onKeyDown="{{roomMenu.btnKey}}" aria-label="Room: {{roomName}}">{{roomName}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"></path></svg></button></span></div>
             <button class="li adv" aria-expanded="{{adv.media.exp}}" aria-controls="adv-media" onClick="{{adv.media.go}}"><span class="lt">Advanced</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button><div class="{{adv.media.cls}}" id="adv-media"><div class="advi">
+              <sc-for list="{{roomRows}}" as="r" hint-placeholder-count="2"><div class="li"><span class="lt">{{r.label}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{false}}"><span class="ls">{{r.sub}}</span></sc-if></span><span class="lv v num">{{r.val}}</span><div class="stp" role="group" aria-label="{{r.label}}"><button onClick="{{r.dec}}" aria-label="{{r.decA}}" disabled="{{r.decOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><i></i><button onClick="{{r.inc}}" aria-label="{{r.incA}}" disabled="{{r.incOff}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div></sc-for>
               <sc-for list="{{fxList}}" as="f" hint-placeholder-count="3"><button class="li swrow" role="switch" aria-checked="{{f.onS}}" onClick="{{f.go}}"><span class="lt">{{f.name}}</span><span class="sw" aria-hidden="true"><span class="trk"><span class="knb"></span></span></span></button></sc-for>
             </div></div>
-          </div></div>
+          </div>
+            <sc-if value="{{roomNo}}" hint-placeholder-val="{{false}}"><div class="sf"><span class="st cau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.26 6.46Q12 3.5 13.74 6.46L20.24 17.5Q22 20.5 18.52 20.5H5.48Q2 20.5 3.76 17.5z"></path><path d="M12 9.5v3.5M12 17.5v.2"></path></svg>The room effect does nothing on this head unit: Android refused it on the output.</span></div></sc-if>
+            <sc-if value="{{roomOn}}" hint-placeholder-val="{{false}}"><div class="sf"><span>{{roomFoot}}</span><sc-if value="{{roomHdText}}" hint-placeholder-val="{{false}}"><span>{{roomHdText}}</span></sc-if></div></sc-if>
+          </div>
         </div>
       </div></div>
     </sc-if>
@@ -1054,7 +1060,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
             <div class="li stack"><span class="lt">Start state</span><div class="seg wrap sm" role="group" aria-label="Start state"><sc-for list="{{startStates}}" as="o" hint-placeholder-count="5"><button onClick="{{o.go}}" aria-pressed="{{o.on}}">{{o.label}}</button></sc-for></div></div>
           </div></div>
           <div class="sect"><div class="sh"><h2>About</h2></div><div class="grp">
-            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.13</span></div>
+            <div class="li"><span class="lt">Version</span><span class="lv num">0.3.14</span></div>
           </div></div>
         </div>
       </div></div>
@@ -1345,6 +1351,8 @@ class Component extends DCLogic {
       hk:{ vol:38, fade:13, bal:10, bass:10, mid:10, treb:10 },
       fxTab:'loud', loudMode:'chip', loudAmt:60, refVol:30, vol:14, p2b:{ on:true, gf:0, gr:0, freq:4 },
       spd:true, spdAmt:50, spdMax:6, speedVol:0, fx:{ exact:true, comp:false, lim:true, eff:false },
+      // 10.41: the room effect (Android reverb on the media output); Off at the first start; Amount and Size under Advanced
+      room:'off', roomAmt:50, roomSize:100, roomNo:false,
       sysTab:'car', chk:0, chkModel:null, theme:'auto', side:'left',
       spk:{ front:'JL Audio C1-650x', dash:'Kicker KSC270', rear:'JL Audio C1-650x', sub:'Harman Kardon, factory' },
       pfSel:'dash', pf:{ dash:{ C:66, L:0, Re:3.3, Fs:320, Qts:2.0, Le:0.05 }, door:{ C:0, L:0, Re:3.4, Fs:65, Qts:0.7, Le:0.3 } },
@@ -1931,6 +1939,19 @@ class Component extends DCLogic {
       rnAgain: rnStart };
     const FXD = [['exact','Media gain correction'],['comp','Night compressor'],['lim','Limiter at −1' + NB + 'dB full scale (dBFS)']];
     const fxOnNames = FXD.filter(f => s.fx[f[0]]).map(f => f[0] === 'lim' ? 'Limiter' : f[1]);
+    // 10.41: the room effect. One pop-up (6 options, COMP-66); a short sound description under each name in the menu.
+    // hd: the dB that the app lowers the music at Amount 100 %, so the echo does not clip
+    const ROOMS = [['off','Off','',0],['studio','Studio','Dry and exact, as a control room',1],['home','Home theatre','A living room, a little wider and softer',2],
+      ['club','Club','A small live venue, warm and thick',3],['hall','Concert hall','A large hall with a long, smooth tail',4],['stadium','Stadium','A live show from the centre seats',5]];
+    const roomI = Math.max(0, ROOMS.findIndex(r => r[0] === s.room)), roomOn = roomI > 0;
+    const roomOpts = ROOMS.map(r => ({ label:r[1], meta:r[2], on:pr(s.room === r[0]), go:() => this.setState({ room:r[0], menu:null }) }));
+    const roomHd = Math.round(ROOMS[roomI][3] * s.roomAmt / 100 * 2) / 2;
+    const roomRows = !roomOn ? [] : [
+      { label:'Amount', hasSub:false, val:s.roomAmt + '%', decOff: s.roomAmt <= 10, incOff: s.roomAmt >= 100, dec:() => this.setState({ roomAmt:cl(s.roomAmt - 10, 10, 100) }), inc:() => this.setState({ roomAmt:cl(s.roomAmt + 10, 10, 100) }), decA:'Less echo', incA:'More echo' },
+      { label:'Size', hasSub:false, val:s.roomSize + '%', decOff: s.roomSize <= 50, incOff: s.roomSize >= 150, dec:() => this.setState({ roomSize:cl(s.roomSize - 10, 50, 150) }), inc:() => this.setState({ roomSize:cl(s.roomSize + 10, 50, 150) }), decA:'Smaller room', incA:'Larger room' } ];
+    const roomVals = { roomName:ROOMS[roomI][1], roomOpts, roomRows, roomOn, roomNo: roomOn && !!s.roomNo,
+      roomFoot: 'Android apps and CarPlay only: not the radio or Bluetooth music. Navigation prompts and Siri get the echo too.',
+      roomHdText: roomHd > 0 ? 'The music is ' + String(roomHd) + NB + 'dB lower, so the echo does not clip.' : '' };
     const fxList = FXD.map(f => ({ name:f[1], onS:pr(s.fx[f[0]]), label: s.fx[f[0]] ? 'On' : 'Off', go:() => this.setState(st => ({ fx:Object.assign({}, st.fx, { [f[0]]:!st.fx[f[0]] }) })) }));
     // system
     // tab rows are one tab list: the selected tab takes the focus, arrows move it (A11Y-21)
@@ -2360,7 +2381,7 @@ class Component extends DCLogic {
     Object.assign(V, {
       notTune: !isTune, undoDis: !V.canUndoBand || wOff,
       specMenu: mk('spec', 'end', Math.max(0, SPM.findIndex(o => o[0] === s.spec))), typeMenu: mk('type', 'end up', Math.max(0, ['pk','ls','hs','nt','lc'].indexOf(bsel ? bsel.t : 'pk'))), typeName: bsel ? TN[bsel.t] : '',
-      ampMenu: mk('amp', 'end', Math.max(0, ['hu','hk','ext'].indexOf(s.amp))), impMenu: mk('imp', 'end', 0),
+      ampMenu: mk('amp', 'end', Math.max(0, ['hu','hk','ext'].indexOf(s.amp))), roomMenu: mk('room', 'end up', roomI), ...roomVals, impMenu: mk('imp', 'end', 0),
       adv:{ vol:advV('vol'), loud:advV('loud'), road:advV('road'), media:advV('media'), dly:advV('dly'), pf:advV('pf'), hu:advV('hu') },
       importF:() => { this.setState({ menu:null }); V.importF0(); }, importF0:V.importF, scanQr:() => this.setState({ menu:null }),
       // sheets: Auto-tune, System check, Volume check (10.29.4); Escape closes; Tab stays in the sheet
@@ -2460,11 +2481,11 @@ class Component extends DCLogic {
         msgSheet: !!s.sheet && V.msgOn, msgHead: V.msgHead && !s.sheet, msgIn: V.msgIn && !s.sheet });
       if (page !== this._mpLast) { this._mpLast = page; if (s.sheet) setTimeout(() => { const t = typeof document !== 'undefined' && document.getElementById('sh-title'); if (t) t.focus({ preventScroll:true }); }, 0); } }
     // ---- the menu layer: one open menu, its items, its place at its button ----
-    { const MM = { preset:['Presets', ''], spec:['Spectrum', 'end'], type:['Filter type', 'end up'], amp:['Amplifier', 'end'], imp:['Import', 'end'] }, id = s.menu, m = MM[id], A = s.menuAt || { l:0, t:0, r:0, b:0, w:0 };
+    { const MM = { preset:['Presets', ''], spec:['Spectrum', 'end'], type:['Filter type', 'end up'], amp:['Amplifier', 'end'], room:['Room', 'end up'], imp:['Import', 'end'] }, id = s.menu, m = MM[id], A = s.menuAt || { l:0, t:0, r:0, b:0, w:0 };
       const radio = l => l.map(o => ({ row:true, radio:true, item:false, sep:false, name:o.label, meta:o.meta || '', on:o.on, dis: !!o.dis, go:o.go, bOn:false }));
       const items = id === 'preset' ? V.menuItems.map(x => ({ row:true, radio:true, item:false, sep:false, name:x.name, meta:x.meta, on:x.on, dis:x.dis, go:x.go, bOn:true, bLabel:x.bLabel, bDis:x.bDis, bAria:x.bAria, toB:x.toB }))
           .concat([{ sep:true, row:false }, { row:true, item:true, radio:false, name:'Revert to saved', meta:'', dis:V.revertDis, go:V.revert, bOn:false }, { row:true, item:true, radio:false, name:'Manage presets', meta:'', dis:false, go:V.menuManage, bOn:false }])
-        : id === 'spec' ? radio(specModes) : id === 'type' ? radio(types) : id === 'amp' ? radio(amps)
+        : id === 'spec' ? radio(specModes) : id === 'type' ? radio(types) : id === 'amp' ? radio(amps) : id === 'room' ? radio(roomOpts)
         : id === 'imp' ? [{ row:true, item:true, radio:false, name:'File', meta:'', dis:false, go:V.importF, bOn:false }, { row:true, item:true, radio:false, name:'QR image', meta:'', dis:false, go:V.scanQr, bOn:false }] : [];
       items.forEach(x => { x.sep = !!x.sep; x.row = !!x.row; x.radio = !!x.radio; x.item = !!x.item; x.bOn = !!x.bOn; });
       const end = m && /end/.test(m[1]), up = m && /up/.test(m[1]), px = v => Math.round(v) + 'px';

@@ -203,6 +203,10 @@ class Settings(context: Context) {
     var limiter: Boolean get() = p.getBoolean("limiter", true); set(v) = p.edit().putBoolean("limiter", v).apply()
     var compressor: Boolean get() = p.getBoolean("compressor", false); set(v) = p.edit().putBoolean("compressor", v).apply()
     var exactMedia: Boolean get() = p.getBoolean("exactMedia", true); set(v) = p.edit().putBoolean("exactMedia", v).apply()
+    /** DESIGN.md 10.41: the room effect (a [com.soundstage.dsp.dsp.Room] key), its amount and its size in %. */
+    var room: String get() = p.getString("room", "off")!!; set(v) = p.edit().putString("room", v).apply()
+    var roomAmt: Int get() = p.getInt("roomAmt", 50); set(v) = p.edit().putInt("roomAmt", v).apply()
+    var roomSize: Int get() = p.getInt("roomSize", 100); set(v) = p.edit().putInt("roomSize", v).apply()
     var roadOn: Boolean get() = p.getBoolean("roadOn", false); set(v) = p.edit().putBoolean("roadOn", v).apply()
     var roadAmt: Int get() = p.getInt("roadAmt", 50); set(v) = p.edit().putInt("roadAmt", v).apply()
     var roadMax: Int get() = p.getInt("roadMax", 6); set(v) = p.edit().putInt("roadMax", v).apply()

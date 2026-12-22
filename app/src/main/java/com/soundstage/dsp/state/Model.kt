@@ -79,6 +79,8 @@ data class FxState(val chipLoudness: Boolean? = null, val loudMode: String = "ch
                    val p2bOn: Boolean? = null, val p2bGainF: Int = -1, val p2bGainR: Int = -1, val p2bFreq: Int = -1,
                    val speedVol: Int = -1, val limiter: Boolean = true, val compressor: Boolean = false, val exactMedia: Boolean = true,
                    val effectsAvailable: Boolean? = null,
+                   /** DESIGN.md 10.41: the room effect, its amount and size (%), and whether Android allows it (null: not tried). */
+                   val room: String = "off", val roomAmt: Int = 50, val roomSize: Int = 100, val roomAvailable: Boolean? = null,
                    val roadOn: Boolean = false, val roadAmt: Int = 50, val roadMax: Int = 6, val speedKmh: Double? = null, val speedNote: String? = null) {
     /** Bass boost below about 120 Hz for the road noise at this speed (+6 dB per doubling of speed above 30 km/h, scaled). */
     fun roadBoost(): Double { val v = speedKmh ?: return 0.0; if (!roadOn || v <= 30) return 0.0

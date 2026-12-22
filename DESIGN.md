@@ -2362,6 +2362,54 @@ up. the default on start up should be the last one active before shut down. A an
 - Fault fixed on the way: after the head unit was read, the read-only "Flat" preset fell out of the list.
 - App 0.3.11.
 
+### 10.41 Room effect (2026-12-22)
+
+Owner: "i want the music to sound like it's from a live big, open stadium or a quiet studio or a home theatre, etc... can
+it be done?" Then: "For Studio, I want it to sound clean, tight and professional like I'm listening at a playback in a big
+expensive recording studio. For stadium, I want to it to sound like I'm actually the the venue listening to a live
+concert, seated in the middle, center." Then: "implement them".
+
+- Where: Sound, Media effects, a "Room" row with a pop-up (6 options: a pop-up, COMP-66). Each option has a short sound
+  description under its name in the menu. Off at the first start and after an update. Amount (10–100 %, steps of 10,
+  default 50 %) and Size (50–150 %, steps of 10, default 100 %) are under the section's Advanced row, only while a room is
+  on (10.29.2).
+- Options, in a fixed order from small to large (COMP-67):
+
+  | Option | Description in the menu | Decay | Echo level at 100 % | Room size | Diffusion | Tail |
+  |---|---|---|---|---|---|---|
+  | Off | — | — | — | — | — | — |
+  | Studio | Dry and exact, as a control room | 0.25 s | 25 % | 150 | 1000 | bright |
+  | Home theatre | A living room, a little wider and softer | 0.6 s | 40 % | 400 | 1000 | a little dark |
+  | Club | A small live venue, warm and thick | 1.2 s | 50 % | 550 | 900 | dark |
+  | Concert hall | A large hall with a long, smooth tail | 2.2 s | 63 % | 900 | 1000 | smooth |
+  | Stadium | A live show from the centre seats | 3.0 s | 80 % | 1000 | 300 (separate echoes) | darkest |
+
+  Amount sets the echo level (−6 dB at 50 %). Size multiplies the decay, the room size and the delays. The values are
+  first guesses; the owner tunes them in the car.
+- Studio is almost dry: a treated control room has almost no echo. The "clean and tight" sound comes mostly from a
+  measured curve (Auto-tune) and the time alignment, not from this effect.
+- Engine: the Android insert environmental reverb (NXP, `libreverbwrapper.so`, UUID `c7a511a0-a3bb-11df-860e-0002a5d5c51b`;
+  `docs/evidence/state/dumpsys_audio_flinger.txt`) on session 0, the output mix. For session 0 Android takes the
+  auxiliary reverb when no implementation is named, and an auxiliary reverb changes nothing; so the app names the insert
+  one through the 4-argument `AudioEffect` constructor that the SDK hides (reflection). The insert reverb adds the echo
+  to the music, and the music stays at full level.
+- Limits of this reverb (AOSP `EffectReverb.cpp`, android14-release): it does not use the reflections level, the
+  reflections delay or the reverb delay, and the decay is at most 7 s. So no option has a separate first echo after a
+  pre-delay (the "echo back from the stands after about 0.2 s" of the plan is not possible); the app sends these values
+  for other reverbs. The output is stereo: with the HK amp each rear speaker plays its front speaker's signal, so no echo
+  comes only from behind (10.32).
+- Reach: only what plays through the Android mixer (Android apps and CarPlay, source 10). Not the radio and not
+  Bluetooth music: they go straight to the sound chip (`docs/HEADUNIT_AUDIO.md` 2). Navigation prompts and Siri get the
+  echo too, because the effect is on the whole output. The footnote under the section says this while a room is on.
+- Clipping: the music and the echo together can go above full scale. While a room is on, the app lowers the music
+  before the reverb with the DynamicsProcessing input gain: up to 1, 2, 3, 4 and 5 dB (Studio to Stadium) at Amount
+  100 %, scaled by Amount, in 0.5 dB steps (guessed values). The footnote gives the value ("The music is 2.5 dB lower, so
+  the echo does not clip.").
+- States: Android refuses the effect → a caution at the section, "The room effect does nothing on this head unit: Android
+  refused it on the output." Another app takes the effect → the same caution. Not tested on the head unit.
+- No crowd sound is added: it would be a recording that the app adds, not the owner's music.
+- App 0.3.14.
+
 ## 11. Design record
 
 
@@ -2568,3 +2616,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-21 | The read-only preset is "Custom 1" (5 Dec); "17 Dec" is a new preset and the start preset once; a start loads the last preset in use; A and B never hold the same preset; Flat stays after the read (10.40). App 0.3.11 | STATE-24 | Owner: "blue dec 5 as the read only and rename is custom 1 … A and B should not contain the same tune" |
 | 2026-12-21 | B keeps its preset: the preset on B cannot be loaded to A, a load never empties B, and the start preset goes to A (10.40). App 0.3.12 | STATE-24 | Owner: "the default should be loaded to A. Anything loaded to B should stay in B so i don't have to keep loading presets to B all the time" |
 | 2026-12-21 | "17 Dec" is replaced by the owner's own "Auto-tune 17 Dec" (same id as on the head unit, so it is kept, not copied); the one-time start switch never risks unsaved changes or the preset on B; an update keeps all presets and settings, with a test (10.40). App 0.3.13 | STATE-24, STATE-07 | Owner: "Rename 17 dec as Auto-tune 17 dec. Attached is the actual eq curve. Make sure doing any updates preserves all settings and presets" |
+| 2026-12-22 | Room effect in Sound, Media effects: Off, Studio, Home theatre, Club, Concert hall, Stadium, with Amount and Size under Advanced; the Android insert reverb on the output mix, the music lowered so the echo does not clip; Android apps and CarPlay only (10.41). App 0.3.14 | COMP-66, COMP-67, STATE-28, TELL-67 | Owner: "i want the music to sound like it's from a live big, open stadium or a quiet studio or a home theatre" … "implement them" |

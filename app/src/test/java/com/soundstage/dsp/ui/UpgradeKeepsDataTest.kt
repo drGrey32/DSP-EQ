@@ -81,4 +81,16 @@ class UpgradeKeepsDataTest {
         val now = ctx.getSharedPreferences("soundstage", Context.MODE_PRIVATE).all
         before.forEach { (k, v) -> assertEquals("setting $k kept", v, now[k]) }
     }
+
+    /** DESIGN.md 10.41: an update from a version with no room effect starts with the room Off; a chosen room stays over a restart. */
+    @Test fun roomIsOffAfterTheUpdateAndKeptOverARestart() {
+        old038(night)
+        val c = Controller(ctx)
+        assertEquals("off", c.state.value.fx.room)
+        c.setRoom(key = "stadium", amount = 70, size = 120)
+        val again = Controller(ctx).state.value.fx
+        assertEquals("stadium", again.room); assertEquals(70, again.roomAmt); assertEquals(120, again.roomSize)
+        c.setRoom(amount = 500, size = 1)
+        assertEquals(100, Settings(ctx).roomAmt); assertEquals(50, Settings(ctx).roomSize)
+    }
 }

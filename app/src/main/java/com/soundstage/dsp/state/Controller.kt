@@ -96,6 +96,7 @@ class Controller(private val ctx: Context) {
             hpfFront = settings.hpfFront, hpfRear = settings.hpfRear),
         fx = FxState(loudMode = settings.loudMode, loudAmt = settings.loudAmt, refVol = settings.refVol,
             limiter = settings.limiter, compressor = settings.compressor, exactMedia = settings.exactMedia,
+            room = com.soundstage.dsp.dsp.Room.of(settings.room).key, roomAmt = settings.roomAmt.coerceIn(10, 100), roomSize = settings.roomSize.coerceIn(50, 150),
             roadOn = settings.roadOn, roadAmt = settings.roadAmt, roadMax = settings.roadMax),
         roadMeasAt = settings.roadMeasAt,
         amp = settings.ampChoice ?: "hk", ampChoice = settings.ampChoice, pf = loadPf(),
@@ -138,6 +139,9 @@ class Controller(private val ctx: Context) {
     private var spectrumSource: SpectrumSource? = null
     private var projection: MediaProjection? = null
     private var dynamics: DynamicsProcessing? = null
+    /** DESIGN.md 10.41: the room effect and the values it holds now (sent again only on a change). */
+    private var room: com.soundstage.dsp.audio.RoomEffect? = null
+    private var roomSent: com.soundstage.dsp.dsp.RoomParams? = null
     private val signal = TestSignal()
     private var calibration: Calibration? = settings.calibration?.let { Calibration.parse(it) }
     /** The calibration file belongs to the USB measurement microphone: never applied to the head-unit microphone (audit P3). */
@@ -201,7 +205,7 @@ class Controller(private val ctx: Context) {
         deviceCallback?.let { cb -> runCatching { ctx.getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(cb) } }; deviceCallback = null
         roadJob?.cancel()
         stopRun(); signal.stop(); stopSpectrum(); returnToA(); syu.releaseMute()
-        stopSpeed(); dynamics?.release(); dynamics = null
+        stopSpeed(); dynamics?.release(); dynamics = null; room?.release(); room = null; roomSent = null
         scope.launch { delay(600); syu.disconnect(); chip.close() }
     }
 
@@ -1424,16 +1428,50 @@ class Controller(private val ctx: Context) {
     /**
      * Android effects on the output mix (DynamicsProcessing, session 0): exact gain for media (the part of the curve the
      * 1 dB chip steps miss, as a 24-band pre-EQ; only while exact filters on the chip are off), limiter at −1 dBFS,
-     * night compressor. Not every firmware allows a global effect; then the screen says so. Losing control to another
-     * app is reported the same way.
+     * night compressor, and the room effect (DESIGN.md 10.41). Not every firmware allows a global effect; then the screen says
+     * so. Losing control to another app is reported the same way.
      */
     private val mediaEdges = FloatArray(24) { (20 * Math.pow(1000.0, (it + 1) / 24.0)).toFloat() }
     @Synchronized private fun applyEffects() {
+        val fx = _state.value.fx
+        val roomPick = com.soundstage.dsp.dsp.Room.of(fx.room)
+        val headroom = com.soundstage.dsp.dsp.RoomMath.headroomDb(roomPick, fx.roomAmt)
+        // the dynamics first: an effect added later goes after it in the chain, so the room echo follows the lowered music
+        applyDynamics(headroom)
+        applyRoom(com.soundstage.dsp.dsp.RoomMath.params(roomPick, fx.roomAmt, fx.roomSize))
+    }
+
+    /**
+     * DESIGN.md 10.41: the room effect (the insert environmental reverb on session 0). Off releases it. The values go to the
+     * reverb only when they change; a refusal shows "Android refused it" at the Room row.
+     */
+    private fun applyRoom(p: com.soundstage.dsp.dsp.RoomParams?) {
+        if (p == null) { room?.release(); room = null; roomSent = null; return }
+        var created: com.soundstage.dsp.audio.RoomEffect? = null
+        try {
+            // after another app took the control, a new effect is made (the old one sends nothing)
+            room?.takeIf { !it.hasControl }?.let { it.release(); room = null; roomSent = null }
+            val r = room ?: com.soundstage.dsp.audio.RoomEffect.create().also { created = it }
+            created?.onControl { control -> if (!control) set { it.copy(fx = it.fx.copy(roomAvailable = false)) } }
+            if (p != roomSent) { r.apply(p); roomSent = p }
+            if (!r.enabled) r.enabled = true
+            room = r
+            set { it.copy(fx = it.fx.copy(roomAvailable = true)) }
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError) throw e
+            Log.w(tag, "room effect refused", e)
+            (created ?: room)?.release(); room = null; roomSent = null
+            set { it.copy(fx = it.fx.copy(roomAvailable = false)) }
+        }
+    }
+
+    /** The DynamicsProcessing part of [applyEffects]; [headroomDb] lowers its input while the room effect is on. */
+    private fun applyDynamics(headroomDb: Double) {
         val s = _state.value; val fx = s.fx
         val residual = fx.exactMedia && !(s.exact && s.chipWritable) && s.start is Start.Ready
         var created: DynamicsProcessing? = null
         try {
-            if (!fx.limiter && !fx.compressor && !residual) { dynamics?.release(); dynamics = null; set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }; return }
+            if (!fx.limiter && !fx.compressor && !residual && headroomDb <= 0.0) { dynamics?.release(); dynamics = null; set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }; return }
             val dp = dynamics ?: DynamicsProcessing(0, 0, DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                 2, true, mediaEdges.size, true, 1, false, 0, true).build()).also { created = it }
             created?.setControlStatusListener { _, control -> if (!control) set { it.copy(fx = it.fx.copy(effectsAvailable = false)) } }
@@ -1447,6 +1485,7 @@ class Controller(private val ctx: Context) {
                 dp.setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, fx.limiter, 0, 1f, 60f, 10f, -1f, 0f))
                 dp.setMbcBandByChannelIndex(ch, 0, DynamicsProcessing.MbcBand(fx.compressor, 20_000f, 3f, 80f, 2f, -30f, 3f, -90f, 1f, 0f, 6f))
             }
+            dp.setInputGainAllChannelsTo(-headroomDb.toFloat())
             dp.enabled = true
             dynamics = dp
             set { it.copy(fx = it.fx.copy(effectsAvailable = true)) }
@@ -1460,6 +1499,14 @@ class Controller(private val ctx: Context) {
     fun mediaVolume(): Pair<Int, Int> = runCatching { val am = ctx.getSystemService(AudioManager::class.java)
         am.getStreamVolume(AudioManager.STREAM_MUSIC) to am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(-1 to 0)
     fun setExactMedia(on: Boolean) { settings.exactMedia = on; set { it.copy(fx = it.fx.copy(exactMedia = on)) }; applyEffects() }
+    /** DESIGN.md 10.41: the room, its amount (10–100 %, steps of 10) and its size (50–150 %, steps of 10); kept over restarts. */
+    fun setRoom(key: String? = null, amount: Int? = null, size: Int? = null) {
+        key?.let { settings.room = com.soundstage.dsp.dsp.Room.of(it).key }
+        amount?.let { settings.roomAmt = it.coerceIn(com.soundstage.dsp.dsp.Room.AMOUNT_MIN, com.soundstage.dsp.dsp.Room.AMOUNT_MAX) }
+        size?.let { settings.roomSize = it.coerceIn(com.soundstage.dsp.dsp.Room.SIZE_MIN, com.soundstage.dsp.dsp.Room.SIZE_MAX) }
+        set { it.copy(fx = it.fx.copy(room = settings.room, roomAmt = settings.roomAmt, roomSize = settings.roomSize)) }
+        applyEffects()
+    }
 
     // ================= long runs: one at a time, stopped by stopRun() or a screen change
     private var runJob: Job? = null

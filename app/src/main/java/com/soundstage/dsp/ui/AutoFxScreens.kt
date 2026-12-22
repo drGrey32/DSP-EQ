@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import com.soundstage.dsp.dsp.Room
+import com.soundstage.dsp.dsp.RoomMath
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -573,13 +575,32 @@ private fun RoadSection(c: Controller, s: UiState, host: Host) {
     }
 }
 
-/** Media effects: in their own section, under an Advanced row (DESIGN.md 10.29.5). */
+/** Media effects: the Room pop-up (DESIGN.md 10.41), then the rest under an Advanced row (DESIGN.md 10.29.5). */
 @Composable
 private fun MediaSection(c: Controller, s: UiState) {
     val fx = s.fx
     val exactOn = s.exact && s.chipWritable
-    Section("Media effects", footer = if (fx.effectsAvailable == false) ({ Status(Mark.CAUTION, "The effects do nothing on this head unit: Android refused them on the output.") }) else null) {
+    val room = Room.of(fx.room); val roomOn = room != Room.OFF
+    val headroom = RoomMath.headroomDb(room, fx.roomAmt)
+    val footer: (@Composable () -> Unit)? = if (fx.effectsAvailable == false || roomOn) ({
+        Column(verticalArrangement = Arrangement.spacedBy(S.related)) {
+            if (fx.effectsAvailable == false) Status(Mark.CAUTION, "The effects do nothing on this head unit: Android refused them on the output.")
+            if (roomOn && fx.roomAvailable == false) Status(Mark.CAUTION, "The room effect does nothing on this head unit: Android refused it on the output.")
+            if (roomOn) FooterText("Android apps and CarPlay only: not the radio or Bluetooth music. Navigation prompts and Siri get the echo too.")
+            if (roomOn && headroom > 0) FooterText("The music is ${fmtHalf(headroom)}\u00A0dB lower, so the echo does not clip.")
+        } }) else null
+    Section("Media effects", footer = footer) {
+        // 6 options: a pop-up, each with a short sound description (COMP-66)
+        val labels = Room.entries.map { it.label }
+        GroupRow("Room") {
+            PopupButton("Room", labels, Room.entries.indexOf(room), { c.setRoom(key = Room.entries[it].key) }, Modifier.width(popupWidth(labels)),
+                subs = Room.entries.withIndex().filter { it.value.sound.isNotEmpty() }.associate { it.index to it.value.sound })
+        }
         Advanced("Media effects", s.advOpen(Adv.MEDIA), { c.setAdvanced(Adv.MEDIA, it) }) {
+            if (roomOn) {
+                StepperRow("Amount", pct(fx.roomAmt), name = "Room amount", onDec = { c.setRoom(amount = fx.roomAmt - 10) }, onInc = { c.setRoom(amount = fx.roomAmt + 10) })
+                StepperRow("Size", pct(fx.roomSize), name = "Room size", onDec = { c.setRoom(size = fx.roomSize - 10) }, onInc = { c.setRoom(size = fx.roomSize + 10) })
+            }
             // the whole row is the switch's target (COMP-42)
             SwitchRow("Media gain correction", fx.exactMedia && !exactOn, enabled = !exactOn,
                 sub = if (exactOn) ({ Txt("Not needed: exact filters are on the sound chip", T.cap, LocalPal.current.text2) }) else null) { c.setExactMedia(it) }
@@ -588,6 +609,9 @@ private fun MediaSection(c: Controller, s: UiState) {
         }
     }
 }
+
+/** 2 → "2", 2.5 → "2.5". */
+private fun fmtHalf(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else v.toString()
 
 /**
  * The volume check in its page sheet (DESIGN.md 10.29.4): the 4 volumes and their result, then each stage of the chain with its
