@@ -393,9 +393,9 @@ private fun RattleRow(c: Controller, s: UiState) = Section {
 fun rattleState(r: com.soundstage.dsp.state.RattleCheck): String = when {
     r.running -> "Measuring"
     r.found == null -> "Not run"
-    r.found.isEmpty() -> "No rattle"
-    r.found.size == 1 -> "1 rattle"
-    else -> "${r.found.size} rattles"
+    r.rattles == 0 -> "No rattle"
+    r.rattles == 1 -> "1 rattle"
+    else -> "${r.rattles} rattles"
 }
 
 /**
@@ -415,17 +415,20 @@ fun ColumnScope.RattleSheet(c: Controller, s: UiState, live: Boolean) {
         r.error?.let { Status(Mark.CAUTION, it) }
         if (r.running) CheckProgress(r.progress, "Rattle check progress")
         else {
-            if (found != null) Txt("${if (found.isEmpty()) "No rattle" else rattleState(r)} at volume ${r.vol}, ${com.soundstage.dsp.state.dayTime(r.at)}.", T.body, LocalPal.current.text1)
-            if (!found.isNullOrEmpty()) Section("Strongest first", footer = { FooterText(RATTLE_FIND) }) {
+            if (found != null) Txt("${rattleState(r)} at volume ${r.vol}, ${com.soundstage.dsp.state.dayTime(r.at)}.", T.body, LocalPal.current.text1)
+            if (!found.isNullOrEmpty()) Section("Strongest first", footer = if (r.rattles > 0) ({ FooterText(RATTLE_FIND) }) else null) {
                 found.forEach { f -> val on = r.tone == f; val hz = "${Math.round(f)}\u00A0Hz"
-                    GroupRow(hz) { Pill(if (on) "Stop tone" else "Play tone", alt = "Play tone", enabled = live,
+                    // what a steady tone showed (10.46); a rattle needs no word
+                    val kind = when (r.kinds[f]) { com.soundstage.dsp.audio.Buzz.REGULAR -> "Probably clipping"; com.soundstage.dsp.audio.Buzz.UNSURE -> "Rattle or clipping"; else -> null }
+                    GroupRow(hz, sub = kind) { Pill(if (on) "Stop tone" else "Play tone", alt = "Play tone", enabled = live,
                         modifier = Modifier.semantics { contentDescription = if (on) "Stop the tone at $hz" else "Play the tone at $hz" }) { c.playRattleTone(if (on) null else f) } } }
             }
+            if (r.kinds.isNotEmpty()) Pill("Open volume check", enabled = live) { c.openSheet(com.soundstage.dsp.state.Sheet.VOLUME_CHECK) }
             Section { StepperRow("Test volume", if (r.testVol < 0) "Not read" else "${r.testVol}", enabled = r.testVol >= 0 && r.tone == null,
                 canDec = r.testVol > Controller.RATTLE_VOL.first, canInc = r.testVol < Controller.RATTLE_VOL.last,
                 onDec = { c.setRattleVol(r.testVol - 1) }, onInc = { c.setRattleVol(r.testVol + 1) }) }
         }
     }
 }
-const val RATTLE_INTRO = "Put the USB microphone at your head. Close the doors, engine off. The bass sweep is loud and takes about 30\u00A0seconds, then the volume goes back."
+const val RATTLE_INTRO = "Put the USB microphone at your head. Close the doors, engine off. The bass sweep is loud and takes about 40\u00A0seconds, then the volume goes back."
 const val RATTLE_FIND = "Press on the panels while a tone plays. If no panel stops the buzz, it can be a speaker."

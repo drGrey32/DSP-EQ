@@ -226,6 +226,12 @@ fun thdPercent(binsDb: DoubleArray, rate: Int, n: Int, f0: Double): Double {
 }
 
 /**
+ * The sound that a tone adds far above itself (DESIGN.md 10.46): none, the same in each cycle (clipping, or a distorting speaker),
+ * irregular (a rattle), or some of both, so the app cannot tell.
+ */
+enum class Buzz { NONE, REGULAR, UNSURE, RATTLE }
+
+/**
  * The volume check (DESIGN.md 10.34): 3 frames of [N] samples averaged in power, the background noise taken off each
  * harmonic, and a reading that says when the noise is too high or the microphone overloads.
  */
@@ -268,11 +274,52 @@ object VolumeMeasure {
         return 100 * sqrt(harm / fund)
     }
 
-    /** null thd: too noisy; [overload]: the microphone reached its full scale, so nothing louder can be measured. */
-    data class Reading(val thd: Double?, val overload: Boolean)
+    /**
+     * null thd: too noisy; [overload]: the microphone reached its full scale, so nothing louder can be measured; [buzz]: what the
+     * added sound is like, with [irregular], its irregular part in % of the tone.
+     */
+    data class Reading(val thd: Double?, val overload: Boolean, val buzz: Buzz = Buzz.NONE, val irregular: Double = 0.0) {
+        /**
+         * What the distortion [thd] comes from. A rattle only when its irregular sound is strong enough to explain the harmonics:
+         * clipping with a weak rattle beside it stays "cannot tell", so the clipping is never hidden.
+         */
+        val cause get() = if (buzz == Buzz.RATTLE && irregular < 0.5 * (thd ?: 0.0)) Buzz.UNSURE else buzz
+    }
 
     fun reading(pcm: FloatArray, f0: Double, noiseDb: DoubleArray?): Reading =
-        if (peak(pcm) >= OVERLOAD) Reading(null, true) else Reading(thd(avgDb(pcm), f0, noiseDb), false)
+        if (peak(pcm) >= OVERLOAD) Reading(null, true) else avgDb(pcm).let { db -> val (b, i) = buzz(db, f0, noiseDb); Reading(thd(db, f0, noiseDb), false, b, i) }
+
+    // the limits of [buzz] (guessed until a test in the car, DESIGN.md 10.46)
+    const val BUZZ_UNDER_TONE_DB = 55.0
+    const val BUZZ_OVER_NOISE_DB = 6.0
+    const val BUZZ_RATTLE = 0.25
+    const val BUZZ_UNSURE = 0.05
+
+    /**
+     * What a steady tone at [f0] adds far above itself (DESIGN.md 10.46). Clipping is the same in each cycle, so all of it is
+     * on exact multiples of the tone. A loose panel hits a little differently each time, so a part of its sound is between them.
+     * The share of that part tells the two apart; the background noise [noiseDb] is taken off first.
+     */
+    fun buzz(binsDb: DoubleArray, f0: Double, noiseDb: DoubleArray?): Pair<Buzz, Double> {
+        val hzBin = RATE / N.toDouble(); val lo = maxOf(500.0, 1.5 * f0); val hi = maxOf(8000.0, 3 * f0).coerceAtMost(20_000.0)
+        var on = 0.0; var onN = 0; var between = 0.0; var betweenN = 0; var nOn = 0.0; var nBetween = 0.0
+        for (k in (lo / hzBin).toInt()..(hi / hzBin).toInt()) {
+            val f = k * hzBin; val away = abs(f - Math.round(f / f0) * f0) / hzBin
+            val p = 10.0.pow(binsDb[k] / 10); val n = noiseDb?.let { 10.0.pow(it[k] / 10) } ?: 0.0
+            if (away <= 3.0) { on += p; nOn += n; onN++ } else if (away >= 4.0) { between += p; nBetween += n; betweenN++ }
+        }
+        if (betweenN == 0 || onN == 0) return Buzz.NONE to 0.0
+        val k0 = (f0 / hzBin).toInt(); val tone = (k0 - 2..k0 + 2).maxOf { 10.0.pow(binsDb[it] / 10) }
+        // the irregular part, over the whole band; the regular part is what the multiples have more than their neighbours
+        val perBin = maxOf(0.0, between - nBetween) / betweenN
+        val irregular = perBin * (onN + betweenN); val regular = maxOf(0.0, on - nOn - perBin * onN)
+        val least = tone * 10.0.pow(-BUZZ_UNDER_TONE_DB / 10); val noise = nOn + nBetween
+        val pct = 100 * sqrt(irregular / tone)
+        if (irregular + regular < least) return Buzz.NONE to pct
+        val share = irregular / (irregular + regular)
+        val heard = irregular >= least && irregular >= noise * 10.0.pow(BUZZ_OVER_NOISE_DB / 10)
+        return when { heard && share >= BUZZ_RATTLE -> Buzz.RATTLE; heard && share >= BUZZ_UNSURE -> Buzz.UNSURE; regular >= least -> Buzz.REGULAR; else -> Buzz.NONE } to pct
+    }
 
     /**
      * The second tone: the frequency of the largest boost of [bands] between 100 Hz and 4 kHz, rounded; 1 kHz when no

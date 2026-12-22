@@ -464,6 +464,7 @@ fun volumeCheckState(v: com.soundstage.dsp.state.VolumeCheck): String = when {
     v.running -> "Running"
     v.done && v.hkApplied -> "Amp volume set"
     v.done && v.applied -> "Offset applied"
+    v.done && v.rattleHz != null -> "Rattle above ${v.measuredTo ?: 0}"
     v.done && v.clipAbove != null && v.slow -> "Distorts above ${v.clipAbove}"
     v.done && v.clipAbove != null -> "Clips above ${v.clipAbove}"
     v.done && v.micOverAt != null -> "Measured up to ${v.measuredTo ?: 0}"
@@ -651,8 +652,9 @@ fun ColumnScope.VolumeCheckSheet(c: Controller, s: UiState, host: Host, live: Bo
             CountShown(c, "W27", v.sendFailed)
             if (v.sendFailed) { Status(Mark.CAUTION, "The head unit did not confirm the offset. Set it in the Android sound settings.")
                 Pill("Open sound settings") { host.openSoundSettings() } }
-            // the check heard the whole chain: each stage has its own fix line and action (J7)
-            Section("Stages") {
+            if (v.rattleHz != null || v.maybeRattle && !v.applied && !v.hkApplied) Pill("Open rattle check") { c.openSheet(com.soundstage.dsp.state.Sheet.RATTLE) }
+            // the check heard the whole chain: each stage has its own fix line and action (J7); a rattle is in no stage
+            if (v.rattleHz == null) Section("Stages") {
                 listOf(1 to "Head-unit volume", 2 to "Volume offset", 3 to "Amp volume").forEach { (i, l) ->
                     val fix = stageFix(i, v, s)
                     if (i == 3 && clips && v.sugHk == null && s.hk.itemKnown(com.soundstage.dsp.ipc.Syu.HK_ITEM_VOL)) HkRow(c, s, com.soundstage.dsp.ipc.Syu.HK_ITEM_VOL, l, "${s.hk.vol}")
@@ -719,7 +721,10 @@ fun MicRefused(c: Controller, s: UiState, host: Host) {
  * The volume check result in 3 sentences at most (J7, TELL-67): the whole chain clips above volume N, the check cannot tell
  * which stage, the stages to lower; after Apply, the new state (calculated).
  */
-fun volumeResult(v: com.soundstage.dsp.state.VolumeCheck): String = when {
+fun volumeResult(v: com.soundstage.dsp.state.VolumeCheck): String = clipResult(v) + if (v.maybeRattle && !v.applied && !v.hkApplied) " It can also be a rattle." else ""
+private fun clipResult(v: com.soundstage.dsp.state.VolumeCheck): String = when {
+    // a rattle hides the clipping: what to do is to repair it, not to lower a volume (DESIGN.md 10.46)
+    v.rattleHz != null -> "Something rattles at ${com.soundstage.dsp.state.hz(v.rattleHz)} " + (v.measuredTo?.let { "above volume $it" } ?: "already at volume ${com.soundstage.dsp.state.Controller.VOLS[0]}") + ", so the check cannot see clipping there. Repair it, then check again."
     v.hkApplied && v.sugHk != null -> "Applied: the amp volume is ${v.sugHk}. No clipping up to volume 36 (measured)."
     v.applied && v.sugOffset != null -> "Applied: the offset is ${pct(v.sugOffset)}. No clipping up to volume 36 (calculated)."
     v.micOverAt != null -> if (v.measuredTo != null) "The microphone overloads above volume ${v.measuredTo}, so the louder volumes are not measured. Move the microphone away from the speakers, then check again."

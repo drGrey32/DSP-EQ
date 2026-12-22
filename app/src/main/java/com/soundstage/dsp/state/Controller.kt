@@ -8,6 +8,7 @@ import android.media.projection.MediaProjection
 import android.os.Build
 import android.util.Log
 import com.soundstage.dsp.audio.AutoEq
+import com.soundstage.dsp.audio.Buzz
 import com.soundstage.dsp.audio.Calibration
 import com.soundstage.dsp.audio.ChipSpectrumSource
 import com.soundstage.dsp.audio.Fft
@@ -1594,24 +1595,26 @@ class Controller(private val ctx: Context) {
         startRun {
             val origVol = s0.volume.huVol
             val origHk = s0.hk.vol; var hkMoved = false
-            val n = VolumeMeasure.N * VolumeMeasure.FRAMES
+            var rattle: Double? = null; var maybe = false
             var prev: Double? = null; var measuredTo: Int? = null; var clip: Int? = null; var micOver: Int? = null; var slow = false
             val noisy = mutableListOf<Int>()
             try {
                 // the background noise first, with no tone: it is taken off each harmonic (DESIGN.md 10.34)
-                val noise = VolumeMeasure.avgDb(Mic.record(n) ?: throw IllegalStateException("mic"))
-                /** The 2 tones at head-unit volume [v]: the larger distortion and its tone; null: too noisy; thd < 0: the microphone overloads. */
+                val noise = VolumeMeasure.avgDb(recordTone(null) ?: throw IllegalStateException("mic"))
+                /**
+                 * The 2 tones at head-unit volume [v]: the larger distortion and its tone; null: too noisy; thd < 0: the microphone
+                 * overloads. [buzz] is then what that distortion comes from; clipping at one tone counts before a rattle at the other.
+                 */
+                var buzz = Buzz.NONE
                 suspend fun measureAt(v: Int): Pair<Double, Double>? {
-                    syu.cmd(Syu.SOUND, Syu.CMD_VOLUME, v); delay(700)
-                    var worst: Pair<Double, Double>? = null
+                    syu.cmd(Syu.SOUND, Syu.CMD_VOLUME, v); settle(700)
+                    var worst: Pair<Double, Double>? = null; buzz = Buzz.NONE
                     for (f in tones) {
-                        if (!signal.start(VolumeMeasure.LEVEL_DBFS, f)) throw IllegalStateException("player")
-                        delay(800)
-                        val pcm = Mic.record(n) ?: throw IllegalStateException("mic")
-                        signal.stop()
-                        val r = VolumeMeasure.reading(pcm, f, noise)
+                        val r = readTone(f, VolumeMeasure.LEVEL_DBFS, noise)
                         if (r.overload) return -1.0 to f
-                        r.thd?.let { t -> if (worst == null || t > worst!!.first) worst = t to f }
+                        val t = r.thd ?: continue; val w = worst; val c = r.cause
+                        fun clip(d: Double, b: Buzz) = d > 3 && b != Buzz.RATTLE
+                        if (w == null || clip(t, c) && !clip(w.first, buzz) || clip(t, c) == clip(w.first, buzz) && t > w.first) { worst = t to f; buzz = c }
                     }
                     return worst
                 }
@@ -1625,7 +1628,10 @@ class Controller(private val ctx: Context) {
                         over -> { micOver = v; mark(i, "Microphone overloads", Mark.CAUTION) }
                         w == null -> { noisy += v; mark(i, "Too noisy to measure", Mark.NONE) }
                         else -> {
+                            // a rattle hides the clipping: the check stops, and says so (DESIGN.md 10.46)
+                            if (w.first > 3 && buzz == Buzz.RATTLE) { rattle = w.second; mark(i, "Rattle at ${hz(w.second)}", Mark.CAUTION); break }
                             val clips = w.first > 3
+                            if (clips) maybe = buzz == Buzz.UNSURE
                             if (clips) { clip = v; slow = VolumeMeasure.slowRise(prev, w.first) }
                             // each step shows the distortion the run measured (DATA-13)
                             val (text, mk) = volumeStep(w.first, w.second, slow); mark(i, text, mk)
@@ -1647,7 +1653,7 @@ class Controller(private val ctx: Context) {
                     val aRow = when { a == null -> CheckRow(rowA, "Too noisy to measure", Mark.NONE); a.first < 0 -> CheckRow(rowA, "Microphone overloads", Mark.CAUTION)
                         else -> volumeStep(a.first, a.second).let { (t, m) -> CheckRow(rowA, t, m) } }
                     set { it.copy(vcheck = it.vcheck.copy(stageRows = listOf(aRow))) }
-                    if (a != null && a.first >= 0) {
+                    if (a != null && a.first >= 0 && !(a.first > 3 && buzz == Buzz.RATTLE)) {
                         stage = if (a.first <= 3) ClipStage.AMP else ClipStage.HU
                         if (stage == ClipStage.AMP) {
                             set { it.copy(vcheck = it.vcheck.copy(progress = it.vcheck.progress?.copy(step = VOLS.size + 2))) }
@@ -1671,7 +1677,7 @@ class Controller(private val ctx: Context) {
                 }
                 // with the amp side found and an amp volume measured, the offset is not suggested (it lowers the head-unit signal too)
                 val (sug, err) = if (stage == ClipStage.AMP && sugHk != null) null to null else suggestOffset(s0.volume.offsetUi, clip, measuredTo)
-                set { it.copy(vcheck = it.vcheck.copy(done = true, clipAbove = if (clip != null) measuredTo ?: 0 else null, sugOffset = sug, sugHk = sugHk, stage = stage,
+                set { it.copy(vcheck = it.vcheck.copy(done = true, rattleHz = rattle, maybeRattle = maybe, clipAbove = if (clip != null) measuredTo ?: 0 else null, sugOffset = sug, sugHk = sugHk, stage = stage,
                     before = s0.volume.offsetUi to s0.hk.vol, error = err, measuredTo = measuredTo, noisy = noisy.toList(), micOverAt = micOver, slow = slow,
                     rows = it.vcheck.rows.map { r -> if (r.value.isEmpty()) r.copy(value = "Not played", mark = Mark.NONE) else r })) }
             } catch (e: Exception) {
@@ -1711,7 +1717,7 @@ class Controller(private val ctx: Context) {
         Mic.configure(ctx, s0.auto.usbMic)
         stopReason = null
         val t0 = System.currentTimeMillis()
-        fun step(n: Int) = set { if (it.rattle.progress?.step == n) it else it.copy(rattle = it.rattle.copy(progress = Progress(n, 2, t0, List(2) { 14 }))) }
+        fun step(n: Int) = set { if (it.rattle.progress?.step == n) it else it.copy(rattle = it.rattle.copy(progress = Progress(n, 3, t0, listOf(14, 14, 12)))) }
         set { it.copy(rattle = it.rattle.copy(running = true, error = null)) }; step(1)
         startRun {
             val job = coroutineContext[Job]
@@ -1722,9 +1728,14 @@ class Controller(private val ctx: Context) {
                 job?.ensureActive()
                 if (x == null) throw IllegalStateException("mic")
                 val r = Rattle.read(x)
+                // a steady tone at each frequency tells a rattle from clipping (DESIGN.md 10.46)
+                val kinds = HashMap<Double, Buzz>()
+                if (!r.found.isNullOrEmpty()) { step(3); settle(400)
+                    val quiet = VolumeMeasure.avgDb(recordTone(null) ?: throw IllegalStateException("mic"))
+                    for (f in r.found) readTone(f, Rattle.LEVEL_DBFS, quiet).buzz.let { if (it == Buzz.REGULAR || it == Buzz.UNSURE) kinds[f] = it } }
                 val err = when (r.fault) { null -> null; Rattle.Fault.OVERLOAD -> Msg.RATTLE_OVERLOAD; Rattle.Fault.NOT_HEARD -> Msg.RATTLE_NOT_HEARD; Rattle.Fault.NOISY -> Msg.TOO_NOISY }
                 // a run with no result leaves the result that was there (STATE-07)
-                set { it.copy(rattle = if (r.found != null) it.rattle.copy(found = r.found, vol = v, at = System.currentTimeMillis()) else it.rattle.copy(error = err)) }
+                set { it.copy(rattle = if (r.found != null) it.rattle.copy(found = r.found, kinds = kinds, vol = v, at = System.currentTimeMillis()) else it.rattle.copy(error = err)) }
                 if (r.found != null) settings.rattle = _state.value.rattle.save()
             } catch (e: Exception) {
                 set { it.copy(rattle = it.rattle.copy(error = when (e.message) { "mic" -> noSignalNext(); "player" -> Msg.SOUND_REFUSED; "volume" -> "The head unit did not confirm volume $v. Nothing was played."; else -> stopReason })) }
@@ -1772,6 +1783,28 @@ class Controller(private val ctx: Context) {
             } finally { withContext(NonCancellable) { signal.stop(); set { it.copy(rattle = it.rattle.copy(tone = null)) }; rattleVolumeBack(s0.volume.huVol) } }
         }
         toneJob = runJob
+    }
+
+    /** Tests only: the recording of a steady tone (Hz), or of the quiet car (null), in place of the player and the microphone. */
+    @androidx.annotation.VisibleForTesting internal var toneForTest: ((Double?) -> FloatArray?)? = null
+    private suspend fun settle(ms: Long) { if (toneForTest == null) delay(ms) }
+    private fun recordTone(f: Double?) = toneForTest.let { t -> if (t != null) t(f) else Mic.record(VolumeMeasure.N * VolumeMeasure.FRAMES) }
+    /**
+     * Plays a steady tone and reads what it adds (DESIGN.md 10.46). A rattle must be there two times, the second time against a
+     * new recording of the quiet car: a car that passes during the first tone is not a rattle.
+     */
+    private suspend fun readTone(f: Double, level: Double, noise: DoubleArray): VolumeMeasure.Reading {
+        suspend fun once(quiet: DoubleArray): VolumeMeasure.Reading {
+            if (toneForTest == null && !signal.start(level, f)) throw IllegalStateException("player")
+            settle(800)
+            val x = recordTone(f) ?: throw IllegalStateException("mic")
+            signal.stop()
+            return VolumeMeasure.reading(x, f, quiet)
+        }
+        val a = once(noise)
+        if (a.overload || a.buzz != Buzz.RATTLE) return a
+        settle(400)
+        return once(VolumeMeasure.avgDb(recordTone(null) ?: throw IllegalStateException("mic")))
     }
 
     /** Sends an amp volume for the stage test and waits for the amp (CAN) to take it; the shown amp value is not changed. */
@@ -2641,7 +2674,7 @@ class Controller(private val ctx: Context) {
                 val v = _state.value.vcheck
                 // the same words as Loudness, Volume chain (J7, COPY-12)
                 row(4, volumeChainRow(v), 
-                    if (v.done && v.clipAbove != null && !v.applied) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
+                    if (v.done && (v.clipAbove != null && !v.applied || v.rattleHz != null)) Mark.CAUTION else if (v.done) Mark.OK else Mark.NONE)
                 // 6 effects on the output mix
                 // the effects are off during the check: on for this row only
                 cleanOutput(false); applyEffects(); cleanOutput(true)
@@ -2884,6 +2917,7 @@ class Controller(private val ctx: Context) {
             v.done && v.clipAbove != null && v.stage == ClipStage.HU -> "The head unit clips above volume ${v.clipAbove}."
             v.done && v.clipAbove != null && v.slow -> "Distortion passes 3% above volume ${v.clipAbove}."
             v.done && v.clipAbove != null -> "The whole chain clips above volume ${v.clipAbove}."
+            v.done && v.rattleHz != null -> "Something rattles above volume ${v.measuredTo ?: 0}, so clipping cannot be seen."
             v.done && v.micOverAt != null -> "Measured up to volume ${v.measuredTo ?: 0}: the microphone overloads above."
             v.done && v.measuredTo == null && v.noisy.isNotEmpty() -> "Too noisy to measure"
             v.done -> "No clipping up to volume ${v.measuredTo ?: 36}."

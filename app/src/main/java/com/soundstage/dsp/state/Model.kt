@@ -138,15 +138,22 @@ data class RoadMeas(val running: Boolean = false, val levels: List<Double?> = Li
  * [vol] at the time [at]; [testVol] the volume for the next run (−1: not known yet); [tone] the frequency that plays now.
  */
 data class RattleCheck(val running: Boolean = false, val progress: Progress? = null, val found: List<Double>? = null, val vol: Int = 0, val at: Long = 0L,
-                       val testVol: Int = -1, val tone: Double? = null, val error: String? = null) {
-    fun save() = found?.let { "$vol|$at|${it.joinToString(",")}" }
+                       val testVol: Int = -1, val tone: Double? = null, val error: String? = null,
+                       /** What a steady tone at a frequency of [found] showed (DESIGN.md 10.46): clipping, or not sure; a rattle has no entry. */
+                       val kinds: Map<Double, com.soundstage.dsp.audio.Buzz> = emptyMap()) {
+    /** The number of rattles: all but the ones that are probably clipping. */
+    val rattles get() = found?.count { kinds[it] != com.soundstage.dsp.audio.Buzz.REGULAR } ?: 0
+    fun save() = found?.let { l -> "$vol|$at|${l.joinToString(",") { f -> "$f" + (kinds[f]?.let { ":$it" } ?: "") }}" }
     companion object {
-        fun load(s: String?): RattleCheck = runCatching { s!!.split('|').let { p -> RattleCheck(vol = p[0].toInt(), at = p[1].toLong(),
-            found = p[2].split(',').filter { it.isNotEmpty() }.map { it.toDouble() }) } }.getOrDefault(RattleCheck())
+        fun load(s: String?): RattleCheck = runCatching { s!!.split('|').let { p -> val l = p[2].split(',').filter { it.isNotEmpty() }.map { it.split(':') }
+            RattleCheck(vol = p[0].toInt(), at = p[1].toLong(), found = l.map { it[0].toDouble() },
+                kinds = l.filter { it.size > 1 }.associate { it[0].toDouble() to com.soundstage.dsp.audio.Buzz.valueOf(it[1]) }) } }.getOrDefault(RattleCheck())
     }
 }
 
 data class VolumeCheck(val running: Boolean = false, val rows: List<CheckRow> = emptyList(), val done: Boolean = false, val progress: Progress? = null,
+                       /** DESIGN.md 10.46: the tone (Hz) at which something rattles above [measuredTo], so clipping cannot be seen; [maybeRattle]: a clip that can also be a rattle. */
+                       val rattleHz: Double? = null, val maybeRattle: Boolean = false,
                        val clipAbove: Int? = null, val sugOffset: Int? = null, val sugHk: Int? = null,
                        val applied: Boolean = false, val sending: Boolean = false, val sendFailed: Boolean = false, val restoring: Boolean = false, val before: Pair<Int, Int>? = null, val beforeAt: Long = 0L, val error: String? = null,
                        /** DESIGN.md 10.34: the highest volume measured without clipping; the volumes too noisy to measure; the volume at which the microphone overloads; the distortion rose slowly (guessed: speakers or microphone); the second tone and whether it is the largest EQ boost. */

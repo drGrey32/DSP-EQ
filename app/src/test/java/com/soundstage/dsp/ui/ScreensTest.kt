@@ -201,6 +201,12 @@ open class ScreensTest {
     @Test fun rattle() = shot("sheet-rattle", base(true).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE, rattle = com.soundstage.dsp.state.RattleCheck(testVol = 24)))
     @Test fun rattleDone() = shot("sheet-rattle-done", base(true).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE,
         rattle = com.soundstage.dsp.state.RattleCheck(found = listOf(48.0, 92.0), vol = 24, at = 1766428800000L, testVol = 24, tone = 48.0)))
+    /** A rattle or clipping (DESIGN.md 10.46). */
+    @Test fun rattleClip() = shot("sheet-rattle-clip", base(true).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE,
+        rattle = com.soundstage.dsp.state.RattleCheck(found = listOf(48.0, 92.0, 57.0), vol = 24, at = 1766428800000L, testVol = 24, kinds = mapOf(92.0 to com.soundstage.dsp.audio.Buzz.UNSURE, 57.0 to com.soundstage.dsp.audio.Buzz.REGULAR))))
+    @Test fun volumeRattle() = shot("sheet-volume-rattle", base(true).copy(screen = Screen.SOUND, sheet = com.soundstage.dsp.state.Sheet.VOLUME_CHECK, vcheck = com.soundstage.dsp.state.VolumeCheck(done = true, rattleHz = 63.0, measuredTo = 20,
+        rows = listOf(com.soundstage.dsp.state.CheckRow("Volume 12", "0.4%", com.soundstage.dsp.state.Mark.OK), com.soundstage.dsp.state.CheckRow("Volume 20", "0.9%", com.soundstage.dsp.state.Mark.OK),
+            com.soundstage.dsp.state.CheckRow("Volume 24", "Rattle at 63\u00A0Hz", com.soundstage.dsp.state.Mark.CAUTION), com.soundstage.dsp.state.CheckRow("Volume 28", "Not played", com.soundstage.dsp.state.Mark.NONE)))))
     @Test fun rattleNone() = shot("sheet-rattle-none", base(false).copy(screen = Screen.SPEAKERS, sheet = com.soundstage.dsp.state.Sheet.RATTLE,
         rattle = com.soundstage.dsp.state.RattleCheck(found = emptyList(), vol = 24, at = 1766428800000L, testVol = 24)))
     @Test fun fxRoadOn() = shot("sound-road", base(true).copy(screen = Screen.SOUND, amp = "hk", fx = KNOWN_FX.copy(roadOn = true, speedKmh = 62.0, room = "stadium")))
