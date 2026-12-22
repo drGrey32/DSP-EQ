@@ -78,11 +78,12 @@ object RoomMath {
     }
 
     /**
-     * How much the app lowers the music for [room] at [amount] %: the room for the echo and half of the largest boost
-     * of the tone, in 0.5 dB steps (0 for Off). The limiter, which is on while a room is on, takes the other half on the loudest peaks.
+     * How much the app lowers the music for [room] at [amount] %, in 0.5 dB steps (0 for Off): all of the largest boost of the tone, and
+     * the room for the echo (1 dB at least). So a room never pushes the music into the limiter: that one lowers every frequency at
+     * each bass hit, and the music pumps (0.4.7; DESIGN.md 10.48).
      */
     fun headroomDb(room: Room, amount: Int): Double { if (room == Room.OFF) return 0.0
         val a = amount.coerceIn(Room.AMOUNT_MIN, Room.AMOUNT_MAX)
-        val boost = (0..60).maxOf { toneDb(room, a, 20 * 1000.0.pow(it / 60.0)) }.coerceAtLeast(0.0)
-        return Math.ceil((room.headroomDb * a / 100.0 + boost / 2) * 2) / 2.0 }
+        val boost = (0..240).maxOf { toneDb(room, a, 20 * 1000.0.pow(it / 240.0)) }.coerceAtLeast(0.0)
+        return Math.ceil((maxOf(1.0, room.headroomDb * a / 100.0) + boost) * 2) / 2.0 }
 }

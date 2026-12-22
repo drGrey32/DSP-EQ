@@ -2624,7 +2624,7 @@ Amount 100 %; the echo is against the loudest that the reverb gives:
 - Each pair, Off too, differs by 3 dB or more in some octave after the level is taken off (a test).
 - **Amount** scales the tone and the echo together, now in true decibels: 50 % is half the tone and 6 dB less echo. The default is 100 % (was 50 %);
   a value that the owner set stays.
-- **Level:** the music goes down by the room for the echo and half of the largest boost; the limiter is on while a room is on and takes the rest.
+- **Level:** see 10.48.
 - **Speaker delays are not a room effect here.** The chip has a delay of 8 ms at most for the front left and right, for the time alignment
   (Speakers, driver seat). A delay moves a sound; it does not repeat it. An echo of a stadium needs a repeat after 100 ms or more, and the
   chip has none. Its rear delays reach no speaker (10.32).
@@ -2636,6 +2636,19 @@ until the amp reads it back (at most 8 times in a minute): the amp can still sle
 value back. After that minute, a change in another app counts as the owner's.
 
 App 0.4.7.
+
+### 10.48 A room does not use the limiter (2026-12-22)
+
+Owner: "Is there a limiter acting on the room presets? Some frequencies volume is constantly adjusting". Yes: 0.4.7 turned the limiter on with
+each room, also with the owner's Limiter switch off, and let it take half of the tone's boost. Android's limiter (AOSP `DPFrequency.cpp`) reads the
+level of the whole channel and lowers all of it, 1 ms down and 60 ms up, so each bass hit pulled every frequency down (pumping).
+
+- The music now goes down by all of the largest boost and the room for the echo, 1 dB at least. With that no room passes the limiter's −1 dB (a
+  test for each room, amount and frequency). The cost is level: about 4 to 9 dB at Amount 100 %; the head-unit volume gives it back.
+- The Limiter switch of the owner decides alone.
+- Other things that change the level by design stay: Night compressor, Road noise (with the speed) and Loudness (with the volume).
+
+App 0.4.8.
 
 ## 11. Design record
 
@@ -2851,3 +2864,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | Rattle check in Speakers: 2 bass sweeps list the frequencies that shake the trim; a held tone finds the panel by hand (10.45). App 0.4.4 | PROC-32, STATE-43, STATE-07 | Owner: "Go" |
 | 2026-12-22 | The volume check and the rattle check tell a rattle from clipping by the sound between the multiples of a steady tone (10.46). App 0.4.6 | TELL-67, DATA-41, COPY-53 | Owner: "Go" |
 | 2026-12-22 | Each room has a tone as well as an echo, and the echo level follows the real formula of the reverb; the amp volume (50, or the owner's last value) is held at each start (10.47). App 0.4.7 | TELL-67, STATE-51 | Owner: "the room presets barely sound different?", "I already told you to default the hk amp volume to 50" |
+| 2026-12-22 | A room no longer works the limiter: the music goes down by the whole boost, and the Limiter switch decides alone (10.48). App 0.4.8 | TELL-67 | Owner: "Some frequencies volume is constantly adjusting" |

@@ -46,7 +46,7 @@ class RoomTest {
     }
 
     @Test fun theMusicIsLoweredInHalfDecibelSteps() {
-        for (r in Room.entries.drop(1)) for (a in listOf(10, 50, 100)) { val h = RoomMath.headroomDb(r, a); assertEquals(h, Math.round(h * 2) / 2.0, 0.0); assertTrue("$r $a: $h", h in 0.5..6.5) }
+        for (r in Room.entries.drop(1)) for (a in listOf(10, 50, 100)) { val h = RoomMath.headroomDb(r, a); assertEquals(h, Math.round(h * 2) / 2.0, 0.0); assertTrue("$r $a: $h", h in 1.0..9.0) }
     }
 
     /** Owner 2026-12-22: "the room presets barely sound different". Each pair differs by 3 dB or more in some octave, also at Amount 50 %. */
@@ -61,6 +61,14 @@ class RoomTest {
         }
         assertEquals("half the tone at half the amount", RoomMath.toneDb(Room.CLUB, 100, 60.0) / 2, RoomMath.toneDb(Room.CLUB, 50, 60.0), 1e-9)
         assertTrue("air takes the treble in a stadium", RoomMath.toneDb(Room.STADIUM, 100, 8000.0) < -5)
+    }
+
+    /** Owner 2026-12-22: "Some frequencies volume is constantly adjusting": a room must never push the music into the limiter. */
+    @Test fun noRoomWorksTheLimiter() {
+        for (r in Room.entries.drop(1)) for (a in 10..100 step 10) { val h = RoomMath.headroomDb(r, a)
+            for (i in 0..300) { val f = 20 * Math.pow(1000.0, i / 300.0); val g = RoomMath.toneDb(r, a, f) - h
+                assertTrue("$r $a % at $f Hz: $g dB, the limiter starts at -1 dB", g <= -0.99) } }
+        assertTrue("the owner's Limiter switch decides, not the room", src("state/Controller.kt").contains("Limiter(true, fx.limiter, 0"))
     }
 
     /** Session 0 with no named implementation gives the auxiliary reverb, which changes nothing: the insert one is named. */

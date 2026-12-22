@@ -1523,7 +1523,7 @@ class Controller(private val ctx: Context) {
                     val tone = com.soundstage.dsp.dsp.RoomMath.toneDb(room, roomAmt, fc.toDouble()).toFloat()          // the sound of the room (10.47)
                     dp.setPreEqBandByChannelIndex(ch, k, DynamicsProcessing.EqBand(true, edge, g + tone))
                 }
-                dp.setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, fx.limiter || room != com.soundstage.dsp.dsp.Room.OFF, 0, 1f, 60f, 10f, -1f, 0f))
+                dp.setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, fx.limiter, 0, 1f, 60f, 10f, -1f, 0f))
                 dp.setMbcBandByChannelIndex(ch, 0, DynamicsProcessing.MbcBand(fx.compressor, 20_000f, 3f, 80f, 2f, -30f, 3f, -90f, 1f, 0f, 6f))
             }
             dp.setInputGainAllChannelsTo(-headroomDb.toFloat())
