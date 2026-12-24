@@ -13,8 +13,8 @@ android {
         applicationId = "com.soundstage.dsp"
         minSdk = 29          // AudioPlaybackCapture needs Android 10; the head unit runs Android 14
         targetSdk = 34
-        versionCode = 42
-        versionName = "0.4.8"
+        versionCode = 43
+        versionName = "0.4.9"
         externalNativeBuild { cmake { cppFlags += "" } }
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

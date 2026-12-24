@@ -291,6 +291,7 @@ class Controller(private val ctx: Context) {
         when (s) {
             LinkState.MISSING -> set { it.copy(start = Start.NoService, softwareChanged = softwareChange()) }
             LinkState.CONNECTED -> {
+                linkedAt = System.currentTimeMillis()
                 set { it.copy(linkLost = false) }
                 // the head-unit details were open after a failed start: the app reads first, as at a start (nothing is written)
                 if (peek) { peek = false; beginReading() }
@@ -595,9 +596,10 @@ class Controller(private val ctx: Context) {
                 scheduleReapply() }
             Syu.UP_VOICE, Syu.UP_NAV_VOICE -> if (u.int(0) == 1) pauseMeasure("Paused during a voice prompt")
             Syu.UP_STANDBY -> if (u.int(0) == 1) stopRun()
-            Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 1) {
+            Syu.UP_WAKE, Syu.UP_ACC -> if (u.int(0) == 0) offSeen = true else if (u.int(0) == 1) {
                 wakeSeen = 0; quiet(15_000)                      // until the setup echoes arrive (wakeEcho), at most 15 s
-                holdHkVolume(); readHkAgain()
+                if (offSeen || System.currentTimeMillis() - linkedAt > LINK_PUSH_MS) startHkVolume() else holdHkVolume()   // else: the first values after a new link, no start
+                offSeen = false; readHkAgain()
                 // a start that failed while the head unit slept reads again after the service setup, with no tap
                 if (_state.value.start.let { it is Start.NoReply || it is Start.NoConnect }) scope.launch { delay(WAKE_READ_MS); autoRetry(0) }
             }
@@ -632,11 +634,14 @@ class Controller(private val ctx: Context) {
     /** Tests only: the head unit reports source [src] (2 = a phone call). */
     @androidx.annotation.VisibleForTesting internal fun sourceForTest(src: Int) = onMain(SyuUpdate(Syu.MAIN, Syu.UP_SOURCE, intArrayOf(src), null, null))
 
+    /** Tests only: the head unit goes to sleep or wakes. */
+    @androidx.annotation.VisibleForTesting internal fun wakeForTest(on: Boolean) = onMain(SyuUpdate(Syu.MAIN, Syu.UP_WAKE, intArrayOf(if (on) 1 else 0), null, null))
     /** Tests only: the head unit reports a value of the HK amp. */
     @androidx.annotation.VisibleForTesting internal fun canForTest(code: Int, v: Int) = onCan(SyuUpdate(Syu.CANBUS, code, intArrayOf(v), null, null))
 
     private fun onCan(u: SyuUpdate) {
         val v = u.int(0)
+        val came = u.code == Syu.UP_HK_PRESENT && v == 1 && !_state.value.hk.present
         // the amp read a written value back: "Sent, not confirmed" goes (J6)
         val item = when (u.code) { Syu.UP_HK_VOL -> Syu.HK_ITEM_VOL; Syu.UP_HK_FADE -> Syu.HK_ITEM_FADE; Syu.UP_HK_BAL -> Syu.HK_ITEM_BAL
             Syu.UP_HK_BASS -> Syu.HK_ITEM_BASS; Syu.UP_HK_MID -> Syu.HK_ITEM_MID; Syu.UP_HK_TREBLE -> Syu.HK_ITEM_TREBLE; else -> -1 }
@@ -654,31 +659,46 @@ class Controller(private val ctx: Context) {
                 else -> s
             }
         }
-        if (u.code == Syu.UP_HK_VOL || u.code == Syu.UP_HK_PRESENT) keepHkVolume()
+        if (came) holdHkVolume()                                         // the amp appears: at the start of the app, or after its own sleep
+        if (u.code == Syu.UP_HK_VOL) keepHkVolume()
     }
 
-    private var hkHoldUntil = 0L; private var hkHoldJob: Job? = null; private var hkSentAt = 0L
-    /** Between two tries to set the amp volume; the tests make it short. */
+    /** The amp volume that the app holds (DESIGN.md 10.49): 50 from each start; a tap on the stepper counts until the next start. Never stored. */
+    private var hkTarget = HK_VOL_DEFAULT
+    private var hkHoldJob: Job? = null; private var hkFixJob: Job? = null; private var hkFixes = 0
+    private var offSeen = false; private var linkedAt = 0L
+    /** The unit of the write plan [HK_WRITES]; the tests make it short. */
     @androidx.annotation.VisibleForTesting internal var hkRetryMs = 3000L
-    /** A start or a wake: for the next minute a different value from the amp is the amp's own, not the owner's. */
-    private fun holdHkVolume() { hkHoldUntil = System.currentTimeMillis() + HK_HOLD_MS; keepHkVolume() }
+    private fun hkReady() = _state.value.let { it.hk.present && it.amp == "hk" && !it.vcheck.running && !it.acousticRunning && !it.rattle.running }
+    private fun sendHkVolume() { syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, hkTarget) }
+
+    /** A start of the car: the amp volume is 50 again, whatever it was before. */
+    private fun startHkVolume() {
+        hkTarget = HK_VOL_DEFAULT; settings.hkBefore = null
+        set { s -> if (s.vcheck.hkApplied) s.copy(vcheck = s.vcheck.copy(hkApplied = false)) else s }
+        holdHkVolume()
+    }
     /**
-     * Holds the amp volume (DESIGN.md 10.47): 50, or the last value that the owner set. After each start and wake the app writes it
-     * until the amp reads it back, at most [HK_HOLD_TRIES] times: the amp can still sleep when the first write arrives. Later, a value that
-     * the app did not send is the owner's change in another app, and the app keeps that one. Not during a check, which moves it.
+     * Writes the amp volume at each time of [HK_WRITES], also when the screen already shows it: that value can be from before the sleep, and the
+     * amp can still sleep when the first write arrives.
+     */
+    private fun holdHkVolume() {
+        hkFixes = 0; hkHoldJob?.cancel()
+        hkHoldJob = scope.launch { for (gap in HK_WRITES) { delay(gap * hkRetryMs); if (hkReady()) { sendHkVolume(); delay(hkRetryMs / 3); readHkAgain() } } }
+    }
+    /**
+     * The amp reports a volume that the app did not set: it goes back, at any time of the drive, and the report is never taken as the owner's
+     * choice. At most [HK_FIX_TRIES] writes until the amp reads the volume back, so an amp that refuses it gets no endless writes.
      */
     private fun keepHkVolume() {
-        val s = _state.value; val now = System.currentTimeMillis()
-        if (!s.hk.present || s.hk.vol < 0 || settings.amp != "hk" || s.vcheck.running || s.acousticRunning || s.rattle.running) return
-        if (hkHoldUntil == 0L) hkHoldUntil = now + HK_HOLD_MS                      // the first report after the app started
-        if (s.hk.vol == settings.hkVol || hkHoldJob?.isActive == true) return
-        if (now > hkHoldUntil) { if (now - hkSentAt > 5000) settings.hkVol = s.hk.vol; return }
-        hkHoldJob = scope.launch {
-            repeat(HK_HOLD_TRIES) {
-                if (_state.value.hk.vol == settings.hkVol || _state.value.vcheck.running) return@launch
-                hkSentAt = System.currentTimeMillis()
-                syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, Syu.HK_ITEM_VOL, settings.hkVol)
-                delay(hkRetryMs); readHkAgain(); delay(hkRetryMs / 3)
+        val v = _state.value.hk.vol
+        if (v == hkTarget) { hkFixes = 0; return }
+        if (v < 0 || !hkReady() || hkFixJob?.isActive == true) return
+        hkFixJob = scope.launch {
+            while (hkFixes < HK_FIX_TRIES) {
+                delay(hkRetryMs / 3)                                     // the report of an earlier tap can still be on its way
+                if (_state.value.hk.vol == hkTarget || !hkReady()) return@launch
+                hkFixes++; sendHkVolume(); delay(hkRetryMs / 3); readHkAgain(); delay(hkRetryMs / 3)
             }
         }
     }
@@ -1417,7 +1437,7 @@ class Controller(private val ctx: Context) {
     fun setHk(item: Int, value: Int) {
         if (!_state.value.hk.itemKnown(item)) return
         val v = if (item == Syu.HK_ITEM_VOL) value.coerceIn(0, 63) else value.coerceIn(1, 19)
-        if (item == Syu.HK_ITEM_VOL) { settings.hkVol = v; hkSentAt = System.currentTimeMillis() }
+        if (item == Syu.HK_ITEM_VOL) { hkTarget = v; hkFixes = 0; hkHoldJob?.cancel() }
         syu.cmd(Syu.CANBUS, Syu.CMD_CAN_ITEM, item, v)
         // the value shows "Sent, not confirmed" until the amp reads it back, as Tune marks a band (J6, STATE-11)
         set { s -> s.copy(hkSent = s.hkSent + item, hk = when (item) { Syu.HK_ITEM_VOL -> s.hk.copy(vol = v); Syu.HK_ITEM_FADE -> s.hk.copy(fade = v); Syu.HK_ITEM_BAL -> s.hk.copy(bal = v)
@@ -1705,6 +1725,7 @@ class Controller(private val ctx: Context) {
                     val ok = setVolumeConfirmed(origVol)
                     set { it.copy(vcheck = it.vcheck.copy(running = false, progress = null, stageRows = it.vcheck.stageRows.map { r -> if (r.mark == Mark.WAIT) r.copy(value = "Not played", mark = Mark.NONE) else r },
                         error = if (ok) it.vcheck.error else "The head unit did not confirm volume $origVol. Set the volume to $origVol.")) }
+                    keepHkVolume()
                 }
             }
         }
@@ -2980,9 +3001,11 @@ class Controller(private val ctx: Context) {
         const val RATTLE_TONE_MS = 60_000L
         /** The default volume of the HK amp, 0 to 63 (owner 2026-12-22, DESIGN.md 10.44). */
         const val HK_VOL_DEFAULT = 50
-        /** How long after a start or a wake the app holds the amp volume, and how many times it writes it (DESIGN.md 10.47). */
-        const val HK_HOLD_MS = 60_000L
-        const val HK_HOLD_TRIES = 8
+        /** The writes of the amp volume after a start (DESIGN.md 10.49): the gaps before them, × 3 s: at 0, 3, 9, 21, 45 and 81 s. */
+        val HK_WRITES = intArrayOf(0, 1, 2, 4, 8, 12)
+        const val HK_FIX_TRIES = 8
+        /** The service sends its present values within this time after a new link; a "wake" in it is not a start of the car. */
+        const val LINK_PUSH_MS = 5000L
         /** The stage test (DESIGN.md 10.37): the amp volume goes this many steps lower; then at most this many tries, 2 steps apart. */
         const val HK_TEST_DROP = 6
         const val HK_SEARCH_TRIES = 8

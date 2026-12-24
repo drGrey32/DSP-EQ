@@ -240,8 +240,6 @@ class Settings(context: Context) {
     /** The last rattle check (DESIGN.md 10.45): "volume|time|48.2,91.7"; and the test volume (−1: not set yet). */
     var rattle: String? get() = p.getString("rattle", null); set(v) = p.edit().putString("rattle", v).apply()
     var rattleVol: Int get() = p.getInt("rattleVol", -1); set(v) = p.edit().putInt("rattleVol", v).apply()
-    /** The volume of the HK amp that the app holds at each start (DESIGN.md 10.47): 50, or the last one that the owner set. */
-    var hkVol: Int get() = p.getInt("hkVol", com.soundstage.dsp.state.Controller.HK_VOL_DEFAULT); set(v) = p.edit().putInt("hkVol", v).apply()
     /** Unsaved Tune edits ({"id", "bands", "rear"}), kept over a restart (audit T2). Written with commit(): the process can end at ACC off. */
     // what was on screen, kept over a restart (STATE-24)
     var screen: String get() = p.getString("screen", "EQ")!!; set(v) = p.edit().putString("screen", v).apply()
@@ -251,7 +249,9 @@ class Settings(context: Context) {
      * Revision 12 (Glass) has no Basic/Full and no tabs: the old keys go. Every control is available; the less-used ones are
      * under "Advanced" (DESIGN.md 10.29).
      */
-    fun dropOldViewKeys() { if (listOf("full", "spkTab", "fxTab", "sysTab").any { p.contains(it) }) p.edit().remove("full").remove("spkTab").remove("fxTab").remove("sysTab").apply() }
+    fun dropOldViewKeys() {
+        if (p.contains("hkVol")) p.edit().remove("hkVol").apply()                    // 0.4.7 and 0.4.8 stored an amp volume; each start is 50 now (10.49)
+        if (listOf("full", "spkTab", "fxTab", "sysTab").any { p.contains(it) }) p.edit().remove("full").remove("spkTab").remove("fxTab").remove("sysTab").apply() }
     var sel: Int get() = p.getInt("sel", 0); set(v) = p.edit().putInt("sel", v).apply()
     /** "Do not ask again" for the volume check and the system check (CALM-10). */
     var skipVolumeWarning: Boolean get() = p.getBoolean("skipVolWarn", false); set(v) = p.edit().putBoolean("skipVolWarn", v).apply()

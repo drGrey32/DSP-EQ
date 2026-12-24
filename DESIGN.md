@@ -2650,6 +2650,24 @@ level of the whole channel and lowers all of it, 1 ms down and 60 ms up, so each
 
 App 0.4.8.
 
+### 10.49 The amp volume is 50 at each start, always (2026-12-24)
+
+Owner, for the third time: "default the amp volume to 50". This section replaces 10.44 and the amp volume of 10.47. What was wrong in 0.4.7 and
+0.4.8 (found in the code, not measured in the car):
+
+- More than 60 s after a start, any other value that the amp reported was stored as the owner's choice, and each later start then held that value.
+- After a wake, the app compared 50 with the value on its own screen. When the screen still showed 50 from before the sleep, it sent nothing.
+- A tap on the stepper or "Apply this amp volume" replaced 50 for all later starts.
+
+Now:
+
+- **Each start (power on, wake, start of the app) sets 50.** No amp volume is stored; the stored one of 0.4.7 and 0.4.8 is removed.
+- The app writes 50 at 0, 3, 9, 21, 45 and 81 s after the start, also when the screen already shows 50, and asks the amp for its value after each.
+- When the amp reports another value later, the app writes its own again, at most 8 times until the amp reads it back.
+- A tap on the stepper and "Apply this amp volume" count until the next start.
+
+App 0.4.9.
+
 ## 11. Design record
 
 
@@ -2865,3 +2883,4 @@ Copied into `CLAUDE.md` (TELL-64). See that file.
 | 2026-12-22 | The volume check and the rattle check tell a rattle from clipping by the sound between the multiples of a steady tone (10.46). App 0.4.6 | TELL-67, DATA-41, COPY-53 | Owner: "Go" |
 | 2026-12-22 | Each room has a tone as well as an echo, and the echo level follows the real formula of the reverb; the amp volume (50, or the owner's last value) is held at each start (10.47). App 0.4.7 | TELL-67, STATE-51 | Owner: "the room presets barely sound different?", "I already told you to default the hk amp volume to 50" |
 | 2026-12-22 | A room no longer works the limiter: the music goes down by the whole boost, and the Limiter switch decides alone (10.48). App 0.4.8 | TELL-67 | Owner: "Some frequencies volume is constantly adjusting" |
+| 2026-12-24 | The amp volume is 50 at each start, always; no other value is stored, and a value that the app did not set goes back (10.49). App 0.4.9 | STATE-51, DATA-41 | Owner: "HOW MANY […] TIMES DO I HAVE TO TELL YOU TO DEFAULT THE […] AMP VOLUME TO 50" |
